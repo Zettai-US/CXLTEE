@@ -1,0 +1,20 @@
+# system info rv64_qsys_mm_bridge_0 on 2025.08.28.06:21:55
+system_info:
+name,value
+DEVICE,AGIB027R29A1E2VR3
+DEVICE_FAMILY,Agilex 7
+GENERATION_ID,0
+#
+#
+# Files generated for rv64_qsys_mm_bridge_0 on 2025.08.28.06:21:55
+files:
+filepath,kind,attributes,module,is_top
+sim/rv64_qsys_mm_bridge_0.v,VERILOG,CONTAINS_INLINE_CONFIGURATION,rv64_qsys_mm_bridge_0,true
+altera_avalon_mm_bridge_2010/sim/rv64_qsys_mm_bridge_0_altera_avalon_mm_bridge_2010_xnk2xbi.v,VERILOG,,rv64_qsys_mm_bridge_0_altera_avalon_mm_bridge_2010_xnk2xbi,false
+altera_avalon_mm_bridge_2010/sim/altera_merlin_waitrequest_adapter.v,VERILOG,,rv64_qsys_mm_bridge_0_altera_avalon_mm_bridge_2010_xnk2xbi,false
+altera_avalon_mm_bridge_2010/sim/altera_avalon_sc_fifo.v,VERILOG,,rv64_qsys_mm_bridge_0_altera_avalon_mm_bridge_2010_xnk2xbi,false
+#
+# Map from instance-path to kind of module
+instances:
+instancePath,module
+rv64_qsys_mm_bridge_0.mm_bridge_0,rv64_qsys_mm_bridge_0_altera_avalon_mm_bridge_2010_xnk2xbi

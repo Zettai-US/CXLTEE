@@ -1,0 +1,16 @@
+# system info rv64_qsys_reset_bridge_1 on 2025.08.28.06:21:58
+system_info:
+name,value
+DEVICE,AGIB027R29A1E2VR3
+DEVICE_FAMILY,Agilex 7
+GENERATION_ID,0
+#
+#
+# Files generated for rv64_qsys_reset_bridge_1 on 2025.08.28.06:21:58
+files:
+filepath,kind,attributes,module,is_top
+sim/rv64_qsys_reset_bridge_1.v,VERILOG,CONTAINS_INLINE_CONFIGURATION,rv64_qsys_reset_bridge_1,true
+#
+# Map from instance-path to kind of module
+instances:
+instancePath,module

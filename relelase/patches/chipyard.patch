@@ -1,0 +1,12 @@
+diff --git a/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala b/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala
+index 7b2de98c..259fe1b2 100644
+--- a/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala
++++ b/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala
+@@ -11,6 +11,7 @@ class GemminiRocketConfig extends Config(
+   new gemmini.DefaultGemminiConfig ++                            // use Gemmini systolic array GEMM accelerator
+   new freechips.rocketchip.rocket.WithNHugeCores(1) ++
+   new chipyard.config.WithSystemBusWidth(128) ++
++  new freechips.rocketchip.subsystem.WithAFUMemPort((1 << 30) * 16L) ++ // 16G DRAM
+   new chipyard.config.AbstractConfig)
+ // DOC include end: GemminiRocketConfig
+ 

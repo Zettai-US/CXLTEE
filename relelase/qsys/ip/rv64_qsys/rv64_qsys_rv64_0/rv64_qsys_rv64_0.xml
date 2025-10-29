@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deploy
+ date="2025.08.28.06:21:59"
+ outputDirectory="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/">
+ <perimeter>
+  <parameter
+     name="AUTO_GENERATION_ID"
+     type="Integer"
+     defaultValue="0"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_UNIQUE_ID"
+     type="String"
+     defaultValue=""
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE_FAMILY"
+     type="String"
+     defaultValue="Agilex 7"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE"
+     type="String"
+     defaultValue="AGIB027R29A1E2VR3"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE_SPEEDGRADE"
+     type="String"
+     defaultValue="2"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_BOARD"
+     type="String"
+     defaultValue="default"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_AXI4_MEM_ADDRESS_MAP"
+     type="AddressMap"
+     defaultValue=""
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_AXI4_MEM_ADDRESS_WIDTH"
+     type="AddressWidthType"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CPU_CLK_CLOCK_RATE"
+     type="Long"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CPU_CLK_CLOCK_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CPU_CLK_RESET_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CSR_CLK_CLOCK_RATE"
+     type="Long"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CSR_CLK_CLOCK_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CSR_CLK_RESET_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <interface name="axi4_mem" kind="axi4" start="1">
+   <property name="associatedClock" value="cpu_clk" />
+   <property name="associatedReset" value="cpu_rst" />
+   <property name="trustzoneAware" value="true" />
+   <property name="wakeupSignals" value="false" />
+   <property name="uniqueIdSupport" value="false" />
+   <property name="poison" value="false" />
+   <property name="traceSignals" value="false" />
+   <property name="maximumOutstandingReads" value="1" />
+   <property name="maximumOutstandingWrites" value="1" />
+   <property name="maximumOutstandingTransactions" value="1" />
+   <property name="readIssuingCapability" value="1" />
+   <property name="writeIssuingCapability" value="1" />
+   <property name="combinedIssuingCapability" value="1" />
+   <property name="issuesINCRBursts" value="true" />
+   <property name="issuesWRAPBursts" value="false" />
+   <property name="issuesFIXEDBursts" value="false" />
+   <port name="mem_axi4_0_w_valid" direction="output" role="wvalid" width="1" />
+   <port
+       name="mem_axi4_0_w_bits_strb"
+       direction="output"
+       role="wstrb"
+       width="64" />
+   <port
+       name="mem_axi4_0_w_bits_last"
+       direction="output"
+       role="wlast"
+       width="1" />
+   <port
+       name="mem_axi4_0_w_bits_data"
+       direction="output"
+       role="wdata"
+       width="512" />
+   <port name="mem_axi4_0_r_ready" direction="output" role="rready" width="1" />
+   <port name="mem_axi4_0_b_ready" direction="output" role="bready" width="1" />
+   <port
+       name="mem_axi4_0_aw_valid"
+       direction="output"
+       role="awvalid"
+       width="1" />
+   <port
+       name="mem_axi4_0_aw_bits_size"
+       direction="output"
+       role="awsize"
+       width="3" />
+   <port
+       name="mem_axi4_0_aw_bits_qos"
+       direction="output"
+       role="awqos"
+       width="4" />
+   <port
+       name="mem_axi4_0_aw_bits_prot"
+       direction="output"
+       role="awprot"
+       width="3" />
+   <port
+       name="mem_axi4_0_aw_bits_lock"
+       direction="output"
+       role="awlock"
+       width="1" />
+   <port
+       name="mem_axi4_0_aw_bits_len"
+       direction="output"
+       role="awlen"
+       width="8" />
+   <port
+       name="mem_axi4_0_aw_bits_id"
+       direction="output"
+       role="awid"
+       width="12" />
+   <port
+       name="mem_axi4_0_aw_bits_cache"
+       direction="output"
+       role="awcache"
+       width="4" />
+   <port
+       name="mem_axi4_0_aw_bits_burst"
+       direction="output"
+       role="awburst"
+       width="2" />
+   <port
+       name="mem_axi4_0_aw_bits_addr"
+       direction="output"
+       role="awaddr"
+       width="35" />
+   <port
+       name="mem_axi4_0_ar_valid"
+       direction="output"
+       role="arvalid"
+       width="1" />
+   <port
+       name="mem_axi4_0_ar_bits_size"
+       direction="output"
+       role="arsize"
+       width="3" />
+   <port
+       name="mem_axi4_0_ar_bits_qos"
+       direction="output"
+       role="arqos"
+       width="4" />
+   <port
+       name="mem_axi4_0_ar_bits_prot"
+       direction="output"
+       role="arprot"
+       width="3" />
+   <port
+       name="mem_axi4_0_ar_bits_lock"
+       direction="output"
+       role="arlock"
+       width="1" />
+   <port
+       name="mem_axi4_0_ar_bits_len"
+       direction="output"
+       role="arlen"
+       width="8" />
+   <port
+       name="mem_axi4_0_ar_bits_id"
+       direction="output"
+       role="arid"
+       width="12" />
+   <port
+       name="mem_axi4_0_ar_bits_cache"
+       direction="output"
+       role="arcache"
+       width="4" />
+   <port
+       name="mem_axi4_0_ar_bits_burst"
+       direction="output"
+       role="arburst"
+       width="2" />
+   <port
+       name="mem_axi4_0_ar_bits_addr"
+       direction="output"
+       role="araddr"
+       width="35" />
+   <port name="mem_axi4_0_w_ready" direction="input" role="wready" width="1" />
+   <port name="mem_axi4_0_r_valid" direction="input" role="rvalid" width="1" />
+   <port
+       name="mem_axi4_0_r_bits_resp"
+       direction="input"
+       role="rresp"
+       width="2" />
+   <port
+       name="mem_axi4_0_r_bits_last"
+       direction="input"
+       role="rlast"
+       width="1" />
+   <port name="mem_axi4_0_r_bits_id" direction="input" role="rid" width="12" />
+   <port
+       name="mem_axi4_0_r_bits_data"
+       direction="input"
+       role="rdata"
+       width="512" />
+   <port name="mem_axi4_0_b_valid" direction="input" role="bvalid" width="1" />
+   <port
+       name="mem_axi4_0_b_bits_resp"
+       direction="input"
+       role="bresp"
+       width="2" />
+   <port name="mem_axi4_0_b_bits_id" direction="input" role="bid" width="12" />
+   <port name="mem_axi4_0_aw_ready" direction="input" role="awready" width="1" />
+   <port name="mem_axi4_0_ar_ready" direction="input" role="arready" width="1" />
+  </interface>
+  <interface name="cpu_clk" kind="clock" start="0">
+   <property name="clockRate" value="0" />
+   <property name="externallyDriven" value="false" />
+   <property name="ptfSchematicName" value="" />
+   <port name="sys_clk" direction="input" role="clk" width="1" />
+  </interface>
+  <interface name="cpu_rst" kind="reset" start="0">
+   <property name="associatedClock" value="cpu_clk" />
+   <property name="synchronousEdges" value="DEASSERT" />
+   <port name="sys_rst" direction="input" role="reset" width="1" />
+  </interface>
+  <interface name="csr_rst" kind="reset" start="0">
+   <property name="associatedClock" value="csr_clk" />
+   <property name="synchronousEdges" value="DEASSERT" />
+   <port name="csr_rst" direction="input" role="reset" width="1" />
+  </interface>
+  <interface name="csr_clk" kind="clock" start="0">
+   <property name="clockRate" value="0" />
+   <property name="externallyDriven" value="false" />
+   <property name="ptfSchematicName" value="" />
+   <port name="csr_clk" direction="input" role="clk" width="1" />
+  </interface>
+  <interface name="csr" kind="avalon" start="0">
+   <property name="addressAlignment" value="DYNAMIC" />
+   <property name="addressGroup" value="0" />
+   <property name="addressSpan" value="8388608" />
+   <property name="addressUnits" value="SYMBOLS" />
+   <property name="alwaysBurstMaxBurst" value="false" />
+   <property name="associatedClock" value="csr_clk" />
+   <property name="associatedReset" value="csr_rst" />
+   <property name="bitsPerSymbol" value="8" />
+   <property name="bridgedAddressOffset" value="0" />
+   <property name="bridgesToMaster" value="" />
+   <property name="burstOnBurstBoundariesOnly" value="false" />
+   <property name="burstcountUnits" value="SYMBOLS" />
+   <property name="constantBurstBehavior" value="false" />
+   <property name="explicitAddressSpan" value="0" />
+   <property name="holdTime" value="0" />
+   <property name="interleaveBursts" value="false" />
+   <property name="isBigEndian" value="false" />
+   <property name="isFlash" value="false" />
+   <property name="isMemoryDevice" value="false" />
+   <property name="isNonVolatileStorage" value="false" />
+   <property name="linewrapBursts" value="false" />
+   <property name="maximumPendingReadTransactions" value="4" />
+   <property name="maximumPendingWriteTransactions" value="0" />
+   <property name="minimumReadLatency" value="1" />
+   <property name="minimumResponseLatency" value="1" />
+   <property name="minimumUninterruptedRunLength" value="1" />
+   <property name="prSafe" value="false" />
+   <property name="printableDevice" value="false" />
+   <property name="readLatency" value="0" />
+   <property name="readWaitStates" value="1" />
+   <property name="readWaitTime" value="1" />
+   <property name="registerIncomingSignals" value="false" />
+   <property name="registerOutgoingSignals" value="false" />
+   <property name="setupTime" value="0" />
+   <property name="timingUnits" value="Cycles" />
+   <property name="transparentBridge" value="false" />
+   <property name="waitrequestAllowance" value="0" />
+   <property name="wellBehavedWaitrequest" value="false" />
+   <property name="writeLatency" value="0" />
+   <property name="writeWaitStates" value="0" />
+   <property name="writeWaitTime" value="0" />
+   <property name="dfhFeatureGuid" value="0" />
+   <property name="dfhGroupId" value="0" />
+   <property name="dfhParameterId" value="" />
+   <property name="dfhParameterName" value="" />
+   <property name="dfhParameterVersion" value="" />
+   <property name="dfhParameterData" value="" />
+   <property name="dfhParameterDataLength" value="" />
+   <property name="dfhFeatureMajorVersion" value="0" />
+   <property name="dfhFeatureMinorVersion" value="0" />
+   <property name="dfhFeatureId" value="35" />
+   <property name="dfhFeatureType" value="3" />
+   <port
+       name="avmm_waitrequest"
+       direction="output"
+       role="waitrequest"
+       width="1" />
+   <port
+       name="avmm_readdatavalid"
+       direction="output"
+       role="readdatavalid"
+       width="1" />
+   <port name="avmm_readdata" direction="output" role="readdata" width="32" />
+   <port name="avmm_writedata" direction="input" role="writedata" width="32" />
+   <port name="avmm_write" direction="input" role="write" width="1" />
+   <port name="avmm_read" direction="input" role="read" width="1" />
+   <port name="avmm_byteenable" direction="input" role="byteenable" width="4" />
+   <port name="avmm_address" direction="input" role="address" width="23" />
+  </interface>
+  <interface name="conduit_end" kind="conduit" start="0">
+   <property name="associatedClock" value="cpu_clk" />
+   <property name="associatedReset" value="" />
+   <property name="prSafe" value="false" />
+   <port name="uart_0_txd" direction="output" role="txd" width="1" />
+   <port name="uart_0_rxd" direction="input" role="rxd" width="1" />
+   <port name="avmm_poison" direction="input" role="poison" width="1" />
+  </interface>
+ </perimeter>
+ <entity kind="rv64_qsys_rv64_0" version="1.0" name="rv64_qsys_rv64_0">
+  <parameter name="AUTO_CPU_CLK_CLOCK_DOMAIN" value="-1" />
+  <parameter name="AUTO_CPU_CLK_RESET_DOMAIN" value="-1" />
+  <parameter name="AUTO_GENERATION_ID" value="0" />
+  <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
+  <parameter name="AUTO_BOARD" value="default" />
+  <parameter name="AUTO_UNIQUE_ID" value="" />
+  <parameter name="AUTO_CPU_CLK_CLOCK_RATE" value="-1" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
+  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_CSR_CLK_CLOCK_RATE" value="-1" />
+  <parameter name="AUTO_AXI4_MEM_ADDRESS_MAP" value="" />
+  <parameter name="AUTO_AXI4_MEM_ADDRESS_WIDTH" value="-1" />
+  <parameter name="AUTO_CSR_CLK_RESET_DOMAIN" value="-1" />
+  <parameter name="AUTO_CSR_CLK_CLOCK_DOMAIN" value="-1" />
+  <generatedFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/synth/rv64_qsys_rv64_0.v"
+       attributes="CONTAINS_INLINE_CONFIGURATION" />
+  </generatedFiles>
+  <childGeneratedFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/synth/rv64_qsys_rv64_0.v"
+       attributes="CONTAINS_INLINE_CONFIGURATION" />
+  </childGeneratedFiles>
+  <sourceFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0.ip" />
+  </sourceFiles>
+  <childSourceFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/rv64/rv64_hw.tcl" />
+  </childSourceFiles>
+  <messages>
+   <message level="Info" culprit="rv64_qsys_rv64_0">"Generating: rv64_qsys_rv64_0"</message>
+   <message level="Info" culprit="rv64_qsys_rv64_0">"Generating: rv64_top"</message>
+  </messages>
+ </entity>
+ <entity kind="rv64" version="1.0" name="rv64_top">
+  <generatedFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/rv64_10/synth/rv64_top.sv"
+       attributes="TOP_LEVEL_FILE" />
+  </generatedFiles>
+  <childGeneratedFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/rv64_10/synth/rv64_top.sv"
+       attributes="TOP_LEVEL_FILE" />
+  </childGeneratedFiles>
+  <sourceFiles>
+   <file
+       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/rv64/rv64_hw.tcl" />
+  </sourceFiles>
+  <childSourceFiles/>
+  <instantiator instantiator="rv64_qsys_rv64_0" as="rv64_0" />
+  <messages>
+   <message level="Info" culprit="rv64_qsys_rv64_0">"Generating: rv64_top"</message>
+  </messages>
+ </entity>
+</deploy>

@@ -1,0 +1,11 @@
+#!/bin/bash
+
+RTL_DIR=/home/steve/src/hw/chipyard/chipyard_2025_04_22/sims/verilator/generated-src/chipyard.harness.TestHarness.GemminiRocketConfig/
+
+cp ${RTL_DIR}/gen-collateral/chipyard.harness.TestHarness.GemminiRocketConfig.top.mems.v rv64.v
+for i in `cat ${RTL_DIR}/chipyard.harness.TestHarness.GemminiRocketConfig.top.f`
+do
+  cat $i >> rv64.v
+done
+
+sed -i -e 's/if (!$value$plusargs(FORMAT, myplus))/\/\/ if (!$value$plusargs(FORMAT, myplus))/g' rv64.v

@@ -1,0 +1,18 @@
+# system info rv64_qsys_rv64_0 on 2025.08.28.06:21:58
+system_info:
+name,value
+DEVICE,AGIB027R29A1E2VR3
+DEVICE_FAMILY,Agilex 7
+GENERATION_ID,0
+#
+#
+# Files generated for rv64_qsys_rv64_0 on 2025.08.28.06:21:58
+files:
+filepath,kind,attributes,module,is_top
+sim/rv64_qsys_rv64_0.v,VERILOG,CONTAINS_INLINE_CONFIGURATION,rv64_qsys_rv64_0,true
+rv64_10/sim/rv64_top.sv,SYSTEM_VERILOG,,rv64_top,false
+#
+# Map from instance-path to kind of module
+instances:
+instancePath,module
+rv64_qsys_rv64_0.rv64_0,rv64_top

@@ -1,0 +1,87 @@
+diff --git a/src/jtag/drivers/xlnx-pcie-xvc.c b/src/jtag/drivers/xlnx-pcie-xvc.c
+index 6ad0255e7..540d7cc96 100644
+--- a/src/jtag/drivers/xlnx-pcie-xvc.c
++++ b/src/jtag/drivers/xlnx-pcie-xvc.c
+@@ -20,6 +20,7 @@
+ #include <jtag/commands.h>
+ #include <helper/replacements.h>
+ #include <helper/bits.h>
++#include <sys/mman.h>
+ 
+ /* Available only from kernel v4.10 */
+ #ifndef PCI_CFG_SPACE_EXP_SIZE
+@@ -45,6 +46,7 @@ struct xlnx_pcie_xvc {
+ 	int fd;
+ 	unsigned offset;
+ 	char *device;
++	char *base;
+ };
+ 
+ static struct xlnx_pcie_xvc xlnx_pcie_xvc_state;
+@@ -55,6 +57,29 @@ static int xlnx_pcie_xvc_read_reg(const int offset, uint32_t *val)
+ 	uint32_t res;
+ 	int err;
+ 
++	if (xlnx_pcie_xvc->base) {
++		volatile uint32_t *addr;
++		uint32_t sts = 0;
++
++		if (offset == XLNX_XVC_TDX_REG) {
++			addr = (volatile uint32_t *)(xlnx_pcie_xvc->base + 8);
++
++			while ((sts&1) == 0)
++				sts = *addr;
++
++			addr = (volatile uint32_t *)(xlnx_pcie_xvc->base + 4);
++			*addr = 0;
++		}
++
++		addr = (volatile uint32_t *)(xlnx_pcie_xvc->base + offset);
++	  sts = *addr;
++		if (val)
++			*val = sts;
++
++		LOG_DEBUG("RD=%02x, %08x", offset, sts);
++		return ERROR_OK;
++	}
++
+ 	/* Note: This should be ok endianness-wise because by going
+ 	 * through sysfs the kernel does the conversion in the config
+ 	 * space accessor functions
+@@ -76,6 +101,21 @@ static int xlnx_pcie_xvc_write_reg(const int offset, const uint32_t val)
+ {
+ 	int err;
+ 
++	if (xlnx_pcie_xvc->base) {
++		LOG_DEBUG("WR=%02x, %08x", offset, val);
++		volatile uint32_t *addr;
++
++		addr = (volatile uint32_t *)(xlnx_pcie_xvc->base + offset);
++		*addr = val;
++
++		if (offset == XLNX_XVC_TDX_REG) {
++			addr = (volatile uint32_t *)(xlnx_pcie_xvc->base + 4);
++			*addr = 1;
++		}
++
++		return ERROR_OK;
++	}
++
+ 	/* Note: This should be ok endianness-wise because by going
+ 	 * through sysfs the kernel does the conversion in the config
+ 	 * space accessor functions
+@@ -386,6 +426,14 @@ static int xlnx_pcie_xvc_init(void)
+ 	uint32_t cap, vh;
+ 	int err;
+ 
++	snprintf(filename, PATH_MAX, "/sys/class/uio/uio0/device/resource0");
++	xlnx_pcie_xvc->fd = open(filename, O_RDWR | O_SYNC);
++	if (xlnx_pcie_xvc->fd >= 0) {
++		xlnx_pcie_xvc->base = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, xlnx_pcie_xvc->fd, 0x1C0000);
++		LOG_INFO("Open %s, fd=%d, base=%p", filename, xlnx_pcie_xvc->fd, xlnx_pcie_xvc->base);
++		return ERROR_OK;
++	}
++
+ 	snprintf(filename, PATH_MAX, "/sys/bus/pci/devices/%s/config",
+ 		 xlnx_pcie_xvc->device);
+ 	xlnx_pcie_xvc->fd = open(filename, O_RDWR | O_SYNC);

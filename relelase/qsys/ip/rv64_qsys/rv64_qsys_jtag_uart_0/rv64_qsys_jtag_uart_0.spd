@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<simPackage>
+ <file
+   path="altera_avalon_jtag_uart_1924/sim/rv64_qsys_jtag_uart_0_altera_avalon_jtag_uart_1924_btboisy.v"
+   type="VERILOG"
+   library="altera_avalon_jtag_uart_1924" />
+ <file
+   path="sim/rv64_qsys_jtag_uart_0.v"
+   type="VERILOG"
+   library="rv64_qsys_jtag_uart_0"
+   hasInlineConfiguration="true" />
+ <topLevel name="rv64_qsys_jtag_uart_0.rv64_qsys_jtag_uart_0" />
+ <deviceFamily name="agilex7" />
+ <device name="AGIB027R29A1E2VR3" />
+</simPackage>

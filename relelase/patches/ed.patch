@@ -1,0 +1,514 @@
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_avmm_wrapper.sv b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_avmm_wrapper.sv
+index 573cf7c..5644dcc 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_avmm_wrapper.sv
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_avmm_wrapper.sv
+@@ -215,10 +215,9 @@ module cafu_csr0_avmm_wrapper
+    input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_4_t  afu_ate_read_data_value_4 ,
+    input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_5_t  afu_ate_read_data_value_5 ,
+    input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_6_t  afu_ate_read_data_value_6 ,
+-   input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_7_t  afu_ate_read_data_value_7 
+-
+-
++   input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_7_t  afu_ate_read_data_value_7 ,
+    
++   output [63:0] base_start_address
+ );
+ 
+ cafu_common_pkg::cafu_cfg_req_64bit_t   treg_req;
+@@ -426,7 +425,8 @@ inst_cafu_csr0_wrapper
+   .hdm_dec_basehigh          (hdm_dec_basehigh         ),
+   .hdm_dec_baselow           (hdm_dec_baselow          ),
+   .hdm_dec_sizehigh          (hdm_dec_sizehigh         ),
+-  .hdm_dec_sizelow           (hdm_dec_sizelow          )
++  .hdm_dec_sizelow           (hdm_dec_sizelow          ),
++  .base_start_address        (base_start_address       )
+ 
+   //// SC <--> CXL
+   //// copied over from sc_afu_wrapper
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv
+index 0c340c0..808bebc 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv
+@@ -221,9 +221,10 @@ module cafu_csr0_wrapper   // ccv_afu_wrapper
+   input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_4_t  afu_ate_read_data_value_4 ,
+   input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_5_t  afu_ate_read_data_value_5 ,
+   input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_6_t  afu_ate_read_data_value_6 ,
+-  input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_7_t  afu_ate_read_data_value_7 
++  input tmp_cafu_csr0_cfg_pkg::tmp_new_AFU_ATOMIC_TEST_READ_DATA_VALUE_7_t  afu_ate_read_data_value_7 ,
+ 
+ 
++  output [63:0] base_start_address
+ );
+ 
+ // =================================================================================================
+@@ -616,6 +617,7 @@ end
+         .hdm_dec_baselow       (hdm_dec_baselow),                   
+         .hdm_dec_sizehigh      (hdm_dec_sizehigh), 
+         .hdm_dec_sizelow       (hdm_dec_sizelow)
++
+     );
+ 
+ `endif
+@@ -772,7 +774,9 @@ mwae_top   inst_mwae_top
+     .error_log_4_reg ( error_log_4_reg ),
+     .error_log_5_reg ( error_log_5_reg ),
+ 
+-    .record_error_out ( mwae_to_cfg_enable_new_error_log3_error_status )
++    .record_error_out ( mwae_to_cfg_enable_new_error_log3_error_status ),
++
++    .base_start_address    (base_start_address)
+ );
+ 
+ // =================================================================================================
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/mwae_top.sv b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/mwae_top.sv
+index f321f04..9f97bc4 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/mwae_top.sv
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/mwae_top.sv
+@@ -96,7 +96,9 @@ module mwae_top   // multi_write_algorithms_engine_top
+   output cafu_common_pkg::t_cafu_axi4_rd_addr_ch      o_axi_rd_addr_chan,
+    input cafu_common_pkg::t_cafu_axi4_rd_addr_ready   i_axi_arready,
+    input cafu_common_pkg::t_cafu_axi4_rd_resp_ch      i_axi_rd_resp_chan,
+-  output cafu_common_pkg::t_cafu_axi4_rd_resp_ready   o_axi_rready
++  output cafu_common_pkg::t_cafu_axi4_rd_resp_ready   o_axi_rready,
++
++  output [63:0] base_start_address
+ );
+ 
+ /* =================================================================================================
+@@ -162,6 +164,8 @@ config_check_t mwae_top_fsm_illegal_config_status;
+ logic [CCV_AFU_ADDR_WIDTH-1:0] base_start_address_reg;
+ logic [CCV_AFU_ADDR_WIDTH-1:0] base_write_back_address_reg;
+ 
++assign base_start_address = start_address_reg.config_test_start_addr;
++
+ logic [31:0]    address_increment_reg;
+ logic [31:0]    address_set_offset_reg;
+ logic [31:0]    base_pattern_reg;
+@@ -827,4 +831,4 @@ endgenerate
+ endmodule
+ `ifdef QUESTA_INTEL_OEM
+ `pragma questa_oem_00 "g5/7VY7gjafKVXE3awRDT/zv+QCaNd2c5JJEP7vaAZPhdgilbvs96w/N6lQnzrsWh7Qnn7bI8PxEv1Vo3YmQKIVeBVMJ90StaLVoq7u7YauYrESeokzc97BKf2LVC21hO5NX3WPi5MYYbRcLzcb1cSX+B81yMOcd6pFih2NiLk4CFhOyd2WbbMEc4+PCx3UIKzAzQ90wwUajaaWN9YWaQJq1CYPcX9edSp8c0X8cWp0YtcdsXbl20phMId3znJPGOr6hNDeyJCby/cTq9f9Z5n5GIGlGcHDdNrGahrBbkcEJSSu8917uhfsxdzz5MRPm+UuQaejc87aFviad4LyberJGxk7lc9vjCoJcPl/6YrJ3mR6KP9vs6ITeS2GKAIdbGgSHVkVQVX92H36QhsOodpDkoeSdTwU0RYwshkxsw8lk4aInhuTTshZiz7NanKnaj2lf3wDULygIEpXCcU8MWTNfARvQnhhZp2UQq/Zvwtt2iWbOPdqw6FNxGdvBmcESHu3Pmh0xeQLX47htcYWiur9zwybBxSVrXqpW9Xul/6CRPR3N5bXi6N3/4E1XjZ2GxhBclzrtVFk3SRYS775HHNfUfZ0/f50huX3SIXWPh/IupvsFBLAlQ4y31OtqGH9JCW3LeXFNYwWgreAbzghYYoiCnif9zqrHSDgpX5JWbgoYrNoOBlxTEn9Sr8ZyZYdsccBzAaPvN+5WtgNbA3Ypl8NfhEn+CjElZyBpqFBtzw749kW+mdAVlOzBkdarcX5WhABhR+0QpZufDorjOlE6vdgy5okq+4z3IrIx8q8t/NCLoPxyN+pu0IkVTKVsYMLMML0lZlEiboJdebqNb18ugisEo5TIje2Y1E0mDWXZ+sFDC/XaXjDW+1TfMgXKoyPnaAuNpjrbAUwBf939ulSKSPyMz6+bubbbAbPq4Oy6UmGRdAp/Ak4cQxn34jJxw+edWNm6Moq4rNBAeRrotvuyZmD2UiaSIBRjBaLpW4VJ5tgYa7Te/byvP7tKJZ5Gom1o"
+-`endif
+\ No newline at end of file
++`endif
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.qsf b/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.qsf
+index 2b750d2..6b76b5c 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.qsf
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.qsf
+@@ -29,8 +29,10 @@ set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
+ set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
+ set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
+ 
+-set_global_assignment -name PWRMGT_SLAVE_DEVICE_TYPE OTHER
+-set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-13"
++#set_global_assignment -name PWRMGT_SLAVE_DEVICE_TYPE OTHER
++#set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-13"
++set_global_assignment -name PWRMGT_SLAVE_DEVICE_TYPE LTC3888
++set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-12"
+ 
+ set_global_assignment -name PWRMGT_SLAVE_DEVICE0_ADDRESS 47
+ set_global_assignment -name PWRMGT_SLAVE_DEVICE1_ADDRESS 00
+@@ -51,7 +53,8 @@ set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
+ source ./constraints/cxltyp2_quartus_constraints_ed_en.tcl
+ 
+ 
+-
++set_global_assignment -name VERILOG_MACRO REVB_DEVKIT
++set_global_assignment -name VERILOG_MACRO AFU_PIO_EXT
+ 
+ source ./constraints/qsf_device_pinout.tcl
+ 
+@@ -220,4 +223,21 @@ set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* -entity cxltyp2_e
+ set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_* -entity cxltyp2_ed
+ set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_* -entity cxltyp2_ed
+ 
++set_global_assignment -name SYSTEMVERILOG_FILE ../../../qsys/rv64/VerilogJtagSerial.v
++set_global_assignment -name SYSTEMVERILOG_FILE ../../../qsys/rv64/jtag_csr.v
++set_global_assignment -name SYSTEMVERILOG_FILE ../../../qsys/rv64/rv64.v
++
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_clock_in.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_reset_in.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_rv64_0.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_iopll_0.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_1.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_1.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_0.ip
++set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_0.ip
++set_global_assignment -name QSYS_FILE ../../../qsys/rv64_qsys.qsys
++set_global_assignment -name QSYS_FILE ../../../qsys/cxldbg.ip
+ 
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.sv b/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.sv
+index 9835114..07e9793 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.sv
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.sv
+@@ -2596,6 +2596,9 @@ ed_top_wrapper_typ2 ed_top_wrapper_typ2_inst
+  // Resets
+   .ip2hdm_reset_n                      (ip2hdm_reset_n),
+ 
++  .slow_clk (refclk4  ),
++  .slow_rstn(ip2hdm_reset_n),
++
+ //MSI-X interface 
+   .pf0_msix_enable                      (pf0_msix_enable ),
+   .pf0_msix_fn_mask                     (pf0_msix_fn_mask),
+diff --git a/intel_rtile_cxl_top_0_ed/hardware_test_design/ed_top_wrapper_typ2.sv b/intel_rtile_cxl_top_0_ed/hardware_test_design/ed_top_wrapper_typ2.sv
+index b78c78e..fa9733e 100644
+--- a/intel_rtile_cxl_top_0_ed/hardware_test_design/ed_top_wrapper_typ2.sv
++++ b/intel_rtile_cxl_top_0_ed/hardware_test_design/ed_top_wrapper_typ2.sv
+@@ -58,6 +58,9 @@ import ed_mc_axi_if_pkg::*;
+     input   logic                     ip2cafu_avmm_rstn,            //cafu_AVMM_rst_n
+     input   logic                     ip2csr_avmm_rstn,             //csr_AVMM_rst_n 
+ 
++    input logic slow_clk,
++    input logic slow_rstn,
++
+     //AVST_interface_Output_from_IP                                                                                                    
+     input   logic                     ed_rx_st0_eop_i,              //AVST segment0 End of Packet
+     input   logic                     ed_rx_st1_eop_i,              //AVST segment1 End of Packet 
+@@ -770,8 +773,35 @@ import ed_mc_axi_if_pkg::*;
+   tmp_cafu_csr0_cfg_pkg::tmp_MC_STATUS_t                   ddr_mc_status;
+   tmp_cafu_csr0_cfg_pkg::tmp_new_CXL_MEM_DEV_STATUS_t      mem_dev_status ;
+ 
+-
+-
++ //////////////////////////////////
++logic                     cafu_avmm_waitrequest;
++logic  [63:0]             cafu_avmm_readdata;
++logic                     cafu_avmm_readdatavalid;
++logic  [63:0]             cafu_avmm_writedata;
++logic                     cafu_avmm_poison;
++logic  [22:0]             cafu_avmm_address;
++logic                     cafu_avmm_write;
++logic                     cafu_avmm_read;
++logic  [7:0]              cafu_avmm_byteenable;
++
++logic                     csr_avmm_waitrequest;
++logic  [63:0]             csr_avmm_readdata;
++logic                     csr_avmm_readdatavalid;
++logic  [63:0]             csr_avmm_writedata;
++logic                     csr_avmm_poison;
++logic  [22:0]             csr_avmm_address;
++logic                     csr_avmm_write;
++logic                     csr_avmm_read;
++logic  [7:0]              csr_avmm_byteenable;
++
++wire [23:0] ip2cafu_avmm_address_r;
++assign ip2cafu_avmm_address_r[21:0] = ip2cafu_avmm_address[21:0];
++assign ip2cafu_avmm_address_r[22]   = ip2cafu_avmm_poison;
++assign ip2cafu_avmm_address_r[23]   = (ip2cafu_avmm_address[21] || ip2cafu_avmm_address[20:18] != 3'b111) ? 1'b0 : 1'b1;
++
++assign cafu_avmm_poison = cafu_avmm_address[22];
++///////////////////////////////////
++//
+     logic                                        ip2hdm_reset_n_f                     ;
+     logic                                        ip2hdm_reset_n_ff                    ;
+ 
+@@ -1039,6 +1069,7 @@ assign  usr2ip_debug_write                       = '0
+ assign  usr2ip_debug_read                        = '0                                            ;
+ assign  usr2ip_debug_byteenable                  = '0                                            ;
+ 
++`ifndef AFU_PIO_EXT
+ assign  afu_axi_aw.awsize                        =   t_cafu_axi4_burst_size_encoding'(afu_axi_awsize)  ;
+ assign  afu_axi_aw.awburst                       =   t_cafu_axi4_burst_encoding'(afu_axi_awburst)      ;
+ assign  afu_axi_aw.awprot                        =   t_cafu_axi4_prot_encoding'(afu_axi_awprot)        ;
+@@ -1051,6 +1082,7 @@ assign  afu_axi_ar.arprot                        =   t_cafu_axi4_prot_encoding'(
+ assign  afu_axi_ar.arqos                         =   t_cafu_axi4_qos_encoding'(afu_axi_arqos)          ;
+ assign  afu_axi_ar.arcache                       =   t_cafu_axi4_arcache_encoding'(afu_axi_arcache)    ;
+ assign  afu_axi_ar.arlock                        =   t_cafu_axi4_lock_encoding'(afu_axi_arlock)        ;
++`endif
+ 
+ assign  cafu2ip_quiesce_ack                      =  ip2cafu_quiesce_req_ff                       ; 
+ 
+@@ -1440,6 +1472,7 @@ always_ff@(posedge ip2hdm_clk) ip2hdm_reset_n_ff <= ip2hdm_reset_n_f ;
+   //-------------------------------------------------------
+ 
+ 
++logic [63:0] base_start_address;
+ 
+ cafu_csr0_avmm_wrapper
+ #(
+@@ -1467,6 +1500,7 @@ cafu_csr0_avmm_wrapper_inst
+         .ccv_afu_conf_base_addr_high_valid  (        ccv_afu_conf_base_addr_high_valid  ),                                  
+         .ccv_afu_conf_base_addr_low         (        ccv_afu_conf_base_addr_low         ),                                  
+         .ccv_afu_conf_base_addr_low_valid   (        ccv_afu_conf_base_addr_low_valid   ),                                  
++`ifndef AFU_PIO_EXT
+         // AXI-MM interface - write address channel     
+         .awid                               (        afu_axi_aw.awid                    ),                                  
+         .awaddr                             (        afu_axi_aw.awaddr                  ),                                  
+@@ -1516,6 +1550,7 @@ cafu_csr0_avmm_wrapper_inst
+         .ruser                              (        afu_axi_r.ruser                    ),                                  
+         .rvalid                             (        afu_axi_r.rvalid                   ),                                  
+         .rready                             (        afu_axi_rready                     ),                                  
++`endif
+         // cfg signals
+ 	.cafu2ip_csr0_cfg_if                (        cafu2ip_csr0_cfg_if                ),                                  
+         .ip2cafu_csr0_cfg_if                (        ip2cafu_csr0_cfg_if                ), 
+@@ -1527,15 +1562,15 @@ cafu_csr0_avmm_wrapper_inst
+         // CAFU to CXL-IP , to indicate the cache evict policy
+         .usr2ip_cache_evict_policy          (        usr2ip_cache_evict_policy          ),                                  
+         // Between AFU and CXL_IP CSR Access  AVMM  Bus                           
+-        .csr_avmm_waitrequest               (        cafu2ip_avmm_waitrequest           ),                                  
+-        .csr_avmm_readdata                  (        cafu2ip_avmm_readdata              ),                                  
+-        .csr_avmm_readdatavalid             (        cafu2ip_avmm_readdatavalid         ),                                  
+-        .csr_avmm_writedata                 (        ip2cafu_avmm_writedata             ),                                  
+-        .csr_avmm_address                   (        ip2cafu_avmm_address               ),                                  
+-        .csr_avmm_write                     (        ip2cafu_avmm_write                 ),                                  
+-        .csr_avmm_read                      (        ip2cafu_avmm_read                  ),                                  
+-        .csr_avmm_poison                    (        ip2cafu_avmm_poison                ),                                  
+-        .csr_avmm_byteenable                (        ip2cafu_avmm_byteenable            ),                                   
++        .csr_avmm_waitrequest               (        cafu_avmm_waitrequest              ),
++        .csr_avmm_readdata                  (        cafu_avmm_readdata                 ),
++        .csr_avmm_readdatavalid             (        cafu_avmm_readdatavalid            ),
++        .csr_avmm_writedata                 (        cafu_avmm_writedata                ),
++        .csr_avmm_address                   (        cafu_avmm_address                  ),
++        .csr_avmm_write                     (        cafu_avmm_write                    ),
++        .csr_avmm_read                      (        cafu_avmm_read                     ),
++        .csr_avmm_poison                    (        cafu_avmm_poison                   ),
++        .csr_avmm_byteenable                (        cafu_avmm_byteenable               ),
+ 	// ATE interface signals
+         .afu_ate_ctrl             (afu_ate_ctrl           ), 
+         .afu_ate_force_disable    (afu_ate_force_disable  ), 
+@@ -1566,9 +1601,94 @@ cafu_csr0_avmm_wrapper_inst
+         .hdm_dec_basehigh          (hdm_dec_basehigh         ),
+         .hdm_dec_baselow           (hdm_dec_baselow          ),
+         .hdm_dec_sizehigh          (hdm_dec_sizehigh         ),
+-        .hdm_dec_sizelow           (hdm_dec_sizelow          )
++        .hdm_dec_sizelow           (hdm_dec_sizelow          ),
++
++        .base_start_address        (base_start_address       )
+ );
+ 
++`ifndef VCSSIM
++	wire [255:0] ip2cafu_avmm_dbg = {
++	   ip2cafu_avmm_byteenable, cafu2ip_avmm_waitrequest,   ip2cafu_avmm_writedata, ip2cafu_avmm_write,
++	   cafu2ip_avmm_readdata,   cafu2ip_avmm_readdatavalid, ip2cafu_avmm_address,   ip2cafu_avmm_read};
++	wire [255:0] ip2cafu_avmm_trg = {cafu2ip_avmm_waitrequest, cafu2ip_avmm_readdatavalid, ip2cafu_avmm_read, ip2cafu_avmm_write};
++	cxldbg ip2cafu_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (ip2cafu_avmm_trg),
++		.acq_data_in    (ip2cafu_avmm_dbg)
++  );
++
++  wire [255:0] axi_aw_dbg;
++  wire [31:0]  axi_aw_trg;
++  wire [255:0] axi_w_dbg;
++  wire [31:0]  axi_w_trg;
++  wire [255:0] axi_b_dbg;
++  wire [31:0]  axi_b_trg;
++  assign axi_aw_dbg[63:0]  = afu_axi_aw.awaddr;
++  assign axi_aw_dbg[64]    = afu_axi_aw.awvalid;
++  assign axi_aw_dbg[65]    = afu_axi_awready;
++  assign axi_aw_dbg[77:66] = afu_axi_aw.awid;
++  assign axi_aw_trg[0]     = afu_axi_aw.awvalid;
++  assign axi_aw_trg[1]     = afu_axi_awready;
++
++  assign axi_w_dbg[0]      = afu_axi_w.wvalid;
++  assign axi_w_dbg[1]      = afu_axi_wready;
++  assign axi_w_dbg[2]      = afu_axi_w.wlast;
++  assign axi_w_dbg[63:3]   = afu_axi_w.wstrb;
++  assign axi_w_dbg[255:64] = afu_axi_w.wdata;
++  assign axi_w_trg[0]      = afu_axi_w.wvalid;
++  assign axi_w_trg[1]      = afu_axi_wready;
++
++  assign axi_b_dbg[11:0]   = afu_axi_b.bid;
++  assign axi_b_dbg[12]     = afu_axi_b.bvalid;
++  assign axi_b_dbg[13]     = afu_axi_bready;
++  assign axi_b_trg[0]      = afu_axi_b.bvalid;
++  assign axi_b_trg[1]      = afu_axi_bready;
++
++cxldbg aw_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (axi_aw_trg),
++		.acq_data_in    (axi_aw_dbg));
++cxldbg w_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (axi_w_trg),
++		.acq_data_in    (axi_w_dbg));
++cxldbg b_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (axi_b_trg),
++		.acq_data_in    (axi_b_dbg));
++
++  wire [255:0] axi_ar_dbg;
++  wire [31:0]  axi_ar_trg;
++  wire [255:0] axi_r_dbg;
++  wire [31:0]  axi_r_trg;
++  // AR
++  assign axi_ar_dbg[63:0]  = afu_axi_ar.araddr;
++  assign axi_ar_dbg[64]    = afu_axi_ar.arvalid;
++  assign axi_ar_dbg[65]    = afu_axi_arready;
++  assign axi_ar_dbg[77:66] = afu_axi_ar.arid;
++  assign axi_ar_trg[0]     = afu_axi_ar.arvalid;
++  assign axi_ar_trg[1]     = afu_axi_arready;
++  // R
++  assign axi_r_dbg[11:0]  = afu_axi_r.rid;
++  assign axi_r_dbg[12]    = afu_axi_r.rvalid;
++  assign axi_r_dbg[13]    = afu_axi_rready;
++  assign axi_r_dbg[14]    = afu_axi_r.rlast;
++  assign axi_r_dbg[255:16]= afu_axi_r.rdata;
++
++  assign axi_r_trg[0]  = afu_axi_r.rvalid;
++  assign axi_r_trg[1]  = afu_axi_rready;
++
++cxldbg ar_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (axi_ar_trg),
++		.acq_data_in    (axi_ar_dbg));
++
++cxldbg r_dbg (
++		.acq_clk        (ip2cafu_avmm_clk),
++		.acq_trigger_in (axi_r_trg),
++		.acq_data_in    (axi_r_dbg));
++
++`endif
+ 
+ `ifdef BYPASS_ATE 
+ 
+@@ -1940,7 +2060,6 @@ intel_cxl_aer intel_cxl_aer_inst (
+   //-------------------------------------------------------
+   // CXL PIO                                  
+   //-------------------------------------------------------
+-
+ intel_cxl_pio_ed_top #(.PF1_BAR01_SIZE_VALUE (PF1_BAR01_SIZE_VALUE ))
+       intel_cxl_pio_ed_top_inst  (                             
+ 		.Clk_i                     (     ip2hdm_clk                ),
+@@ -1958,7 +2077,7 @@ intel_cxl_pio_ed_top #(.PF1_BAR01_SIZE_VALUE (PF1_BAR01_SIZE_VALUE ))
+ 		.pio_txc_payload           (     pio_txc_payload           ),  
+ 		.pio_txc_sop               (     pio_txc_sop               ),  
+ 		.pio_txc_valid             (     pio_txc_valid             ),  
+-    		.pio_to_send_cpl	   (	 pio_to_send_cpl	   ),
++   		.pio_to_send_cpl	       (	 pio_to_send_cpl	       ),
+ 		.ed_rx_bus_number          (     ed_rx_bus_number          ),
+ 		.ed_rx_device_number       (     ed_rx_device_number       )
+ 		);                                                                                  
+@@ -2238,22 +2357,119 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
+ 
+ 
+ 
+-
+ //--------------------------------------------------------------------
+ // i-AFU
+ //--------------------------------------------------------------------
+ 
+-
+- afu_top afu_top_inst(
++`ifndef AFU_PIO_EXT
++afu_top afu_top_inst(
+     .afu_clk                          ( ip2hdm_clk               ),
+     .afu_rstn                         ( ip2hdm_reset_n_f         ),
+-    .cxlip2iafu_to_mc_axi4            ( cxlip2iafu_to_mc_axi4    ), 
+-    .iafu2mc_to_mc_axi4               ( iafu2mc_to_mc_axi4       ), 
+-    .mc2iafu_from_mc_axi4             ( mc2iafu_from_mc_axi4     ), 
+-    .iafu2cxlip_from_mc_axi4          ( iafu2cxlip_from_mc_axi4  )  
++    .cxlip2iafu_to_mc_axi4            ( cxlip2iafu_to_mc_axi4    ),
++    .iafu2mc_to_mc_axi4               ( iafu2mc_to_mc_axi4       ),
++    .mc2iafu_from_mc_axi4             ( mc2iafu_from_mc_axi4     ),
++    .iafu2cxlip_from_mc_axi4          ( iafu2cxlip_from_mc_axi4  )
+ );
++`else
+ 
+-
++assign iafu2mc_to_mc_axi4      = cxlip2iafu_to_mc_axi4;
++assign iafu2cxlip_from_mc_axi4 = mc2iafu_from_mc_axi4;
++
++// bypass host, Target HDM
++localparam [5:0] AXUSER = 6'b11_0000;
++
++logic [63:0] afu_axi_awaddr;
++logic [63:0] afu_axi_araddr;
++
++// ref: CXL_IP_UG_xxx.pdf
++// awlen   == 0          one burst only
++// awsize  == 0b110      64Byte only
++// awburst == 0b00       fixed address only
++// awlock, awcache, awprot, awqos, aqregion, == 0
++// awuser [3:0] TODO
++assign afu_axi_aw.awlen    = 'h0;
++assign afu_axi_aw.awsize   = t_cafu_axi4_burst_size_encoding'('b110 );
++assign afu_axi_aw.awburst  = t_cafu_axi4_burst_encoding'     ('b00  );
++assign afu_axi_aw.awlock   = t_cafu_axi4_lock_encoding'      ('h0   );
++assign afu_axi_aw.awcache  = t_cafu_axi4_awcache_encoding'   ('h0   );
++assign afu_axi_aw.awprot   = t_cafu_axi4_prot_encoding'      ('h0   );
++assign afu_axi_aw.awqos    = t_cafu_axi4_qos_encoding'       ('h0   );
++assign afu_axi_aw.awregion = 'h0;
++assign afu_axi_aw.awuser   = AXUSER;
++assign afu_axi_aw.awaddr   = afu_axi_awaddr + base_start_address;
++
++assign afu_axi_ar.arlen    = 'h0;
++assign afu_axi_ar.arsize   = t_cafu_axi4_burst_size_encoding'('b110 );
++assign afu_axi_ar.arburst  = t_cafu_axi4_burst_encoding'     ('b00  );
++assign afu_axi_ar.arlock   = t_cafu_axi4_lock_encoding'      ('h0   );
++assign afu_axi_ar.arcache  = t_cafu_axi4_arcache_encoding'   ('h0   );
++assign afu_axi_ar.arprot   = t_cafu_axi4_prot_encoding'      ('h0   );
++assign afu_axi_ar.arqos    = t_cafu_axi4_qos_encoding'       ('h0   );
++assign afu_axi_ar.arregion = 'h0;
++assign afu_axi_ar.aruser   = AXUSER;
++assign afu_axi_ar.araddr   = afu_axi_araddr + base_start_address;
++
++rv64_qsys
++//afu_pio_qsys
++afu_top_inst
++(
++.slow_clk_clk      (slow_clk          ), //  slow_clk.clk
++.slow_rstn_reset_n (ip2hdm_reset_n    ), //  hip_rstn.reset_n
++.csr_rstn_reset_n  (ip2cafu_avmm_rstn ), //  csr_rstn.reset_n
++.csr_clk_clk       (ip2cafu_avmm_clk  ), //   csr_clk.clk
++.hip_clk_clk       (ip2hdm_clk        ), //   hip_clk.clk
++.hip_rstn_reset_n  (ip2hdm_reset_n    ), //  hip_rstn.reset_n
++
++.csr_mm_m0_waitrequest   (cafu_avmm_waitrequest   ), // csr_mm_m0.waitrequest
++.csr_mm_m0_readdata      (cafu_avmm_readdata      ), //          .readdata
++.csr_mm_m0_readdatavalid (cafu_avmm_readdatavalid ), //          .readdatavalid
++.csr_mm_m0_burstcount    (                        ), //          .burstcount
++.csr_mm_m0_writedata     (cafu_avmm_writedata     ), //          .writedata
++.csr_mm_m0_address       (cafu_avmm_address       ), //          .address
++.csr_mm_m0_write         (cafu_avmm_write         ), //          .write
++.csr_mm_m0_read          (cafu_avmm_read          ), //          .read
++.csr_mm_m0_byteenable    (cafu_avmm_byteenable    ), //          .byteenable
++.csr_mm_m0_debugaccess   (                        ), //          .debugaccess
++
++.csr_mm_s0_waitrequest   (cafu2ip_avmm_waitrequest   ), // csr_mm_s0.waitrequest
++.csr_mm_s0_readdata      (cafu2ip_avmm_readdata      ), //          .readdata
++.csr_mm_s0_readdatavalid (cafu2ip_avmm_readdatavalid ), //          .readdatavalid
++.csr_mm_s0_burstcount    (0                          ), //          .burstcount
++.csr_mm_s0_writedata     (ip2cafu_avmm_writedata     ), //          .writedata
++.csr_mm_s0_address       (ip2cafu_avmm_address_r     ), //          .address
++.csr_mm_s0_write         (ip2cafu_avmm_write         ), //          .write
++.csr_mm_s0_read          (ip2cafu_avmm_read          ), //          .read
++.csr_mm_s0_byteenable    (ip2cafu_avmm_byteenable    ), //          .byteenable
++.csr_mm_s0_debugaccess   (                           ), //          .debugaccess
++
++.ddr4_mm_awid    (afu_axi_aw.awid    ), //   ddr4_mm.awid
++.ddr4_mm_awaddr  (afu_axi_awaddr     ), //          .awaddr
++.ddr4_mm_awprot  (                   ), //          .awprot
++.ddr4_mm_awvalid (afu_axi_aw.awvalid ), //          .awvalid
++.ddr4_mm_awready (afu_axi_awready    ), //          .awready
++.ddr4_mm_wdata   (afu_axi_w.wdata    ), //          .wdata
++.ddr4_mm_wstrb   (afu_axi_w.wstrb    ), //          .wstrb
++.ddr4_mm_wlast   (afu_axi_w.wlast    ), //          .wlast
++.ddr4_mm_wvalid  (afu_axi_w.wvalid   ), //          .wvalid
++.ddr4_mm_wready  (afu_axi_wready     ), //          .wready
++.ddr4_mm_bid     (afu_axi_b.bid      ), //          .bid
++.ddr4_mm_bresp   (afu_axi_b.bresp    ), //          .bresp
++.ddr4_mm_bvalid  (afu_axi_b.bvalid   ), //          .bvalid
++.ddr4_mm_bready  (afu_axi_bready     ), //          .bready
++
++.ddr4_mm_arid    (afu_axi_ar.arid    ), //          .arid
++.ddr4_mm_araddr  (afu_axi_araddr     ), //          .araddr
++.ddr4_mm_arprot  (                   ), //          .arprot
++.ddr4_mm_arvalid (afu_axi_ar.arvalid ), //          .arvalid
++.ddr4_mm_arready (afu_axi_arready    ), //          .arready
++.ddr4_mm_rid     (afu_axi_r.rid      ), //          .rid
++.ddr4_mm_rdata   (afu_axi_r.rdata    ), //          .rdata
++.ddr4_mm_rresp   (afu_axi_r.rresp    ), //          .rresp
++.ddr4_mm_rlast   (afu_axi_r.rlast    ), //          .rlast
++.ddr4_mm_rvalid  (afu_axi_r.rvalid   ), //          .rvalid
++.ddr4_mm_rready  (afu_axi_rready     )  //          .rready
++);
++`endif
+ //--------------------------------------------------------------------
+ // DDR Memory Controller Module
+ //--------------------------------------------------------------------
