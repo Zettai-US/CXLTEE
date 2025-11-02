@@ -1,0 +1,23 @@
+IP Ports Diff Report for rv64_qsys
+Sun Nov  2 19:22:41 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. IP Information
+
+
+
++-------------------------------------------------------------------------------------------------------------+
+; IP Information                                                                                              ;
++----------------------+--------------------------------------------------------------------------------------+
+; IP Variation Name    ; rv64_qsys                                                                            ;
+; Prior Version        ; ACDS_v24.1                                                                           ;
+; New Version          ; ACDS_v24.2                                                                           ;
+; New File             ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/synth/rv64_qsys.v ;
+; Has Port Differences ; No                                                                                   ;
++----------------------+--------------------------------------------------------------------------------------+
+
+

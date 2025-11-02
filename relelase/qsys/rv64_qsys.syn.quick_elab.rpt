@@ -1,0 +1,113 @@
+Synthesis report
+Sun Nov  2 20:24:14 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Design Analysis Summary
+  3. Verilog Macro Usage
+  4. Warnings for rv64/tilelink_cxl_pkg.sv
+  5. Design Analysis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++------------------------------------------------------------+
+; Design Analysis Summary                                    ;
++------------------------+-----------------------------------+
+; Design Analysis Status ; Failed - Sun Nov  2 20:24:13 2025 ;
+; Revision Name          ; rv64_qsys                         ;
+; Top-level Entity Name  ; rv64_qsys                         ;
+; Family                 ; Agilex 7                          ;
++------------------------+-----------------------------------+
+
+
++-------------------------------------------------------------------+
+; Verilog Macro Usage                                               ;
++-----------------------------+----------+------+-------+-----------+
+; Name                        ; Location ; From ; Value ; Arguments ;
++-----------------------------+----------+------+-------+-----------+
+; rv64/tilelink_cxl_bridge.sv ;          ;      ;       ;           ;
+;     SIMULATION              ;          ;      ;       ;           ;
+;         Refer               ; 602      ; None ;       ;           ;
++-----------------------------+----------+------+-------+-----------+
+&lt;same as above&gt; indicates that the value matches the previous occurence of the macro.
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/tilelink_cxl_pkg.sv                                                                                                                                                  ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                                                         ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 21442      ; Warning  ; 9     ; Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(179): parameter 'DATA_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(180): parameter 'DATA_BYTES' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(183): parameter 'TL_SOURCE_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(184): parameter 'AXI_ID_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam    ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(185): parameter 'TL_SINK_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam   ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(188): parameter 'NUM_TRACKERS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam    ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(191): parameter 'CACHELINE_SIZE' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam  ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(192): parameter 'CACHELINE_BITS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam  ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++--------------------------+
+; Design Analysis Messages ;
++--------------------------+
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Processing started: Sun Nov  2 20:24:01 2025
+    Info: System process ID: 1550692
+Info: Command: quartus_syn --read_settings_files=on --write_settings_files=off rv64_qsys -c rv64_qsys --quick_elab
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "rv64_qsys"
+Info: Revision = "rv64_qsys"
+Info: Running Design Analysis for tile IP
+Info: Analyzing source files for Design Analysis mode for tile IP
+Info (21958): Initialized Quartus Message Database
+Info (18237): File "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1/altera_avalon_mm_bridge_2010/synth/altera_merlin_waitrequest_adapter.v" is a duplicate of already analyzed file "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0/altera_avalon_mm_bridge_2010/synth/altera_merlin_waitrequest_adapter.v" (same filename, same library name and same md5 digest). Skipping analysis of this file.
+Info (18237): File "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1/altera_avalon_mm_bridge_2010/synth/altera_avalon_sc_fifo.v" is a duplicate of already analyzed file "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0/altera_avalon_mm_bridge_2010/synth/altera_avalon_sc_fifo.v" (same filename, same library name and same md5 digest). Skipping analysis of this file.
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 178
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(179): parameter 'DATA_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 179
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(180): parameter 'DATA_BYTES' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 180
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(183): parameter 'TL_SOURCE_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 183
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(184): parameter 'AXI_ID_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 184
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(185): parameter 'TL_SINK_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 185
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(188): parameter 'NUM_TRACKERS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 188
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(191): parameter 'CACHELINE_SIZE' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 191
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(192): parameter 'CACHELINE_BITS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 192
+Info (19551): Verilog HDL info at rv64_cxl_wrapper.sv(20): <system-reminder> File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_wrapper.sv Line: 20
+Info (19551): Verilog HDL info at rv64_cxl_wrapper.sv(20):  ^ File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_wrapper.sv Line: 20
+Error (13411): Verilog HDL syntax error at rv64_cxl_wrapper.sv(20) near text < File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_wrapper.sv Line: 20
+Error: Quartus Prime Synthesis was unsuccessful. 1 error, 0 warnings
+    Error: Peak virtual memory: 1350 megabytes
+    Error: Processing ended: Sun Nov  2 20:24:14 2025
+    Error: Elapsed time: 00:00:13
+    Error: System process ID: 1550692
+
+

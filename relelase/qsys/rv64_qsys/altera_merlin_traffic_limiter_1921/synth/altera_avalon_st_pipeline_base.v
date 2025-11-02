@@ -24,9 +24,9 @@
 // agreement for further details.
 
 
-// $File: //acds/rel/24.1/ip/iconnect/avalon_st/altera_avalon_st_pipeline_stage/altera_avalon_st_pipeline_base.v $
+// $File: //acds/rel/24.2/ip/iconnect/avalon_st/altera_avalon_st_pipeline_stage/altera_avalon_st_pipeline_base.v $
 // $Revision: #1 $
-// $Date: 2024/02/01 $
+// $Date: 2024/05/02 $
 // $Author: psgswbuild $
 //------------------------------------------------------------------------------
 
@@ -218,5 +218,5 @@ module altera_avalon_st_pipeline_base (
    endgenerate
 endmodule
 `ifdef QUESTA_INTEL_OEM
-`pragma questa_oem_00 "4XeedYC2d5cuadvCJho763aSSkl1DRkxkQvoksMJv2VSpzATyoN8DqHo//teYnH8r162T4uH+BCa200GxyJP31cBno1sEsJk77E+qkjc8lZYjykrG0EIfQmjezkrpycnghQBNehMvorEdlwQS1QrIwscD7jaPxEU/CLR7ot04MotVla9fxGEAryOoaYgp4YUIXkzbQ53M3Az+ttWfnaiDklcQ3ejpqjMrKcwpwFZLnZOgHfQXc1wEa+d8d629rnMKGC6+/UG6C1Vf+DpHQY2TRXTlqjiCa7DQWt+09iwZNx7z6JG1/OgPftrs2j/oAhLXRX25o4h2GyfYmkvMNpVQZ/rsWZl1ekB3zJULd4roRuD2ku3F85nbPvqoYsyYn2vDYZPVGW2EdsZpCsA3m2JOFQx0yxgoarghhq/JJBCph+oqrp4GBlfV81B7gFPuSQJN53pe6fW4qmVu9XDVaOlyjRZ20uk+Ale5To3hT3Z2PVBVPfsQJse+BZDLa3ADCpP6qVTGyB3h/nPBLbxM4ZPLJyhDe6VdKJe14ym8droqtLDq3SVdMKOv1AG58j1oXuFa4NqugZ+olOSOuWP0KgJEupJycsQNl5kjt4gRc+/t6GnO5vzg39EC+hI70d7WeFM07BwPJY7Sdohl9uqliRBNm0LPy3Iu6qoQXOF0l2oH0eI3Mp68Fb5AePxI2dhU85dEe/ELjXry6ypyi+1zdzhf5qZtZsqBh1F0ciJPUaFsTZw+P3bewdlkZEHyyfO7p0Nl7r6TqJeq/dz94TBgfmpPdavK9XLfkH+KDZUoONjrZ66xhLFgfjIyCEC1ivlN7uoM6cnEZZLaPHpY7V5is9++TuDiAes1kGiUu83aXcQ+22d2PtQrFG9V6lfeushvyMHKwiPbg35jV3dGNjmR5FNJatbNsKu3S/qKHJ2ZHNYOPR6/voECjaHiapdMLKl1t+l23TrQKVwCPH5SLIthPqJuiLUnjV7/+e5K+Jvr5Q9GyoILKrbWxFmik9OYfQwPMSt"
+`pragma questa_oem_00 "xwpiuDGojzO+iZ7fkiSoFLbX7yMHi5bOnwMCSlKnkfF0NhUECXHD4Kr4JgdKjz6QfhT1pYa+rLmoYmU0OOOAYZDg48GiF8R09xsQtQE0IhCWLO0mZQaOb9yhYXgb2gfqdKwZE38zj9d9lXqQTV7SMbLH/srYf4pXQOMf/iWmWaILRczoJfPbZ1rE5dGB+y4nvlOB9pIDLTUuVE18iU9PloRH5CrGfA9hoKL0lQLjsaTQtAHJP2/Ho8iTJXrtFEo8OlmMw2X0wNog2fG21TUxttlm4wprUZAELNwKZQ7C66ZVWT2kdG/u5zQ6vQ7YcyvexRXkbm1EWnsEk+5R6/iRT7eMcphbyaExpAL0P/smjKuj9iBlToO+OGjFw1ReF3U2mPfvsuITNkLvW5aY6oxuqZJqHCSUJPMzIjrcKLmo9aRbfBGPpiiBF4kAhVXO+621H1kW3gRRDvYvv++TIWj3esA3Mhs+v9zeVyJIaEbNDJPponmkWtDew5RsVaXbWNqe6+YSgQLPW0uKWC8KPOnwwynqLWkf3WfZfM9Wyeucjea0V2nqEqryxw4widZ7CFqi0sdqEVcWgSXEyJ710BCnSTmUeiMWEcilb03zzvxgVUSKS/2LkUZAIQSXnkEjEr1ngBsvIj6OhHsR4lfTiVnJGdvZ0atkD7oGgmoZ0eJnGwyAxKCuHDq3zEAHVqbOyCMzBznx1LggnkTDqt9WsPi6IpNj0BXFMCO1WVkTJ3ASrZfWEj2NmzZEm2gFhYOhd6b4XHXjmXVI0ncsP5mtDR81nvliKagQDQsSwn9fplai7ZHJkMtV23s1AdHEnUa/cvRDhONweuUFK6yK/kvHaLAgUL/g81wCvet6jtVNpzPZDsSRy7zdfg+FkHTmNLw7mxHJXQf/CVoFhAeEjWvX+T+DmPKEhfjhDNq8UZajKNGhgjRfpGL0T/Z4a9dm+LTx9hXA+dHhZxg6wMO2uO0D3Q3Em3ogVoVM2IG2U+aLbEFPLomSLOx+x60fxfL2iW8eUvUw"
 `endif

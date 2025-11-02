@@ -1,0 +1,23 @@
+IP Ports Diff Report for rv64_qsys_axi_bridge_0
+Sun Nov  2 19:22:41 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. IP Information
+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------+
+; IP Information                                                                                                                                     ;
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+; IP Variation Name    ; rv64_qsys_axi_bridge_0                                                                                                      ;
+; Prior Version        ; 19.4.0                                                                                                                      ;
+; New Version          ; 19.5.0                                                                                                                      ;
+; New File             ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/synth/rv64_qsys_axi_bridge_0.v ;
+; Has Port Differences ; No                                                                                                                          ;
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+
+

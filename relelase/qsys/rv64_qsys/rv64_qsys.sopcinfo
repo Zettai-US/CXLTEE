@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <EnsembleReport name="rv64_qsys" kind="rv64_qsys" version="1.0" fabric="QSYS">
- <!-- Format version 24.1 115 (Future versions may contain additional information.) -->
- <!-- 2025.08.28.06:22:04 -->
+ <!-- Format version 24.2 40 (Future versions may contain additional information.) -->
+ <!-- 2025.11.02.19:22:40 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -614,6 +614,22 @@ the requested settings for a module instance. -->
                             <value>1</value>
                         </entry>
                         <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
                             <key>readAcceptanceCapability</key>
                             <value>16</value>
                         </entry>
@@ -1004,6 +1020,22 @@ the requested settings for a module instance. -->
                         <entry>
                             <key>maximumOutstandingTransactions</key>
                             <value>1</value>
+                        </entry>
+                        <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
                         </entry>
                         <entry>
                             <key>readIssuingCapability</key>
@@ -2617,7 +2649,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -2663,7 +2695,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="clk_reset" kind="reset_sink" version="24.1">
+  <interface name="clk_reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -2709,7 +2741,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="s0" kind="altera_axi4_slave" version="24.1">
+  <interface name="s0" kind="altera_axi4_slave" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -2791,6 +2823,38 @@ parameters are a RESULT of the module parameters. -->
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="dataCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="addressCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="securityAttribute">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="userData">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
     <valid>true</valid>
    </parameter>
    <parameter name="readAcceptanceCapability">
@@ -3123,7 +3187,7 @@ parameters are a RESULT of the module parameters. -->
     <role>rready</role>
    </port>
   </interface>
-  <interface name="m0" kind="altera_axi4_master" version="24.1">
+  <interface name="m0" kind="altera_axi4_master" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -3205,6 +3269,38 @@ parameters are a RESULT of the module parameters. -->
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="dataCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="addressCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="securityAttribute">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="userData">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
     <valid>true</valid>
    </parameter>
    <parameter name="readIssuingCapability">
@@ -3848,7 +3944,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="in_clk" kind="clock_sink" version="24.1">
+  <interface name="in_clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -3910,7 +4006,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="out_clk" kind="clock_source" version="24.1">
+  <interface name="out_clk" kind="clock_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -4379,7 +4475,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="in_clk" kind="clock_sink" version="24.1">
+  <interface name="in_clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -4441,7 +4537,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="out_clk" kind="clock_source" version="24.1">
+  <interface name="out_clk" kind="clock_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -4928,7 +5024,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="in_clk" kind="clock_sink" version="24.1">
+  <interface name="in_clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -4990,7 +5086,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="out_clk" kind="clock_source" version="24.1">
+  <interface name="out_clk" kind="clock_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -5697,7 +5793,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="refclk" kind="clock_sink" version="24.1">
+  <interface name="refclk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -5763,7 +5859,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="locked" kind="conduit_end" version="24.1">
+  <interface name="locked" kind="conduit_end" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -5821,7 +5917,7 @@ parameters are a RESULT of the module parameters. -->
     <role>export</role>
    </port>
   </interface>
-  <interface name="reset" kind="reset_sink" version="24.1">
+  <interface name="reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -5871,7 +5967,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset</role>
    </port>
   </interface>
-  <interface name="outclk0" kind="clock_source" version="24.1">
+  <interface name="outclk0" kind="clock_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -6302,6 +6398,10 @@ the requested settings for a module instance. -->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>wellBehavedWaitrequest</key>
@@ -7280,7 +7380,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -7342,7 +7442,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="reset" kind="reset_sink" version="24.1">
+  <interface name="reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -7388,7 +7488,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="avalon_jtag_slave" kind="avalon_slave" version="24.1">
+  <interface name="avalon_jtag_slave" kind="avalon_slave" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -7704,6 +7804,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -7886,7 +7994,7 @@ parameters are a RESULT of the module parameters. -->
     <role>waitrequest</role>
    </port>
   </interface>
-  <interface name="irq" kind="interrupt_sender" version="24.1">
+  <interface name="irq" kind="interrupt_sender" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -8313,6 +8421,10 @@ the requested settings for a module instance. -->
                             <value>0</value>
                         </entry>
                         <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
+                        </entry>
+                        <entry>
                             <key>wellBehavedWaitrequest</key>
                             <value>false</value>
                         </entry>
@@ -8601,6 +8713,10 @@ the requested settings for a module instance. -->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>writeWaitTime</key>
@@ -9548,7 +9664,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -9594,7 +9710,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="reset" kind="reset_sink" version="24.1">
+  <interface name="reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -9640,7 +9756,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset</role>
    </port>
   </interface>
-  <interface name="s0" kind="avalon_slave" version="24.1">
+  <interface name="s0" kind="avalon_slave" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -9956,6 +10072,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -10156,7 +10280,7 @@ parameters are a RESULT of the module parameters. -->
     <role>debugaccess</role>
    </port>
   </interface>
-  <interface name="m0" kind="avalon_master" version="24.1">
+  <interface name="m0" kind="avalon_master" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -10419,6 +10543,14 @@ parameters are a RESULT of the module parameters. -->
    <parameter name="waitrequestAllowance">
     <type>int</type>
     <value>0</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>true</visible>
@@ -10861,6 +10993,10 @@ the requested settings for a module instance. -->
                             <value>0</value>
                         </entry>
                         <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
+                        </entry>
+                        <entry>
                             <key>wellBehavedWaitrequest</key>
                             <value>false</value>
                         </entry>
@@ -11149,6 +11285,10 @@ the requested settings for a module instance. -->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>writeWaitTime</key>
@@ -12096,7 +12236,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -12142,7 +12282,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="reset" kind="reset_sink" version="24.1">
+  <interface name="reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -12188,7 +12328,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset</role>
    </port>
   </interface>
-  <interface name="s0" kind="avalon_slave" version="24.1">
+  <interface name="s0" kind="avalon_slave" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -12504,6 +12644,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -12704,7 +12852,7 @@ parameters are a RESULT of the module parameters. -->
     <role>debugaccess</role>
    </port>
   </interface>
-  <interface name="m0" kind="avalon_master" version="24.1">
+  <interface name="m0" kind="avalon_master" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -12967,6 +13115,14 @@ parameters are a RESULT of the module parameters. -->
    <parameter name="waitrequestAllowance">
     <type>int</type>
     <value>0</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>true</visible>
@@ -13506,7 +13662,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -13568,7 +13724,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="in_reset" kind="reset_sink" version="24.1">
+  <interface name="in_reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -13614,7 +13770,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="out_reset" kind="reset_source" version="24.1">
+  <interface name="out_reset" kind="reset_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14106,7 +14262,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14168,7 +14324,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="in_reset" kind="reset_sink" version="24.1">
+  <interface name="in_reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14214,7 +14370,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="out_reset" kind="reset_source" version="24.1">
+  <interface name="out_reset" kind="reset_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14706,7 +14862,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="clk" kind="clock_sink" version="24.1">
+  <interface name="clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14768,7 +14924,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="in_reset" kind="reset_sink" version="24.1">
+  <interface name="in_reset" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -14814,7 +14970,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="out_reset" kind="reset_source" version="24.1">
+  <interface name="out_reset" kind="reset_source" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -15278,6 +15434,22 @@ the requested settings for a module instance. -->
                             <value>1</value>
                         </entry>
                         <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
                             <key>readIssuingCapability</key>
                             <value>1</value>
                         </entry>
@@ -15680,6 +15852,10 @@ the requested settings for a module instance. -->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>wellBehavedWaitrequest</key>
@@ -16884,7 +17060,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="axi4_mem" kind="altera_axi4_master" version="24.1">
+  <interface name="axi4_mem" kind="altera_axi4_master" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -16966,6 +17142,38 @@ parameters are a RESULT of the module parameters. -->
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="dataCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="addressCheck">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="securityAttribute">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="userData">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
     <valid>true</valid>
    </parameter>
    <parameter name="readIssuingCapability">
@@ -17266,7 +17474,7 @@ parameters are a RESULT of the module parameters. -->
     <span>34359738368</span>
    </memoryBlock>
   </interface>
-  <interface name="cpu_clk" kind="clock_sink" version="24.1">
+  <interface name="cpu_clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -17312,7 +17520,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="cpu_rst" kind="reset_sink" version="24.1">
+  <interface name="cpu_rst" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -17358,7 +17566,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset</role>
    </port>
   </interface>
-  <interface name="csr_rst" kind="reset_sink" version="24.1">
+  <interface name="csr_rst" kind="reset_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -17404,7 +17612,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset</role>
    </port>
   </interface>
-  <interface name="csr_clk" kind="clock_sink" version="24.1">
+  <interface name="csr_clk" kind="clock_sink" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -17450,7 +17658,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="csr" kind="avalon_slave" version="24.1">
+  <interface name="csr" kind="avalon_slave" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -17766,6 +17974,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -17954,7 +18170,7 @@ parameters are a RESULT of the module parameters. -->
     <role>address</role>
    </port>
   </interface>
-  <interface name="conduit_end" kind="conduit_end" version="24.1">
+  <interface name="conduit_end" kind="conduit_end" version="24.2">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -18024,7 +18240,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="rv64_0.axi4_mem/axi_bridge_0.s0"
    kind="avalon"
-   version="24.1"
+   version="24.2"
    start="rv64_0.axi4_mem"
    end="axi_bridge_0.s0">
   <parameter name="arbitrationPriority">
@@ -18230,7 +18446,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="mm_bridge_1.m0/rv64_0.csr"
    kind="avalon"
-   version="24.1"
+   version="24.2"
    start="mm_bridge_1.m0"
    end="rv64_0.csr">
   <parameter name="arbitrationPriority">
@@ -18436,7 +18652,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="mm_bridge_1.m0/mm_bridge_0.s0"
    kind="avalon"
-   version="24.1"
+   version="24.2"
    start="mm_bridge_1.m0"
    end="mm_bridge_0.s0">
   <parameter name="arbitrationPriority">
@@ -18642,7 +18858,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_0.out_clk/reset_bridge_0.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_0.out_clk"
    end="reset_bridge_0.clk">
   <parameter name="clockRateSysInfo">
@@ -18705,7 +18921,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_1.out_clk/mm_bridge_0.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="mm_bridge_0.clk">
   <parameter name="clockRateSysInfo">
@@ -18768,7 +18984,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_1.out_clk/mm_bridge_1.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="mm_bridge_1.clk">
   <parameter name="clockRateSysInfo">
@@ -18831,7 +19047,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_1.out_clk/reset_bridge_1.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="reset_bridge_1.clk">
   <parameter name="clockRateSysInfo">
@@ -18894,7 +19110,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_in.out_clk/axi_bridge_0.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_in.out_clk"
    end="axi_bridge_0.clk">
   <parameter name="clockRateSysInfo">
@@ -18957,7 +19173,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_in.out_clk/reset_in.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_in.out_clk"
    end="reset_in.clk">
   <parameter name="clockRateSysInfo">
@@ -19020,7 +19236,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_1.out_clk/jtag_uart_0.clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="jtag_uart_0.clk">
   <parameter name="clockRateSysInfo">
@@ -19083,7 +19299,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_1.out_clk/rv64_0.csr_clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="rv64_0.csr_clk">
   <parameter name="clockRateSysInfo">
@@ -19146,7 +19362,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="clock_bridge_0.out_clk/iopll_0.refclk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_0.out_clk"
    end="iopll_0.refclk">
   <parameter name="clockRateSysInfo">
@@ -19209,7 +19425,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="iopll_0.outclk0/rv64_0.cpu_clk"
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="iopll_0.outclk0"
    end="rv64_0.cpu_clk">
   <parameter name="clockRateSysInfo">
@@ -19272,7 +19488,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_in.out_reset/axi_bridge_0.clk_reset"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_in.out_reset"
    end="axi_bridge_0.clk_reset">
   <parameter name="resetDomainSysInfo">
@@ -19326,7 +19542,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_0.out_reset/rv64_0.cpu_rst"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_0.out_reset"
    end="rv64_0.cpu_rst">
   <parameter name="resetDomainSysInfo">
@@ -19380,7 +19596,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_1.out_reset/rv64_0.csr_rst"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="rv64_0.csr_rst">
   <parameter name="resetDomainSysInfo">
@@ -19434,7 +19650,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_0.out_reset/iopll_0.reset"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_0.out_reset"
    end="iopll_0.reset">
   <parameter name="resetDomainSysInfo">
@@ -19488,7 +19704,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_1.out_reset/mm_bridge_0.reset"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="mm_bridge_0.reset">
   <parameter name="resetDomainSysInfo">
@@ -19542,7 +19758,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_1.out_reset/mm_bridge_1.reset"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="mm_bridge_1.reset">
   <parameter name="resetDomainSysInfo">
@@ -19596,7 +19812,7 @@ parameters are a RESULT of the module parameters. -->
  <connection
    name="reset_bridge_1.out_reset/jtag_uart_0.reset"
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="jtag_uart_0.reset">
   <parameter name="resetDomainSysInfo">
@@ -19661,7 +19877,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Clock Input</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>10</instanceCount>
@@ -19669,7 +19885,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Reset Input</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>1</instanceCount>
@@ -19677,7 +19893,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>AXI4 Subordinate</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -19685,7 +19901,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>AXI4 Manager</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>4</instanceCount>
@@ -19693,7 +19909,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Clock Output</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -19701,7 +19917,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Conduit</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>4</instanceCount>
@@ -19709,7 +19925,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Avalon Memory Mapped Agent</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>1</instanceCount>
@@ -19717,7 +19933,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Interrupt Sender</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -19725,7 +19941,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Avalon Memory Mapped Host</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>3</instanceCount>
@@ -19733,7 +19949,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Reset Output</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>3</instanceCount>
@@ -19741,7 +19957,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IConnection</subtype>
   <displayName>Avalon Memory Mapped Connection</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>10</instanceCount>
@@ -19749,7 +19965,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IConnection</subtype>
   <displayName>Clock Connection</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
  <plugin>
   <instanceCount>7</instanceCount>
@@ -19757,8 +19973,8 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IConnection</subtype>
   <displayName>Reset Connection</displayName>
-  <version>24.1</version>
+  <version>24.2</version>
  </plugin>
- <reportVersion>24.1 115</reportVersion>
+ <reportVersion>24.2 40</reportVersion>
  <uniqueIdentifier></uniqueIdentifier>
 </EnsembleReport>

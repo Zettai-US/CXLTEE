@@ -17,7 +17,8 @@ module tilelink_cxl_bridge #(
     parameter DATA_WIDTH = 512,
     parameter ID_WIDTH = 12,
     parameter TL_SOURCE_WIDTH = 8,
-    parameter NUM_TRACKERS = 16
+    parameter NUM_TRACKERS = 16,
+    parameter TIMEOUT_CYCLES = 16'hFFFF  // Timeout after 65535 cycles
 )(
     input  logic clk,
     input  logic rstn,
@@ -157,11 +158,14 @@ always_comb begin
 end
 
 // Tracker lookup by AXI ID
+// FIX: Add state check to prevent matching wrong tracker
 always_comb begin
     lookup_tracker_id = '0;
     tracker_lookup_valid = 1'b0;
     for (int i = 0; i < NUM_TRACKERS; i++) begin
-        if (trackers[i].valid && (trackers[i].axi_id == axi_rid)) begin
+        if (trackers[i].valid &&
+            trackers[i].state == STATE_WAIT_R &&
+            (trackers[i].axi_id == axi_rid)) begin
             lookup_tracker_id = i;
             tracker_lookup_valid = 1'b1;
             break;
@@ -177,9 +181,8 @@ logic ch_a_fire;
 assign ch_a_fire = tl_a_valid & tl_a_ready;
 
 // Can accept new A channel request if we have a free tracker
-assign tl_a_ready = tracker_alloc_valid &&
-                    (enable_coherence ||
-                     (tl_a_opcode == TL_A_GET || tl_a_opcode == TL_A_PUT_FULL_DATA));
+// FIX: Remove dependency on tl_a_opcode to avoid protocol violation
+assign tl_a_ready = tracker_alloc_valid;
 
 // Process Channel A requests
 always_ff @(posedge clk) begin
@@ -193,31 +196,72 @@ always_ff @(posedge clk) begin
         // Allocate a new tracker
         trackers[alloc_tracker_id].valid <= 1'b1;
         trackers[alloc_tracker_id].tl_source <= tl_a_source;
-        trackers[alloc_tracker_id].axi_id <= alloc_tracker_id;  // Use tracker ID as AXI ID
+        trackers[alloc_tracker_id].axi_id <= 12'(alloc_tracker_id);  // FIX: Explicit cast to 12 bits
         trackers[alloc_tracker_id].address <= tl_a_address;
         trackers[alloc_tracker_id].size <= tl_a_size;
         trackers[alloc_tracker_id].tl_opcode <= tl_a_opcode;
         trackers[alloc_tracker_id].tl_param <= tl_a_param;
         trackers[alloc_tracker_id].data <= tl_a_data;
         trackers[alloc_tracker_id].corrupt <= tl_a_corrupt;
-        trackers[alloc_tracker_id].denied <= 1'b0;
+        trackers[alloc_tracker_id].timeout_counter <= 16'h0;  // FIX: Initialize timeout counter
         tracker_free[alloc_tracker_id] <= 1'b0;
 
-        // Determine if this is a read or write transaction
-        case (tl_a_opcode)
-            TL_A_GET, TL_A_ACQUIRE_BLOCK, TL_A_ACQUIRE_PERM: begin
-                trackers[alloc_tracker_id].is_read <= 1'b1;
-                trackers[alloc_tracker_id].state <= STATE_WAIT_AR;
+        // FIX: Check opcode validity AFTER acceptance, deny if unsupported
+        // Check if operation is supported based on coherence mode
+        if (!enable_coherence &&
+            (tl_a_opcode != TL_A_GET &&
+             tl_a_opcode != TL_A_PUT_FULL_DATA &&
+             tl_a_opcode != TL_A_PUT_PARTIAL_DATA)) begin
+            // Unsupported operation with coherence disabled - deny immediately
+            trackers[alloc_tracker_id].denied <= 1'b1;
+            trackers[alloc_tracker_id].is_read <= 1'b0;
+            trackers[alloc_tracker_id].state <= STATE_SEND_GRANT;
+        end else begin
+            // Supported operation - process normally
+            trackers[alloc_tracker_id].denied <= 1'b0;
+
+            // Determine if this is a read or write transaction
+            case (tl_a_opcode)
+                TL_A_GET, TL_A_ACQUIRE_BLOCK, TL_A_ACQUIRE_PERM: begin
+                    trackers[alloc_tracker_id].is_read <= 1'b1;
+                    trackers[alloc_tracker_id].state <= STATE_WAIT_AR;
+                end
+                TL_A_PUT_FULL_DATA, TL_A_PUT_PARTIAL_DATA: begin
+                    trackers[alloc_tracker_id].is_read <= 1'b0;
+                    trackers[alloc_tracker_id].state <= STATE_WAIT_AW;
+                end
+                default: begin
+                    // Unknown opcode - deny
+                    trackers[alloc_tracker_id].denied <= 1'b1;
+                    trackers[alloc_tracker_id].is_read <= 1'b0;
+                    trackers[alloc_tracker_id].state <= STATE_SEND_GRANT;
+                end
+            endcase
+        end
+    end
+end
+
+// ============================================================================
+// Timeout Monitoring: Check for stuck transactions
+// ============================================================================
+
+always_ff @(posedge clk) begin
+    if (!rstn) begin
+        // Reset handled in Channel A block
+    end else begin
+        for (int i = 0; i < NUM_TRACKERS; i++) begin
+            if (trackers[i].valid && trackers[i].state != STATE_IDLE) begin
+                // Increment timeout counter for active trackers
+                if (trackers[i].timeout_counter < TIMEOUT_CYCLES) begin
+                    trackers[i].timeout_counter <= trackers[i].timeout_counter + 1;
+                end else begin
+                    // Timeout expired - mark as denied and force completion
+                    trackers[i].denied <= 1'b1;
+                    trackers[i].state <= STATE_SEND_GRANT;
+                    // Note: In real system, should also abort AXI transaction
+                end
             end
-            TL_A_PUT_FULL_DATA, TL_A_PUT_PARTIAL_DATA: begin
-                trackers[alloc_tracker_id].is_read <= 1'b0;
-                trackers[alloc_tracker_id].state <= STATE_WAIT_AW;
-            end
-            default: begin
-                trackers[alloc_tracker_id].is_read <= 1'b0;
-                trackers[alloc_tracker_id].state <= STATE_IDLE;
-            end
-        endcase
+        end
     end
 end
 
@@ -392,11 +436,14 @@ logic [$clog2(NUM_TRACKERS)-1:0] b_tracker_id;
 logic b_tracker_valid;
 
 // Lookup tracker by AXI ID
+// FIX: Add state check to prevent matching wrong tracker
 always_comb begin
     b_tracker_valid = 1'b0;
     b_tracker_id = '0;
     for (int i = 0; i < NUM_TRACKERS; i++) begin
-        if (trackers[i].valid && (trackers[i].axi_id == axi_bid)) begin
+        if (trackers[i].valid &&
+            trackers[i].state == STATE_WAIT_B &&
+            (trackers[i].axi_id == axi_bid)) begin
             b_tracker_valid = 1'b1;
             b_tracker_id = i;
             break;
@@ -502,11 +549,14 @@ logic [$clog2(NUM_TRACKERS)-1:0] e_tracker_id;
 logic e_tracker_valid;
 
 // Lookup tracker by sink ID
+// FIX: Add state check to prevent matching wrong tracker
 always_comb begin
     e_tracker_valid = 1'b0;
     e_tracker_id = '0;
     for (int i = 0; i < NUM_TRACKERS; i++) begin
-        if (trackers[i].valid && (trackers[i].axi_id == tl_e_sink)) begin
+        if (trackers[i].valid &&
+            trackers[i].state == STATE_WAIT_GRANT_ACK &&
+            (trackers[i].axi_id == tl_e_sink)) begin
             e_tracker_valid = 1'b1;
             e_tracker_id = i;
             break;

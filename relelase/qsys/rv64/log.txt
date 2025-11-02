@@ -1,0 +1,126 @@
+Info: *******************************************************************
+Info: Running Quartus Prime Shell
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Copyright (C) 2024  Intel Corporation. All rights reserved.
+    Info: Your use of Intel Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Intel Program License 
+    Info: Subscription Agreement, the Intel Quartus Prime License Agreement,
+    Info: the Intel FPGA IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Intel and sold by Intel or its authorized distributors.  Please
+    Info: refer to the Intel FPGA Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Sun Nov  2 20:06:28 2025
+    Info: System process ID: 1541461
+Info: Command: quartus_sh --flow compile ../rv64_qsys.qsf
+Info: Quartus(args): compile ../rv64_qsys.qsf
+Info: Project Name = /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys
+Info: Revision Name = rv64_qsys
+Info: Run task: IP Generation
+Info: *******************************************************************
+Info: Running Quartus Prime IP Generation Tool
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Processing started: Sun Nov  2 20:06:32 2025
+    Info: System process ID: 1541524
+Info: Command: quartus_ipgenerate rv64_qsys -c rv64_qsys --run_default_mode_op
+Info: Found 13 IP file(s) in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys.qsys was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_1.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_in.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_iopll_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_1.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_in.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0.ip was found in the project.
+    Info: IP file /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_jtag_uart_0.ip was found in the project.
+Info: Finished generating IP file(s) in the project.
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/./rv64_qsys).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file rv64_qsys.qsys based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_axi_bridge_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_clock_bridge_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_bridge_1).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_clock_bridge_1.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_clock_in).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_clock_in.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_iopll_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_iopll_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_mm_bridge_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_mm_bridge_1.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_reset_bridge_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_bridge_1).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_reset_bridge_1.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_reset_in).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_reset_in.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_rv64_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+    Info: Previously generated synthesis files were detected in the Platform Designer IP file generation directory (/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_jtag_uart_0).
+    Info: Skipped generation of synthesis files for the Platform Designer IP file ip/rv64_qsys/rv64_qsys_jtag_uart_0.ip based on the current regeneration policy setting (Tools/Options/IP Settings).
+Info: Quartus Prime IP Generation Tool was successful. 0 errors, 0 warnings
+    Info: Peak virtual memory: 999 megabytes
+    Info: Processing ended: Sun Nov  2 20:06:33 2025
+    Info: Elapsed time: 00:00:01
+    Info: System process ID: 1541524
+Info: Run task: Design Analysis
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Processing started: Sun Nov  2 20:06:36 2025
+    Info: System process ID: 1541569
+Info: Command: quartus_syn --read_settings_files=on --write_settings_files=off rv64_qsys -c rv64_qsys --quick_elab
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "rv64_qsys"
+Info: Revision = "rv64_qsys"
+Info: Running Design Analysis for tile IP
+Info: Analyzing source files for Design Analysis mode for tile IP
+Info (21958): Initialized Quartus Message Database
+Info (18237): File "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1/altera_avalon_mm_bridge_2010/synth/altera_merlin_waitrequest_adapter.v" is a duplicate of already analyzed file "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0/altera_avalon_mm_bridge_2010/synth/altera_merlin_waitrequest_adapter.v" (same filename, same library name and same md5 digest). Skipping analysis of this file.
+Info (18237): File "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_1/altera_avalon_mm_bridge_2010/synth/altera_avalon_sc_fifo.v" is a duplicate of already analyzed file "/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_mm_bridge_0/altera_avalon_mm_bridge_2010/synth/altera_avalon_sc_fifo.v" (same filename, same library name and same md5 digest). Skipping analysis of this file.
+Critical Warning (20759): Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.
+Info (18235): Library search order is as follows: "altera_axi_bridge_1950; rv64_qsys_axi_bridge_0; rv64_qsys_clock_bridge_0; rv64_qsys_clock_bridge_1; rv64_qsys_clock_in; altera_iopll_1931; rv64_qsys_iopll_0; altera_avalon_mm_bridge_2010; rv64_qsys_mm_bridge_0; rv64_qsys_mm_bridge_1; rv64_qsys_reset_bridge_0; rv64_qsys_reset_bridge_1; rv64_qsys_reset_in; rv64_10; rv64_qsys_rv64_0; altera_merlin_axi_translator_1960; altera_merlin_axi_master_ni_1990; altera_avalon_sc_fifo_1932; altera_merlin_axi_slave_ni_19100; altera_avalon_st_pipeline_stage_1930; altera_merlin_router_1921; altera_merlin_demultiplexer_1921; altera_merlin_multiplexer_1922; hs_clk_xer_1940; altera_mm_interconnect_1920; altera_merlin_master_translator_192; altera_merlin_slave_translator_191; altera_merlin_master_agent_1930; altera_merlin_slave_agent_1930; altera_merlin_traffic_limiter_1921; altera_merlin_burst_adapter_1940; altera_merlin_width_adapter_1950; altera_reset_controller_1922; rv64_qsys; altera_avalon_jtag_uart_1924; rv64_qsys_jtag_uart_0". Quartus will look for undefined design units in your libraries in that order. To modify the ordering, please specify a semi-colon separated library list using the assignment LIBRARY_SEARCH_ORDER.
+Info (19337): VHDL info at sld_jtag_endpoint_adapter.vhd(96): executing entity "sld_jtag_endpoint_adapter(sld_ir_width=1,sld_auto_instance_index="YES",sld_node_info_internal=201354752)(1,1)(1,3)" with architecture "rtl" File: /opt/intelFPGA_pro/24.2/quartus/libraries/megafunctions/sld_jtag_endpoint_adapter.vhd Line: 96
+Info (19337): VHDL info at altera_sld_agent_endpoint.vhd(120): executing entity "altera_sld_agent_endpoint(mfr_code=110,type_code=128,version=1,ir_width=1)(1,1)" with architecture "rtl" File: /opt/intelFPGA_pro/24.2/quartus/libraries/megafunctions/altera_sld_agent_endpoint.vhd Line: 120
+Info (19337): VHDL info at altera_fabric_endpoint.vhd(126): executing entity "altera_fabric_endpoint(send_width=3,receive_width=24,settings="{fabric sld dir agent mfr_code 110 type_code 128 version 1 instance -1 ir_width 1 bridge_agent 0 prefer_host { } psig 9b67919e}")(1,127)" with architecture "rtl" File: /opt/intelFPGA_pro/24.2/quartus/libraries/megafunctions/altera_fabric_endpoint.vhd Line: 126
+Warning (24541): Verilog HDL warning at rv64_qsys_rv64_0.v(110): actual bit length 23 differs from formal bit length 24 for port "avmm_address" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/synth/rv64_qsys_rv64_0.v Line: 110
+Info (22567): Verilog HDL info at rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v(127): extracting RAM for identifier 'infer_mem' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_avalon_sc_fifo_1932/synth/rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v Line: 127
+Info (22567): Verilog HDL info at rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v(127): extracting RAM for identifier 'infer_mem' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_avalon_sc_fifo_1932/synth/rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v Line: 127
+Info (22567): Verilog HDL info at rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v(126): extracting RAM for identifier 'mem' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_avalon_sc_fifo_1932/synth/rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v Line: 126
+Info (22567): Verilog HDL info at rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v(127): extracting RAM for identifier 'infer_mem' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_avalon_sc_fifo_1932/synth/rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v Line: 127
+Info (22567): Verilog HDL info at rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v(127): extracting RAM for identifier 'infer_mem' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_avalon_sc_fifo_1932/synth/rv64_qsys_altera_avalon_sc_fifo_1932_22gxxgi.v Line: 127
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv(394): extracting RAM for identifier 'data_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv Line: 394
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv(395): extracting RAM for identifier 'user_data_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv Line: 395
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv(396): extracting RAM for identifier 'byteen_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_pde6zqy.sv Line: 396
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv(394): extracting RAM for identifier 'data_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv Line: 394
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv(395): extracting RAM for identifier 'user_data_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv Line: 395
+Info (22567): Verilog HDL info at rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv(396): extracting RAM for identifier 'byteen_array' File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys/altera_merlin_width_adapter_1950/synth/rv64_qsys_altera_merlin_width_adapter_1950_3qlyaqq.sv Line: 396
+Error (21718): Entity "rv64_top" instantiates undefined entity "DigitalTop". This may cause the generated IP info to be incomplete. File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/rv64_10/synth/rv64_top.sv Line: 117
+Error (21718): Entity "rv64_top" instantiates undefined entity "VerilogJtagSerial". This may cause the generated IP info to be incomplete. File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/rv64_10/synth/rv64_top.sv Line: 200
+Error (21718): Entity "rv64_top" instantiates undefined entity "jtag_csr". This may cause the generated IP info to be incomplete. File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_rv64_0/rv64_10/synth/rv64_top.sv Line: 218
+Error: Quartus Prime Synthesis was unsuccessful. 3 errors, 1 warning
+    Error: Peak virtual memory: 1476 megabytes
+    Error: Processing ended: Sun Nov  2 20:06:53 2025
+    Error: Elapsed time: 00:00:17
+    Error: System process ID: 1541569
+Error (21794): Quartus Prime Full Compilation was unsuccessful. 5 errors, 2 warnings
+Error: Flow compile (for project /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_qsys) was not successful
+Error: run_flow flow:run1 finished: 0 Failed
+Error (23031): Evaluation of Tcl script /opt/intelFPGA_pro/24.2/quartus/common/tcl/internal/qsh_flowengine.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 12 errors, 2 warnings
+    Error: Peak virtual memory: 1063 megabytes
+    Error: Processing ended: Sun Nov  2 20:06:55 2025
+    Error: Elapsed time: 00:00:27
+    Error: System process ID: 1541461

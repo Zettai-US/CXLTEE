@@ -12,7 +12,7 @@
 # or its authorized distributors. Please refer to the applicable 
 # agreement for further details.
 
-# ACDS 24.1 115 linux 2025.08.28.06:22:03
+# ACDS 24.2 40 linux 2025.11.02.19:22:36
 
 # ----------------------------------------
 # vcs - auto-generated simulation script
@@ -96,12 +96,12 @@
 # within the Quartus project, and generate a unified
 # script which supports all the Intel IP within the design.
 # ----------------------------------------
-# ACDS 24.1 115 linux 2025.08.28.06:22:03
+# ACDS 24.2 40 linux 2025.11.02.19:22:36
 # ----------------------------------------
 # initialize variables
 TOP_LEVEL_NAME="rv64_qsys"
 QSYS_SIMDIR="./../../"
-QUARTUS_INSTALL_DIR="/home/steve/opt/unionfs/alt_24_1/quartus/"
+QUARTUS_INSTALL_DIR="/opt/intelFPGA_pro/24.2/quartus/"
 SKIP_FILE_COPY=0
 SKIP_SIM=0
 USER_DEFINED_ELAB_OPTIONS=""
@@ -269,7 +269,7 @@ fi
 # ----------------------------------------
 # add device library elaboration and simulation properties
 ELAB_OPTIONS="$ELAB_OPTIONS $QUARTUS_INSTALL_DIR/eda/sim_lib/simsf_dpi.cpp"
-SIM_OPTIONS="$SIM_OPTIONS -sv_lib $QUARTUS_INSTALL_DIR/eda/sim_lib/libdb_gdr_fec"
+
 run_vcs="vcs -lca -timescale=1ps/1ps -sverilog +verilog2001ext+.v $ELAB_OPTIONS $USER_DEFINED_ELAB_OPTIONS \
   -v $QUARTUS_INSTALL_DIR/eda/sim_lib/220model.v \
   -v $QUARTUS_INSTALL_DIR/eda/sim_lib/sgate.v \
@@ -293,6 +293,7 @@ run_vcs="vcs -lca -timescale=1ps/1ps -sverilog +verilog2001ext+.v $ELAB_OPTIONS 
   -top $TOP_LEVEL_NAME
 "
 eval $run_vcs
+
 # ----------------------------------------
 # simulate
 if [ $SKIP_SIM -eq 0 ]; then

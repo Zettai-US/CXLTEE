@@ -55,6 +55,15 @@
 			USE_M0_WUSER              : integer := 0;
 			USE_M0_RUSER              : integer := 0;
 			USE_M0_BUSER              : integer := 0;
+			SAI_WIDTH                 : integer := 1;
+			USE_M0_ADDRCHK            : integer := 0;
+			USE_M0_DATACHK            : integer := 0;
+			USE_M0_SAI                : integer := 0;
+			USE_M0_POISON             : integer := 0;
+			USE_S0_ADDRCHK            : integer := 0;
+			USE_S0_DATACHK            : integer := 0;
+			USE_S0_SAI                : integer := 0;
+			USE_S0_POISON             : integer := 0;
 			AXI_VERSION               : string  := "AXI4";
 			ACE_LITE_SUPPORT          : integer := 0;
 			SYNC_RESET                : integer := 1;

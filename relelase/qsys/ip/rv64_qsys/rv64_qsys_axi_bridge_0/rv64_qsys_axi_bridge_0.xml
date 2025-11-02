@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2025.08.28.06:21:57"
- outputDirectory="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/">
+ date="2025.11.02.19:22:30"
+ outputDirectory="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -91,6 +91,10 @@
    <property name="maximumOutstandingReads" value="1" />
    <property name="maximumOutstandingWrites" value="1" />
    <property name="maximumOutstandingTransactions" value="1" />
+   <property name="dataCheck" value="false" />
+   <property name="addressCheck" value="false" />
+   <property name="securityAttribute" value="false" />
+   <property name="userData" value="false" />
    <property name="readAcceptanceCapability" value="16" />
    <property name="writeAcceptanceCapability" value="16" />
    <property name="combinedAcceptanceCapability" value="16" />
@@ -148,6 +152,10 @@
    <property name="maximumOutstandingReads" value="1" />
    <property name="maximumOutstandingWrites" value="1" />
    <property name="maximumOutstandingTransactions" value="1" />
+   <property name="dataCheck" value="false" />
+   <property name="addressCheck" value="false" />
+   <property name="securityAttribute" value="false" />
+   <property name="userData" value="false" />
    <property name="readIssuingCapability" value="16" />
    <property name="writeIssuingCapability" value="16" />
    <property name="combinedIssuingCapability" value="16" />
@@ -204,57 +212,64 @@
   <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
   <generatedFiles>
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/synth/rv64_qsys_axi_bridge_0.v"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/synth/rv64_qsys_axi_bridge_0.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/synth/rv64_qsys_axi_bridge_0.v"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/synth/rv64_qsys_axi_bridge_0.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0.ip" />
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0.ip" />
   </sourceFiles>
   <childSourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_24_1/ip/altera/merlin/altera_axi_bridge/altera_axi_bridge_hw.tcl" />
+       path="/opt/intelFPGA_pro/24.2/ip/altera/merlin/altera_axi_bridge/altera_axi_bridge_hw.tcl" />
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="rv64_qsys_axi_bridge_0">"Generating: rv64_qsys_axi_bridge_0"</message>
-   <message level="Info" culprit="rv64_qsys_axi_bridge_0">"Generating: rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq"</message>
+   <message level="Info" culprit="rv64_qsys_axi_bridge_0">"Generating: rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi"</message>
   </messages>
  </entity>
  <entity
    kind="altera_axi_bridge"
-   version="19.4.0"
-   name="rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq">
+   version="19.5.0"
+   name="rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi">
+  <parameter name="USE_M0_USER_DATA" value="0" />
+  <parameter name="USE_S0_USER_DATA" value="0" />
+  <parameter name="DATACHK_WIDTH" value="64" />
   <parameter name="BURST_LENGTH_WIDTH" value="8" />
   <parameter name="LOCK_WIDTH" value="1" />
+  <parameter name="ROLE_BASED_USER" value="0" />
+  <parameter name="POISON_WIDTH" value="8" />
+  <parameter name="USER_DATA_WIDTH" value="1" />
+  <parameter name="ADDRCHK_WIDTH" value="5" />
   <generatedFiles>
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1940/synth/rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq.sv"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1950/synth/rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi.sv"
        attributes="" />
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1940/synth/altera_avalon_st_pipeline_base.v"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1950/synth/altera_avalon_st_pipeline_base.v"
        attributes="" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1940/synth/rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq.sv"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1950/synth/rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi.sv"
        attributes="" />
    <file
-       path="/home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1940/synth/altera_avalon_st_pipeline_base.v"
+       path="/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/ip/rv64_qsys/rv64_qsys_axi_bridge_0/altera_axi_bridge_1950/synth/altera_avalon_st_pipeline_base.v"
        attributes="" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_24_1/ip/altera/merlin/altera_axi_bridge/altera_axi_bridge_hw.tcl" />
+       path="/opt/intelFPGA_pro/24.2/ip/altera/merlin/altera_axi_bridge/altera_axi_bridge_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
   <instantiator instantiator="rv64_qsys_axi_bridge_0" as="axi_bridge_0" />
   <messages>
-   <message level="Info" culprit="rv64_qsys_axi_bridge_0">"Generating: rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq"</message>
+   <message level="Info" culprit="rv64_qsys_axi_bridge_0">"Generating: rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi"</message>
   </messages>
  </entity>
 </deploy>

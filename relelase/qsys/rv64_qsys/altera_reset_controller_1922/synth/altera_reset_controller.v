@@ -24,9 +24,9 @@
 // agreement for further details.
 
 
-// $Id: //acds/rel/24.1/ip/iconnect/merlin/altera_reset_controller/altera_reset_controller.v#1 $
+// $Id: //acds/rel/24.2/ip/iconnect/merlin/altera_reset_controller/altera_reset_controller.v#1 $
 // $Revision: #1 $
-// $Date: 2024/02/01 $
+// $Date: 2024/05/02 $
 
 // --------------------------------------
 // Reset controller
@@ -319,5 +319,5 @@ module altera_reset_controller
 
 endmodule
 `ifdef QUESTA_INTEL_OEM
-`pragma questa_oem_00 "GdrtC8041f37ha52Ko+Jde808iDyKA+ht5m5AuKQCsm3cRPQscDvF+wBgbawWOxUtCRI9a/tnC6AChwO+BxfmEV2UK9ncMFAL//YMEMfhylNbbg+DkYNRltJ3oLac/x0CKLYUz0kP213IDPHPJdDrn2XWjqkg2d8WjL/DUsL13IJgiL6ltB1LI/UYnSBUYY+yK6OwicfHT3EuyorZ8lWql/zzL2Fl1behLT6A47M1qjVE8Rp+8YrgYVx3o1LBOvQMJHVNK1RYJTESurRrxUy5lpvcPU34gr1Kx39IZwS+BHZ+pwydCtlKe9zLRMqwOeWMbOTzFnaJsmYWhH0Ld0oaJu4x4Jk5eNW8928tW7bEhU38bDs7T8C3yUGN21E6WCXYDWkOMob+OqDUHP8/VQ6RPKIZ4/OtBXqPXGxfQ2j83BJVS5w8CQLsFKrjEtKt+tvBZhzarYJO1ys6Ld8uCmUjUmwnT4d3v0WFTjrMT/wlF4Ynvhim/LjijpH6Ri4KdP7FWqFWfsA0QjzwNj40RgtQw03w0bIn5KW1LWwfyTTiDUpvlIhpleSo/7PzyOG35gaWV58Y7G/ZVaV3ckh1/jSt2pESWhXvjc10w+ajp5kKnlaqSJcGwlKVCJiqn+RmZXH+rmNTOqBm5AfmNZb0/rhkNYPnR/pCq8UZl6jF2nV+13vCFHBE33sWElwd79lOS49epWlYkD/kApSZTfU4P/8sgwZrSL+NrLr5gwZwydpG1gIpfdLE1fMW+JwRKgxtbJe6MV43FPytA40nOoMxZVL/zVi2Hc/0TqZttWy/33pKqK7Uq6GpVIoZp+qBTAV5KTNA/HoLyQTTlHyVu0SkLdEeGuJRS9rsAVt92KXFOLyRr5d6KXvpk/OBWhFp7IYK2+0k2i190Xk8eShSrRO5aZ2hL6dMjk22sq4osMxFca4FryUh4Jk+UwUAxew5ZTwqPpNnrBs1B8oWqZpKOt20IGKQq0MuGoKp7SZEnVeXZaw9jzHvnqvQ2HnQcuXZmFg1TLj"
+`pragma questa_oem_00 "VDv2IgOtJR/SzaNQHg+9Aj8qwqlbyn1iYmKkvNucn5FHJMjMkfS3AgH3z2i0/HkOyMwM+z5BL/SYvDvEKmtuZxptGigdDe+ODv8OoSpBvsMB/+HP4NuWtAS91oaQlEAdUyKaNG2U0fnTP4HAr5lNOksHZh5PuznRc5HXeYLjad9yv208jxxU6tMpz7cP9Px6Mhk8uIhYFUBqQHGVYNKrLT3DISJNiLBVA9TFCvN/R2n5ex2VxWsXdYselz7PIkV36/f7JvVMuhW2dTeTylnUWq5Ee7PdXXdsJVRqALndSMDnClYlVZ5zMV4kXLn1wYLR4gwUQfhcEDPLSRITVNSiClDbWwh40LISxnL22FEWMzB6p9Rk9GeMT9bxp5MuX++3s9Uap+tSV5njbRNKpCffjwGZcd7f+mZQiRoCzETCnD5yZbcnGI27LrzoZM0Air1yU3qfOWMaSVC9UB6lUoChQtRsEn7QDBVE4XmqjdGGZ8/ew+ZnFf7puma/FZUQhAGwVVgESsYnpU00VlRMHA7msN1QJsflhU43jD5h/guffhAQR6K/5VURnwMqhyiGCOy1Q+uH1W0ykgCEIV4d6bgO3W839mfTj8FtcKlZGhpYOpD7CaPLzvyTYSJZZhB+95qjKSBKRTJzS3jjSdItXRvTnS7AEKac6LHtP68+fYPiegmHaXhXSIgzpnZCWHpmWxaFIcgZvIkpee+edHch2cljtR1DDhhIEXfkpn+0+/9yz6xFh+WeJlK7NQeT9yEQgaPDEyhWScqZSh2UEiQU5XcK/6jLpZ64rgfviU/lsk12htAb4tkm0uyCDzNZBZTvxm1BHd6lAOflbOfrMmeEDkTAtBiijShs2/QU16/2fmGAUBk46Nw/kkEy3MVRLltOJFBLsg/QgySpc2IaVmmwnbjXAZjSYliZ4cVrT0l+/s6OJquBj8UV0Jyp34vE6YSVgFSflyxv7uXwANn/uL6mNMqJjTrO1ET8XacS6FgLa9ffV80epMhH0hhG3gj1cmCmyg7g"
 `endif

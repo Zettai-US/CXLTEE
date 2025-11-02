@@ -8,6 +8,7 @@ Progress: Parameterizing module clock_bridge_0
 Progress: Parameterizing module clock_bridge_1
 Progress: Parameterizing module clock_in
 Progress: Parameterizing module iopll_0
+Progress: Parameterizing module jtag_uart_0
 Progress: Parameterizing module mm_bridge_0
 Progress: Parameterizing module mm_bridge_1
 Progress: Parameterizing module reset_bridge_0
@@ -18,10 +19,13 @@ Progress: Building connections
 Progress: Parameterizing connections
 Progress: Validating
 Progress: Done reading input file
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: Warnings found in IP parameterization.
 Component Instantiation Warning: rv64_qsys.reset_bridge_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_bridge_1: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_in: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Warning: rv64_qsys.rv64_0: rv64_0.conduit_end must be exported, or connected to a matching conduit as it has unconnected inputs.
+Warning: rv64_qsys.jtag_uart_0: Interrupt sender jtag_uart_0.irq is not connected to an interrupt receiver
 Info: rv64_qsys: "Transforming system: rv64_qsys"
 Info: Interconnect is inserted between master rv64_0.axi4_mem and slave axi_bridge_0.s0 because the master has awqos signal 4 bit wide, but the slave is 0 bit wide.
 Info: Interconnect is inserted between master rv64_0.axi4_mem and slave axi_bridge_0.s0 because the master has awprot signal 3 bit wide, but the slave is 0 bit wide.
@@ -44,6 +48,7 @@ Info: rv64_qsys: "Generating: rv64_qsys_clock_bridge_0"
 Info: rv64_qsys: "Generating: rv64_qsys_clock_bridge_1"
 Info: rv64_qsys: "Generating: rv64_qsys_clock_in"
 Info: rv64_qsys: "Generating: rv64_qsys_iopll_0"
+Info: rv64_qsys: "Generating: rv64_qsys_jtag_uart_0"
 Info: rv64_qsys: "Generating: rv64_qsys_mm_bridge_0"
 Info: rv64_qsys: "Generating: rv64_qsys_mm_bridge_1"
 Info: rv64_qsys: "Generating: rv64_qsys_reset_bridge_0"
@@ -94,7 +99,7 @@ Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_axi_slave_ni_altera_avalon
 Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_traffic_limiter_altera_avalon_sc_fifo_1921_6ra6gnq"
 Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_burst_adapter_altera_avalon_st_pipeline_stage_1932_3lbjpri"
 Info: rv64_qsys: "Generating: rv64_qsys_altera_avalon_st_pipeline_stage_1930_bv2ucky"
-Info: rv64_qsys: Done "rv64_qsys" with 49 modules, 76 files
+Info: rv64_qsys: Done "rv64_qsys" with 50 modules, 76 files
 Info: Generating the following file(s) for VCS simulator in /home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/rv64_qsys/sim/ directory:
 Info: 	common/vcs_files.tcl
 Info: For information on how to simulate your IP, see the explanatory comments in the simulator-specific subdirectories under /home/steve/src/hw/cxl/ag7/clean/firesim_qts_24_1_cxl/relelase/qsys/rv64_qsys/sim/.
@@ -116,6 +121,7 @@ Progress: Parameterizing module clock_bridge_0
 Progress: Parameterizing module clock_bridge_1
 Progress: Parameterizing module clock_in
 Progress: Parameterizing module iopll_0
+Progress: Parameterizing module jtag_uart_0
 Progress: Parameterizing module mm_bridge_0
 Progress: Parameterizing module mm_bridge_1
 Progress: Parameterizing module reset_bridge_0
@@ -126,10 +132,13 @@ Progress: Building connections
 Progress: Parameterizing connections
 Progress: Validating
 Progress: Done reading input file
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: Warnings found in IP parameterization.
 Component Instantiation Warning: rv64_qsys.reset_bridge_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_bridge_1: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_in: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Warning: rv64_qsys.rv64_0: rv64_0.conduit_end must be exported, or connected to a matching conduit as it has unconnected inputs.
+Warning: rv64_qsys.jtag_uart_0: Interrupt sender jtag_uart_0.irq is not connected to an interrupt receiver
 Info: Finished: Create block symbol file (.bsf)
 Info: 
 Info: Starting: Create HDL design files for synthesis
@@ -141,6 +150,7 @@ Progress: Parameterizing module clock_bridge_0
 Progress: Parameterizing module clock_bridge_1
 Progress: Parameterizing module clock_in
 Progress: Parameterizing module iopll_0
+Progress: Parameterizing module jtag_uart_0
 Progress: Parameterizing module mm_bridge_0
 Progress: Parameterizing module mm_bridge_1
 Progress: Parameterizing module reset_bridge_0
@@ -151,10 +161,13 @@ Progress: Building connections
 Progress: Parameterizing connections
 Progress: Validating
 Progress: Done reading input file
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
+Component Instantiation Warning: rv64_qsys.jtag_uart_0: Warnings found in IP parameterization.
 Component Instantiation Warning: rv64_qsys.reset_bridge_0: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_bridge_1: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Component Instantiation Warning: rv64_qsys.reset_in: System Information doesn't match requirements of IP.  Double-click to open System Info tab.
 Warning: rv64_qsys.rv64_0: rv64_0.conduit_end must be exported, or connected to a matching conduit as it has unconnected inputs.
+Warning: rv64_qsys.jtag_uart_0: Interrupt sender jtag_uart_0.irq is not connected to an interrupt receiver
 Info: rv64_qsys: "Transforming system: rv64_qsys"
 Info: Interconnect is inserted between master rv64_0.axi4_mem and slave axi_bridge_0.s0 because the master has awqos signal 4 bit wide, but the slave is 0 bit wide.
 Info: Interconnect is inserted between master rv64_0.axi4_mem and slave axi_bridge_0.s0 because the master has awprot signal 3 bit wide, but the slave is 0 bit wide.
@@ -177,6 +190,7 @@ Info: rv64_qsys: "Generating: rv64_qsys_clock_bridge_0"
 Info: rv64_qsys: "Generating: rv64_qsys_clock_bridge_1"
 Info: rv64_qsys: "Generating: rv64_qsys_clock_in"
 Info: rv64_qsys: "Generating: rv64_qsys_iopll_0"
+Info: rv64_qsys: "Generating: rv64_qsys_jtag_uart_0"
 Info: rv64_qsys: "Generating: rv64_qsys_mm_bridge_0"
 Info: rv64_qsys: "Generating: rv64_qsys_mm_bridge_1"
 Info: rv64_qsys: "Generating: rv64_qsys_reset_bridge_0"
@@ -227,5 +241,5 @@ Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_axi_slave_ni_altera_avalon
 Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_traffic_limiter_altera_avalon_sc_fifo_1921_6ra6gnq"
 Info: rv64_qsys: "Generating: rv64_qsys_altera_merlin_burst_adapter_altera_avalon_st_pipeline_stage_1932_3lbjpri"
 Info: rv64_qsys: "Generating: rv64_qsys_altera_avalon_st_pipeline_stage_1930_bv2ucky"
-Info: rv64_qsys: Done "rv64_qsys" with 49 modules, 76 files
+Info: rv64_qsys: Done "rv64_qsys" with 50 modules, 76 files
 Info: Finished: Create HDL design files for synthesis

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <simPackage>
  <file
-   path="altera_axi_bridge_1940/sim/rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq.sv"
+   path="altera_axi_bridge_1950/sim/rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi.sv"
    type="SYSTEM_VERILOG"
-   library="altera_axi_bridge_1940" />
+   library="altera_axi_bridge_1950" />
  <file
-   path="altera_axi_bridge_1940/sim/altera_avalon_st_pipeline_base.v"
+   path="altera_axi_bridge_1950/sim/altera_avalon_st_pipeline_base.v"
    type="SYSTEM_VERILOG"
-   library="altera_axi_bridge_1940" />
+   library="altera_axi_bridge_1950" />
  <file
    path="sim/rv64_qsys_axi_bridge_0.v"
    type="VERILOG"

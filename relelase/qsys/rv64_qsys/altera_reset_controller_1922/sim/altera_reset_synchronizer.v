@@ -11,9 +11,9 @@
 // agreement for further details.
 
 
-// $Id: //acds/rel/24.1/ip/iconnect/merlin/altera_reset_controller/altera_reset_synchronizer.v#1 $
+// $Id: //acds/rel/24.2/ip/iconnect/merlin/altera_reset_controller/altera_reset_synchronizer.v#1 $
 // $Revision: #1 $
-// $Date: 2024/02/01 $
+// $Date: 2024/05/02 $
 
 // -----------------------------------------------
 // Reset Synchronizer
@@ -85,5 +85,5 @@ module altera_reset_synchronizer
 endmodule
 
 `ifdef QUESTA_INTEL_OEM
-`pragma questa_oem_00 "GdrtC8041f37ha52Ko+Jde808iDyKA+ht5m5AuKQCsm3cRPQscDvF+wBgbawWOxUtCRI9a/tnC6AChwO+BxfmEV2UK9ncMFAL//YMEMfhylNbbg+DkYNRltJ3oLac/x0CKLYUz0kP213IDPHPJdDrn2XWjqkg2d8WjL/DUsL13IJgiL6ltB1LI/UYnSBUYY+yK6OwicfHT3EuyorZ8lWql/zzL2Fl1behLT6A47M1qiV+ysc6vEB01RBKTiwbjjCptsvvyfIUXwKDXLSM2sMa/QCq+rW8aLu8jl/mSGRsu68Nwe2k0nDL0gUkTslUC0BJvgHXm9UW/NFbbYe222vFNdLfPmAkECZUXfB0YU98ztCsOcuJeoGA7tZDBOv25LTHvtId+le8QZjez7iwT7H4ZEoipbUNubNAlRSrCUG+QjXDpIPyNFpL2j2gxSaE8Z2MGBXiI83dupjksBHDZwePQwue3DBacGmRFrfYgzSuxt3l+EG80exhkF/D/mfJAUJEqte04F8q4q/blEJs2ahLbYOW2QktXweWZEzD3Fd6veB9XtGOJ+gptjGA3KwPVyauwd3uSk3BJZXlv1PIak++FFvetBl4XMUN1FgkAijPLg2l1LBPIibpoRCotSmzSyd5vYI+YtYc95sbMSrcIzqiRuqX6rHunhTM419OHmrw5ORhH1jPD2FgiXXUynst6MlICwA7IIpkZNFZ578ztQ9NRIyQYXunh0ZpOTvtSMT5mjd1mF74pslxJYTRDOuiC18Q1o01sLL+DTQxHtOWscMtzpqetyVKhJBWaDGlu/akBtOhm21QV4S3lmFwDmMIevcXw4mSYhiJFeLyA41BpyePHR7are1okO4JY5QFjMY5tWebbIwMVGzgT3YzIzMsThGRd6pOskNHcChwtylGDmyG+hwuW48RcBseRqh32NLlpBIEYsAQcDwSDWloJd4RjMTTYmlTdo76JJqIlS+ymJ+ErmL44RHD7BPvMYXxaEVDzV9L/3Qe7dDZ7PC7CYNTbXY"
+`pragma questa_oem_00 "VDv2IgOtJR/SzaNQHg+9Aj8qwqlbyn1iYmKkvNucn5FHJMjMkfS3AgH3z2i0/HkOyMwM+z5BL/SYvDvEKmtuZxptGigdDe+ODv8OoSpBvsMB/+HP4NuWtAS91oaQlEAdUyKaNG2U0fnTP4HAr5lNOksHZh5PuznRc5HXeYLjad9yv208jxxU6tMpz7cP9Px6Mhk8uIhYFUBqQHGVYNKrLT3DISJNiLBVA9TFCvN/R2kzTXE0FQsBcmTTLytIY8o6R3kc2MAsNdtl+c7Et36WMezO4X2OuZ7+NPEc3BIXGjjkMR4JFHavUlFq/oyxZu6mVwVwrpVw5sMC+5C/T/kWYqwG7lHm144wrWy/ELCSy4RpRJYgczpAy/fdnnFfGp/wNWExnGgcVSvqFqoDKASV5bZuirGLynXxjY836bGcBFujxBl3e5ethnQZ8ELL8EsaKIO6vDMVEKc15Jnoau0xjwyKlnudTF7gQUkM3DOZaK9XFDyuORFAbxFsTBqAOZkgj1tDr3j68Urv9YlCSLgtN2xhpvudHO733BDXC3ERyU2WmWCxc1ff34eEbw4O3Wveol3RO0yRcrhVJe5lRksllku8un8l67yNEjMciir8URTnSGwTcl+HlkBo7FnTu4G6nbpvCugDT1h5ZjAchv4HJ0gMyaCLOh85Guy4Tj7w4v6cb7Slb9m0+5tTKv35D77olkNb/YS/7CIpX998pRntRlUfwy9G8BnUCueLbdjFrK2j2bZ8XQMwSTGHrUKuIj7hXUbVvZYjG1T41aFtv4brDpiwNyDI5kWDMbBzgPlqgJSmaS58fawtCKLs3fy8jMmETObFDPbHlDasfnW/4DdRdSwGT/xfezb2EO7rJnH2Faem+I+wpmJp8Y/4mr2JtyVRy3lSdejFhE/TzXusgzfHp4wrdsiTDMWX9D93SDBUO71MCVyIICPCW8KZjoG/XVvUz58A/rEC0g4bSK76eKx3XwHfyk/JIvox0gk7mUR+Et44/9UqzkprCns6qrYJJ97a"
 `endif

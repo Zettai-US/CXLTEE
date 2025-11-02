@@ -1289,18 +1289,14 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received = 0;
     CData/*0:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid = 0;
-    CData/*1:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp = 0;
-    CData/*0:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready = 0;
-    CData/*0:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready = 0;
     CData/*0:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid = 0;
     CData/*0:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid = 0;
+    VlWide<308>/*9855:0*/ __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers;
+    VL_ZERO_W(9856, __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers);
     VlWide<16>/*511:0*/ __Vtemp_3;
-    VlWide<16>/*511:0*/ __Vtemp_8;
+    VlWide<16>/*511:0*/ __Vtemp_7;
     // Body
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid 
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
@@ -1308,12 +1304,6 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid 
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready 
-        = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready 
-        = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready;
-    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp 
-        = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid 
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received 
@@ -1358,8 +1348,12 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr;
     __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid 
         = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid;
+    VL_ASSIGN_W(9856,__Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers);
     if ((1U & (~ (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn)))) {
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk3__DOT__i = 0x10U;
+    }
+    if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i = 0x10U;
     }
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
         if (VL_UNLIKELY(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid)) {
@@ -1381,514 +1375,515 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
         if (VL_UNLIKELY(((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending) 
                          & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_ready)))) {
-            if ((0x257fU >= ((IData)(2U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
-                __Vtemp_3[0U] = (((0U == (0x1fU & ((IData)(2U) 
+            if ((0x267fU >= ((IData)(0x12U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
+                __Vtemp_3[0U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(1U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                    (((IData)(2U) + 
-                                      (0x3fffU & ((IData)(0x258U) 
-                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
+                                    (((IData)(0x12U) 
+                                      + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                      >> 5U)] >> (0x1fU 
-                                                 & ((IData)(2U) 
+                                                 & ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[1U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[1U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(2U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(1U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[2U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[2U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(3U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(2U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[3U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[3U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(4U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(3U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[4U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[4U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(5U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(4U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[5U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[5U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(6U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(5U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[6U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[6U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(7U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(6U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[7U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[7U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(8U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(7U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[8U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[8U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(9U) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(8U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                __Vtemp_3[9U] = (((0U == (0x1fU & ((IData)(2U) 
+                __Vtemp_3[9U] = (((0U == (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                            ((IData)(0xaU) 
-                                            + (((IData)(2U) 
+                                            + (((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                >> 5U))] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                     ((IData)(9U) + 
-                                     (((IData)(2U) 
+                                     (((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U))] >> (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xaU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0xbU) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xaU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xbU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0xcU) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xbU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xcU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0xdU) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xcU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xdU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0xeU) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xdU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xeU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0xfU) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xeU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
                 __Vtemp_3[0xfU] = (((0U == (0x1fU & 
-                                            ((IData)(2U) 
+                                            ((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                              ((IData)(0x10U) 
-                                              + (((IData)(2U) 
+                                              + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                                  >> 5U))] 
                                              << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(2U) 
+                                                  & ((IData)(0x12U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                       ((IData)(0xfU) 
-                                       + (((IData)(2U) 
+                                       + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                           >> 5U))] 
-                                      >> (0x1fU & ((IData)(2U) 
+                                      >> (0x1fU & ((IData)(0x12U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
             } else {
                 __Vtemp_3[0U] = Vtb_rv64_cxl_bridge_with_bfm__ConstPool__CONST_h93e1b771_0[0U];
@@ -1929,20 +1924,20 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
                           -9,vlSymsp->name(),8,(IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_source));
                 VL_STOP_MT("tilelink_bfm.sv", 257, "");
             }
-            if (VL_UNLIKELY(((0x257fU >= ((IData)(1U) 
+            if (VL_UNLIKELY(((0x267fU >= ((IData)(0x11U) 
                                           + (0x3fffU 
-                                             & ((IData)(0x258U) 
+                                             & ((IData)(0x268U) 
                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))) 
                              && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                       (((IData)(1U) 
+                                       (((IData)(0x11U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                         >> 5U)] >> 
-                                       (0x1fU & ((IData)(1U) 
+                                       (0x1fU & ((IData)(0x11U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))))) {
                 VL_WRITEF("[%0t] %%Error: tilelink_bfm.sv:261: Assertion failed in %Ntb_rv64_cxl_bridge_with_bfm.bfm: Data corruption detected for source=%0#\n",
                           64,VL_TIME_UNITED_Q(1000),
@@ -2048,7 +2043,1135 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
             [__Vtableidx1];
     }
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_pending))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hcdd0873f__0 = 4U;
+            if ((0x267fU >= ((IData)(0x213U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hcdd0873f__0);
+            }
+        }
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_pending))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h16a4c76e__0 = 5U;
+            if ((0x267fU >= ((IData)(0x213U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h16a4c76e__0);
+            }
+        }
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h49ceafb0__0 = 0U;
+            if ((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x267U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x267U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x267U) + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h49ceafb0__0) 
+                                     << (0x1fU & ((IData)(0x267U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))))));
+            }
+        }
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_arready) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h2f62973b__0 = 2U;
+            if ((0x267fU >= ((IData)(0x213U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h2f62973b__0);
+            }
+        }
+        if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_fire) {
+            if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__needs_grant_ack) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6e05e3df__0 = 7U;
+                if ((0x267fU >= ((IData)(0x213U) + 
+                                 (0x3fffU & ((IData)(0x268U) 
+                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
+                    VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                            + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6e05e3df__0);
+                }
+            } else {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h885ed1d1__0 = 0U;
+                if ((0x267fU >= ((IData)(0x267U) + 
+                                 (0x3fffU & ((IData)(0x268U) 
+                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
+                    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x267U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
+                                                                                >> 5U)] 
+                        = (((~ ((IData)(1U) << (0x1fU 
+                                                & ((IData)(0x267U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))) 
+                            & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x267U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
+                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h885ed1d1__0) 
+                                         << (0x1fU 
+                                             & ((IData)(0x267U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
+                }
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+              >> 7U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10U] 
+                                     >> 0x13U))))) {
+            if ((0xffffU > (0xffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U]))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U]));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U] 
+                    = ((0xffff0000U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U]) 
+                       | (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U] 
+                    = (0x10000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10U] 
+                    = (0x300000U | (0xffc7ffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+              >> 0xfU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x23U] 
+                                       >> 0x1bU))))) {
+            if ((0xffffU > (0xffffU & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+                                       >> 8U)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+                                                  << 0x18U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+                                                    >> 8U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+                    = ((0xff0000ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+                    = (0x1000000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x23U] 
+                    = (0x30000000U | (0xc7ffffffU & 
+                                      __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x23U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U] 
+              >> 0x17U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x37U] 
+                                        >> 3U))))) {
+            if ((0xffffU > (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+                            >> 0x10U))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+                                                  << 0x10U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+                                                    >> 0x10U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+                    = ((0xffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x10U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x27U] 
+                    = (1U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x27U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x37U] 
+                    = (0x30U | (0xffffffc7U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x37U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4cU] 
+              >> 0x1fU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4aU] 
+                                        >> 0xbU))))) {
+            if ((0xffffU > (0xffffU & ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU] 
+                                        << 8U) | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U] 
+                                                  >> 0x18U))))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU] 
+                                                  << 8U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U] 
+                                                    >> 0x18U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U] 
+                    = ((0xffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x18U));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU] 
+                    = ((0xffffff00U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          >> 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU] 
+                    = (0x100U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x3aU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4aU] 
+                    = (0x3000U | (0xffffc7ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4aU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+              >> 7U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x5dU] 
+                                     >> 0x13U))))) {
+            if ((0xffffU > (0xffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU]))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU]));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU] 
+                    = ((0xffff0000U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU]) 
+                       | (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU] 
+                    = (0x10000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4dU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x5dU] 
+                    = (0x300000U | (0xffc7ffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x5dU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+              >> 0xfU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x70U] 
+                                       >> 0x1bU))))) {
+            if ((0xffffU > (0xffffU & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+                                       >> 8U)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+                                                  << 0x18U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+                                                    >> 8U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+                    = ((0xff0000ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+                    = (0x1000000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x70U] 
+                    = (0x30000000U | (0xc7ffffffU & 
+                                      __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x70U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U] 
+              >> 0x17U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x84U] 
+                                        >> 3U))))) {
+            if ((0xffffU > (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+                            >> 0x10U))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+                                                  << 0x10U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+                                                    >> 0x10U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+                    = ((0xffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x10U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x74U] 
+                    = (1U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x74U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x84U] 
+                    = (0x30U | (0xffffffc7U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x84U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x99U] 
+              >> 0x1fU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x97U] 
+                                        >> 0xbU))))) {
+            if ((0xffffU > (0xffffU & ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U] 
+                                        << 8U) | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U] 
+                                                  >> 0x18U))))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U] 
+                                                  << 8U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U] 
+                                                    >> 0x18U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U] 
+                    = ((0xffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x18U));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U] 
+                    = ((0xffffff00U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          >> 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U] 
+                    = (0x100U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x87U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x97U] 
+                    = (0x3000U | (0xffffc7ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x97U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+              >> 7U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xaaU] 
+                                     >> 0x13U))))) {
+            if ((0xffffU > (0xffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU]))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU]));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU] 
+                    = ((0xffff0000U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU]) 
+                       | (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU] 
+                    = (0x10000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x9aU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xaaU] 
+                    = (0x300000U | (0xffc7ffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xaaU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+              >> 0xfU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xbdU] 
+                                       >> 0x1bU))))) {
+            if ((0xffffU > (0xffffU & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+                                       >> 8U)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+                                                  << 0x18U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+                                                    >> 8U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+                    = ((0xff0000ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+                    = (0x1000000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xbdU] 
+                    = (0x30000000U | (0xc7ffffffU & 
+                                      __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xbdU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U] 
+              >> 0x17U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd1U] 
+                                        >> 3U))))) {
+            if ((0xffffU > (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+                            >> 0x10U))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+                                                  << 0x10U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+                                                    >> 0x10U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+                    = ((0xffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x10U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc1U] 
+                    = (1U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc1U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd1U] 
+                    = (0x30U | (0xffffffc7U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd1U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe6U] 
+              >> 0x1fU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe4U] 
+                                        >> 0xbU))))) {
+            if ((0xffffU > (0xffffU & ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U] 
+                                        << 8U) | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U] 
+                                                  >> 0x18U))))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U] 
+                                                  << 8U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U] 
+                                                    >> 0x18U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U] 
+                    = ((0xffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x18U));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U] 
+                    = ((0xffffff00U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          >> 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U] 
+                    = (0x100U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd4U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe4U] 
+                    = (0x3000U | (0xffffc7ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe4U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+              >> 7U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xf7U] 
+                                     >> 0x13U))))) {
+            if ((0xffffU > (0xffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U]))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U]));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U] 
+                    = ((0xffff0000U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U]) 
+                       | (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U] 
+                    = (0x10000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe7U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xf7U] 
+                    = (0x300000U | (0xffc7ffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xf7U]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+              >> 0xfU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10aU] 
+                                       >> 0x1bU))))) {
+            if ((0xffffU > (0xffffU & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+                                       >> 8U)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+                                                  << 0x18U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+                                                    >> 8U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+                    = ((0xff0000ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+                    = (0x1000000U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10aU] 
+                    = (0x30000000U | (0xc7ffffffU & 
+                                      __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10aU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U] 
+              >> 0x17U) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x11eU] 
+                                        >> 3U))))) {
+            if ((0xffffU > (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+                            >> 0x10U))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+                                                  << 0x10U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+                                                    >> 0x10U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+                    = ((0xffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x10U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10eU] 
+                    = (1U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10eU]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x11eU] 
+                    = (0x30U | (0xffffffc7U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x11eU]));
+            }
+        }
+        if (((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x133U] 
+              >> 0x1fU) & (0U != (7U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x131U] 
+                                        >> 0xbU))))) {
+            if ((0xffffU > (0xffffU & ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U] 
+                                        << 8U) | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U] 
+                                                  >> 0x18U))))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0 
+                    = (0xffffU & ((IData)(1U) + ((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U] 
+                                                  << 8U) 
+                                                 | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U] 
+                                                    >> 0x18U))));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U] 
+                    = ((0xffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          << 0x18U));
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U] 
+                    = ((0xffffff00U & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U]) 
+                       | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hbd8a1c41__0) 
+                          >> 8U));
+            } else {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U] 
+                    = (0x100U | __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x121U]);
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x131U] 
+                    = (0x3000U | (0xffffc7ffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x131U]));
+            }
+        }
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_valid))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd988dabf__0 
+                = (0U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp));
+            if ((0x267fU >= ((IData)(0x10U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x10U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x10U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x10U) + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd988dabf__0) 
+                                     << (0x1fU & ((IData)(0x10U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))))));
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h0456edb9__0 = 6U;
+            if ((0x267fU >= ((IData)(0x213U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h0456edb9__0);
+            }
+        }
+        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid) 
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid))) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[1U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[1U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[2U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[2U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[3U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[3U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[4U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[4U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[5U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[5U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[6U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[6U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[7U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[7U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[8U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[8U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[9U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[9U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xaU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xaU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xbU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xbU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xcU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xcU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xdU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xdU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xeU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xeU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0[0xfU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xfU];
+            if ((0x267fU >= ((IData)(0x12U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
+                VL_ASSIGNSEL_WW(9856,512,((IData)(0x12U) 
+                                          + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4e7ce006__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h87783b6f__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_ruser;
+            if ((0x267fU >= ((IData)(0x11U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x11U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x11U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x11U) + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h87783b6f__0) 
+                                     << (0x1fU & ((IData)(0x11U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))));
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h8d871d44__0 
+                = (0U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rresp));
+            if ((0x267fU >= ((IData)(0x10U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x10U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x10U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x10U) + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h8d871d44__0) 
+                                     << (0x1fU & ((IData)(0x10U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))));
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h633bb6da__0 = 6U;
+            if ((0x267fU >= ((IData)(0x213U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h633bb6da__0);
+            }
+        }
         if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ch_a_fire) {
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h718abe39__0 = 1U;
+            if ((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x267U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x267U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x267U) + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h718abe39__0) 
+                                     << (0x1fU & ((IData)(0x267U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h69ce5f31__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_source;
+            if ((0x267fU >= ((IData)(0x25fU) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,8,((IData)(0x25fU) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h69ce5f31__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h00740a5f__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id;
+            if ((0x267fU >= ((IData)(0x253U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,12,((IData)(0x253U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h00740a5f__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h703bbeb8__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_address;
+            if ((0x267fU >= ((IData)(0x21fU) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WQ(9856,52,((IData)(0x21fU) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h703bbeb8__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he4c043d9__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_size;
+            if ((0x267fU >= ((IData)(0x21cU) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x21cU) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he4c043d9__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hdf3e5aaa__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode;
+            if ((0x267fU >= ((IData)(0x219U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x219U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hdf3e5aaa__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he4b6ec43__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_param;
+            if ((0x267fU >= ((IData)(0x216U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WI(9856,3,((IData)(0x216U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he4b6ec43__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[1U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[1U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[2U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[2U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[3U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[3U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[4U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[4U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[5U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[5U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[6U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[6U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[7U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[7U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[8U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[8U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[9U] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[9U];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xaU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xaU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xbU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xbU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xcU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xcU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xdU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xdU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xeU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xeU];
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0[0xfU] 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xfU];
+            if ((0x267fU >= ((IData)(0x12U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                VL_ASSIGNSEL_WW(9856,512,((IData)(0x12U) 
+                                          + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hfdd5a2bc__0);
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6444af31__0 
+                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_corrupt;
+            if ((0x267fU >= ((IData)(0x11U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                              ((IData)(0x11U) 
+                                                                               + 
+                                                                               (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                              >> 5U)] 
+                    = (((~ ((IData)(1U) << (0x1fU & 
+                                            ((IData)(0x11U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                        & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                        (((IData)(0x11U) + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6444af31__0) 
+                                     << (0x1fU & ((IData)(0x11U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_ha3979d93__0 = 0U;
+            if ((0x267fU >= (0x3fffU & ((IData)(0x268U) 
+                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))) {
+                VL_ASSIGNSEL_WI(9856,16,(0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_ha3979d93__0);
+            }
+            if (((~ (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__enable_coherence)) 
+                 & (((4U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode)) 
+                     & (0U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) 
+                    & (1U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__0 = 1U;
+                if ((0x267fU >= ((IData)(0x10U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x10U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                        = (((~ ((IData)(1U) << (0x1fU 
+                                                & ((IData)(0x10U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                            & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x10U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__0) 
+                                         << (0x1fU 
+                                             & ((IData)(0x10U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                }
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__0 = 0U;
+                if ((0x267fU >= ((IData)(0x212U) + 
+                                 (0x3fffU & ((IData)(0x268U) 
+                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                        = (((~ ((IData)(1U) << (0x1fU 
+                                                & ((IData)(0x212U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                            & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x212U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__0) 
+                                         << (0x1fU 
+                                             & ((IData)(0x212U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                }
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__0 = 6U;
+                if ((0x267fU >= ((IData)(0x213U) + 
+                                 (0x3fffU & ((IData)(0x268U) 
+                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                    VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                            + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__0);
+                }
+            } else {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__1 = 0U;
+                if ((0x267fU >= ((IData)(0x10U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                    __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x10U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                        = (((~ ((IData)(1U) << (0x1fU 
+                                                & ((IData)(0x10U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                            & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x10U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__1) 
+                                         << (0x1fU 
+                                             & ((IData)(0x10U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                }
+                if ((4U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
+                    if ((2U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__1 = 1U;
+                        if ((0x267fU >= ((IData)(0x212U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                                = (((~ ((IData)(1U) 
+                                        << (0x1fU & 
+                                            ((IData)(0x212U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                    & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                    (((IData)(0x212U) 
+                                      + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                     >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__1) 
+                                                 << 
+                                                 (0x1fU 
+                                                  & ((IData)(0x212U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                        }
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__1 = 1U;
+                        if ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            VL_ASSIGNSEL_WI(9856,3,
+                                            ((IData)(0x213U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__1);
+                        }
+                    } else if ((1U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__2 = 1U;
+                        if ((0x267fU >= ((IData)(0x10U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x10U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                                = (((~ ((IData)(1U) 
+                                        << (0x1fU & 
+                                            ((IData)(0x10U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                    & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                    (((IData)(0x10U) 
+                                      + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                     >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__2) 
+                                                 << 
+                                                 (0x1fU 
+                                                  & ((IData)(0x10U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                        }
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__3 = 0U;
+                        if ((0x267fU >= ((IData)(0x212U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                                = (((~ ((IData)(1U) 
+                                        << (0x1fU & 
+                                            ((IData)(0x212U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                    & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                    (((IData)(0x212U) 
+                                      + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                     >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__3) 
+                                                 << 
+                                                 (0x1fU 
+                                                  & ((IData)(0x212U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                        }
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__3 = 6U;
+                        if ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            VL_ASSIGNSEL_WI(9856,3,
+                                            ((IData)(0x213U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__3);
+                        }
+                    } else {
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__1 = 1U;
+                        if ((0x267fU >= ((IData)(0x212U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                                = (((~ ((IData)(1U) 
+                                        << (0x1fU & 
+                                            ((IData)(0x212U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                    & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                    (((IData)(0x212U) 
+                                      + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                     >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__1) 
+                                                 << 
+                                                 (0x1fU 
+                                                  & ((IData)(0x212U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                        }
+                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__1 = 1U;
+                        if ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                            VL_ASSIGNSEL_WI(9856,3,
+                                            ((IData)(0x213U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__1);
+                        }
+                    }
+                } else if ((2U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
+                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__2 = 1U;
+                    if ((0x267fU >= ((IData)(0x10U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x10U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                            = (((~ ((IData)(1U) << 
+                                    (0x1fU & ((IData)(0x10U) 
+                                              + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                (((IData)(0x10U) + 
+                                  (0x3fffU & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9b8bac1e__2) 
+                                             << (0x1fU 
+                                                 & ((IData)(0x10U) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                    }
+                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__3 = 0U;
+                    if ((0x267fU >= ((IData)(0x212U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                            = (((~ ((IData)(1U) << 
+                                    (0x1fU & ((IData)(0x212U) 
+                                              + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                (((IData)(0x212U) + 
+                                  (0x3fffU & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__3) 
+                                             << (0x1fU 
+                                                 & ((IData)(0x212U) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                    }
+                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__3 = 6U;
+                    if ((0x267fU >= ((IData)(0x213U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                        VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__3);
+                    }
+                } else {
+                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__2 = 0U;
+                    if ((0x267fU >= ((IData)(0x212U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
+                                                                                ((IData)(0x212U) 
+                                                                                + 
+                                                                                (0x3fffU 
+                                                                                & ((IData)(0x268U) 
+                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                                                                >> 5U)] 
+                            = (((~ ((IData)(1U) << 
+                                    (0x1fU & ((IData)(0x212U) 
+                                              + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
+                                & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                (((IData)(0x212U) + 
+                                  (0x3fffU & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
+                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h72fc8399__2) 
+                                             << (0x1fU 
+                                                 & ((IData)(0x212U) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
+                    }
+                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__2 = 3U;
+                    if ((0x267fU >= ((IData)(0x213U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
+                        VL_ASSIGNSEL_WI(9856,3,((IData)(0x213U) 
+                                                + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_he5099d68__2);
+                    }
+                }
+            }
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_free 
                 = ((~ ((IData)(1U) << (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))) 
                    & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_free));
@@ -2066,120 +3189,156 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
                        | (0xffffU & ((IData)(1U) << (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))));
             }
         }
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid 
+            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
     } else {
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U] 
+            = (0xffffff7fU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x13U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U] 
+            = (0xffff7fffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x26U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U] 
+            = (0xff7fffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x39U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4cU] 
+            = (0x7fffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4cU]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U] 
+            = (0xffffff7fU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x60U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U] 
+            = (0xffff7fffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x73U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U] 
+            = (0xff7fffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x86U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x99U] 
+            = (0x7fffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x99U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU] 
+            = (0xffffff7fU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xadU]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U] 
+            = (0xffff7fffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xc0U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U] 
+            = (0xff7fffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xd3U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe6U] 
+            = (0x7fffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe6U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU] 
+            = (0xffffff7fU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xfaU]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU] 
+            = (0xffff7fffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x10dU]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U] 
+            = (0xff7fffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x120U]);
+        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x133U] 
+            = (0x7fffffffU & __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x133U]);
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_free = 0xffffU;
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid 
+            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
     }
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
         if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_pending) 
              & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready))) {
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid 
-                = ((0x257fU >= ((IData)(0x243U) + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                = ((0x267fU >= ((IData)(0x253U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))
-                    ? (0xfffU & (((0U == (0x1fU & ((IData)(0x243U) 
+                    ? (0xfffU & (((0U == (0x1fU & ((IData)(0x253U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                           (((IData)(0x24eU) 
+                                           (((IData)(0x25eU) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))) 
                                             >> 5U)] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(0x243U) 
+                                                  & ((IData)(0x253U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                    (((IData)(0x243U) 
+                                    (((IData)(0x253U) 
                                       + (0x3fffU & 
-                                         ((IData)(0x258U) 
+                                         ((IData)(0x268U) 
                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))) 
                                      >> 5U)] >> (0x1fU 
-                                                 & ((IData)(0x243U) 
+                                                 & ((IData)(0x253U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id))))))))
                     : 0U);
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr 
-                = (0xfffffffffffffULL & (((0x257fU 
-                                           >= ((IData)(0x20fU) 
+                = (0xfffffffffffffULL & (((0x267fU 
+                                           >= ((IData)(0x21fU) 
                                                + (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))
                                            ? (((QData)((IData)(
                                                                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                               (((IData)(0x242U) 
+                                                               (((IData)(0x252U) 
                                                                  + 
                                                                  (0x3fffU 
-                                                                  & ((IData)(0x258U) 
+                                                                  & ((IData)(0x268U) 
                                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))) 
                                                                 >> 5U)])) 
                                                << (
                                                    (0U 
                                                     == 
                                                     (0x1fU 
-                                                     & ((IData)(0x20fU) 
+                                                     & ((IData)(0x21fU) 
                                                         + 
                                                         (0x3fffU 
-                                                         & ((IData)(0x258U) 
+                                                         & ((IData)(0x268U) 
                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id))))))
                                                     ? 0x20U
                                                     : 
                                                    ((IData)(0x40U) 
                                                     - 
                                                     (0x1fU 
-                                                     & ((IData)(0x20fU) 
+                                                     & ((IData)(0x21fU) 
                                                         + 
                                                         (0x3fffU 
-                                                         & ((IData)(0x258U) 
+                                                         & ((IData)(0x268U) 
                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))))) 
                                               | (((0U 
                                                    == 
                                                    (0x1fU 
-                                                    & ((IData)(0x20fU) 
+                                                    & ((IData)(0x21fU) 
                                                        + 
                                                        (0x3fffU 
-                                                        & ((IData)(0x258U) 
+                                                        & ((IData)(0x268U) 
                                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id))))))
                                                    ? 0ULL
                                                    : 
                                                   ((QData)((IData)(
                                                                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                                   (((IData)(0x22eU) 
+                                                                   (((IData)(0x23eU) 
                                                                      + 
                                                                      (0x3fffU 
-                                                                      & ((IData)(0x258U) 
+                                                                      & ((IData)(0x268U) 
                                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))) 
                                                                     >> 5U)])) 
                                                    << 
                                                    ((IData)(0x20U) 
                                                     - 
                                                     (0x1fU 
-                                                     & ((IData)(0x20fU) 
+                                                     & ((IData)(0x21fU) 
                                                         + 
                                                         (0x3fffU 
-                                                         & ((IData)(0x258U) 
+                                                         & ((IData)(0x268U) 
                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))))) 
                                                  | ((QData)((IData)(
                                                                     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                                    (((IData)(0x20fU) 
+                                                                    (((IData)(0x21fU) 
                                                                       + 
                                                                       (0x3fffU 
-                                                                       & ((IData)(0x258U) 
+                                                                       & ((IData)(0x268U) 
                                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))) 
                                                                      >> 5U)])) 
                                                     >> 
                                                     (0x1fU 
-                                                     & ((IData)(0x20fU) 
+                                                     & ((IData)(0x21fU) 
                                                         + 
                                                         (0x3fffU 
-                                                         & ((IData)(0x258U) 
+                                                         & ((IData)(0x268U) 
                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id))))))))
                                            : 0ULL) 
                                          + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__base_start_address));
@@ -2188,459 +3347,459 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
         }
         if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_pending) 
              & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready))) {
-            if ((0x257fU >= ((IData)(2U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))) {
+            if ((0x267fU >= ((IData)(0x12U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))) {
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(1U) + (((IData)(2U) 
+                                 ((IData)(1U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          (((IData)(2U) + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
-                           >> 5U)] >> (0x1fU & ((IData)(2U) 
+                          (((IData)(0x12U) + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
+                           >> 5U)] >> (0x1fU & ((IData)(0x12U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[1U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(2U) + (((IData)(2U) 
+                                 ((IData)(2U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(1U) + (((IData)(2U) 
+                          ((IData)(1U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[2U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(3U) + (((IData)(2U) 
+                                 ((IData)(3U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(2U) + (((IData)(2U) 
+                          ((IData)(2U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[3U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(4U) + (((IData)(2U) 
+                                 ((IData)(4U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(3U) + (((IData)(2U) 
+                          ((IData)(3U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[4U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(5U) + (((IData)(2U) 
+                                 ((IData)(5U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(4U) + (((IData)(2U) 
+                          ((IData)(4U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[5U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(6U) + (((IData)(2U) 
+                                 ((IData)(6U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(5U) + (((IData)(2U) 
+                          ((IData)(5U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[6U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(7U) + (((IData)(2U) 
+                                 ((IData)(7U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(6U) + (((IData)(2U) 
+                          ((IData)(6U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[7U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(8U) + (((IData)(2U) 
+                                 ((IData)(8U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(7U) + (((IData)(2U) 
+                          ((IData)(7U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[8U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 ((IData)(9U) + (((IData)(2U) 
+                                 ((IData)(9U) + (((IData)(0x12U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                  >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(8U) + (((IData)(2U) 
+                          ((IData)(8U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[9U] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xaU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(9U) + (((IData)(2U) 
+                          ((IData)(9U) + (((IData)(0x12U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                           >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xaU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xbU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xaU) + (((IData)(2U) 
+                          ((IData)(0xaU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xbU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xcU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xbU) + (((IData)(2U) 
+                          ((IData)(0xbU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xcU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xdU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xcU) + (((IData)(2U) 
+                          ((IData)(0xcU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xdU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xeU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xdU) + (((IData)(2U) 
+                          ((IData)(0xdU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xeU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0xfU) + (
-                                                   ((IData)(2U) 
+                                                   ((IData)(0x12U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                                    >> 5U))] 
                                  << ((IData)(0x20U) 
-                                     - (0x1fU & ((IData)(2U) 
+                                     - (0x1fU & ((IData)(0x12U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xeU) + (((IData)(2U) 
+                          ((IData)(0xeU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xfU] 
-                    = (((0U == (0x1fU & ((IData)(2U) 
+                    = (((0U == (0x1fU & ((IData)(0x12U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
                                  ((IData)(0x10U) + 
-                                  (((IData)(2U) + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
+                                  (((IData)(0x12U) 
+                                    + (0x3fffU & ((IData)(0x268U) 
+                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                    >> 5U))] << ((IData)(0x20U) 
                                                 - (0x1fU 
-                                                   & ((IData)(2U) 
+                                                   & ((IData)(0x12U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          ((IData)(0xfU) + (((IData)(2U) 
+                          ((IData)(0xfU) + (((IData)(0x12U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))) 
                                             >> 5U))] 
-                          >> (0x1fU & ((IData)(2U) 
+                          >> (0x1fU & ((IData)(0x12U) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))));
             } else {
                 __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U] 
@@ -2695,7 +3854,7 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
             VL_ASSIGN_W(512,vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__host_memory
                         .at(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__unnamedblk2__DOT__cache_line), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata);
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid = 1U;
-            __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp = 0U;
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp = 0U;
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__aw_received = 0U;
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received = 0U;
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bid 
@@ -2703,737 +3862,14 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
         } else if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid) {
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid = 0U;
         }
-        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready = 1U;
-        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready = 1U;
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready = 1U;
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready = 1U;
     } else {
         __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__aw_received = 0U;
         __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received = 0U;
-        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready = 0U;
-        __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready = 0U;
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready = 0U;
+        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready = 0U;
         __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid = 0U;
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awuser 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awuser;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__aw_received 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__aw_received;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[1U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[1U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[2U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[2U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[3U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[3U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[4U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[4U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[5U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[5U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[6U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[6U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[7U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[7U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[8U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[8U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[9U] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[9U];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xaU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xaU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xbU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xbU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xcU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xcU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xdU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xdU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xeU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xeU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xfU] 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xfU];
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__w_received 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received;
-    if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_pending))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h1b4b3850__0 = 4U;
-            if ((0x257fU >= ((IData)(0x203U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h1b4b3850__0);
-            }
-        }
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready;
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_pending))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4366bbb7__0 = 5U;
-            if ((0x257fU >= ((IData)(0x203U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4366bbb7__0);
-            }
-        }
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready;
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hcc3024fb__0 = 0U;
-            if ((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                              ((IData)(0x257U) 
-                                                                               + 
-                                                                               (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))) 
-                                                                              >> 5U)] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(0x257U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id))))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (((IData)(0x257U) + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))) 
-                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hcc3024fb__0) 
-                                     << (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id)))))));
-            }
-        }
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_valid))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9839a551__0 
-                = (0U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp));
-            if ((0x257fU >= (0x3fffU & ((IData)(0x258U) 
-                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(0x1ffU 
-                                                                              & (((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)) 
-                                                                                >> 5U))] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (0x1ffU & (((IData)(0x258U) 
-                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)) 
-                                   >> 5U))]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h9839a551__0) 
-                                                << 
-                                                (0x1fU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))));
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_ha4ca1594__0 = 6U;
-            if ((0x257fU >= ((IData)(0x203U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_ha4ca1594__0);
-            }
-        }
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid;
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_arready) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hb8bcfbd3__0 = 2U;
-            if ((0x257fU >= ((IData)(0x203U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hb8bcfbd3__0);
-            }
-        }
-        if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_fire) {
-            if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__needs_grant_ack) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h932cf12d__0 = 7U;
-                if ((0x257fU >= ((IData)(0x203U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
-                    VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                            + (0x3fffU 
-                                               & ((IData)(0x258U) 
-                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h932cf12d__0);
-                }
-            } else {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h619a35fd__0 = 0U;
-                if ((0x257fU >= ((IData)(0x257U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))) {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x257U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                                                                                >> 5U)] 
-                        = (((~ ((IData)(1U) << (0x1fU 
-                                                & ((IData)(0x257U) 
-                                                   + 
-                                                   (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))) 
-                            & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h619a35fd__0) 
-                                         << (0x1fU 
-                                             & ((IData)(0x257U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))));
-                }
-            }
-        }
-        if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid))) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[1U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[1U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[2U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[2U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[3U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[3U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[4U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[4U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[5U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[5U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[6U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[6U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[7U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[7U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[8U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[8U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[9U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[9U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xaU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xaU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xbU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xbU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xcU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xcU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xdU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xdU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xeU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xeU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0[0xfU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xfU];
-            if ((0x257fU >= ((IData)(2U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
-                VL_ASSIGNSEL_WW(9600,512,((IData)(2U) 
-                                          + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hc33553fe__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h840dfc11__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_ruser;
-            if ((0x257fU >= ((IData)(1U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                              ((IData)(1U) 
-                                                                               + 
-                                                                               (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
-                                                                              >> 5U)] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(1U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id))))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (((IData)(1U) + (0x3fffU & 
-                                         ((IData)(0x258U) 
-                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))) 
-                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h840dfc11__0) 
-                                     << (0x1fU & ((IData)(1U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))));
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hf5295e5c__0 
-                = (0U != (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rresp));
-            if ((0x257fU >= (0x3fffU & ((IData)(0x258U) 
-                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(0x1ffU 
-                                                                              & (((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)) 
-                                                                                >> 5U))] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (0x1ffU & (((IData)(0x258U) 
-                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)) 
-                                   >> 5U))]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hf5295e5c__0) 
-                                                << 
-                                                (0x1fU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))));
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h47dad727__0 = 6U;
-            if ((0x257fU >= ((IData)(0x203U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h47dad727__0);
-            }
-        }
-        if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ch_a_fire) {
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hdceb0024__0 = 1U;
-            if ((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                              ((IData)(0x257U) 
-                                                                               + 
-                                                                               (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                              >> 5U)] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(0x257U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (((IData)(0x257U) + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hdceb0024__0) 
-                                     << (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd0cefcdf__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_source;
-            if ((0x257fU >= ((IData)(0x24fU) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,8,((IData)(0x24fU) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd0cefcdf__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h0e1312d9__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id;
-            if ((0x257fU >= ((IData)(0x243U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,12,((IData)(0x243U) 
-                                         + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h0e1312d9__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd03aa783__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_address;
-            if ((0x257fU >= ((IData)(0x20fU) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WQ(9600,52,((IData)(0x20fU) 
-                                         + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd03aa783__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h60c066c2__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_size;
-            if ((0x257fU >= ((IData)(0x20cU) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x20cU) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h60c066c2__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6bd4f97b__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode;
-            if ((0x257fU >= ((IData)(0x209U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x209U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6bd4f97b__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h60c36431__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_param;
-            if ((0x257fU >= ((IData)(0x206U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WI(9600,3,((IData)(0x206U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h60c36431__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[1U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[1U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[2U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[2U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[3U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[3U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[4U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[4U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[5U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[5U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[6U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[6U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[7U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[7U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[8U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[8U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[9U] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[9U];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xaU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xaU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xbU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xbU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xcU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xcU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xdU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xdU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xeU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xeU];
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0[0xfU] 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_data[0xfU];
-            if ((0x257fU >= ((IData)(2U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                VL_ASSIGNSEL_WW(9600,512,((IData)(2U) 
-                                          + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h81eadd43__0);
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd37dc76e__0 
-                = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_corrupt;
-            if ((0x257fU >= ((IData)(1U) + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                              ((IData)(1U) 
-                                                                               + 
-                                                                               (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                              >> 5U)] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(1U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (((IData)(1U) + (0x3fffU & 
-                                         ((IData)(0x258U) 
-                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                         >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd37dc76e__0) 
-                                     << (0x1fU & ((IData)(1U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4fc5eff3__0 = 0U;
-            if ((0x257fU >= (0x3fffU & ((IData)(0x258U) 
-                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(0x1ffU 
-                                                                              & (((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)) 
-                                                                                >> 5U))] 
-                    = (((~ ((IData)(1U) << (0x1fU & 
-                                            ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))) 
-                        & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                        (0x1ffU & (((IData)(0x258U) 
-                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)) 
-                                   >> 5U))]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h4fc5eff3__0) 
-                                                << 
-                                                (0x1fU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))));
-            }
-            if ((4U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
-                if ((2U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__0 = 1U;
-                    if ((0x257fU >= ((IData)(0x202U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x202U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                                >> 5U)] 
-                            = (((~ ((IData)(1U) << 
-                                    (0x1fU & ((IData)(0x202U) 
-                                              + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                                & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                (((IData)(0x202U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__0) 
-                                             << (0x1fU 
-                                                 & ((IData)(0x202U) 
-                                                    + 
-                                                    (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-                    }
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__0 = 1U;
-                    if ((0x257fU >= ((IData)(0x203U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__0);
-                    }
-                } else if ((1U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__2 = 0U;
-                    if ((0x257fU >= ((IData)(0x202U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x202U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                                >> 5U)] 
-                            = (((~ ((IData)(1U) << 
-                                    (0x1fU & ((IData)(0x202U) 
-                                              + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                                & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                (((IData)(0x202U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__2) 
-                                             << (0x1fU 
-                                                 & ((IData)(0x202U) 
-                                                    + 
-                                                    (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-                    }
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__2 = 0U;
-                    if ((0x257fU >= ((IData)(0x203U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__2);
-                    }
-                } else {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__0 = 1U;
-                    if ((0x257fU >= ((IData)(0x202U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x202U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                                >> 5U)] 
-                            = (((~ ((IData)(1U) << 
-                                    (0x1fU & ((IData)(0x202U) 
-                                              + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                                & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                (((IData)(0x202U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                 >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__0) 
-                                             << (0x1fU 
-                                                 & ((IData)(0x202U) 
-                                                    + 
-                                                    (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-                    }
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__0 = 1U;
-                    if ((0x257fU >= ((IData)(0x203U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                        VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__0);
-                    }
-                }
-            } else if ((2U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__2 = 0U;
-                if ((0x257fU >= ((IData)(0x202U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x202U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                                >> 5U)] 
-                        = (((~ ((IData)(1U) << (0x1fU 
-                                                & ((IData)(0x202U) 
-                                                   + 
-                                                   (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                            & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x202U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__2) 
-                                         << (0x1fU 
-                                             & ((IData)(0x202U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-                }
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__2 = 0U;
-                if ((0x257fU >= ((IData)(0x203U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                    VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                            + (0x3fffU 
-                                               & ((IData)(0x258U) 
-                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__2);
-                }
-            } else {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__1 = 0U;
-                if ((0x257fU >= ((IData)(0x202U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[(
-                                                                                ((IData)(0x202U) 
-                                                                                + 
-                                                                                (0x3fffU 
-                                                                                & ((IData)(0x258U) 
-                                                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                                                                                >> 5U)] 
-                        = (((~ ((IData)(1U) << (0x1fU 
-                                                & ((IData)(0x202U) 
-                                                   + 
-                                                   (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id))))))) 
-                            & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x202U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))) 
-                             >> 5U)]) | ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_hd1f581de__1) 
-                                         << (0x1fU 
-                                             & ((IData)(0x202U) 
-                                                + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))));
-                }
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__1 = 3U;
-                if ((0x257fU >= ((IData)(0x203U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
-                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))))) {
-                    VL_ASSIGNSEL_WI(9600,3,((IData)(0x203U) 
-                                            + (0x3fffU 
-                                               & ((IData)(0x258U) 
-                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id)))), vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT____Vlvbound_h6b9f6206__1);
-                }
-            }
-        }
-    } else {
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_awready;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_wready;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_valid;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bresp;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid 
-            = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid;
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x12U] 
-            = (0xff7fffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x12U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x25U] 
-            = (0xffff7fffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x25U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x38U] 
-            = (0xffffff7fU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x38U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4aU] 
-            = (0x7fffffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x4aU]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x5dU] 
-            = (0xff7fffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x5dU]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x70U] 
-            = (0xffff7fffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x70U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x83U] 
-            = (0xffffff7fU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x83U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x95U] 
-            = (0x7fffffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x95U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xa8U] 
-            = (0xff7fffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xa8U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xbbU] 
-            = (0xffff7fffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xbbU]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xceU] 
-            = (0xffffff7fU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xceU]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe0U] 
-            = (0x7fffffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xe0U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xf3U] 
-            = (0xff7fffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0xf3U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x106U] 
-            = (0xffff7fffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x106U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x119U] 
-            = (0xffffff7fU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x119U]);
-        vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x12bU] 
-            = (0x7fffffffU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[0x12bU]);
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i = 0U;
-    {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i)) {
-            if ((1U & ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_free) 
-                       >> (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i)))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i);
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid = 1U;
-                goto __Vlabel1;
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i);
-        }
-        __Vlabel1: ;
     }
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
         if (VL_UNLIKELY(((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending) 
@@ -3449,41 +3885,41 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid = 1U;
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rid 
                 = vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_arid;
-            VL_ASSIGN_W(512,__Vtemp_8, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__host_memory
+            VL_ASSIGN_W(512,__Vtemp_7, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__host_memory
                         .at(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__unnamedblk1__DOT__cache_line));
             if ((0U != vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__host_memory.exists(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__unnamedblk1__DOT__cache_line))) {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0U] 
-                    = __Vtemp_8[0U];
+                    = __Vtemp_7[0U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[1U] 
-                    = __Vtemp_8[1U];
+                    = __Vtemp_7[1U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[2U] 
-                    = __Vtemp_8[2U];
+                    = __Vtemp_7[2U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[3U] 
-                    = __Vtemp_8[3U];
+                    = __Vtemp_7[3U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[4U] 
-                    = __Vtemp_8[4U];
+                    = __Vtemp_7[4U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[5U] 
-                    = __Vtemp_8[5U];
+                    = __Vtemp_7[5U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[6U] 
-                    = __Vtemp_8[6U];
+                    = __Vtemp_7[6U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[7U] 
-                    = __Vtemp_8[7U];
+                    = __Vtemp_7[7U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[8U] 
-                    = __Vtemp_8[8U];
+                    = __Vtemp_7[8U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[9U] 
-                    = __Vtemp_8[9U];
+                    = __Vtemp_7[9U];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xaU] 
-                    = __Vtemp_8[0xaU];
+                    = __Vtemp_7[0xaU];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xbU] 
-                    = __Vtemp_8[0xbU];
+                    = __Vtemp_7[0xbU];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xcU] 
-                    = __Vtemp_8[0xcU];
+                    = __Vtemp_7[0xcU];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xdU] 
-                    = __Vtemp_8[0xdU];
+                    = __Vtemp_7[0xdU];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xeU] 
-                    = __Vtemp_8[0xeU];
+                    = __Vtemp_7[0xeU];
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0xfU] 
-                    = __Vtemp_8[0xfU];
+                    = __Vtemp_7[0xfU];
             } else {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rdata[0U] 
                     = (IData)((vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_araddr 
@@ -3547,7 +3983,7 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
     }
     if (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__rstn) {
         if (((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid) 
-             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_ready))) {
+             & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid))) {
             __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid = 0U;
         }
         if (VL_UNLIKELY(((~ (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid)) 
@@ -3661,633 +4097,1156 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
             = Vtb_rv64_cxl_bridge_with_bfm__ConstPool__CONST_h93e1b771_0[0xfU];
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_corrupt = 0U;
     }
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awid;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awaddr;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_awuser 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_awuser;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__aw_received 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__aw_received;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[1U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[1U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[2U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[2U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[3U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[3U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[4U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[4U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[5U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[5U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[6U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[6U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[7U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[7U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[8U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[8U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[9U] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[9U];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xaU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xaU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xbU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xbU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xcU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xcU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xdU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xdU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xeU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xeU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xfU] 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__pending_wdata[0xfU];
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__w_received 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__w_received;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_bvalid;
+    VL_ASSIGN_W(9856,vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers, __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers);
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid 
+        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i = 0U;
+    {
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i)) {
+            if ((1U & ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_free) 
+                       >> (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__alloc_tracker_id 
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i);
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid = 1U;
+                goto __Vlabel1;
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk1__DOT__i);
+        }
+        __Vlabel1: ;
+    }
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_pending = 0U;
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i = 0U;
     {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)) {
-            if (((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))) 
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)) {
+            if (((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))) 
                    && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                             (((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
-                              >> 5U)] >> (0x1fU & ((IData)(0x257U) 
+                             (((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x267U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))))) 
-                  & (3U == ((0x257fU >= ((IData)(0x203U) 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))))) 
+                  & (3U == ((0x267fU >= ((IData)(0x213U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))
+                                            & ((IData)(0x268U) 
+                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))
                              ? (7U & (((0U == (0x1fU 
-                                               & ((IData)(0x203U) 
+                                               & ((IData)(0x213U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))))
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))))
                                         ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                (((IData)(0x205U) 
+                                                (((IData)(0x215U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
                                                  >> 5U)] 
                                                 << 
                                                 ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(0x203U) 
+                                                  & ((IData)(0x213U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))))) 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))))) 
                                       | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                         (((IData)(0x203U) 
+                                         (((IData)(0x213U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
-                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
                                           >> 5U)] >> 
-                                         (0x1fU & ((IData)(0x203U) 
+                                         (0x1fU & ((IData)(0x213U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))))))
-                             : 0U))) & (~ ((0x257fU 
-                                            >= ((IData)(0x202U) 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))))))
+                             : 0U))) & (~ ((0x267fU 
+                                            >= ((IData)(0x212U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))) 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))) 
                                            && (1U & 
                                                (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                (((IData)(0x202U) 
+                                                (((IData)(0x212U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
                                                  >> 5U)] 
                                                 >> 
                                                 (0x1fU 
-                                                 & ((IData)(0x202U) 
+                                                 & ((IData)(0x212U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))))))))) {
+                                                     & ((IData)(0x268U) 
+                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))))))))) {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_pending = 1U;
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__aw_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i);
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i);
                 goto __Vlabel2;
             }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i);
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i);
         }
         __Vlabel2: ;
     }
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_pending = 0U;
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i = 0U;
     {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)) {
-            if ((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))) 
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)) {
+            if ((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))) 
                   && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x257U) 
+                            (((IData)(0x267U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
+                             >> 5U)] >> (0x1fU & ((IData)(0x267U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))))) 
-                 & (4U == ((0x257fU >= ((IData)(0x203U) 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))))) 
+                 & (4U == ((0x267fU >= ((IData)(0x213U) 
                                         + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))
+                                           & ((IData)(0x268U) 
+                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))
                             ? (7U & (((0U == (0x1fU 
-                                              & ((IData)(0x203U) 
+                                              & ((IData)(0x213U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))))
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))))
                                        ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                               (((IData)(0x205U) 
+                                               (((IData)(0x215U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
                                                 >> 5U)] 
                                                << ((IData)(0x20U) 
                                                    - 
                                                    (0x1fU 
-                                                    & ((IData)(0x203U) 
+                                                    & ((IData)(0x213U) 
                                                        + 
                                                        (0x3fffU 
-                                                        & ((IData)(0x258U) 
-                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))))))) 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))))) 
                                      | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                        (((IData)(0x203U) 
+                                        (((IData)(0x213U) 
                                           + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i))) 
+                                             & ((IData)(0x268U) 
+                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
                                          >> 5U)] >> 
-                                        (0x1fU & ((IData)(0x203U) 
+                                        (0x1fU & ((IData)(0x213U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i)))))))
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))))))
                             : 0U)))) {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_pending = 1U;
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__w_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i);
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i);
                 goto __Vlabel3;
             }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk6__DOT__i);
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i);
         }
         __Vlabel3: ;
     }
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_valid = 0U;
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i = 0U;
-    {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)) {
-            if ((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))) 
-                  && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))))) 
-                 & (((0x257fU >= ((IData)(0x243U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))
-                      ? (0xfffU & (((0U == (0x1fU & 
-                                            ((IData)(0x243U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))))
-                                     ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                             (((IData)(0x24eU) 
-                                               + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
-                                              >> 5U)] 
-                                             << ((IData)(0x20U) 
-                                                 - 
-                                                 (0x1fU 
-                                                  & ((IData)(0x243U) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))))))) 
-                                   | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                      (((IData)(0x243U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i))) 
-                                       >> 5U)] >> (0x1fU 
-                                                   & ((IData)(0x243U) 
-                                                      + 
-                                                      (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i)))))))
-                      : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bid)))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_valid = 1U;
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i);
-                goto __Vlabel4;
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk7__DOT__i);
-        }
-        __Vlabel4: ;
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i = 0U;
-    {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)) {
-            if ((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))) 
-                  && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))))) 
-                 & (((0x257fU >= ((IData)(0x243U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))
-                      ? (0xfffU & (((0U == (0x1fU & 
-                                            ((IData)(0x243U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))))
-                                     ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                             (((IData)(0x24eU) 
-                                               + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
-                                              >> 5U)] 
-                                             << ((IData)(0x20U) 
-                                                 - 
-                                                 (0x1fU 
-                                                  & ((IData)(0x243U) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))))) 
-                                   | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                      (((IData)(0x243U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
-                                       >> 5U)] >> (0x1fU 
-                                                   & ((IData)(0x243U) 
-                                                      + 
-                                                      (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))))))
-                      : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_sink)))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid = 1U;
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i);
-                goto __Vlabel5;
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i);
-        }
-        __Vlabel5: ;
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id = 0U;
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i = 0U;
     {
         while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)) {
-            if ((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))) 
-                  && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))))) 
-                 & (6U == ((0x257fU >= ((IData)(0x203U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))
-                            ? (7U & (((0U == (0x1fU 
-                                              & ((IData)(0x203U) 
-                                                 + 
-                                                 (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))
-                                       ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                               (((IData)(0x205U) 
-                                                 + 
-                                                 (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
-                                                >> 5U)] 
-                                               << ((IData)(0x20U) 
-                                                   - 
-                                                   (0x1fU 
-                                                    & ((IData)(0x203U) 
-                                                       + 
-                                                       (0x3fffU 
-                                                        & ((IData)(0x258U) 
-                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))))) 
-                                     | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                        (((IData)(0x203U) 
-                                          + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
-                                         >> 5U)] >> 
-                                        (0x1fU & ((IData)(0x203U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))))
-                            : 0U)))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending = 1U;
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i);
-                goto __Vlabel6;
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i);
-        }
-        __Vlabel6: ;
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__axi_rvalid;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i = 0U;
-    {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i)) {
-            if (((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i)))) 
+            if (((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))) 
                    && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                             (((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))) 
-                              >> 5U)] >> (0x1fU & ((IData)(0x257U) 
+                             (((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x267U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))))))) 
-                  & (1U == ((0x257fU >= ((IData)(0x203U) 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))))) 
+                  & (5U == ((0x267fU >= ((IData)(0x213U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
-                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))))
+                                            & ((IData)(0x268U) 
+                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))
                              ? (7U & (((0U == (0x1fU 
-                                               & ((IData)(0x203U) 
+                                               & ((IData)(0x213U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i)))))
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))
                                         ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                (((IData)(0x205U) 
+                                                (((IData)(0x215U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))) 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
                                                  >> 5U)] 
                                                 << 
                                                 ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(0x203U) 
+                                                  & ((IData)(0x213U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))))))) 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))))) 
                                       | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                         (((IData)(0x203U) 
+                                         (((IData)(0x213U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
-                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))) 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
                                           >> 5U)] >> 
-                                         (0x1fU & ((IData)(0x203U) 
+                                         (0x1fU & ((IData)(0x213U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i)))))))
-                             : 0U))) & ((0x257fU >= 
-                                         ((IData)(0x202U) 
-                                          + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i)))) 
-                                        && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                  (((IData)(0x202U) 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))))
+                             : 0U))) & (((0x267fU >= 
+                                          ((IData)(0x253U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))
+                                          ? (0xfffU 
+                                             & (((0U 
+                                                  == 
+                                                  (0x1fU 
+                                                   & ((IData)(0x253U) 
+                                                      + 
+                                                      (0x3fffU 
+                                                       & ((IData)(0x268U) 
+                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))
+                                                  ? 0U
+                                                  : 
+                                                 (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                  (((IData)(0x25eU) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))) 
+                                                     & ((IData)(0x268U) 
+                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
+                                                   >> 5U)] 
+                                                  << 
+                                                  ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))))))) 
+                                                | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                   (((IData)(0x253U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i))) 
+                                                    >> 5U)] 
+                                                   >> 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i)))))))
+                                          : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_bid)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_valid = 1U;
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__b_tracker_id 
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i);
+                goto __Vlabel4;
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk8__DOT__i);
+        }
+        __Vlabel4: ;
+    }
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i = 0U;
+    {
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)) {
+            if (((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)))) 
+                   && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                             (((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x267U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))))))) 
+                  & (7U == ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))))
+                             ? (7U & (((0U == (0x1fU 
+                                               & ((IData)(0x213U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)))))
+                                        ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                (((IData)(0x215U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))) 
+                                                 >> 5U)] 
+                                                << 
+                                                ((IData)(0x20U) 
+                                                 - 
+                                                 (0x1fU 
+                                                  & ((IData)(0x213U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))))))) 
+                                      | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                         (((IData)(0x213U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))) 
+                                          >> 5U)] >> 
+                                         (0x1fU & ((IData)(0x213U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)))))))
+                             : 0U))) & (((0x267fU >= 
+                                          ((IData)(0x253U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))))
+                                          ? (0xfffU 
+                                             & (((0U 
+                                                  == 
+                                                  (0x1fU 
+                                                   & ((IData)(0x253U) 
+                                                      + 
+                                                      (0x3fffU 
+                                                       & ((IData)(0x268U) 
+                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)))))
+                                                  ? 0U
+                                                  : 
+                                                 (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                  (((IData)(0x25eU) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))) 
+                                                   >> 5U)] 
+                                                  << 
+                                                  ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))))))) 
+                                                | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                   (((IData)(0x253U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i))) 
+                                                    >> 5U)] 
+                                                   >> 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i)))))))
+                                          : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_e_sink)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_valid = 1U;
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__e_tracker_id 
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i);
+                goto __Vlabel5;
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk10__DOT__i);
+        }
+        __Vlabel5: ;
+    }
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i = 0U;
+    {
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)) {
+            if (((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))) 
+                   && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                             (((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x267U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))))) 
+                  & (1U == ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))
+                             ? (7U & (((0U == (0x1fU 
+                                               & ((IData)(0x213U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))))
+                                        ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                (((IData)(0x215U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                                                 >> 5U)] 
+                                                << 
+                                                ((IData)(0x20U) 
+                                                 - 
+                                                 (0x1fU 
+                                                  & ((IData)(0x213U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))))) 
+                                      | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                         (((IData)(0x213U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
+                                          >> 5U)] >> 
+                                         (0x1fU & ((IData)(0x213U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))))))
+                             : 0U))) & ((0x267fU >= 
+                                         ((IData)(0x212U) 
+                                          + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i)))) 
+                                        && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                  (((IData)(0x212U) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))) 
                                                    >> 5U)] 
                                                   >> 
                                                   (0x1fU 
-                                                   & ((IData)(0x202U) 
+                                                   & ((IData)(0x212U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i))))))))) {
+                                                       & ((IData)(0x268U) 
+                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i))))))))) {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_pending = 1U;
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i);
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i);
+                goto __Vlabel6;
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk5__DOT__i);
+        }
+        __Vlabel6: ;
+    }
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i = 0U;
+    {
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)) {
+            if ((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))) 
+                  && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x267U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
+                             >> 5U)] >> (0x1fU & ((IData)(0x267U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))))) 
+                 & (6U == ((0x267fU >= ((IData)(0x213U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))
+                            ? (7U & (((0U == (0x1fU 
+                                              & ((IData)(0x213U) 
+                                                 + 
+                                                 (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))))
+                                       ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                               (((IData)(0x215U) 
+                                                 + 
+                                                 (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
+                                                >> 5U)] 
+                                               << ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x213U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))))))) 
+                                     | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                        (((IData)(0x213U) 
+                                          + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i))) 
+                                         >> 5U)] >> 
+                                        (0x1fU & ((IData)(0x213U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i)))))))
+                            : 0U)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending = 1U;
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id 
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i);
                 goto __Vlabel7;
             }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk4__DOT__i);
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk9__DOT__i);
         }
         __Vlabel7: ;
     }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid 
-        = __Vdly__tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid = 0U;
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i = 0U;
+    {
+        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)) {
+            if (((((0x267fU >= ((IData)(0x267U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))) 
+                   && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                             (((IData)(0x267U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x267U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))))) 
+                  & (2U == ((0x267fU >= ((IData)(0x213U) 
+                                         + (0x3fffU 
+                                            & ((IData)(0x268U) 
+                                               * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))
+                             ? (7U & (((0U == (0x1fU 
+                                               & ((IData)(0x213U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))
+                                        ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                (((IData)(0x215U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
+                                                 >> 5U)] 
+                                                << 
+                                                ((IData)(0x20U) 
+                                                 - 
+                                                 (0x1fU 
+                                                  & ((IData)(0x213U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))))) 
+                                      | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                         (((IData)(0x213U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
+                                          >> 5U)] >> 
+                                         (0x1fU & ((IData)(0x213U) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))))
+                             : 0U))) & (((0x267fU >= 
+                                          ((IData)(0x253U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))
+                                          ? (0xfffU 
+                                             & (((0U 
+                                                  == 
+                                                  (0x1fU 
+                                                   & ((IData)(0x253U) 
+                                                      + 
+                                                      (0x3fffU 
+                                                       & ((IData)(0x268U) 
+                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))
+                                                  ? 0U
+                                                  : 
+                                                 (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                  (((IData)(0x25eU) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
+                                                   >> 5U)] 
+                                                  << 
+                                                  ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))))) 
+                                                | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                   (((IData)(0x253U) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
+                                                    >> 5U)] 
+                                                   >> 
+                                                   (0x1fU 
+                                                    & ((IData)(0x253U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))))
+                                          : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rid)))) {
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id 
+                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i);
+                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid = 1U;
+                goto __Vlabel8;
+            }
+            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i 
+                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i);
+        }
+        __Vlabel8: ;
+    }
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ch_a_fire 
+        = ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid) 
+           & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid));
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_arid 
+        = ((0x267fU >= ((IData)(0x253U) + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
+            ? (0xfffU & (((0U == (0x1fU & ((IData)(0x253U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                           ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                   (((IData)(0x25eU) 
+                                     + (0x3fffU & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                    >> 5U)] << ((IData)(0x20U) 
+                                                - (0x1fU 
+                                                   & ((IData)(0x253U) 
+                                                      + 
+                                                      (0x3fffU 
+                                                       & ((IData)(0x268U) 
+                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                         | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                            (((IData)(0x253U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
+                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                             >> 5U)] >> (0x1fU & ((IData)(0x253U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
+            : 0U);
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_araddr 
+        = (0xfffffffffffffULL & (((0x267fU >= ((IData)(0x21fU) 
+                                               + (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
+                                   ? (((QData)((IData)(
+                                                       vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                       (((IData)(0x252U) 
+                                                         + 
+                                                         (0x3fffU 
+                                                          & ((IData)(0x268U) 
+                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                        >> 5U)])) 
+                                       << ((0U == (0x1fU 
+                                                   & ((IData)(0x21fU) 
+                                                      + 
+                                                      (0x3fffU 
+                                                       & ((IData)(0x268U) 
+                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                                            ? 0x20U
+                                            : ((IData)(0x40U) 
+                                               - (0x1fU 
+                                                  & ((IData)(0x21fU) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                                      | (((0U == (0x1fU 
+                                                  & ((IData)(0x21fU) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                                           ? 0ULL : 
+                                          ((QData)((IData)(
+                                                           vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                           (((IData)(0x23eU) 
+                                                             + 
+                                                             (0x3fffU 
+                                                              & ((IData)(0x268U) 
+                                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                            >> 5U)])) 
+                                           << ((IData)(0x20U) 
+                                               - (0x1fU 
+                                                  & ((IData)(0x21fU) 
+                                                     + 
+                                                     (0x3fffU 
+                                                      & ((IData)(0x268U) 
+                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                                         | ((QData)((IData)(
+                                                            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                            (((IData)(0x21fU) 
+                                                              + 
+                                                              (0x3fffU 
+                                                               & ((IData)(0x268U) 
+                                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                             >> 5U)])) 
+                                            >> (0x1fU 
+                                                & ((IData)(0x21fU) 
+                                                   + 
+                                                   (0x3fffU 
+                                                    & ((IData)(0x268U) 
+                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
+                                   : 0ULL) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__base_start_address));
+    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser 
+        = ((7U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser)) 
+           | (8U & ((~ (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__enable_coherence)) 
+                    << 3U)));
+    VL_ASSIGNSEL_II(5,3,0U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser, 
+                    (((6U == ((0x267fU >= ((IData)(0x219U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
+                               ? (7U & (((0U == (0x1fU 
+                                                 & ((IData)(0x219U) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                  (((IData)(0x21bU) 
+                                                    + 
+                                                    (0x3fffU 
+                                                     & ((IData)(0x268U) 
+                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                   >> 5U)] 
+                                                  << 
+                                                  ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x219U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                           (((IData)(0x219U) 
+                                             + (0x3fffU 
+                                                & ((IData)(0x268U) 
+                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                            >> 5U)] 
+                                           >> (0x1fU 
+                                               & ((IData)(0x219U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
+                               : 0U)) | (7U == ((0x267fU 
+                                                 >= 
+                                                 ((IData)(0x219U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
+                                                 ? 
+                                                (7U 
+                                                 & (((0U 
+                                                      == 
+                                                      (0x1fU 
+                                                       & ((IData)(0x219U) 
+                                                          + 
+                                                          (0x3fffU 
+                                                           & ((IData)(0x268U) 
+                                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                                                      ? 0U
+                                                      : 
+                                                     (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                      (((IData)(0x21bU) 
+                                                        + 
+                                                        (0x3fffU 
+                                                         & ((IData)(0x268U) 
+                                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                       >> 5U)] 
+                                                      << 
+                                                      ((IData)(0x20U) 
+                                                       - 
+                                                       (0x1fU 
+                                                        & ((IData)(0x219U) 
+                                                           + 
+                                                           (0x3fffU 
+                                                            & ((IData)(0x268U) 
+                                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                                       (((IData)(0x219U) 
+                                                         + 
+                                                         (0x3fffU 
+                                                          & ((IData)(0x268U) 
+                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                        >> 5U)] 
+                                                       >> 
+                                                       (0x1fU 
+                                                        & ((IData)(0x219U) 
+                                                           + 
+                                                           (0x3fffU 
+                                                            & ((IData)(0x268U) 
+                                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
+                                                 : 0U)))
+                      ? ([&]() {
+                    vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param 
+                        = ((0x267fU >= ((IData)(0x216U) 
+                                        + (0x3fffU 
+                                           & ((IData)(0x268U) 
+                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
+                            ? (7U & (((0U == (0x1fU 
+                                              & ((IData)(0x216U) 
+                                                 + 
+                                                 (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
+                                       ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                               (((IData)(0x218U) 
+                                                 + 
+                                                 (0x3fffU 
+                                                  & ((IData)(0x268U) 
+                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                                >> 5U)] 
+                                               << ((IData)(0x20U) 
+                                                   - 
+                                                   (0x1fU 
+                                                    & ((IData)(0x216U) 
+                                                       + 
+                                                       (0x3fffU 
+                                                        & ((IData)(0x268U) 
+                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
+                                     | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
+                                        (((IData)(0x216U) 
+                                          + (0x3fffU 
+                                             & ((IData)(0x268U) 
+                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
+                                         >> 5U)] >> 
+                                        (0x1fU & ((IData)(0x216U) 
+                                                  + 
+                                                  (0x3fffU 
+                                                   & ((IData)(0x268U) 
+                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
+                            : 0U);
+                    {
+                        if ((0U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
+                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 2U;
+                            goto __Vlabel9;
+                        } else if ((1U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
+                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 1U;
+                            goto __Vlabel9;
+                        } else if ((2U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
+                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 4U;
+                            goto __Vlabel9;
+                        } else {
+                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 2U;
+                            goto __Vlabel9;
+                        }
+                        __Vlabel9: ;
+                    }
+                }(), (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout))
+                      : 2U));
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_fire 
         = ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_pending) 
            & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_ready));
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_source 
-        = ((0x257fU >= ((IData)(0x24fU) + (0x3fffU 
-                                           & ((IData)(0x258U) 
+        = ((0x267fU >= ((IData)(0x25fU) + (0x3fffU 
+                                           & ((IData)(0x268U) 
                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-            ? (0xffU & (((0U == (0x1fU & ((IData)(0x24fU) 
+            ? (0xffU & (((0U == (0x1fU & ((IData)(0x25fU) 
                                           + (0x3fffU 
-                                             & ((IData)(0x258U) 
+                                             & ((IData)(0x268U) 
                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                           ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                  (((IData)(0x256U) 
-                                    + (0x3fffU & ((IData)(0x258U) 
+                                  (((IData)(0x266U) 
+                                    + (0x3fffU & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                    >> 5U)] << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(0x24fU) 
+                                                  & ((IData)(0x25fU) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                         | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                           (((IData)(0x24fU) + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                           (((IData)(0x25fU) + (0x3fffU 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                            >> 5U)] >> (0x1fU & ((IData)(0x24fU) 
+                            >> 5U)] >> (0x1fU & ((IData)(0x25fU) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
             : 0U);
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_sink 
-        = ((0x257fU >= ((IData)(0x243U) + (0x3fffU 
-                                           & ((IData)(0x258U) 
+        = ((0x267fU >= ((IData)(0x253U) + (0x3fffU 
+                                           & ((IData)(0x268U) 
                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-            ? (0xfffU & (((0U == (0x1fU & ((IData)(0x243U) 
+            ? (0xfffU & (((0U == (0x1fU & ((IData)(0x253U) 
                                            + (0x3fffU 
-                                              & ((IData)(0x258U) 
+                                              & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                            ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                   (((IData)(0x24eU) 
-                                     + (0x3fffU & ((IData)(0x258U) 
+                                   (((IData)(0x25eU) 
+                                     + (0x3fffU & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                     >> 5U)] << ((IData)(0x20U) 
                                                 - (0x1fU 
-                                                   & ((IData)(0x243U) 
+                                                   & ((IData)(0x253U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                          | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x243U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
+                            (((IData)(0x253U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x243U) 
+                             >> 5U)] >> (0x1fU & ((IData)(0x253U) 
                                                   + 
                                                   (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
             : 0U);
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_denied 
-        = ((0x257fU >= (0x3fffU & ((IData)(0x258U) 
-                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
+        = ((0x267fU >= ((IData)(0x10U) + (0x3fffU & 
+                                          ((IData)(0x268U) 
+                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))) 
            && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                     (0x1ffU & (((IData)(0x258U) * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)) 
-                                >> 5U))] >> (0x1fU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))));
-    if (((0x257fU >= ((IData)(0x209U) + (0x3fffU & 
-                                         ((IData)(0x258U) 
+                     (((IData)(0x10U) + (0x3fffU & 
+                                         ((IData)(0x268U) 
+                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
+                      >> 5U)] >> (0x1fU & ((IData)(0x10U) 
+                                           + (0x3fffU 
+                                              & ((IData)(0x268U) 
+                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))));
+    if (((0x267fU >= ((IData)(0x219U) + (0x3fffU & 
+                                         ((IData)(0x268U) 
                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-          ? (4U & (((0U == (0x1fU & ((IData)(0x209U) 
-                                     + (0x3fffU & ((IData)(0x258U) 
+          ? (4U & (((0U == (0x1fU & ((IData)(0x219U) 
+                                     + (0x3fffU & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                      ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                             (((IData)(0x20bU) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                             (((IData)(0x21bU) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                               >> 5U)] << ((IData)(0x20U) 
                                           - (0x1fU 
-                                             & ((IData)(0x209U) 
+                                             & ((IData)(0x219U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                      (((IData)(0x209U) + (0x3fffU 
-                                           & ((IData)(0x258U) 
+                      (((IData)(0x219U) + (0x3fffU 
+                                           & ((IData)(0x268U) 
                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                       >> 5U)] >> (0x1fU & ((IData)(0x209U) 
+                       >> 5U)] >> (0x1fU & ((IData)(0x219U) 
                                             + (0x3fffU 
-                                               & ((IData)(0x258U) 
+                                               & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
           : 0U)) {
-        if (((0x257fU >= ((IData)(0x209U) + (0x3fffU 
-                                             & ((IData)(0x258U) 
+        if (((0x267fU >= ((IData)(0x219U) + (0x3fffU 
+                                             & ((IData)(0x268U) 
                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-              ? (2U & (((0U == (0x1fU & ((IData)(0x209U) 
+              ? (2U & (((0U == (0x1fU & ((IData)(0x219U) 
                                          + (0x3fffU 
-                                            & ((IData)(0x258U) 
+                                            & ((IData)(0x268U) 
                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 (((IData)(0x20bU) 
-                                   + (0x3fffU & ((IData)(0x258U) 
+                                 (((IData)(0x21bU) 
+                                   + (0x3fffU & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                   >> 5U)] << ((IData)(0x20U) 
                                               - (0x1fU 
-                                                 & ((IData)(0x209U) 
+                                                 & ((IData)(0x219U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                          (((IData)(0x209U) + (0x3fffU 
-                                               & ((IData)(0x258U) 
+                          (((IData)(0x219U) + (0x3fffU 
+                                               & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                           >> 5U)] >> (0x1fU & ((IData)(0x209U) 
+                           >> 5U)] >> (0x1fU & ((IData)(0x219U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
               : 0U)) {
-            if (((0x257fU >= ((IData)(0x209U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
+            if (((0x267fU >= ((IData)(0x219U) + (0x3fffU 
+                                                 & ((IData)(0x268U) 
                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-                  ? (1U & (((0U == (0x1fU & ((IData)(0x209U) 
+                  ? (1U & (((0U == (0x1fU & ((IData)(0x219U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                              ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                     (((IData)(0x20bU) 
+                                     (((IData)(0x21bU) 
                                        + (0x3fffU & 
-                                          ((IData)(0x258U) 
+                                          ((IData)(0x268U) 
                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                       >> 5U)] << ((IData)(0x20U) 
                                                   - 
                                                   (0x1fU 
-                                                   & ((IData)(0x209U) 
+                                                   & ((IData)(0x219U) 
                                                       + 
                                                       (0x3fffU 
-                                                       & ((IData)(0x258U) 
+                                                       & ((IData)(0x268U) 
                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                            | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                              (((IData)(0x209U) + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                              (((IData)(0x219U) + (0x3fffU 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                >> 5U)] >> (0x1fU & 
-                                           ((IData)(0x209U) 
+                                           ((IData)(0x219U) 
                                             + (0x3fffU 
-                                               & ((IData)(0x258U) 
+                                               & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
                   : 0U)) {
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 4U;
                 vlSelf->__Vfunc_grant_param_from_acquire__8__grant_exclusive = 1U;
                 vlSelf->__Vfunc_grant_param_from_acquire__8__acquire_param 
-                    = ((0x257fU >= ((IData)(0x206U) 
-                                    + (0x3fffU & ((IData)(0x258U) 
+                    = ((0x267fU >= ((IData)(0x216U) 
+                                    + (0x3fffU & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-                        ? (7U & (((0U == (0x1fU & ((IData)(0x206U) 
+                        ? (7U & (((0U == (0x1fU & ((IData)(0x216U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                           (((IData)(0x208U) 
+                                           (((IData)(0x218U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                             >> 5U)] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(0x206U) 
+                                                  & ((IData)(0x216U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                    (((IData)(0x206U) 
+                                    (((IData)(0x216U) 
                                       + (0x3fffU & 
-                                         ((IData)(0x258U) 
+                                         ((IData)(0x268U) 
                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                      >> 5U)] >> (0x1fU 
-                                                 & ((IData)(0x206U) 
+                                                 & ((IData)(0x216U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
                         : 0U);
                 {
                     if ((0U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__8__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__8__Vfuncout = 1U;
-                        goto __Vlabel8;
+                        goto __Vlabel10;
                     } else if ((1U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__8__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__8__Vfuncout 
                             = ((IData)(vlSelf->__Vfunc_grant_param_from_acquire__8__grant_exclusive)
                                 ? 0U : 1U);
-                        goto __Vlabel8;
+                        goto __Vlabel10;
                     } else if ((2U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__8__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__8__Vfuncout 
                             = ((IData)(vlSelf->__Vfunc_grant_param_from_acquire__8__grant_exclusive)
                                 ? 0U : 1U);
-                        goto __Vlabel8;
+                        goto __Vlabel10;
                     } else {
                         vlSelf->__Vfunc_grant_param_from_acquire__8__Vfuncout = 1U;
-                        goto __Vlabel8;
+                        goto __Vlabel10;
                     }
-                    __Vlabel8: ;
+                    __Vlabel10: ;
                 }
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_param 
                     = vlSelf->__Vfunc_grant_param_from_acquire__8__Vfuncout;
@@ -4295,90 +5254,90 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 5U;
                 vlSelf->__Vfunc_grant_param_from_acquire__9__grant_exclusive = 1U;
                 vlSelf->__Vfunc_grant_param_from_acquire__9__acquire_param 
-                    = ((0x257fU >= ((IData)(0x206U) 
-                                    + (0x3fffU & ((IData)(0x258U) 
+                    = ((0x267fU >= ((IData)(0x216U) 
+                                    + (0x3fffU & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-                        ? (7U & (((0U == (0x1fU & ((IData)(0x206U) 
+                        ? (7U & (((0U == (0x1fU & ((IData)(0x216U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                    ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                           (((IData)(0x208U) 
+                                           (((IData)(0x218U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                             >> 5U)] 
                                            << ((IData)(0x20U) 
                                                - (0x1fU 
-                                                  & ((IData)(0x206U) 
+                                                  & ((IData)(0x216U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                                  | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                    (((IData)(0x206U) 
+                                    (((IData)(0x216U) 
                                       + (0x3fffU & 
-                                         ((IData)(0x258U) 
+                                         ((IData)(0x268U) 
                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                      >> 5U)] >> (0x1fU 
-                                                 & ((IData)(0x206U) 
+                                                 & ((IData)(0x216U) 
                                                     + 
                                                     (0x3fffU 
-                                                     & ((IData)(0x258U) 
+                                                     & ((IData)(0x268U) 
                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
                         : 0U);
                 {
                     if ((0U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__9__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__9__Vfuncout = 1U;
-                        goto __Vlabel9;
+                        goto __Vlabel11;
                     } else if ((1U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__9__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__9__Vfuncout 
                             = ((IData)(vlSelf->__Vfunc_grant_param_from_acquire__9__grant_exclusive)
                                 ? 0U : 1U);
-                        goto __Vlabel9;
+                        goto __Vlabel11;
                     } else if ((2U == (IData)(vlSelf->__Vfunc_grant_param_from_acquire__9__acquire_param))) {
                         vlSelf->__Vfunc_grant_param_from_acquire__9__Vfuncout 
                             = ((IData)(vlSelf->__Vfunc_grant_param_from_acquire__9__grant_exclusive)
                                 ? 0U : 1U);
-                        goto __Vlabel9;
+                        goto __Vlabel11;
                     } else {
                         vlSelf->__Vfunc_grant_param_from_acquire__9__Vfuncout = 1U;
-                        goto __Vlabel9;
+                        goto __Vlabel11;
                     }
-                    __Vlabel9: ;
+                    __Vlabel11: ;
                 }
                 vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_param 
                     = vlSelf->__Vfunc_grant_param_from_acquire__9__Vfuncout;
             }
-        } else if (((0x257fU >= ((IData)(0x209U) + 
-                                 (0x3fffU & ((IData)(0x258U) 
+        } else if (((0x267fU >= ((IData)(0x219U) + 
+                                 (0x3fffU & ((IData)(0x268U) 
                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-                     ? (1U & (((0U == (0x1fU & ((IData)(0x209U) 
+                     ? (1U & (((0U == (0x1fU & ((IData)(0x219U) 
                                                 + (0x3fffU 
-                                                   & ((IData)(0x258U) 
+                                                   & ((IData)(0x268U) 
                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                                 ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                        (((IData)(0x20bU) 
+                                        (((IData)(0x21bU) 
                                           + (0x3fffU 
-                                             & ((IData)(0x258U) 
+                                             & ((IData)(0x268U) 
                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                          >> 5U)] << 
                                         ((IData)(0x20U) 
                                          - (0x1fU & 
-                                            ((IData)(0x209U) 
+                                            ((IData)(0x219U) 
                                              + (0x3fffU 
-                                                & ((IData)(0x258U) 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                               | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                 (((IData)(0x209U) 
-                                   + (0x3fffU & ((IData)(0x258U) 
+                                 (((IData)(0x219U) 
+                                   + (0x3fffU & ((IData)(0x268U) 
                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                   >> 5U)] >> (0x1fU 
-                                              & ((IData)(0x209U) 
+                                              & ((IData)(0x219U) 
                                                  + 
                                                  (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
                      : 0U)) {
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 0U;
@@ -4387,34 +5346,34 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 1U;
             vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_param = 0U;
         }
-    } else if (((0x257fU >= ((IData)(0x209U) + (0x3fffU 
-                                                & ((IData)(0x258U) 
+    } else if (((0x267fU >= ((IData)(0x219U) + (0x3fffU 
+                                                & ((IData)(0x268U) 
                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))
-                 ? (2U & (((0U == (0x1fU & ((IData)(0x209U) 
+                 ? (2U & (((0U == (0x1fU & ((IData)(0x219U) 
                                             + (0x3fffU 
-                                               & ((IData)(0x258U) 
+                                               & ((IData)(0x268U) 
                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))
                             ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                    (((IData)(0x20bU) 
+                                    (((IData)(0x21bU) 
                                       + (0x3fffU & 
-                                         ((IData)(0x258U) 
+                                         ((IData)(0x268U) 
                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
                                      >> 5U)] << ((IData)(0x20U) 
                                                  - 
                                                  (0x1fU 
-                                                  & ((IData)(0x209U) 
+                                                  & ((IData)(0x219U) 
                                                      + 
                                                      (0x3fffU 
-                                                      & ((IData)(0x258U) 
+                                                      & ((IData)(0x268U) 
                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))))))) 
                           | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                             (((IData)(0x209U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
+                             (((IData)(0x219U) + (0x3fffU 
+                                                  & ((IData)(0x268U) 
                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id)))) 
-                              >> 5U)] >> (0x1fU & ((IData)(0x209U) 
+                              >> 5U)] >> (0x1fU & ((IData)(0x219U) 
                                                    + 
                                                    (0x3fffU 
-                                                    & ((IData)(0x258U) 
+                                                    & ((IData)(0x268U) 
                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__d_tracker_id))))))))
                  : 0U)) {
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 0U;
@@ -4423,319 +5382,7 @@ VL_INLINE_OPT void Vtb_rv64_cxl_bridge_with_bfm___024root___nba_sequent__TOP__0(
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode = 0U;
         vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_param = 0U;
     }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid = 0U;
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i = 0U;
-    {
-        while (VL_GTS_III(32, 0x10U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)) {
-            if ((((0x257fU >= ((IData)(0x257U) + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))) 
-                  && (1U & (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x257U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x257U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))))) 
-                 & (((0x257fU >= ((IData)(0x243U) + 
-                                  (0x3fffU & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))
-                      ? (0xfffU & (((0U == (0x1fU & 
-                                            ((IData)(0x243U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))
-                                     ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                             (((IData)(0x24eU) 
-                                               + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
-                                              >> 5U)] 
-                                             << ((IData)(0x20U) 
-                                                 - 
-                                                 (0x1fU 
-                                                  & ((IData)(0x243U) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))))))) 
-                                   | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                      (((IData)(0x243U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i))) 
-                                       >> 5U)] >> (0x1fU 
-                                                   & ((IData)(0x243U) 
-                                                      + 
-                                                      (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i)))))))
-                      : 0U) == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_rid)))) {
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__lookup_tracker_id 
-                    = (0xfU & vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i);
-                vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_lookup_valid = 1U;
-                goto __Vlabel10;
-            }
-            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i 
-                = ((IData)(1U) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__unnamedblk2__DOT__i);
-        }
-        __Vlabel10: ;
-    }
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_arid 
-        = ((0x257fU >= ((IData)(0x243U) + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
-            ? (0xfffU & (((0U == (0x1fU & ((IData)(0x243U) 
-                                           + (0x3fffU 
-                                              & ((IData)(0x258U) 
-                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                           ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                   (((IData)(0x24eU) 
-                                     + (0x3fffU & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                    >> 5U)] << ((IData)(0x20U) 
-                                                - (0x1fU 
-                                                   & ((IData)(0x243U) 
-                                                      + 
-                                                      (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                         | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                            (((IData)(0x243U) + (0x3fffU 
-                                                 & ((IData)(0x258U) 
-                                                    * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                             >> 5U)] >> (0x1fU & ((IData)(0x243U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
-            : 0U);
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_araddr 
-        = (0xfffffffffffffULL & (((0x257fU >= ((IData)(0x20fU) 
-                                               + (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
-                                   ? (((QData)((IData)(
-                                                       vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                       (((IData)(0x242U) 
-                                                         + 
-                                                         (0x3fffU 
-                                                          & ((IData)(0x258U) 
-                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                        >> 5U)])) 
-                                       << ((0U == (0x1fU 
-                                                   & ((IData)(0x20fU) 
-                                                      + 
-                                                      (0x3fffU 
-                                                       & ((IData)(0x258U) 
-                                                          * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                                            ? 0x20U
-                                            : ((IData)(0x40U) 
-                                               - (0x1fU 
-                                                  & ((IData)(0x20fU) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                                      | (((0U == (0x1fU 
-                                                  & ((IData)(0x20fU) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                                           ? 0ULL : 
-                                          ((QData)((IData)(
-                                                           vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                           (((IData)(0x22eU) 
-                                                             + 
-                                                             (0x3fffU 
-                                                              & ((IData)(0x258U) 
-                                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                            >> 5U)])) 
-                                           << ((IData)(0x20U) 
-                                               - (0x1fU 
-                                                  & ((IData)(0x20fU) 
-                                                     + 
-                                                     (0x3fffU 
-                                                      & ((IData)(0x258U) 
-                                                         * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                                         | ((QData)((IData)(
-                                                            vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                            (((IData)(0x20fU) 
-                                                              + 
-                                                              (0x3fffU 
-                                                               & ((IData)(0x258U) 
-                                                                  * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                             >> 5U)])) 
-                                            >> (0x1fU 
-                                                & ((IData)(0x20fU) 
-                                                   + 
-                                                   (0x3fffU 
-                                                    & ((IData)(0x258U) 
-                                                       * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
-                                   : 0ULL) + vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__base_start_address));
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser 
-        = ((7U & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser)) 
-           | (8U & ((~ (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__enable_coherence)) 
-                    << 3U)));
-    VL_ASSIGNSEL_II(5,3,0U, vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__axi_aruser, 
-                    (((6U == ((0x257fU >= ((IData)(0x209U) 
-                                           + (0x3fffU 
-                                              & ((IData)(0x258U) 
-                                                 * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
-                               ? (7U & (((0U == (0x1fU 
-                                                 & ((IData)(0x209U) 
-                                                    + 
-                                                    (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                                          ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                  (((IData)(0x20bU) 
-                                                    + 
-                                                    (0x3fffU 
-                                                     & ((IData)(0x258U) 
-                                                        * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                   >> 5U)] 
-                                                  << 
-                                                  ((IData)(0x20U) 
-                                                   - 
-                                                   (0x1fU 
-                                                    & ((IData)(0x209U) 
-                                                       + 
-                                                       (0x3fffU 
-                                                        & ((IData)(0x258U) 
-                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                                        | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                           (((IData)(0x209U) 
-                                             + (0x3fffU 
-                                                & ((IData)(0x258U) 
-                                                   * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                            >> 5U)] 
-                                           >> (0x1fU 
-                                               & ((IData)(0x209U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
-                               : 0U)) | (7U == ((0x257fU 
-                                                 >= 
-                                                 ((IData)(0x209U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
-                                                 ? 
-                                                (7U 
-                                                 & (((0U 
-                                                      == 
-                                                      (0x1fU 
-                                                       & ((IData)(0x209U) 
-                                                          + 
-                                                          (0x3fffU 
-                                                           & ((IData)(0x258U) 
-                                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                                                      ? 0U
-                                                      : 
-                                                     (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                      (((IData)(0x20bU) 
-                                                        + 
-                                                        (0x3fffU 
-                                                         & ((IData)(0x258U) 
-                                                            * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                       >> 5U)] 
-                                                      << 
-                                                      ((IData)(0x20U) 
-                                                       - 
-                                                       (0x1fU 
-                                                        & ((IData)(0x209U) 
-                                                           + 
-                                                           (0x3fffU 
-                                                            & ((IData)(0x258U) 
-                                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                                                    | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                                       (((IData)(0x209U) 
-                                                         + 
-                                                         (0x3fffU 
-                                                          & ((IData)(0x258U) 
-                                                             * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                        >> 5U)] 
-                                                       >> 
-                                                       (0x1fU 
-                                                        & ((IData)(0x209U) 
-                                                           + 
-                                                           (0x3fffU 
-                                                            & ((IData)(0x258U) 
-                                                               * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
-                                                 : 0U)))
-                      ? ([&]() {
-                    vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param 
-                        = ((0x257fU >= ((IData)(0x206U) 
-                                        + (0x3fffU 
-                                           & ((IData)(0x258U) 
-                                              * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))
-                            ? (7U & (((0U == (0x1fU 
-                                              & ((IData)(0x206U) 
-                                                 + 
-                                                 (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))
-                                       ? 0U : (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                               (((IData)(0x208U) 
-                                                 + 
-                                                 (0x3fffU 
-                                                  & ((IData)(0x258U) 
-                                                     * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                                >> 5U)] 
-                                               << ((IData)(0x20U) 
-                                                   - 
-                                                   (0x1fU 
-                                                    & ((IData)(0x206U) 
-                                                       + 
-                                                       (0x3fffU 
-                                                        & ((IData)(0x258U) 
-                                                           * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))))))) 
-                                     | (vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__trackers[
-                                        (((IData)(0x206U) 
-                                          + (0x3fffU 
-                                             & ((IData)(0x258U) 
-                                                * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id)))) 
-                                         >> 5U)] >> 
-                                        (0x1fU & ((IData)(0x206U) 
-                                                  + 
-                                                  (0x3fffU 
-                                                   & ((IData)(0x258U) 
-                                                      * (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ar_tracker_id))))))))
-                            : 0U);
-                    {
-                        if ((0U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
-                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 2U;
-                            goto __Vlabel11;
-                        } else if ((1U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
-                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 1U;
-                            goto __Vlabel11;
-                        } else if ((2U == (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__tl_param))) {
-                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 4U;
-                            goto __Vlabel11;
-                        } else {
-                            vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout = 2U;
-                            goto __Vlabel11;
-                        }
-                        __Vlabel11: ;
-                    }
-                }(), (IData)(vlSelf->__Vfunc_acquire_to_cxl_read_opcode__7__Vfuncout))
-                      : 2U));
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_ready 
-        = ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__tracker_alloc_valid) 
-           & ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__enable_coherence) 
-              | ((4U == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode)) 
-                 | (0U == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_opcode)))));
     vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__needs_grant_ack 
         = ((4U == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode)) 
            | (5U == (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_d_opcode)));
-    vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__dut__DOT__ch_a_fire 
-        = ((IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_valid) 
-           & (IData)(vlSelf->tb_rv64_cxl_bridge_with_bfm__DOT__tl_a_ready));
 }

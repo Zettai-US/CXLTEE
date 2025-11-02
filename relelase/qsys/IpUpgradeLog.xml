@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ip name="AXI Bridge Intel FPGA IP">
+ <timestamp>2025-11-02T19:22:05.170048535</timestamp>
+ <file></file>
+ <old_version>19.4.0</old_version>
+ <new_version>19.5.0</new_version>
+</ip>

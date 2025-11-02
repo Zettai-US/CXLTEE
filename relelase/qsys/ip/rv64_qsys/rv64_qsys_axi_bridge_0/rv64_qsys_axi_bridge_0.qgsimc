@@ -21,6 +21,10 @@
             <value>0</value>
           </parameter>
           <parameter>
+            <name>ADDRCHK_WIDTH</name>
+            <value>5</value>
+          </parameter>
+          <parameter>
             <name>ADDR_WIDTH</name>
             <value>35</value>
           </parameter>
@@ -30,6 +34,10 @@
           </parameter>
           <parameter>
             <name>BACKPRESSURE_DURING_RESET</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>BITSPERBYTE</name>
             <value>0</value>
           </parameter>
           <parameter>
@@ -43,6 +51,10 @@
           <parameter>
             <name>COMBINED_ISSUING_CAPABILITY</name>
             <value>16</value>
+          </parameter>
+          <parameter>
+            <name>DATACHK_WIDTH</name>
+            <value>64</value>
           </parameter>
           <parameter>
             <name>DATA_WIDTH</name>
@@ -69,6 +81,10 @@
             <value>0</value>
           </parameter>
           <parameter>
+            <name>POISON_WIDTH</name>
+            <value>8</value>
+          </parameter>
+          <parameter>
             <name>READ_ACCEPTANCE_CAPABILITY</name>
             <value>16</value>
           </parameter>
@@ -89,12 +105,28 @@
             <value>16</value>
           </parameter>
           <parameter>
+            <name>ROLE_BASED_USER</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
             <name>S0_ID_WIDTH</name>
             <value>12</value>
           </parameter>
           <parameter>
+            <name>SAI_WIDTH</name>
+            <value>1</value>
+          </parameter>
+          <parameter>
             <name>SYNC_RESET</name>
             <value>1</value>
+          </parameter>
+          <parameter>
+            <name>USER_DATA_WIDTH</name>
+            <value>1</value>
+          </parameter>
+          <parameter>
+            <name>USE_M0_ADDRCHK</name>
+            <value>0</value>
           </parameter>
           <parameter>
             <name>USE_M0_ARBURST</name>
@@ -181,6 +213,14 @@
             <value>0</value>
           </parameter>
           <parameter>
+            <name>USE_M0_DATACHK</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>USE_M0_POISON</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
             <name>USE_M0_RID</name>
             <value>1</value>
           </parameter>
@@ -197,6 +237,14 @@
             <value>0</value>
           </parameter>
           <parameter>
+            <name>USE_M0_SAI</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>USE_M0_USER_DATA</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
             <name>USE_M0_WSTRB</name>
             <value>1</value>
           </parameter>
@@ -207,6 +255,10 @@
           <parameter>
             <name>USE_PIPELINE</name>
             <value>1</value>
+          </parameter>
+          <parameter>
+            <name>USE_S0_ADDRCHK</name>
+            <value>0</value>
           </parameter>
           <parameter>
             <name>USE_S0_ARCACHE</name>
@@ -265,11 +317,27 @@
             <value>0</value>
           </parameter>
           <parameter>
+            <name>USE_S0_DATACHK</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>USE_S0_POISON</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
             <name>USE_S0_RRESP</name>
             <value>1</value>
           </parameter>
           <parameter>
             <name>USE_S0_RUSER</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>USE_S0_SAI</name>
+            <value>0</value>
+          </parameter>
+          <parameter>
+            <name>USE_S0_USER_DATA</name>
             <value>0</value>
           </parameter>
           <parameter>
@@ -303,9 +371,9 @@
         </parameters>
         <interconnectAssignments></interconnectAssignments>
         <className>altera_axi_bridge</className>
-        <version>19.4.0</version>
+        <version>19.5.0</version>
         <name>axi_bridge_0</name>
-        <uniqueName>rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq</uniqueName>
+        <uniqueName>rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi</uniqueName>
         <nonce>0</nonce>
         <incidentConnections></incidentConnections>
         <path>rv64_qsys_axi_bridge_0.axi_bridge_0</path>

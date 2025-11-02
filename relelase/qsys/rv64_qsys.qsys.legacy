@@ -669,6 +669,22 @@ https://fpgasoftware.intel.com/eula.-->
                             <value>1</value>
                         </entry>
                         <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
                             <key>readAcceptanceCapability</key>
                             <value>16</value>
                         </entry>
@@ -1059,6 +1075,22 @@ https://fpgasoftware.intel.com/eula.-->
                         <entry>
                             <key>maximumOutstandingTransactions</key>
                             <value>1</value>
+                        </entry>
+                        <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
                         </entry>
                         <entry>
                             <key>readIssuingCapability</key>
@@ -4100,6 +4132,10 @@ https://fpgasoftware.intel.com/eula.-->
                             <value>0</value>
                         </entry>
                         <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
+                        </entry>
+                        <entry>
                             <key>wellBehavedWaitrequest</key>
                             <value>false</value>
                         </entry>
@@ -5288,6 +5324,10 @@ https://fpgasoftware.intel.com/eula.-->
                             <value>0</value>
                         </entry>
                         <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
+                        </entry>
+                        <entry>
                             <key>wellBehavedWaitrequest</key>
                             <value>false</value>
                         </entry>
@@ -5576,6 +5616,10 @@ https://fpgasoftware.intel.com/eula.-->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>writeWaitTime</key>
@@ -6744,6 +6788,10 @@ https://fpgasoftware.intel.com/eula.-->
                             <value>0</value>
                         </entry>
                         <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
+                        </entry>
+                        <entry>
                             <key>wellBehavedWaitrequest</key>
                             <value>false</value>
                         </entry>
@@ -7032,6 +7080,10 @@ https://fpgasoftware.intel.com/eula.-->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>writeWaitTime</key>
@@ -9159,6 +9211,22 @@ https://fpgasoftware.intel.com/eula.-->
                             <value>1</value>
                         </entry>
                         <entry>
+                            <key>dataCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>addressCheck</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>securityAttribute</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
+                            <key>userData</key>
+                            <value>false</value>
+                        </entry>
+                        <entry>
                             <key>readIssuingCapability</key>
                             <value>1</value>
                         </entry>
@@ -9561,6 +9629,10 @@ https://fpgasoftware.intel.com/eula.-->
                         <entry>
                             <key>waitrequestAllowance</key>
                             <value>0</value>
+                        </entry>
+                        <entry>
+                            <key>waitrequestTimeout</key>
+                            <value>1024</value>
                         </entry>
                         <entry>
                             <key>wellBehavedWaitrequest</key>
@@ -10657,7 +10729,7 @@ https://fpgasoftware.intel.com/eula.-->
  </module>
  <connection
    kind="avalon"
-   version="24.1"
+   version="24.2"
    start="rv64_0.axi4_mem"
    end="axi_bridge_0.s0">
   <parameter name="arbitrationPriority" value="1" />
@@ -10680,7 +10752,7 @@ https://fpgasoftware.intel.com/eula.-->
   <parameter name="qsys_mm.syncResets" value="TRUE" />
   <parameter name="qsys_mm.widthAdapterImplementation" value="GENERIC_CONVERTER" />
  </connection>
- <connection kind="avalon" version="24.1" start="mm_bridge_1.m0" end="rv64_0.csr">
+ <connection kind="avalon" version="24.2" start="mm_bridge_1.m0" end="rv64_0.csr">
   <parameter name="arbitrationPriority" value="1" />
   <parameter name="baseAddress" value="0x00800000" />
   <parameter name="defaultConnection" value="false" />
@@ -10703,7 +10775,7 @@ https://fpgasoftware.intel.com/eula.-->
  </connection>
  <connection
    kind="avalon"
-   version="24.1"
+   version="24.2"
    start="mm_bridge_1.m0"
    end="mm_bridge_0.s0">
   <parameter name="arbitrationPriority" value="1" />
@@ -10728,87 +10800,87 @@ https://fpgasoftware.intel.com/eula.-->
  </connection>
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_0.out_clk"
    end="reset_bridge_0.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="mm_bridge_0.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="mm_bridge_1.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="reset_bridge_1.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_in.out_clk"
    end="axi_bridge_0.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_in.out_clk"
    end="reset_in.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="jtag_uart_0.clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_1.out_clk"
    end="rv64_0.csr_clk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="clock_bridge_0.out_clk"
    end="iopll_0.refclk" />
  <connection
    kind="clock"
-   version="24.1"
+   version="24.2"
    start="iopll_0.outclk0"
    end="rv64_0.cpu_clk" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_in.out_reset"
    end="axi_bridge_0.clk_reset" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_0.out_reset"
    end="rv64_0.cpu_rst" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="rv64_0.csr_rst" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_0.out_reset"
    end="iopll_0.reset" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="mm_bridge_0.reset" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="mm_bridge_1.reset" />
  <connection
    kind="reset"
-   version="24.1"
+   version="24.2"
    start="reset_bridge_1.out_reset"
    end="jtag_uart_0.reset" />
 </system>

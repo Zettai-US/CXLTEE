@@ -167,6 +167,7 @@ typedef struct packed {
     logic [511:0] data;           // Data buffer
     logic        corrupt;         // Data corruption indicator
     logic        denied;          // Transaction denied
+    logic [15:0] timeout_counter; // Timeout counter (65535 cycles max)
 } transaction_entry_t;
 
 // ============================================================================

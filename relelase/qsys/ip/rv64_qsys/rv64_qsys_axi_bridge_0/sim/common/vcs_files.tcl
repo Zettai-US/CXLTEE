@@ -12,8 +12,8 @@ namespace eval rv64_qsys_axi_bridge_0 {
   
   proc get_design_files {QSYS_SIMDIR} {
     set design_files [dict create]
-    dict set design_files "rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq.sv" "$QSYS_SIMDIR/../altera_axi_bridge_1940/sim/rv64_qsys_axi_bridge_0_altera_axi_bridge_1940_72stfyq.sv"
-    dict set design_files "altera_avalon_st_pipeline_base.v"                         "$QSYS_SIMDIR/../altera_axi_bridge_1940/sim/altera_avalon_st_pipeline_base.v"                        
+    dict set design_files "rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi.sv" "$QSYS_SIMDIR/../altera_axi_bridge_1950/sim/rv64_qsys_axi_bridge_0_altera_axi_bridge_1950_znmdnyi.sv"
+    dict set design_files "altera_avalon_st_pipeline_base.v"                         "$QSYS_SIMDIR/../altera_axi_bridge_1950/sim/altera_avalon_st_pipeline_base.v"                        
     dict set design_files "rv64_qsys_axi_bridge_0.v"                                 "$QSYS_SIMDIR/rv64_qsys_axi_bridge_0.v"                                                              
     return $design_files
   }
