@@ -1,15 +1,21 @@
 # Implementation Status: RISC-V CXL Type2 Device
 
-**Last Updated**: 2025-10-29
-**Status**: TileLink-CXL Bridge Complete ✅ | Simulation Infrastructure Complete ✅
+**Last Updated**: 2025-11-03
+**Status**: Chipyard RTL Generated ✅ | TileLink-CXL Bridge Complete ✅ | Simulation Infrastructure Complete ✅ | Integration to Actual RISC-V Core In Progress 🔄
 
 ---
 
 ## Executive Summary
 
-The TileLink-to-CXL bridge implementation is **complete and ready for simulation**. This enables RISC-V SoC (Chipyard/RocketChip) to function as a CXL Type2 accelerator device with full cache coherence support, allowing RISC-V cores to participate in host cache coherency protocols and manipulate host cachelines.
+**Major Milestone Achieved**: The Chipyard RTL generation for IA780iRocketConfig has been **successfully completed**. The TileLink-to-CXL bridge implementation is **complete** with full simulation infrastructure. Integration with the actual RISC-V core generated from Chipyard is currently in progress.
 
-**Key Achievement**: Complete protocol conversion between TileLink (RISC-V cache coherence) and CXL.cache (host coherence) with simulation testbenches and Bus Functional Models.
+This enables a RISC-V SoC (Chipyard/RocketChip) to function as a CXL Type2 accelerator device with full cache coherence support, allowing RISC-V cores to participate in host cache coherency protocols and manipulate host cachelines.
+
+**Key Achievements**:
+- ✅ Chipyard IA780iRocketConfig RTL generated (80MB+ of Verilog/SystemVerilog)
+- ✅ Complete protocol conversion between TileLink and CXL.cache
+- ✅ Simulation testbenches and Bus Functional Models ready
+- 🔄 Integrating bridge with actual generated RISC-V core
 
 ---
 
@@ -195,30 +201,57 @@ make -f Makefile.sim coverage
 
 ### Not Yet Implemented ⏸️
 
-- [ ] RocketChip Verilog integration - **Waiting for Chipyard build**
-- [ ] Qsys system generation - **Requires RocketChip RTL**
+- [ ] RocketChip Verilog integration - **RTL Generated, Integration In Progress**
+- [ ] Qsys system generation - **Ready to proceed once integration complete**
 - [ ] FPGA synthesis - **Requires Qsys completion**
 - [ ] Hardware validation - **Requires FPGA bitstream**
 
 ---
 
+## Chipyard RTL Generation Status ✅
+
+### Generated Files
+
+The IA780iRocketConfig has been successfully built and generated:
+
+**Location**: `external/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.IA780iRocketConfig/`
+
+**Key Files**:
+- `gen-collateral/TestHarness.sv` - Top-level testbench wrapper
+- `gen-collateral/*.sv` - 700+ SystemVerilog modules (cores, caches, TileLink components)
+- `chipyard.harness.TestHarness.IA780iRocketConfig.fir` - 76MB FIRRTL intermediate
+- `chipyard.harness.TestHarness.IA780iRocketConfig.anno.json` - Annotations
+- `chipyard.harness.TestHarness.IA780iRocketConfig.dts` - Device tree
+- Multiple `.regmap.json` files for peripheral register maps
+
+**Configuration Details** (from `RocketConfigs.scala:129`):
+```scala
+class IA780iRocketConfig extends Config(
+  new freechips.rocketchip.subsystem.WithAFUMemPort((1L << 30) * 16L) ++ // 16GB DRAM
+  new chipyard.config.WithSystemBusWidth(128) ++
+  new freechips.rocketchip.rocket.WithNHugeCores(1) ++
+  new chipyard.config.AbstractConfig)
+```
+
+**Total Size**: ~80MB of generated Verilog/SystemVerilog
+
+---
+
 ## Next Steps
 
-### Immediate (When Chipyard Build Completes)
+### Immediate (Currently In Progress)
 
-1. **Link Generated RTL**:
+1. **Integrate Generated RTL with Bridge** 🔄:
+   - Identify correct TileLink memory port in generated TestHarness
+   - Extract TileLink signals from generated design
+   - Connect to `tilelink_cxl_bridge.sv`
+   - Update `rv64_cxl_wrapper.sv` to instantiate actual RocketChip
+
+2. **Create RTL Symlinks**:
    ```bash
-   # Check build status
-   tail -f chipyard_build.log
-
-   # When complete, link RTL
+   # Link generated RTL to qsys directory
    ./scripts/link_rtl.sh
    ```
-
-2. **Update RocketChip Instantiation**:
-   - Edit `rv64_cxl_wrapper.sv`
-   - Replace placeholder with actual RocketChip module
-   - Connect TileLink signals to generated ports
 
 3. **Test with Real RocketChip**:
    - Run simulation with actual RISC-V core

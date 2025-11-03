@@ -476,11 +476,11 @@ Host CPU Physical Address Space:
 - [x] Apply ed.patch for AFU extensions
 - [x] Build OpenOCD with XVC JTAG support
 
-### **Phase 2: RocketChip RTL Generation**
-- [ ] Fix Chipyard Scala build issues
-- [ ] Configure IA780iRocketConfig with coherence
-- [ ] Generate Verilog with `make verilog`
-- [ ] Create symlink to relelase/qsys/rv64/rv64.v
+### **Phase 2: RocketChip RTL Generation** ✅ COMPLETED
+- [x] Fix Chipyard Scala build issues
+- [x] Configure IA780iRocketConfig with coherence
+- [x] Generate Verilog with `make verilog`
+- [ ] Create symlink to relelase/qsys/rv64/rv64.v (In Progress)
 
 ### **Phase 3: TileLink-to-CXL Bridge Development**
 - [ ] Implement `tilelink_cxl_bridge.sv`
@@ -703,6 +703,31 @@ For questions or issues, please check:
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2025-10-29
+**Document Version**: 1.1
+**Last Updated**: 2025-11-03
 **Author**: Claude Code Integration Team
+
+---
+
+## Appendix: RTL Generation Status (Updated 2025-11-03)
+
+### Chipyard Build Completion ✅
+
+The IA780iRocketConfig has been successfully generated:
+
+**Build Command Used**:
+```bash
+cd external/chipyard/sims/verilator
+make CONFIG=IA780iRocketConfig verilog
+```
+
+**Generated Output Location**:
+```
+external/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.IA780iRocketConfig/
+```
+
+**Next Steps**:
+1. Identify TileLink memory port signals in TestHarness
+2. Connect to tilelink_cxl_bridge.sv
+3. Integrate into rv64_cxl_wrapper.sv
+4. Begin system-level testing

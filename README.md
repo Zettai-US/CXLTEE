@@ -13,13 +13,13 @@ All patches have been applied successfully:
 - ✅ Chipyard with AFU memory port configuration
 - ✅ Intel CXL example design with AFU PIO extensions
 
-### 2. Monitor Chipyard Build
+### 2. Build Chipyard RTL
 
-The RISC-V RTL generation is currently running in the background:
+The RISC-V RTL generation is now ready to run:
 
 ```bash
-# Check build progress
-tail -f /home/shu/src/firesim_qts_24_1_cxl_release/chipyard_build2.log
+# Run the Chipyard build
+./scripts/build_chipyard_rtl.sh
 
 # Expected time: 2-4 hours for first build
 ```
@@ -57,15 +57,15 @@ firesim_qts_24_1_cxl_release/
 │
 ├── scripts/                    # Build automation
 │   ├── build_openocd.sh       # ✅ Completed
-│   ├── build_chipyard_rtl.sh  # ⏳ Running in background
+│   ├── build_chipyard_rtl.sh  # ✅ Ready to run
 │   ├── link_rtl.sh            # Creates symlink for generated RTL
 │   └── fetch_and_patch_sources.sh
 │
 ├── output/                     # Build artifacts
 │   └── rtl/                   # Staged RTL outputs
 │
-├── chipyard_build2.log         # ⏳ Current build log (monitor this)
 ├── IMPLEMENTATION_GUIDE.md     # 📖 Comprehensive integration guide
+├── IMPLEMENTATION_STATUS.md    # ✅ Current implementation status
 └── README.md                   # This file
 ```
 
@@ -117,9 +117,9 @@ firesim_qts_24_1_cxl_release/
 
 ---
 
-## ⏳ Current Status: Chipyard RTL Generation
+## ✅ Current Status: Build Infrastructure Ready
 
-The Scala build system is currently compiling Chipyard to generate RISC-V Verilog RTL.
+All build infrastructure is in place and ready for RTL generation:
 
 **Build Configuration**: `IA780iRocketConfig`
 - 1x Rocket core (huge/big configuration)
@@ -128,9 +128,9 @@ The Scala build system is currently compiling Chipyard to generate RISC-V Verilo
 - 16GB DRAM support
 - Cache coherence enabled
 
-**Monitor Progress**:
+**To Build Chipyard RTL**:
 ```bash
-tail -f chipyard_build2.log
+./scripts/build_chipyard_rtl.sh
 ```
 
 **Expected Artifacts** (when complete):
@@ -357,7 +357,7 @@ Use Teledyne LeCroy or similar to monitor:
 1. **Chipyard Build**:
    - First-time build: 2-4 hours
    - Requires 8GB+ RAM for Scala compilation
-   - Cleaned `.sbt`, `.ivy2` caches to fix corruption
+   - Build script has been fixed for proper conditional checks
 
 2. **CXL Protocol**:
    - 64-byte cache lines only (no 128B support)
@@ -376,7 +376,13 @@ Use Teledyne LeCroy or similar to monitor:
 
 ## Troubleshooting
 
-### Chipyard Build Fails
+### Chipyard Build Issues
+The build script has been fixed to handle:
+- Missing conditional checks in bash script
+- Proper configuration file generation
+- Java version compatibility (requires Java 21+)
+
+If issues persist:
 ```bash
 # Clean caches
 cd external/chipyard
@@ -440,8 +446,8 @@ This is a research prototype. For issues or enhancements:
 
 ---
 
-**Status**: Phase 1 Complete ✅ | RTL Generation In Progress ⏳
-**Next Milestone**: TileLink-to-CXL Bridge Implementation
+**Status**: Phase 1 Complete ✅ | Build Script Fixed ✅ | Ready for RTL Generation
+**Next Milestone**: Complete Chipyard Build and TileLink-to-CXL Bridge Integration
 **Target Platform**: Intel Agilex AG027 with R-Tile CXL
 
 For detailed technical information, see: **`IMPLEMENTATION_GUIDE.md`**

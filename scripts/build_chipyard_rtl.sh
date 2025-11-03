@@ -13,19 +13,31 @@ if [ ! -d "${CY_DIR}" ]; then
   exit 1
 fi
 
-## Ensure an sbt launcher is available via the bundled jar
-if [ ! -x "${CY_DIR}/sbt" ]; then
-  cat > "${CY_DIR}/sbt" <<'EOS'
-#!/usr/bin/env bash
-set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-exec java -Xms1G -Xmx4G -Xss256M -jar "$HERE/scripts/sbt-launch.jar" "$@"
-EOS
-  chmod +x "${CY_DIR}/sbt"
+# Initialize Chipyard submodules and setup build environment
+echo "[chipyard] Running build-setup.sh to initialize submodules..."
+cd "${CY_DIR}"
+if [ ! -f ".chipyard-setup-complete" ]; then
+  if [ -d ".conda-env" ] || [ -d ".conda-lock-env" ]; then
+    echo "[chipyard] Conda environments already exist, skipping setup (creating marker file)"
+    touch .chipyard-setup-complete
+  else
+    ./build-setup.sh riscv-tools
+    touch .chipyard-setup-complete
+    echo "[chipyard] Build setup complete"
+  fi
+else
+  echo "[chipyard] Build setup already completed (skipping)"
+fi
+
+echo "[chipyard] Adding IA780iRocketConfig to RocketConfigs.scala"
+# The config was already added manually, so just verify it exists
+if ! grep -q "IA780iRocketConfig" "${CY_DIR}/generators/chipyard/src/main/scala/config/RocketConfigs.scala"; then
+  echo "ERROR: IA780iRocketConfig not found. Please add it to RocketConfigs.scala" >&2
+  exit 1
 fi
 
 echo "[chipyard] Emitting Verilog for IA780iRocketConfig"
-PATH="${CY_DIR}:$PATH" make -C "${CY_DIR}" verilog CONFIG=IA780iRocketConfig
+cd "${CY_DIR}/sims/verilator" && make CONFIG=IA780iRocketConfig verilog
 
 echo "[collect] Searching for emitted Verilog"
 mkdir -p "${OUT_DIR}"
