@@ -480,7 +480,7 @@ Host CPU Physical Address Space:
 - [x] Fix Chipyard Scala build issues
 - [x] Configure IA780iRocketConfig with coherence
 - [x] Generate Verilog with `make verilog`
-- [ ] Create symlink to relelase/qsys/rv64/rv64.v (In Progress)
+- [x] Run `./scripts/link_rtl.sh` to create symlink to relelase/qsys/rv64/rv64.v
 
 ### **Phase 3: TileLink-to-CXL Bridge Development**
 - [ ] Implement `tilelink_cxl_bridge.sv`

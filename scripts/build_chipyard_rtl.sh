@@ -65,10 +65,5 @@ fi
 
 echo "[copy] Example RTL: $found"
 cp -f "$found" "${OUT_DIR}/top.v"
-
-echo "[symlink] Creating symlink to rv64.v"
-ln -sf "${BASE_DIR}/relelase/qsys/rv64/rv64.v" "${OUT_DIR}/rv64.v"
-
 echo "[done] RTL staged at ${OUT_DIR}/top.v"
-echo "[done] Symlink created at ${OUT_DIR}/rv64.v -> relelase/qsys/rv64/rv64.v"
-echo "Update QSYS RTL: make -C relelase rv64-update RTL_FILE=${OUT_DIR}/top.v"
+echo "Link RTL to QSYS: ./scripts/link_rtl.sh"

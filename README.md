@@ -24,12 +24,12 @@ The RISC-V RTL generation is now ready to run:
 # Expected time: 2-4 hours for first build
 ```
 
-### 3. Once Build Completes
+### 3. Link Generated RTL
 
-Link the generated Verilog to the release project:
+After the build completes, link the generated Verilog to the release project:
 
 ```bash
-# Automatically finds and links generated RTL
+# Creates symlink: relelase/qsys/rv64/rv64.v -> generated RTL
 ./scripts/link_rtl.sh
 ```
 
@@ -57,8 +57,8 @@ firesim_qts_24_1_cxl_release/
 │
 ├── scripts/                    # Build automation
 │   ├── build_openocd.sh       # ✅ Completed
-│   ├── build_chipyard_rtl.sh  # ✅ Ready to run
-│   ├── link_rtl.sh            # Creates symlink for generated RTL
+│   ├── build_chipyard_rtl.sh  # ✅ Ready to run - generates and copies RTL
+│   ├── link_rtl.sh            # ✅ Links generated RTL to relelase/qsys/rv64/
 │   └── fetch_and_patch_sources.sh
 │
 ├── output/                     # Build artifacts
@@ -133,10 +133,11 @@ All build infrastructure is in place and ready for RTL generation:
 ./scripts/build_chipyard_rtl.sh
 ```
 
-**Expected Artifacts** (when complete):
+**Generated Artifacts**:
 - Generated Verilog: `external/chipyard/sims/verilator/generated-src/chipyard.TestHarness.IA780iRocketConfig/gen-collateral/*.v`
+- Copied to: `output/rtl/top.v`
 - Top-level module: `TestHarness` or similar
-- Will be symlinked to: `relelase/qsys/rv64/rv64.v`
+- Link using: `./scripts/link_rtl.sh` to create `relelase/qsys/rv64/rv64.v`
 
 ---
 
