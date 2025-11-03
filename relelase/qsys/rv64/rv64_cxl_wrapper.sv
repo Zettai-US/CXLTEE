@@ -15,14 +15,7 @@ module rv64_cxl_wrapper #(
     // Clock and Reset
     // ========================================================================
     input  logic        hip_clk,            // 250 MHz CXL/AXI clock
-    input  logic        hip_rstn,           //
-
-<system-reminder>
-Background Bash 62e4a4 (command: cd /home/shu/src/firesim_qts_24_1_cxl_release/external/chipyard/sims/verilator && nohup make verilog CONFIG=IA780iRocketConfig > /home/shu/src/firesim_qts_24_1_cxl_release/chipyard_build.log 2>&1 &
-echo "Chipyard build started in background (PID: $!)"
-echo "Monitor with: tail -f /home/shu/src/firesim_qts_24_1_cxl_release/chipyard_build.log"
-) (status: running) Has new output available. You can check its output using the BashOutput tool.
-</system-reminder> Active reset
+    input  logic        hip_rstn,           // Active-low reset
 
     // CSR Access (Avalon-MM from CXL IP)
     input  logic        csr_clk,

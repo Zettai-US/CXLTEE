@@ -1,6 +1,8 @@
 // RocketChip with TileLink interface for CXL Type2 device integration
 // This module provides TileLink master interface that connects to the CXL bridge
 
+`timescale 1ns/1ps
+
 module RocketTileLink (
     input  logic        clk,
     input  logic        rst_n,
@@ -10,30 +12,30 @@ module RocketTileLink (
     input  logic        tl_a_ready,
     output logic [2:0]  tl_a_opcode,   // Get, Put, Acquire, Release
     output logic [2:0]  tl_a_param,    // Cache permissions
-    output logic [3:0]  tl_a_size,     // 2^size bytes
+    output logic [2:0]  tl_a_size,     // Fixed: 3 bits - 2^size bytes
     output logic [7:0]  tl_a_source,   // Transaction ID
     output logic [51:0] tl_a_address,  // Physical address
-    output logic [7:0]  tl_a_mask,     // Byte mask
-    output logic [63:0] tl_a_data,     // Write data
+    output logic [63:0] tl_a_mask,     // Fixed: 64-bit byte mask for 512-bit data
+    output logic [511:0] tl_a_data,    // Fixed: 512-bit write data
     output logic        tl_a_corrupt,  // Data corruption flag
 
     // TileLink Response (Channel D - Response)
     input  logic        tl_d_valid,
     output logic        tl_d_ready,
     input  logic [2:0]  tl_d_opcode,   // AccessAckData, AccessAck, Grant
-    input  logic [1:0]  tl_d_param,    // Cache permissions granted
-    input  logic [3:0]  tl_d_size,     // 2^size bytes
+    input  logic [2:0]  tl_d_param,    // Fixed: 3 bits - Cache permissions granted
+    input  logic [2:0]  tl_d_size,     // Fixed: 3 bits - 2^size bytes
     input  logic [7:0]  tl_d_source,   // Transaction ID
-    input  logic [2:0]  tl_d_sink,     // Sink ID for grants
-    input  logic [63:0] tl_d_data,     // Read data
+    input  logic [11:0] tl_d_sink,     // Fixed: 12 bits - Sink ID for grants
+    input  logic [511:0] tl_d_data,    // Fixed: 512-bit read data
     input  logic        tl_d_corrupt,  // Data corruption flag
 
     // TileLink Probe (Channel B - Probe from directory)
     input  logic        tl_b_valid,
     output logic        tl_b_ready,
     input  logic [2:0]  tl_b_opcode,   // Probe type
-    input  logic [1:0]  tl_b_param,    // Target permissions
-    input  logic [3:0]  tl_b_size,     // 2^size bytes
+    input  logic [2:0]  tl_b_param,    // Fixed: 3 bits - Target permissions
+    input  logic [2:0]  tl_b_size,     // Fixed: 3 bits - 2^size bytes
     input  logic [7:0]  tl_b_source,   // Probe ID
     input  logic [51:0] tl_b_address,  // Address to probe
 
@@ -42,15 +44,15 @@ module RocketTileLink (
     input  logic        tl_c_ready,
     output logic [2:0]  tl_c_opcode,   // ProbeAck, ProbeAckData
     output logic [2:0]  tl_c_param,    // Resulting permissions
-    output logic [3:0]  tl_c_size,     // 2^size bytes
+    output logic [2:0]  tl_c_size,     // Fixed: 3 bits - 2^size bytes
     output logic [7:0]  tl_c_source,   // Probe ID
     output logic [51:0] tl_c_address,  // Address
-    output logic [63:0] tl_c_data,     // Writeback data
+    output logic [511:0] tl_c_data,    // Fixed: 512-bit writeback data
 
     // TileLink Grant Ack (Channel E - Ack for grants)
     output logic        tl_e_valid,
     input  logic        tl_e_ready,
-    output logic [2:0]  tl_e_sink,     // Sink ID from grant
+    output logic [11:0] tl_e_sink,     // Fixed: 12 bits - Sink ID from grant
 
     // Debug interface
     input  logic        debug_req,
@@ -60,8 +62,18 @@ module RocketTileLink (
     input  logic [7:0]  interrupts
 );
 
-    // Import TileLink package definitions
-    import tilelink_cxl_pkg::*;
+    // TileLink opcodes (from tilelink_cxl_pkg)
+    localparam logic [2:0] TL_A_GET = 3'd4;
+    localparam logic [2:0] TL_A_PUT_FULL_DATA = 3'd0;
+    localparam logic [2:0] TL_A_ACQUIRE_BLOCK = 3'd6;
+    localparam logic [2:0] TL_A_RELEASE = 3'd5;
+
+    localparam logic [2:0] TL_D_ACCESS_ACK_DATA = 3'd1;
+    localparam logic [2:0] TL_D_ACCESS_ACK = 3'd0;
+    localparam logic [2:0] TL_D_GRANT = 3'd4;
+    localparam logic [2:0] TL_D_RELEASE_ACK = 3'd5;
+
+    localparam logic [2:0] TL_C_PROBE_ACK_DATA = 3'd5;
 
     // Internal state machine for RocketChip core behavior
     typedef enum logic [3:0] {
@@ -81,22 +93,24 @@ module RocketTileLink (
     // Transaction tracking
     logic [7:0]  current_source;
     logic [51:0] current_address;
-    logic [63:0] current_data;
-    logic [3:0]  current_size;
-    logic [2:0]  pending_grant_sink;
+    logic [511:0] current_data;  // Fixed: 512-bit data
+    logic [2:0]  current_size;    // Fixed: 3-bit size
+    logic [11:0] pending_grant_sink;  // Fixed: 12-bit sink
     logic        grant_pending;
 
     // Test pattern generation
     logic [31:0] cycle_counter;
     logic [7:0]  test_counter;
-    logic [63:0] lfsr_data;
+    logic [511:0] lfsr_data;  // Fixed: 512-bit data for test pattern
 
-    // LFSR for pseudo-random data generation
+    // LFSR for pseudo-random data generation (512-bit)
     always_ff @(posedge clk) begin
         if (!rst_n) begin
-            lfsr_data <= 64'hDEADBEEF_CAFEBABE;
+            // Initialize with a pattern repeated across 512 bits
+            lfsr_data <= {8{64'hDEADBEEF_CAFEBABE}};
         end else begin
-            lfsr_data <= {lfsr_data[62:0], lfsr_data[63] ^ lfsr_data[62] ^ lfsr_data[60] ^ lfsr_data[59]};
+            // Simple LFSR feedback for 512-bit data
+            lfsr_data <= {lfsr_data[510:0], lfsr_data[511] ^ lfsr_data[510] ^ lfsr_data[508] ^ lfsr_data[507]};
         end
     end
 
@@ -121,10 +135,10 @@ module RocketTileLink (
             state <= IDLE;
             current_source <= 8'h00;
             current_address <= 52'h0000_8000_0000;
-            current_data <= 64'h0;
-            current_size <= 4'd6; // 64 bytes
+            current_data <= 512'h0;
+            current_size <= 3'd6; // 64 bytes (2^6)
             grant_pending <= 1'b0;
-            pending_grant_sink <= 3'b0;
+            pending_grant_sink <= 12'b0;
         end else begin
             state <= next_state;
 

@@ -84,28 +84,28 @@ module rv64_cxl_top (
     logic        tl_a_ready;
     logic [2:0]  tl_a_opcode;
     logic [2:0]  tl_a_param;
-    logic [3:0]  tl_a_size;
+    logic [2:0]  tl_a_size;  // Fixed: should be 3 bits not 4
     logic [7:0]  tl_a_source;
     logic [51:0] tl_a_address;
-    logic [7:0]  tl_a_mask;
-    logic [63:0] tl_a_data;
+    logic [63:0] tl_a_mask;   // Fixed: should be 64 bits for 512-bit data
+    logic [511:0] tl_a_data;  // Fixed: should be 512 bits to match bridge
     logic        tl_a_corrupt;
 
     logic        tl_d_valid;
     logic        tl_d_ready;
     logic [2:0]  tl_d_opcode;
-    logic [1:0]  tl_d_param;
-    logic [3:0]  tl_d_size;
+    logic [2:0]  tl_d_param;  // Fixed: should be 3 bits
+    logic [2:0]  tl_d_size;   // Fixed: should be 3 bits not 4
     logic [7:0]  tl_d_source;
-    logic [2:0]  tl_d_sink;
-    logic [63:0] tl_d_data;
+    logic [11:0] tl_d_sink;   // Fixed: should be 12 bits (ID_WIDTH)
+    logic [511:0] tl_d_data;  // Fixed: should be 512 bits
     logic        tl_d_corrupt;
 
     logic        tl_b_valid;
     logic        tl_b_ready;
     logic [2:0]  tl_b_opcode;
-    logic [1:0]  tl_b_param;
-    logic [3:0]  tl_b_size;
+    logic [2:0]  tl_b_param;  // Fixed: should be 3 bits
+    logic [2:0]  tl_b_size;   // Fixed: should be 3 bits not 4
     logic [7:0]  tl_b_source;
     logic [51:0] tl_b_address;
 
@@ -113,35 +113,35 @@ module rv64_cxl_top (
     logic        tl_c_ready;
     logic [2:0]  tl_c_opcode;
     logic [2:0]  tl_c_param;
-    logic [3:0]  tl_c_size;
+    logic [2:0]  tl_c_size;   // Fixed: should be 3 bits not 4
     logic [7:0]  tl_c_source;
     logic [51:0] tl_c_address;
-    logic [63:0] tl_c_data;
+    logic [511:0] tl_c_data;  // Fixed: should be 512 bits
 
     logic        tl_e_valid;
     logic        tl_e_ready;
-    logic [2:0]  tl_e_sink;
+    logic [11:0] tl_e_sink;   // Fixed: should be 12 bits (ID_WIDTH)
 
     // Clock domain crossing signals (if needed)
     logic        tl_a_valid_cdc;
     logic        tl_a_ready_cdc;
     logic [2:0]  tl_a_opcode_cdc;
     logic [2:0]  tl_a_param_cdc;
-    logic [3:0]  tl_a_size_cdc;
+    logic [2:0]  tl_a_size_cdc;      // Fixed: 3 bits
     logic [7:0]  tl_a_source_cdc;
     logic [51:0] tl_a_address_cdc;
-    logic [7:0]  tl_a_mask_cdc;
-    logic [63:0] tl_a_data_cdc;
+    logic [63:0] tl_a_mask_cdc;      // Fixed: 64 bits
+    logic [511:0] tl_a_data_cdc;     // Fixed: 512 bits
     logic        tl_a_corrupt_cdc;
 
     logic        tl_d_valid_cdc;
     logic        tl_d_ready_cdc;
     logic [2:0]  tl_d_opcode_cdc;
-    logic [1:0]  tl_d_param_cdc;
-    logic [3:0]  tl_d_size_cdc;
+    logic [2:0]  tl_d_param_cdc;     // Fixed: 3 bits
+    logic [2:0]  tl_d_size_cdc;      // Fixed: 3 bits
     logic [7:0]  tl_d_source_cdc;
-    logic [2:0]  tl_d_sink_cdc;
-    logic [63:0] tl_d_data_cdc;
+    logic [11:0] tl_d_sink_cdc;      // Fixed: 12 bits
+    logic [511:0] tl_d_data_cdc;     // Fixed: 512 bits
     logic        tl_d_corrupt_cdc;
 
     // Instantiate RocketChip with TileLink interface
@@ -261,8 +261,8 @@ module rv64_cxl_top (
         .tl_b_size      (tl_b_size),
         .tl_b_source    (tl_b_source),
         .tl_b_address   (tl_b_address),
-        .tl_b_mask      (8'hFF),
-        .tl_b_data      (64'h0),
+        .tl_b_mask      (),  // Output not used
+        .tl_b_data      (),  // Output not used
 
         .tl_c_valid     (tl_c_valid),
         .tl_c_ready     (tl_c_ready),
@@ -313,20 +313,14 @@ module rv64_cxl_top (
         .axi_rid        (m_axi_rid),
         .axi_rdata      (m_axi_rdata),
         .axi_rresp      (m_axi_rresp),
-        .axi_rlast      (m_axi_rlast),
-
-        // CSR interface
-        .csr_req_valid  (csr_req_valid),
-        .csr_req_ready  (csr_req_ready),
-        .csr_req_write  (csr_req_write),
-        .csr_req_addr   (csr_req_addr),
-        .csr_req_wdata  (csr_req_wdata),
-
-        .csr_rsp_valid  (csr_rsp_valid),
-        .csr_rsp_ready  (csr_rsp_ready),
-        .csr_rsp_rdata  (csr_rsp_rdata),
-        .csr_rsp_error  (csr_rsp_error)
+        .axi_rlast      (m_axi_rlast)
     );
+
+    // CSR interface handling (simple stub for now)
+    assign csr_req_ready = 1'b1;
+    assign csr_rsp_valid = csr_req_valid;
+    assign csr_rsp_rdata = 32'h0;
+    assign csr_rsp_error = 1'b0;
 
     // Performance counters
     always_ff @(posedge sys_clk) begin
