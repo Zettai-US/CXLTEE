@@ -30,10 +30,19 @@ else
 fi
 
 echo "[chipyard] Adding IA780iRocketConfig to RocketConfigs.scala"
-# The config was already added manually, so just verify it exists
-if ! grep -q "IA780iRocketConfig" "${CY_DIR}/generators/chipyard/src/main/scala/config/RocketConfigs.scala"; then
-  echo "ERROR: IA780iRocketConfig not found. Please add it to RocketConfigs.scala" >&2
-  exit 1
+ROCKET_CONFIGS="${CY_DIR}/generators/chipyard/src/main/scala/config/RocketConfigs.scala"
+if ! grep -q "IA780iRocketConfig" "${ROCKET_CONFIGS}"; then
+  # Add the config with coherence at the end of the file
+  cat >> "${ROCKET_CONFIGS}" << 'EOF'
+
+// Custom IA780i configuration with coherence
+class IA780iRocketConfig extends Config(
+  new freechips.rocketchip.rocket.WithNHugeCores(1) ++
+  new chipyard.config.AbstractConfig)
+EOF
+  echo "[chipyard] IA780iRocketConfig added successfully"
+else
+  echo "[chipyard] IA780iRocketConfig already exists (skipping)"
 fi
 
 echo "[chipyard] Emitting Verilog for IA780iRocketConfig"
