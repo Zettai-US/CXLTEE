@@ -1,5 +1,5 @@
 Flow report for rv64_qsys
-Sun Nov  2 20:24:14 2025
+Mon Nov  3 20:27:06 2025
 Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
 
 
@@ -39,7 +39,7 @@ on the Quartus Prime software download page.
 +-----------------------------------------------------------+
 ; Flow Summary                                              ;
 +-------------+---------------------------------------------+
-; Flow Status ; Synthesis Failed - Sun Nov  2 20:24:14 2025 ;
+; Flow Status ; Synthesis Failed - Mon Nov  3 20:27:06 2025 ;
 +-------------+---------------------------------------------+
 
 
@@ -48,7 +48,7 @@ on the Quartus Prime software download page.
 +-------------------+---------------------+
 ; Option            ; Setting             ;
 +-------------------+---------------------+
-; Start date & time ; 11/02/2025 20:24:03 ;
+; Start date & time ; 11/03/2025 20:26:54 ;
 ; Main task         ; Compilation         ;
 ; Revision Name     ; rv64_qsys           ;
 +-------------------+---------------------+
@@ -163,7 +163,7 @@ on the Quartus Prime software download page.
 +-------------+--------------+---------------------+
 ; Module Name ; Elapsed Time ; Peak Virtual Memory ;
 +-------------+--------------+---------------------+
-; Synthesis   ; 00:00:13     ; 1350 MB             ;
+; Synthesis   ; 00:00:13     ; 1478 MB             ;
 ; Total       ; 00:00:13     ; --                  ;
 +-------------+--------------+---------------------+
 

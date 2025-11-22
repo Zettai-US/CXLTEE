@@ -1,0 +1,169 @@
+Flow report for rv64_cxl_vortex
+Sat Nov 22 03:02:55 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Flow Summary
+  3. Flow Settings
+  4. Flow Non-Default Global Settings
+  5. Flow Elapsed Time
+  6. Flow OS Summary
+  7. Flow Log
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++-----------------------------------------------------+
+; Flow Summary                                        ;
++-------------+---------------------------------------+
+; Flow Status ; Successful - Sat Nov 22 03:02:54 2025 ;
++-------------+---------------------------------------+
+
+
++-----------------------------------------+
+; Flow Settings                           ;
++-------------------+---------------------+
+; Option            ; Setting             ;
++-------------------+---------------------+
+; Start date & time ; 11/22/2025 02:58:18 ;
+; Main task         ; Compilation         ;
+; Revision Name     ; rv64_cxl_vortex     ;
++-------------------+---------------------+
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Flow Non-Default Global Settings                                                                                                                                                                                                                                                                                                               ;
++----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------+-----------------------------------------------------------------+------------+
+; Assignment Name                  ; Value                                                                                                                                                                                                      ; Default Value   ; Entity Name                                                     ; Section Id ;
++----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------+-----------------------------------------------------------------+------------+
+; ENABLE_SIGNALTAP                 ; Off                                                                                                                                                                                                        ; --              ; --                                                              ; --         ;
+; FITTER_EFFORT                    ; -- (Not supported for targeted family)                                                                                                                                                                     ; Auto Fit        ; --                                                              ; --         ;
+; MAX_CORE_JUNCTION_TEMP           ; 100                                                                                                                                                                                                        ; --              ; --                                                              ; --         ;
+; MESSAGE_DISABLE                  ; 10036                                                                                                                                                                                                      ; --              ; --                                                              ; --         ;
+; MESSAGE_DISABLE                  ; 12125                                                                                                                                                                                                      ; --              ; --                                                              ; --         ;
+; MIN_CORE_JUNCTION_TEMP           ; 0                                                                                                                                                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_cfg_pkg.vh.iv                                                                     ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_adapter.vh.iv                                                              ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_adapter.vh.iv                                                                  ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_global_pkg.vh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_global_struct_ports.vh.iv                                                                 ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf0_pkg.vh.iv                                                                             ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf0_struct_ports.vh.iv                                                                    ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf1_pkg.vh.iv                                                                             ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf1_struct_ports.vh.iv                                                                    ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_core_regs.vh.iv                                                            ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_core_regs.vh.iv                                                                ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_cfg_struct_ports.vh.iv                                                            ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_rdl_assigns.svh.iv                                                                ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pld_if.svh.iv                                                                                 ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_tlp_enum.svh.iv                                                                               ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_straps_core.vh.iv                                                                             ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_glb_rdl_assigns.svh.iv                                                                        ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_glb_xtra_logic.svh.iv                                                                         ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_0_xtra_logic.svh.iv                                                                       ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_1_xtra_logic.svh.iv                                                                       ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_2_xtra_logic.svh.iv                                                                       ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_rdl_assigns.svh.iv                                                                        ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf1_rdl_assigns.svh.iv                                                                        ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cafu_csr0_reg_macros.vh.iv                                                                           ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rnr_cxl_soft_ip_intf.svh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rnr_ial_sip_intf.svh.iv                                                                              ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rtlgen_include_latest.vh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_cfg_pkg.vh.iv                                                                    ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_cfg_struct_ports.vh.iv                                                           ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_rdl_assigns.svh.iv                                                               ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_custom_sb_global_struct.svh.iv                                                                ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pm_data_struct.vh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_customsb.vh.iv                                                             ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_customsb.vh.iv                                                                 ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rtlgen_include_v12.vh.iv                                                                             ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/ial_tc_bbs_reg_macros.vh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_gtunit_struct.svh.iv                                                                          ; --              ; --                                                              ; --         ;
+; MISC_FILE                        ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.cmp                                                                                                  ; --              ; --                                                              ; --         ;
+; NUM_PARALLEL_PROCESSORS          ; 8                                                                                                                                                                                                          ; --              ; --                                                              ; --         ;
+; OCS_IP_HASH                      ; wk2nd2y                                                                                                                                                                                                    ; --              ; intel_rtile_cxl_top_cxltyp2_ed                                  ; --         ;
+; OCS_IP_TYPE                      ; intel_rtile_cxl_top                                                                                                                                                                                        ; --              ; intel_rtile_cxl_top_cxltyp2_ed                                  ; --         ;
+; OCS_IP_VERSION                   ; 1.12.0                                                                                                                                                                                                     ; --              ; intel_rtile_cxl_top_cxltyp2_ed                                  ; --         ;
+; OPTIMIZATION_MODE                ; Superior Performance                                                                                                                                                                                       ; Balanced        ; --                                                              ; --         ;
+; OPTIMIZATION_TECHNIQUE           ; Speed                                                                                                                                                                                                      ; Balanced        ; --                                                              ; --         ;
+; PROJECT_OUTPUT_DIRECTORY         ; output_files                                                                                                                                                                                               ; --              ; --                                                              ; --         ;
+; ROUTER_TIMING_OPTIMIZATION_LEVEL ; MAXIMUM                                                                                                                                                                                                    ; Normal          ; --                                                              ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/altera_iopll_1931/synth/intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi.sdc                                                ; --              ; intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi        ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/fifo_1927/synth/intel_rtile_cxl_top_cxltyp2_ed_fifo_1927_qmktr7y.sdc                                                                ; --              ; intel_rtile_cxl_top_cxltyp2_ed_fifo_1927_qmktr7y                ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/fifo_1927/synth/intel_rtile_cxl_top_cxltyp2_ed_fifo_1927_wk2nd2y.sdc                                                                ; --              ; intel_rtile_cxl_top_cxltyp2_ed_fifo_1927_wk2nd2y                ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_ast_2331/synth/intel_rtile_cxl.sdc                                                                                  ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_rf6ib7q ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1951/synth/ccl_slave_st_dc_fifo_1951_tfgfkki.sdc             ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1951/synth/hip_recfg_slave_st_dc_fifo_1951_tfgfkki.sdc ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1951/synth/ccl_master_st_dc_fifo_1951_tfgfkki.sdc           ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
+; SDC_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxltyp2.sdc                                                                                          ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
+; SEARCH_PATH                      ; rv64/vortex                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/core                                                                                                                                                                                           ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/cache                                                                                                                                                                                          ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/fpu                                                                                                                                                                                            ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/mem                                                                                                                                                                                            ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/libs                                                                                                                                                                                           ; --              ; --                                                              ; --         ;
+; SEARCH_PATH                      ; rv64/vortex/interfaces                                                                                                                                                                                     ; --              ; --                                                              ; --         ;
+; SLD_INFO                         ; QSYS_NAME intel_rtile_cxl_top_cxltyp2_ed HAS_SOPCINFO 1 GENERATION_ID 0                                                                                                                                    ; --              ; intel_rtile_cxl_top_cxltyp2_ed                                  ; --         ;
+; SYNTH_TIMING_DRIVEN_SYNTHESIS    ; -- (Not supported for targeted family)                                                                                                                                                                     ; --              ; --                                                              ; --         ;
+; TCL_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/altera_iopll_1931/synth/intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi_all_ip_params.tcl                                  ; --              ; intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi        ; --         ;
+; TCL_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/altera_iopll_1931/synth/intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi_parameters.tcl                                     ; --              ; intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi        ; --         ;
+; TCL_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/altera_iopll_1931/synth/intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi_pin_map.tcl                                        ; --              ; intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_1931_6sgk7mi        ; --         ;
+; TCL_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxltyp2_quartus_constraints_ed_dis.tcl                                                               ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
+; TOP_LEVEL_ENTITY                 ; rv64_cxl_vortex_top                                                                                                                                                                                        ; rv64_cxl_vortex ; --                                                              ; --         ;
+; USE_SIGNALTAP_FILE               ; OFF                                                                                                                                                                                                        ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; NUM_CLUSTERS=1                                                                                                                                                                                             ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; NUM_CORES=4                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; NUM_WARPS=8                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; NUM_THREADS=32                                                                                                                                                                                             ; --              ; --                                                              ; --         ;
++----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------+-----------------------------------------------------------------+------------+
+
+
++-------------------------------------------------------------------------+
+; Flow Elapsed Time                                                       ;
++------------------------------------+--------------+---------------------+
+; Module Name                        ; Elapsed Time ; Peak Virtual Memory ;
++------------------------------------+--------------+---------------------+
+; Synthesis (Analysis & Elaboration) ; 00:04:38     ; 4518 MB             ;
+; Total                              ; 00:04:38     ; --                  ;
++------------------------------------+--------------+---------------------+
+
+
++-----------------------------------------------------------------------------------------------+
+; Flow OS Summary                                                                               ;
++------------------------------------+------------------+---------+------------+----------------+
+; Module Name                        ; Machine Hostname ; OS Name ; OS Version ; Processor type ;
++------------------------------------+------------------+---------+------------+----------------+
+; Synthesis (Analysis & Elaboration) ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
++------------------------------------+------------------+---------+------------+----------------+
+
+
+------------
+; Flow Log ;
+------------
+quartus_syn --read_settings_files=on --write_settings_files=off rv64_cxl_vortex -c rv64_cxl_vortex --analysis_and_elaboration
+
+
+

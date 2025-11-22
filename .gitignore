@@ -1,1 +1,8 @@
 .git.bak
+obj_dir
+*.log
+*.md
+_compiler
+dni
+*.sh
+tmp-clearbox

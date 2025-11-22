@@ -1,0 +1,86 @@
+Fitter Finalize Stage Report for rv64_cxl_full
+Tue Nov  4 04:15:15 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Routing Usage Summary
+  3. Finalize Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++---------------------------------------------------------------+
+; Routing Usage Summary                                         ;
++-----------------------------+---------------------------------+
+; Routing Resource Type       ; Usage                           ;
++-----------------------------+---------------------------------+
+; Block Input Mux Wrapbacks   ; 883 / 964,320 ( < 1 % )         ;
+; Block Input Muxes           ; 1,054,566 / 10,561,600 ( 10 % ) ;
+; Block interconnects         ; 765,595 / 12,385,280 ( 6 % )    ;
+; C1 interconnects            ; 384,140 / 5,173,760 ( 7 % )     ;
+; C4 interconnects            ; 215,695 / 4,933,120 ( 4 % )     ;
+; C8 interconnects            ; 12,008 / 493,312 ( 2 % )        ;
+; DCM_muxes                   ; 53 / 1,152 ( 5 % )              ;
+; DELAY_CHAINs                ; 1 / 32,048 ( < 1 % )            ;
+; Direct links                ; 113,392 / 12,385,280 ( < 1 % )  ;
+; HIO Buffers                 ; 1,915 / 73,472 ( 3 % )          ;
+; Programmable Invert Buffers ; 0 / 560 ( 0 % )                 ;
+; Programmable Invert Inputs  ; 28,419 / 932,160 ( 3 % )        ;
+; Programmable Inverts        ; 28,419 / 932,160 ( 3 % )        ;
+; R0 interconnects            ; 473,183 / 8,632,960 ( 5 % )     ;
+; R1 interconnects            ; 288,257 / 4,933,120 ( 6 % )     ;
+; R12 interconnects           ; 9,960 / 739,968 ( 1 % )         ;
+; R2 interconnects            ; 126,439 / 2,473,120 ( 5 % )     ;
+; R4 interconnects            ; 104,939 / 2,486,240 ( 4 % )     ;
+; R6 interconnects            ; 153,673 / 2,492,800 ( 6 % )     ;
+; Redundancy Muxes            ; 3,647 / 145,648 ( 3 % )         ;
+; Row Clock Tap-Offs          ; 22,763 / 739,968 ( 3 % )        ;
+; Switchbox_clock_muxes       ; 236 / 23,040 ( 1 % )            ;
+; VIO Buffers                 ; 9 / 22,400 ( < 1 % )            ;
+; Vertical_seam_tap_muxes     ; 207 / 12,288 ( 2 % )            ;
++-----------------------------+---------------------------------+
+
+
++-------------------+
+; Finalize Messages ;
++-------------------+
+Info (20030): Parallel compilation is enabled and will use 24 of the 44 processors detected
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Processing started: Tue Nov  4 03:31:47 2025
+    Info: System process ID: 2664205
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off rv64_cxl_full -c rv64_cxl_full
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = rv64_cxl_full
+Info: Revision = rv64_cxl_full
+Info (21077): Low junction temperature is 0 degrees C
+Info (21077): High junction temperature is 100 degrees C
+Info (18258): Fitter Physical Synthesis operations beginning
+Info (18259): Fitter Physical Synthesis operations ending: elapsed time is 00:00:34
+Info (16557): Fitter post-fit operations ending: elapsed time is 00:02:13
+
+

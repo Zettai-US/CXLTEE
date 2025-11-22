@@ -1,0 +1,519 @@
+Synthesis report
+Mon Nov  3 18:20:33 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Synthesis Summary
+  3. Synthesis Settings
+  4. Synthesis Source Files Read
+  5. Synthesis Partition Summary
+---- Analysis & Elaboration Stage Reports ----
+       6. Top Causes of Logic Optimized Away During Sweep
+---- Logic Synthesis Stage Reports ----
+       7. Partition "root_partition" Resource Utilization by Entity
+       8. State Machine - Summary
+       9. State Machine - state
+      10. Registers Removed During Synthesis
+      11. General Register Statistics for Partition "root_partition"
+      12. Multiplexer Restructuring Statistics (No Restructuring Performed)
+      13. Preserve for Debug Assignments for Partition "root_partition"
+      14. Post-Synthesis Netlist Statistics for Partition "root_partition"
+      15. Synthesis Resource Usage Summary for Partition "root_partition"
+ 16. Warnings for rv64/rv64_cxl_minimal.sv
+ 17. General Warnings
+ 18. Synthesis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++---------------------------------------------------------------+
+; Synthesis Summary                                             ;
++-----------------------+---------------------------------------+
+; Synthesis Status      ; Successful - Mon Nov  3 18:20:33 2025 ;
+; Revision Name         ; rv64_cxl_minimal                      ;
+; Top-level Entity Name ; rv64_cxl_minimal                      ;
+; Family                ; Agilex 7                              ;
++-----------------------+---------------------------------------+
+
+
++-------------------------------------------------------------------------------------------------------------------------------------+
+; Synthesis Settings                                                                                                                  ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Option                                                                          ; Setting                 ; Default Value           ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Device                                                                          ; AGFB014R24A2E2V         ;                         ;
+; Top-level entity name                                                           ; rv64_cxl_minimal        ; rv64_cxl_minimal        ;
+; Family name                                                                     ; Agilex 7                ; Cyclone 10 GX           ;
+; Optimization Mode                                                               ; Superior Performance    ; Balanced                ;
+; Allow RAM Retiming                                                              ; On                      ; Off                     ;
+; Allow DSP Retiming                                                              ; On                      ; Off                     ;
+; Restructure Multiplexers                                                        ; Off                     ; Auto                    ;
+; Optimization Technique                                                          ; Speed                   ; Balanced                ;
+; Enable parallel Assembler and Timing Analyzer during compilation                ; On                      ; On                      ;
+; Enable compact report table                                                     ; Off                     ; Off                     ;
+; Enable Design Assistant in the compilation flow                                 ; On                      ; On                      ;
+; Design Assistant include IP blocks                                              ; Off                     ; Off                     ;
+; High fanout net threshold for RAM inference                                     ; 15                      ; 15                      ;
+; Design Assistant limit on reported violations per rule                          ; 5000                    ; 5000                    ;
+; Allow Register Retiming                                                         ; On                      ; On                      ;
+; Waive gated clock synchronizer check                                            ; On                      ; On                      ;
+; MLAB Add Timing Constraints For Mixed-Port Feed-Through Mode Setting Don't Care ; Off                     ; Off                     ;
+; Preserve fewer node names                                                       ; On                      ; On                      ;
+; Intel FPGA IP Evaluation Mode                                                   ; Enable                  ; Enable                  ;
+; Verilog Version                                                                 ; Verilog_2001            ; Verilog_2001            ;
+; VHDL Version                                                                    ; VHDL_1993               ; VHDL_1993               ;
+; State Machine Processing                                                        ; Auto                    ; Auto                    ;
+; Safe State Machine                                                              ; Auto                    ; Auto                    ;
+; Iteration limit for constant Verilog loops                                      ; 5000                    ; 5000                    ;
+; Iteration limit for non-constant Verilog loops                                  ; 250                     ; 250                     ;
+; Infer RAMs from Raw Logic                                                       ; On                      ; On                      ;
+; DSP Block Balancing                                                             ; Auto                    ; Auto                    ;
+; NOT Gate Push-Back                                                              ; On                      ; On                      ;
+; Power-Up Don't Care                                                             ; On                      ; On                      ;
+; Remove Redundant Logic Cells                                                    ; Off                     ; Off                     ;
+; Remove Duplicate Registers                                                      ; On                      ; On                      ;
+; Ignore GLOBAL Buffers                                                           ; Off                     ; Off                     ;
+; Ignore LCELL Buffers                                                            ; Off                     ; Off                     ;
+; Ignore SOFT Buffers                                                             ; On                      ; On                      ;
+; Auto Open-Drain Pins                                                            ; On                      ; On                      ;
+; Perform WYSIWYG Primitive Resynthesis                                           ; Off                     ; Off                     ;
+; Auto ROM Replacement                                                            ; On                      ; On                      ;
+; Auto RAM Replacement                                                            ; On                      ; On                      ;
+; Auto DSP Block Replacement                                                      ; On                      ; On                      ;
+; Auto Shift Register Replacement                                                 ; Auto                    ; Auto                    ;
+; Allow Shift Register Merging across Hierarchies                                 ; Auto                    ; Auto                    ;
+; Physical Shift Register Inference                                               ; On                      ; On                      ;
+; Auto Clock Enable Replacement                                                   ; On                      ; On                      ;
+; Strict RAM Replacement                                                          ; Off                     ; Off                     ;
+; Allow Synchronous Control Signals                                               ; On                      ; On                      ;
+; Force Use of Synchronous Clear Signals                                          ; Off                     ; Off                     ;
+; Auto Resource Sharing                                                           ; Off                     ; Off                     ;
+; Allow Any RAM Size For Recognition                                              ; Off                     ; Off                     ;
+; Allow Any Shift Register Size For Recognition                                   ; Off                     ; Off                     ;
+; Ignore translate_off and synthesis_off directives                               ; Off                     ; Off                     ;
+; Report Propagation of Constraints                                               ; On                      ; On                      ;
+; Ignore Maximum Fan-Out Assignments                                              ; Off                     ; Off                     ;
+; Synchronization Register Chain Length                                           ; 3                       ; 3                       ;
+; Power Optimization During Synthesis                                             ; Normal compilation      ; Normal compilation      ;
+; HDL message level                                                               ; Level2                  ; Level2                  ;
+; Number of Protected Registers Reported in Synthesis Report                      ; 100                     ; 100                     ;
+; Number of Removed Registers Reported in Synthesis Report                        ; 5000                    ; 5000                    ;
+; Number of Optimized Away Hierarchies Reported in Synthesis Report               ; 100                     ; 100                     ;
+; Number of Top Root Causes Reported in Synthesis Report                          ; 10                      ; 10                      ;
+; Group Identical Hierarchies in Optimized Away Hierarchies Report                ; On                      ; On                      ;
+; Number of Swept Nodes Reported in Synthesis Report                              ; 5000                    ; 5000                    ;
+; Number of Inverted Registers Reported in Synthesis Report                       ; 100                     ; 100                     ;
+; Clock MUX Protection                                                            ; On                      ; On                      ;
+; Auto Gated Clock Conversion                                                     ; Off                     ; Off                     ;
+; Block Design Naming                                                             ; Auto                    ; Auto                    ;
+; SDC constraint protection                                                       ; Off                     ; Off                     ;
+; Optimization and Constraint Precedence                                          ; Prioritize Optimization ; Prioritize Optimization ;
+; Synthesis Effort                                                                ; Auto                    ; Auto                    ;
+; Shift Register Replacement - Allow Asynchronous Clear Signal                    ; On                      ; On                      ;
+; Analysis & Synthesis Message Level                                              ; Medium                  ; Medium                  ;
+; Disable Register Merging Across Hierarchies                                     ; Auto                    ; Auto                    ;
+; Resource Aware Inference For Block RAM                                          ; On                      ; On                      ;
+; Automatic Parallel Synthesis                                                    ; On                      ; On                      ;
+; Partial Reconfiguration Bitstream ID                                            ; Off                     ; Off                     ;
+; Disable DSP Negate Inferencing                                                  ; Off                     ; Off                     ;
+; Report Parameter Settings                                                       ; On                      ; On                      ;
+; Report Parameter Settings to ASCII                                              ; On                      ; On                      ;
+; Report Source Assignments                                                       ; On                      ; On                      ;
+; Report Source Assignments to ASCII                                              ; On                      ; On                      ;
+; Report Resource Utilization by Entity to ASCII                                  ; On                      ; On                      ;
+; Size of the Latch Report                                                        ; 100                     ; 100                     ;
+; Enable VHDL static assertion support                                            ; Off                     ; Off                     ;
+; Enable SystemVerilog static assertion support                                   ; Off                     ; Off                     ;
+; Enable State Machines Inference                                                 ; On                      ; On                      ;
+; Allow RAMs Inferred In Generate-For Loop For Verilog                            ; Off                     ; Off                     ;
+; Enable formal verification support during compilation                           ; Off                     ; Off                     ;
+; Size of the PR Initial Conditions Report                                        ; 100                     ; 100                     ;
+; Number of Registers with Ignored Power-Up Settings Reported in Synthesis Report ; 500                     ; 500                     ;
+; Report PR Initial Values as Errors                                              ; Off                     ; Off                     ;
+; Fractal Synthesis                                                               ; Off                     ; Off                     ;
+; Aggressive Multiplexer Area Optimization                                        ; Auto                    ; Auto                    ;
+; 6LUT to Extended Mode Conversion                                                ; Auto                    ; Auto                    ;
+; Synthesis Available Resource Multiplier                                         ; 1                       ; 1                       ;
+; Message Level for Unconnected Output Ports                                      ; Warning                 ; Warning                 ;
+; Pack Barrelshifters into Carry Chains for Better Area                           ; Auto                    ; Auto                    ;
+; Initialize Verilog enums to X                                                   ; Off                     ; Off                     ;
+; Enable dynamic report                                                           ; Off                     ; Off                     ;
+; Show Collapsible Rows in Ascii Report for Warning Summary Reports               ; On                      ; On                      ;
+; Enable RTL Analysis Debug Mode                                                  ; Off                     ; Off                     ;
+; Enable preserve for debug assignments                                           ; Off                     ; Off                     ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Synthesis Source Files Read                                                                                                                                                                                                                                                 ;
++----------------------------------+-----------------------------------------------------------------------------+-----------------------------------------------------------------------------------+---------+-----------+---------------+----------------------------------+
+; File Name with User-Entered Path ; File Type                                                                   ; File Name with Absolute Path                                                      ; Library ; IP Source ; Include Files ; MD5                              ;
++----------------------------------+-----------------------------------------------------------------------------+-----------------------------------------------------------------------------------+---------+-----------+---------------+----------------------------------+
+; rv64/rv64_cxl_minimal.sv         ; User-Specified SystemVerilog HDL File                                       ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv ;         ;           ;               ; e2d2095ee7f188b9c696336545aa054e ;
+; rv64_cxl_minimal.sdc             ; User-Specified SDC File (Read by the Timing Analyzer at each fitter stage)  ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64_cxl_minimal.sdc     ;         ;           ;               ; ba72dcb3d7d62e85cabb95fe81959f33 ;
++----------------------------------+-----------------------------------------------------------------------------+-----------------------------------------------------------------------------------+---------+-----------+---------------+----------------------------------+
+
+
++--------------------------------------------------------------------------------------------+
+; Synthesis Partition Summary                                                                ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+; Partition Name ; Hierarchy Path ; Type    ; Preservation ; Empty ; Partition Database File ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+; root_partition ; |              ; Default ;              ;       ;                         ;
++----------------+----------------+---------+--------------+-------+-------------------------+
+
+
+Top root causes of logic optimization that have been identified during sweep. For more details and filtering options, ensure that you have compiled with the "Enable RTL Analysis Debug Mode " setting turned on under Assignments->Settings->Compiler Settings, then go to the " Root Causes Tab " in the " Sweep Hints Viewer " tool in the " RTL Analyzer ".
++--------------------------------------------------------------------------------------------+
+; Top Causes of Logic Optimized Away During Sweep                                            ;
++------------------+------------------+--------------------------------+---------------------+
+; Root Object Path ; Root Object Type ; Root Reason                    ; Swept Objects Count ;
++------------------+------------------+--------------------------------+---------------------+
+; test_address[5]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; test_address[4]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; test_address[3]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; test_address[2]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; test_address[1]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; test_address[0]  ; DFFE             ; stuck at 0 due to stuck port d ; 2                   ;
+; i1895            ; COMB (AND)       ; wired through input a[0]       ; 0                   ;
++------------------+------------------+--------------------------------+---------------------+
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Partition "root_partition" Resource Utilization by Entity                                                                                                                                ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-----------+---------------------+------------------+--------------+
+; Compilation Hierarchy Node ; Combinational ALUTs ; Dedicated Logic Registers ; Block Memory Bits ; DSP Blocks ; Pins ; Max Depth ; Full Hierarchy Name ; Entity Name      ; Library Name ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-----------+---------------------+------------------+--------------+
+; |                          ; 163 (163)           ; 168 (168)                 ; 0                 ; 0          ; 1314 ; 5.5 (5.5) ; |                   ; rv64_cxl_minimal ; altera_work  ;
++----------------------------+---------------------+---------------------------+-------------------+------------+------+-----------+---------------------+------------------+--------------+
+Note: For table entries with two numbers listed, the numbers in parentheses indicate the number of resources of the given type used by the specific entity alone. The numbers listed outside of parentheses indicate the total resources of the given type used by the specific entity and all of its sub-entities in the hierarchy.
+
+
++-------------------------------------------------------------------+
+; State Machine - Summary                                           ;
++-------+------------------+------------+----------------+----------+
+; Name  ; Number of States ; Using aclr ; Encoding Style ; Safeness ;
++-------+------------------+------------+----------------+----------+
+; state ; 6                ; No         ; One-Hot        ; Safe     ;
++-------+------------------+------------+----------------+----------+
+
+
+Encoding Type: Safe One-Hot
++-----------------------------------------------------------------------------------------------------------------------------+
+; State Machine - state                                                                                                       ;
++------------------+------------------+------------------+------------------+-----------------+------------------+------------+
+; Name             ; state.WAIT_BRESP ; state.SEND_WDATA ; state.SEND_WRITE ; state.SEND_READ ; state.WAIT_RDATA ; state.IDLE ;
++------------------+------------------+------------------+------------------+-----------------+------------------+------------+
+; state.IDLE       ; 0                ; 0                ; 0                ; 0               ; 0                ; 0          ;
+; state.WAIT_RDATA ; 0                ; 0                ; 0                ; 0               ; 1                ; 1          ;
+; state.SEND_READ  ; 0                ; 0                ; 0                ; 1               ; 0                ; 1          ;
+; state.SEND_WRITE ; 0                ; 0                ; 1                ; 0               ; 0                ; 1          ;
+; state.SEND_WDATA ; 0                ; 1                ; 0                ; 0               ; 0                ; 1          ;
+; state.WAIT_BRESP ; 1                ; 0                ; 0                ; 0               ; 0                ; 1          ;
++------------------+------------------+------------------+------------------+-----------------+------------------+------------+
+
+
++----------------------------------------------------------------------+
+; Registers Removed During Synthesis                                   ;
++-----------------------------------------+----------------------------+
+; Register name                           ; Reason for Removal         ;
++-----------------------------------------+----------------------------+
+; test_data[64,128,192,256,320,384,448]   ; Merged with test_data[0]   ;
+; test_data[1,65,193,257,321,385,449]     ; Merged with test_data[129] ;
+; test_data[2,66,194,258,322,386,450]     ; Merged with test_data[130] ;
+; test_data[3,67,195,259,323,387,451]     ; Merged with test_data[131] ;
+; test_data[4,68,196,260,324,388,452]     ; Merged with test_data[132] ;
+; test_data[5,69,197,261,325,389,453]     ; Merged with test_data[133] ;
+; test_data[6,70,198,262,326,390,454]     ; Merged with test_data[134] ;
+; test_data[7,71,199,263,327,391,455]     ; Merged with test_data[135] ;
+; test_data[8,72,200,264,328,392,456]     ; Merged with test_data[136] ;
+; test_data[9,73,201,265,329,393,457]     ; Merged with test_data[137] ;
+; test_data[74,138,202,266,330,394,458]   ; Merged with test_data[10]  ;
+; test_data[75,139,203,267,331,395,459]   ; Merged with test_data[11]  ;
+; test_data[76,140,204,268,332,396,460]   ; Merged with test_data[12]  ;
+; test_data[77,141,205,269,333,397,461]   ; Merged with test_data[13]  ;
+; test_data[14,78,206,270,334,398,462]    ; Merged with test_data[142] ;
+; test_data[15,79,207,271,335,399,463]    ; Merged with test_data[143] ;
+; test_data[22,86,214,278,342,406,470]    ; Merged with test_data[150] ;
+; test_data[29,93,221,285,349,413,477]    ; Merged with test_data[157] ;
+; test_data[30,94,222,286,350,414,478]    ; Merged with test_data[158] ;
+; test_data[31,95,223,287,351,415,479]    ; Merged with test_data[159] ;
+; test_data[32,96,224,288,352,416,480]    ; Merged with test_data[160] ;
+; test_data[33,97,225,289,353,417,481]    ; Merged with test_data[161] ;
+; test_data[38,166,230,294,358,422,486]   ; Merged with test_data[102] ;
+; test_data[54,182,246,310,374,438,502]   ; Merged with test_data[118] ;
+; test_data[61,189,253,317,381,445,509]   ; Merged with test_data[125] ;
+; test_data[16,80,208,272,336,400,464]    ; Merged with test_data[144] ;
+; test_data[18,82,210,274,338,402,466]    ; Merged with test_data[146] ;
+; test_data[20,84,212,276,340,404,468]    ; Merged with test_data[148] ;
+; test_data[23,87,215,279,343,407,471]    ; Merged with test_data[151] ;
+; test_data[24,88,216,280,344,408,472]    ; Merged with test_data[152] ;
+; test_data[34,98,226,290,354,418,482]    ; Merged with test_data[162] ;
+; test_data[39,167,231,295,359,423,487]   ; Merged with test_data[103] ;
+; test_data[40,168,232,296,360,424,488]   ; Merged with test_data[104] ;
+; test_data[42,170,234,298,362,426,490]   ; Merged with test_data[106] ;
+; test_data[52,180,244,308,372,436,500]   ; Merged with test_data[116] ;
+; test_data[55,183,247,311,375,439,503]   ; Merged with test_data[119] ;
+; test_data[62,190,254,318,382,446,510]   ; Merged with test_data[126] ;
+; test_data[17,81,209,273,337,401,465]    ; Merged with test_data[145] ;
+; test_data[19,83,211,275,339,403,467]    ; Merged with test_data[147] ;
+; test_data[21,85,213,277,341,405,469]    ; Merged with test_data[149] ;
+; test_data[36,164,228,292,356,420,484]   ; Merged with test_data[100] ;
+; test_data[25,89,217,281,345,409,473]    ; Merged with test_data[153] ;
+; test_data[35,99,227,291,355,419,483]    ; Merged with test_data[163] ;
+; test_data[43,171,235,299,363,427,491]   ; Merged with test_data[107] ;
+; test_data[41,169,233,297,361,425,489]   ; Merged with test_data[105] ;
+; test_data[44,172,236,300,364,428,492]   ; Merged with test_data[108] ;
+; test_data[53,181,245,309,373,437,501]   ; Merged with test_data[117] ;
+; test_data[56,184,248,312,376,440,504]   ; Merged with test_data[120] ;
+; test_data[63,191,255,319,383,447,511]   ; Merged with test_data[127] ;
+; test_data[60,188,252,316,380,444,508]   ; Merged with test_data[124] ;
+; test_data[37,165,229,293,357,421,485]   ; Merged with test_data[101] ;
+; test_data[26,90,218,282,346,410,474]    ; Merged with test_data[154] ;
+; test_data[48,176,240,304,368,432,496]   ; Merged with test_data[112] ;
+; test_data[45,173,237,301,365,429,493]   ; Merged with test_data[109] ;
+; test_data[57,185,249,313,377,441,505]   ; Merged with test_data[121] ;
+; test_data[49,177,241,305,369,433,497]   ; Merged with test_data[113] ;
+; test_data[27,91,219,283,347,411,475]    ; Merged with test_data[155] ;
+; test_data[46,174,238,302,366,430,494]   ; Merged with test_data[110] ;
+; test_data[58,186,250,314,378,442,506]   ; Merged with test_data[122] ;
+; test_data[50,178,242,306,370,434,498]   ; Merged with test_data[114] ;
+; test_data[28,92,220,284,348,412,476]    ; Merged with test_data[156] ;
+; test_data[47,175,239,303,367,431,495]   ; Merged with test_data[111] ;
+; test_data[59,187,251,315,379,443,507]   ; Merged with test_data[123] ;
+; test_data[51,179,243,307,371,435,499]   ; Merged with test_data[115] ;
+; state~0                                 ; Lost fanout                ;
+; state~1                                 ; Lost fanout                ;
+; state~2                                 ; Lost fanout                ;
+; delay_counter[8..15]                    ; Lost fanout                ;
+; Total Number of Removed Registers = 459 ;                            ;
++-----------------------------------------+----------------------------+
+
+
++------------------------------------------------------------+
+; General Register Statistics for Partition "root_partition" ;
++----------------------------------------------+-------------+
+; Statistic                                    ; Value       ;
++----------------------------------------------+-------------+
+; Total registers                              ; 168         ;
+; Number of registers using Synchronous Clear  ; 115         ;
+; Number of registers using Synchronous Load   ; 0           ;
+; Number of registers using Asynchronous Clear ; 0           ;
+; Number of registers using Asynchronous Load  ; 0           ;
+; Number of registers using Clock Enable       ; 122         ;
+; Number of registers using Preset             ; 0           ;
++----------------------------------------------+-------------+
+
+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Multiplexer Restructuring Statistics (No Restructuring Performed)                                                                                                        ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+----------------------------+-------------------------------+
+; Multiplexer Inputs ; Bus Width ; Baseline Area ; Area if Restructured ; Saving if Restructured ; Registered ; Example Multiplexer Output ; Restructuring Performed       ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+----------------------------+-------------------------------+
+; 3:1                ; 16 bits   ; 32 LEs        ; 0 LEs                ; 32 LEs                 ; Yes        ; delay_counter[15]          ; Yes due to synchronizer chain ;
+; 3:1                ; 75 bits   ; 150 LEs       ; 0 LEs                ; 150 LEs                ; Yes        ; test_data[134]             ; Yes due to synchronizer chain ;
+; 3:1                ; 47 bits   ; 94 LEs        ; 47 LEs               ; 47 LEs                 ; Yes        ; test_address[31]           ; No                            ;
+; 13:1               ; 6 bits    ; 48 LEs        ; 24 LEs               ; 24 LEs                 ; No         ; i662                       ; No                            ;
++--------------------+-----------+---------------+----------------------+------------------------+------------+----------------------------+-------------------------------+
+
+
++---------------------------------------------------------------+
+; Preserve for Debug Assignments for Partition "root_partition" ;
++------+--------+-----------------------------------------------+
+; Name ; Status ; Notes                                         ;
++------+--------+-----------------------------------------------+
+Notes: Table created because there is an active PRESERVE_FOR_DEBUG_ENABLE in the project, even though there are no tagged names within the partition.
+
+
++------------------------------------------------------------------+
+; Post-Synthesis Netlist Statistics for Partition "root_partition" ;
++------------------------+-----------------------------------------+
+; Type                   ; Count                                   ;
++------------------------+-----------------------------------------+
+; boundary_port          ; 1314                                    ;
+; tennm_ff               ; 168                                     ;
+;     ENA                ; 47                                      ;
+;     ENA SCLR           ; 75                                      ;
+;     SCLR               ; 40                                      ;
+;     plain              ; 6                                       ;
+; tennm_lcell_comb       ; 163                                     ;
+;     arith              ; 98                                      ;
+;         1 data inputs  ; 98                                      ;
+;     normal             ; 65                                      ;
+;         0 data inputs  ; 2                                       ;
+;         1 data inputs  ; 2                                       ;
+;         2 data inputs  ; 48                                      ;
+;         3 data inputs  ; 3                                       ;
+;         4 data inputs  ; 1                                       ;
+;         5 data inputs  ; 3                                       ;
+;         6 data inputs  ; 6                                       ;
+;                        ;                                         ;
+; Number of carry chains ; 4                                       ;
+; Max carry chain length ; 46                                      ;
+;                        ;                                         ;
+; Max LUT depth          ; 5.50                                    ;
+; Average LUT depth      ; 2.49                                    ;
++------------------------+-----------------------------------------+
+
+
++-----------------------------------------------------------------+
+; Synthesis Resource Usage Summary for Partition "root_partition" ;
++---------------------------------------------+-------------------+
+; Resource                                    ; Usage             ;
++---------------------------------------------+-------------------+
+; Estimate of Logic utilization (ALMs needed) ; 88                ;
+;                                             ;                   ;
+; Combinational ALUT usage for logic          ; 163               ;
+;     -- 8 input functions                    ; 0                 ;
+;     -- 7 input functions                    ; 0                 ;
+;     -- 6 input functions                    ; 6                 ;
+;     -- 5 input functions                    ; 3                 ;
+;     -- 4 input functions                    ; 1                 ;
+;     -- <=3 input functions                  ; 153               ;
+;                                             ;                   ;
+; Dedicated logic registers                   ; 168               ;
+;                                             ;                   ;
+; I/O pins                                    ; 1314              ;
+;                                             ;                   ;
+; Total DSP Blocks                            ; 0                 ;
+;     -- [A] Total Fixed Point DSP Blocks     ; 0                 ;
+;     -- [B] Total Floating Point DSP Blocks  ; 0                 ;
+;                                             ;                   ;
+; Maximum fan-out node                        ; cxl_clk           ;
+; Maximum fan-out                             ; 136               ;
+; Total fan-out                               ; 1691              ;
+; Average fan-out                             ; 1.03              ;
++---------------------------------------------+-------------------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/rv64_cxl_minimal.sv                                                                                                                     ;
++-----------------+----------+-------+----------------------------------------------------------------------------------------------------------------------+
+; Message ID      ; Severity ; Count ; Sample Warning                                                                                                       ;
++-----------------+----------+-------+----------------------------------------------------------------------------------------------------------------------+
+; 13024:13410     ; Warning  ; 10    ; Output pins are stuck at VCC or GND : Pin "m_axi_araddr[0..5]" is stuck at GND                                       ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_araddr[0..5]" is stuck at GND                                       ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_arlen[0..7]" is stuck at GND                                        ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_arsize[0]" is stuck at GND                                          ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_arsize[1..2]" is stuck at VCC                                       ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_awaddr[0..5]" is stuck at GND                                       ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_awlen[0..7]" is stuck at GND                                        ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_awsize[0]" is stuck at GND                                          ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_awsize[1..2]" is stuck at VCC                                       ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_wlast" is stuck at VCC                                              ;
+;     13024:13410 ;          ;       ; Output pins are stuck at VCC or GND : Pin "m_axi_wstrb[0..63]" is stuck at VCC                                       ;
+; 13469           ; Warning  ; 2     ; Verilog HDL assignment warning at rv64_cxl_minimal.sv(88): truncated value with size 17 to match size of target (16) ;
+;     13469       ;          ;       ; Verilog HDL assignment warning at rv64_cxl_minimal.sv(88): truncated value with size 17 to match size of target (16) ;
+;     13469       ;          ;       ; Verilog HDL assignment warning at rv64_cxl_minimal.sv(95): truncated value with size 13 to match size of target (12) ;
++-----------------+----------+-------+----------------------------------------------------------------------------------------------------------------------+
+
+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; General Warnings                                                                                                                                                                                                                                                                                       ;
++------------+------------------+-------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity         ; Count ; Sample Warning                                                                                                                                                                                                                                                 ;
++------------+------------------+-------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 20759      ; Critical Warning ; 1     ; Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.                                                                          ;
+; 21620      ; Warning          ; 1     ; Design Assistant Results: 1 of 1 High severity rules issued violations in snapshot 'partitioned'. Please refer to DRC report '/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/output_files/rv64_cxl_minimal.drc.partitioned.rpt' for more information ;
++------------+------------------+-------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++--------------------+
+; Synthesis Messages ;
++--------------------+
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Copyright (C) 2024  Intel Corporation. All rights reserved.
+    Info: Your use of Intel Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Intel Program License 
+    Info: Subscription Agreement, the Intel Quartus Prime License Agreement,
+    Info: the Intel FPGA IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Intel and sold by Intel or its authorized distributors.  Please
+    Info: refer to the Intel FPGA Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Mon Nov  3 18:20:28 2025
+    Info: System process ID: 2101888
+Info: Command: quartus_syn rv64_cxl_minimal
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "rv64_cxl_minimal"
+Info: Revision = "rv64_cxl_minimal"
+Info (21958): Initialized Quartus Message Database
+Info (16303): Superior Performance optimization mode selected -- timing performance will be prioritized at the potential cost of increased logic area and compilation time
+Info: Analyzing source files
+Critical Warning (20759): Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.
+Info: Elaborating from top-level entity "rv64_cxl_minimal"
+Warning (13469): Verilog HDL assignment warning at rv64_cxl_minimal.sv(88): truncated value with size 17 to match size of target (16) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 88
+Warning (13469): Verilog HDL assignment warning at rv64_cxl_minimal.sv(95): truncated value with size 13 to match size of target (12) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 95
+Info: Found 1 design entities
+Info: There are 1 partitions after elaboration.
+Info: DA report generation in native DNI mode
+Info (21615): Running Design Assistant Rules for snapshot 'partitioned'
+Info: No waiver waived any violations
+Info (22360): Design Assistant Results: 9 of 10 enabled rules passed, and 1 rules was disabled, in snapshot 'partitioned'
+Warning (21620): Design Assistant Results: 1 of 1 High severity rules issued violations in snapshot 'partitioned'. Please refer to DRC report '/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/output_files/rv64_cxl_minimal.drc.partitioned.rpt' for more information
+Info (21621): Design Assistant Results: 0 of 1 Medium severity rules issued violations in snapshot 'partitioned'
+Info (21622): Design Assistant Results: 0 of 8 Low severity rules issued violations in snapshot 'partitioned'
+Info: Synthesizing partition "root_partition"
+Info (284007): State machine "state" will be implemented as a safe state machine. File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 69
+Warning (13024): Output pins are stuck at VCC or GND
+    Warning (13410): Pin "m_axi_araddr[0..5]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 35
+    Warning (13410): Pin "m_axi_arlen[0..7]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 36
+    Warning (13410): Pin "m_axi_arsize[0]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 37
+    Warning (13410): Pin "m_axi_arsize[1..2]" is stuck at VCC File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 37
+    Warning (13410): Pin "m_axi_awaddr[0..5]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 17
+    Warning (13410): Pin "m_axi_awlen[0..7]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 18
+    Warning (13410): Pin "m_axi_awsize[0]" is stuck at GND File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 19
+    Warning (13410): Pin "m_axi_awsize[1..2]" is stuck at VCC File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 19
+    Warning (13410): Pin "m_axi_wlast" is stuck at VCC File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 25
+    Warning (13410): Pin "m_axi_wstrb[0..63]" is stuck at VCC File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_minimal.sv Line: 24
+Info (17049): 11 registers lost all their fanouts during netlist optimizations.
+Info (21057): Implemented 1495 device resources after synthesis - the final resource count might be different
+    Info (21058): Implemented 550 input pins
+    Info (21059): Implemented 764 output pins
+    Info (21061): Implemented 181 logic cells
+Info: Successfully synthesized partition
+Info: Saving post-synthesis snapshots for 1 partition(s)
+Info (21615): Running Design Assistant Rules for snapshot 'synthesized'
+Info: No waiver waived any violations
+Info (22360): Design Assistant Results: 12 of 14 enabled rules passed, and 7 rules was disabled, in snapshot 'synthesized'
+Info (21661): Design Assistant Results: 0 of 2 High severity rules issued violations in snapshot 'synthesized'
+Info (21621): Design Assistant Results: 1 of 6 Medium severity rules issued violations in snapshot 'synthesized'. Please refer to DRC report '/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/output_files/rv64_cxl_minimal.drc.synthesized.rpt' for more information
+Info (21622): Design Assistant Results: 1 of 6 Low severity rules issued violations in snapshot 'synthesized'. Please refer to DRC report '/home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/output_files/rv64_cxl_minimal.drc.synthesized.rpt' for more information
+Info: Quartus Prime Synthesis was successful. 0 errors, 12 warnings
+    Info: Peak virtual memory: 1582 megabytes
+    Info: Processing ended: Mon Nov  3 18:20:33 2025
+    Info: Elapsed time: 00:00:05
+    Info: System process ID: 2101888
+
+

@@ -1,0 +1,245 @@
+Synthesis report
+Sun Nov  2 22:07:33 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Synthesis Summary
+  3. Synthesis Settings
+---- Analysis & Elaboration Stage Reports ----
+       4. Verilog Macro Usage
+  5. Synthesis Entity Instances
+  6. Synthesis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++-----------------------------------------------------------+
+; Synthesis Summary                                         ;
++-----------------------+-----------------------------------+
+; Synthesis Status      ; Failed - Sun Nov  2 22:07:33 2025 ;
+; Revision Name         ; rv64_cxl                          ;
+; Top-level Entity Name ; rv64_cxl_top                      ;
+; Family                ; Agilex 7                          ;
++-----------------------+-----------------------------------+
+
+
++-------------------------------------------------------------------------------------------------------------------------------------+
+; Synthesis Settings                                                                                                                  ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Option                                                                          ; Setting                 ; Default Value           ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+; Device                                                                          ; AGFB014R24A2E2V         ;                         ;
+; Top-level entity name                                                           ; rv64_cxl_top            ; rv64_cxl                ;
+; Family name                                                                     ; Agilex 7                ; Cyclone 10 GX           ;
+; Optimization Mode                                                               ; Superior Performance    ; Balanced                ;
+; Maximum number of parallel out-of-context synthesis jobs                        ; 2                       ; 2                       ;
+; Enable parallel Assembler and Timing Analyzer during compilation                ; On                      ; On                      ;
+; Enable compact report table                                                     ; Off                     ; Off                     ;
+; Enable Design Assistant in the compilation flow                                 ; On                      ; On                      ;
+; Design Assistant include IP blocks                                              ; Off                     ; Off                     ;
+; High fanout net threshold for RAM inference                                     ; 15                      ; 15                      ;
+; Design Assistant limit on reported violations per rule                          ; 5000                    ; 5000                    ;
+; rtm_high_performance_effort                                                     ; Off                     ; Off                     ;
+; physical_synthesis_high_effort                                                  ; Off                     ; Off                     ;
+; Allow Register Retiming                                                         ; On                      ; On                      ;
+; Allow RAM Retiming                                                              ; Off                     ; Off                     ;
+; Allow DSP Retiming                                                              ; Off                     ; Off                     ;
+; Restructure Multiplexers                                                        ; Auto                    ; Auto                    ;
+; Waive gated clock synchronizer check                                            ; On                      ; On                      ;
+; MLAB Add Timing Constraints For Mixed-Port Feed-Through Mode Setting Don't Care ; Off                     ; Off                     ;
+; Create Debugging Nodes for IP Cores                                             ; Off                     ; Off                     ;
+; Preserve fewer node names                                                       ; On                      ; On                      ;
+; Intel FPGA IP Evaluation Mode                                                   ; Enable                  ; Enable                  ;
+; Verilog Version                                                                 ; Verilog_2001            ; Verilog_2001            ;
+; VHDL Version                                                                    ; VHDL_1993               ; VHDL_1993               ;
+; State Machine Processing                                                        ; Auto                    ; Auto                    ;
+; Safe State Machine                                                              ; Auto                    ; Auto                    ;
+; Iteration limit for constant Verilog loops                                      ; 5000                    ; 5000                    ;
+; Iteration limit for non-constant Verilog loops                                  ; 250                     ; 250                     ;
+; Add Pass-Through Logic to Inferred RAMs                                         ; On                      ; On                      ;
+; Infer RAMs from Raw Logic                                                       ; On                      ; On                      ;
+; DSP Block Balancing                                                             ; Auto                    ; Auto                    ;
+; NOT Gate Push-Back                                                              ; On                      ; On                      ;
+; Power-Up Don't Care                                                             ; On                      ; On                      ;
+; Remove Redundant Logic Cells                                                    ; Off                     ; Off                     ;
+; Remove Duplicate Registers                                                      ; On                      ; On                      ;
+; Ignore CARRY Buffers                                                            ; Off                     ; Off                     ;
+; Ignore CASCADE Buffers                                                          ; Off                     ; Off                     ;
+; Ignore GLOBAL Buffers                                                           ; Off                     ; Off                     ;
+; Ignore ROW GLOBAL Buffers                                                       ; Off                     ; Off                     ;
+; Ignore LCELL Buffers                                                            ; Off                     ; Off                     ;
+; Ignore SOFT Buffers                                                             ; On                      ; On                      ;
+; Optimization Technique                                                          ; Balanced                ; Balanced                ;
+; Auto Open-Drain Pins                                                            ; On                      ; On                      ;
+; Perform WYSIWYG Primitive Resynthesis                                           ; Off                     ; Off                     ;
+; Auto ROM Replacement                                                            ; On                      ; On                      ;
+; Auto RAM Replacement                                                            ; On                      ; On                      ;
+; Auto DSP Block Replacement                                                      ; On                      ; On                      ;
+; Auto Shift Register Replacement                                                 ; Auto                    ; Auto                    ;
+; Allow Shift Register Merging across Hierarchies                                 ; Auto                    ; Auto                    ;
+; Physical Shift Register Inference                                               ; On                      ; On                      ;
+; Auto Clock Enable Replacement                                                   ; On                      ; On                      ;
+; Strict RAM Replacement                                                          ; Off                     ; Off                     ;
+; Allow Synchronous Control Signals                                               ; On                      ; On                      ;
+; Force Use of Synchronous Clear Signals                                          ; Off                     ; Off                     ;
+; Auto Resource Sharing                                                           ; Off                     ; Off                     ;
+; Allow Any RAM Size For Recognition                                              ; Off                     ; Off                     ;
+; Allow Any ROM Size For Recognition                                              ; Off                     ; Off                     ;
+; Allow Any Shift Register Size For Recognition                                   ; Off                     ; Off                     ;
+; Ignore translate_off and synthesis_off directives                               ; Off                     ; Off                     ;
+; Report Propagation of Constraints                                               ; On                      ; On                      ;
+; Ignore Maximum Fan-Out Assignments                                              ; Off                     ; Off                     ;
+; Synchronization Register Chain Length                                           ; 3                       ; 3                       ;
+; Power Optimization During Synthesis                                             ; Normal compilation      ; Normal compilation      ;
+; HDL message level                                                               ; Level2                  ; Level2                  ;
+; Suppress Register Optimization Related Messages                                 ; Off                     ; Off                     ;
+; Number of Protected Registers Reported in Synthesis Report                      ; 100                     ; 100                     ;
+; Number of Removed Registers Reported in Synthesis Report                        ; 5000                    ; 5000                    ;
+; Number of Optimized Away Hierarchies Reported in Synthesis Report               ; 100                     ; 100                     ;
+; Number of Top Root Causes Reported in Synthesis Report                          ; 10                      ; 10                      ;
+; Group Identical Hierarchies in Optimized Away Hierarchies Report                ; On                      ; On                      ;
+; Number of Swept Nodes Reported in Synthesis Report                              ; 5000                    ; 5000                    ;
+; Number of Inverted Registers Reported in Synthesis Report                       ; 100                     ; 100                     ;
+; Clock MUX Protection                                                            ; On                      ; On                      ;
+; Auto Gated Clock Conversion                                                     ; Off                     ; Off                     ;
+; Block Design Naming                                                             ; Auto                    ; Auto                    ;
+; SDC constraint protection                                                       ; Off                     ; Off                     ;
+; Optimization and Constraint Precedence                                          ; Prioritize Optimization ; Prioritize Optimization ;
+; Synthesis Effort                                                                ; Auto                    ; Auto                    ;
+; Shift Register Replacement - Allow Asynchronous Clear Signal                    ; On                      ; On                      ;
+; Analysis & Synthesis Message Level                                              ; Medium                  ; Medium                  ;
+; Disable Register Merging Across Hierarchies                                     ; Auto                    ; Auto                    ;
+; Resource Aware Inference For Block RAM                                          ; On                      ; On                      ;
+; Automatic Parallel Synthesis                                                    ; On                      ; On                      ;
+; Extract Redundant User Nets                                                     ; Off                     ; Off                     ;
+; Partial Reconfiguration Bitstream ID                                            ; Off                     ; Off                     ;
+; Disable DSP Negate Inferencing                                                  ; Off                     ; Off                     ;
+; Report Parameter Settings                                                       ; On                      ; On                      ;
+; Report Parameter Settings to ASCII                                              ; On                      ; On                      ;
+; Report Source Assignments                                                       ; On                      ; On                      ;
+; Report Source Assignments to ASCII                                              ; On                      ; On                      ;
+; Report Resource Utilization by Entity to ASCII                                  ; On                      ; On                      ;
+; Size of the Latch Report                                                        ; 100                     ; 100                     ;
+; Enable VHDL static assertion support                                            ; Off                     ; Off                     ;
+; Enable SystemVerilog static assertion support                                   ; Off                     ; Off                     ;
+; Enable State Machines Inference                                                 ; On                      ; On                      ;
+; Allow RAMs Inferred In Generate-For Loop For Verilog                            ; Off                     ; Off                     ;
+; Enable formal verification support during compilation                           ; Off                     ; Off                     ;
+; Enable hierarchical dumps for formal verification support during compilation    ; Off                     ; Off                     ;
+; Size of the PR Initial Conditions Report                                        ; 100                     ; 100                     ;
+; Number of Registers with Ignored Power-Up Settings Reported in Synthesis Report ; 500                     ; 500                     ;
+; Report PR Initial Values as Errors                                              ; Off                     ; Off                     ;
+; Fractal Synthesis                                                               ; Off                     ; Off                     ;
+; Aggressive Multiplexer Area Optimization                                        ; Auto                    ; Auto                    ;
+; 6LUT to Extended Mode Conversion                                                ; Auto                    ; Auto                    ;
+; Synthesis Available Resource Multiplier                                         ; 1                       ; 1                       ;
+; Message Level for Unconnected Output Ports                                      ; Warning                 ; Warning                 ;
+; Pack Barrelshifters into Carry Chains for Better Area                           ; Auto                    ; Auto                    ;
+; Initialize Verilog enums to X                                                   ; Off                     ; Off                     ;
+; Enable dynamic report                                                           ; Off                     ; Off                     ;
+; Show Collapsible Rows in Ascii Report for Warning Summary Reports               ; On                      ; On                      ;
+; Enable RTL Analysis Debug Mode                                                  ; Off                     ; Off                     ;
+; Enable preserve for debug assignments                                           ; Off                     ; Off                     ;
++---------------------------------------------------------------------------------+-------------------------+-------------------------+
+
+
++-------------------------------------------------------------------+
+; Verilog Macro Usage                                               ;
++-----------------------------+----------+------+-------+-----------+
+; Name                        ; Location ; From ; Value ; Arguments ;
++-----------------------------+----------+------+-------+-----------+
+; rv64/tilelink_cxl_bridge.sv ;          ;      ;       ;           ;
+;     SIMULATION              ;          ;      ;       ;           ;
+;         Refer               ; 602      ; None ;       ;           ;
++-----------------------------+----------+------+-------+-----------+
+&lt;same as above&gt; indicates that the value matches the previous occurence of the macro.
+
+
++-----------------------------------------------------------------------------------------------------------------------+
+; Synthesis Entity Instances                                                                                            ;
++----------------------------+-----------------------+---------------------+--------------+-----------------------------+
+; Compilation Hierarchy Node ; Full Hierarchy Name   ; Entity Name         ; Library Name ; File Name                   ;
++----------------------------+-----------------------+---------------------+--------------+-----------------------------+
+; |                          ; |                     ; rv64_cxl_top        ; altera_work  ; rv64/rv64_cxl_top.sv        ;
+;  u_rocket_tilelink         ; u_rocket_tilelink     ; RocketTileLink      ; altera_work  ; rv64/RocketTileLink.sv      ;
+;  u_tilelink_cxl_bridge     ; u_tilelink_cxl_bridge ; tilelink_cxl_bridge ; altera_work  ; rv64/tilelink_cxl_bridge.sv ;
++----------------------------+-----------------------+---------------------+--------------+-----------------------------+
+
+
++--------------------+
+; Synthesis Messages ;
++--------------------+
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Processing started: Sun Nov  2 22:07:30 2025
+    Info: System process ID: 1614811
+Info: Command: quartus_syn --read_settings_files=on --write_settings_files=off rv64_cxl -c rv64_cxl
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "rv64_cxl"
+Info: Revision = "rv64_cxl"
+Info (21958): Initialized Quartus Message Database
+Info (16303): Superior Performance optimization mode selected -- timing performance will be prioritized at the potential cost of increased logic area and compilation time
+Info: Analyzing source files
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 178
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(179): parameter 'DATA_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 179
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(180): parameter 'DATA_BYTES' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 180
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(183): parameter 'TL_SOURCE_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 183
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(184): parameter 'AXI_ID_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 184
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(185): parameter 'TL_SINK_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 185
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(188): parameter 'NUM_TRACKERS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 188
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(191): parameter 'CACHELINE_SIZE' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 191
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(192): parameter 'CACHELINE_BITS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 192
+Critical Warning (20759): Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.
+Info: Elaborating from top-level entity "rv64_cxl_top"
+Warning (13469): Verilog HDL assignment warning at RocketTileLink.sv(125): truncated value with size 9 to match size of target (8) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/RocketTileLink.sv Line: 125
+Warning (13469): Verilog HDL assignment warning at tilelink_cxl_bridge.sv(256): truncated value with size 17 to match size of target (16) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 256
+Error (13264): Can't resolve multiple constant drivers for net "trackers[15].valid" at tilelink_cxl_bridge.sv(537) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 537
+Error (13265): Constant driver at tilelink_cxl_bridge.sv(575) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 575
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(239): actual bit length 4 differs from formal bit length 3 for port "tl_a_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 239
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(242): actual bit length 8 differs from formal bit length 64 for port "tl_a_mask" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 242
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(243): actual bit length 64 differs from formal bit length 512 for port "tl_a_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 243
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(249): actual bit length 2 differs from formal bit length 3 for port "tl_d_param" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 249
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(250): actual bit length 4 differs from formal bit length 3 for port "tl_d_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 250
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(252): actual bit length 3 differs from formal bit length 12 for port "tl_d_sink" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 252
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(253): actual bit length 64 differs from formal bit length 512 for port "tl_d_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 253
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(260): actual bit length 2 differs from formal bit length 3 for port "tl_b_param" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 260
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(261): actual bit length 4 differs from formal bit length 3 for port "tl_b_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 261
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(271): actual bit length 4 differs from formal bit length 3 for port "tl_c_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 271
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(274): actual bit length 64 differs from formal bit length 512 for port "tl_c_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 274
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(279): actual bit length 3 differs from formal bit length 12 for port "tl_e_sink" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 279
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(289): actual bit length 32 differs from formal bit length 5 for port "axi_awuser" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 289
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(309): actual bit length 32 differs from formal bit length 5 for port "axi_aruser" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 309
+Error: Failed to elaborate design: 
+Error: Flow failed: Errors generated during elaboration
+Error: Quartus Prime Synthesis was unsuccessful. 4 errors, 1 warning
+    Error: Peak virtual memory: 1467 megabytes
+    Error: Processing ended: Sun Nov  2 22:07:33 2025
+    Error: Elapsed time: 00:00:03
+    Error: System process ID: 1614811
+
+

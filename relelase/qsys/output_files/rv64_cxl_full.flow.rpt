@@ -1,0 +1,173 @@
+Flow report for rv64_cxl_full
+Tue Nov  4 04:18:03 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Flow Summary
+  2. Flow Settings
+  3. Flow Non-Default Global Settings
+  4. Flow Elapsed Time
+  5. Flow OS Summary
+  6. Flow Log
+  7. Legal Notice
+
+
+
++-----------------------------------------------------------------------------+
+; Flow Summary                                                                ;
++---------------------------------+-------------------------------------------+
+; Flow Status                     ; Successful - Tue Nov  4 04:18:02 2025     ;
+; Quartus Prime Version           ; 24.2.0 Build 40 06/27/2024 SC Pro Edition ;
+; Revision Name                   ; rv64_cxl_full                             ;
+; Top-level Entity Name           ; rv64_cxl_fpga_top                         ;
+; Family                          ; Agilex 7                                  ;
+; Device                          ; AGIB027R29A1E2VR3                         ;
+; Timing Models                   ; Preliminary                               ;
+; Power Models                    ; Preliminary                               ;
+; Device Status                   ; Preliminary                               ;
+; Logic utilization (in ALMs)     ; 130,976 / 912,800 ( 14 % )                ;
+; Total dedicated logic registers ; 327245                                    ;
+; Total pins                      ; 185 / 1,040 ( 18 % )                      ;
+; Total block memory bits         ; 14,099,064 / 271,810,560 ( 5 % )          ;
+; Total RAM Blocks                ; 1,248 / 13,272 ( 9 % )                    ;
+; Total DSP Blocks                ; 0 / 8,528 ( 0 % )                         ;
+; Total HSSI HPS                  ; 0 / 1 ( 0 % )                             ;
+; Total HSSI R-Tiles              ; 1 / 3 ( 33 % )                            ;
+; Total PLLs                      ; 1 / 36 ( 3 % )                            ;
++---------------------------------+-------------------------------------------+
+
+
++-----------------------------------------+
+; Flow Settings                           ;
++-------------------+---------------------+
+; Option            ; Setting             ;
++-------------------+---------------------+
+; Start date & time ; 11/04/2025 03:25:13 ;
+; Main task         ; Compilation         ;
+; Revision Name     ; rv64_cxl_full       ;
++-------------------+---------------------+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Flow Non-Default Global Settings                                                                                                                                                                                                                                    ;
++----------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-------------+------------+
+; Assignment Name                  ; Value                                                                                                                                                                                 ; Default Value ; Entity Name ; Section Id ;
++----------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-------------+------------+
+; ALLOW_DSP_RETIMING               ; On                                                                                                                                                                                    ; Off           ; --          ; --         ;
+; ALLOW_RAM_RETIMING               ; On                                                                                                                                                                                    ; Off           ; --          ; --         ;
+; COMPILER_SIGNATURE_ID            ; 137174106932071.176222671336772                                                                                                                                                       ; --            ; --          ; --         ;
+; ENABLE_SIGNALTAP                 ; Off                                                                                                                                                                                   ; --            ; --          ; --         ;
+; FITTER_EFFORT                    ; -- (Not supported for targeted family)                                                                                                                                                ; Auto Fit      ; --          ; --         ;
+; MAX_CORE_JUNCTION_TEMP           ; 100                                                                                                                                                                                   ; --            ; --          ; --         ;
+; MIN_CORE_JUNCTION_TEMP           ; 0                                                                                                                                                                                     ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_cfg_pkg.vh.iv           ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_adapter.vh.iv    ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_adapter.vh.iv        ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_global_pkg.vh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_global_struct_ports.vh.iv       ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf0_pkg.vh.iv                   ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf0_struct_ports.vh.iv          ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf1_pkg.vh.iv                   ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_pf1_struct_ports.vh.iv          ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_core_regs.vh.iv  ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_core_regs.vh.iv      ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_cfg_struct_ports.vh.iv  ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_adapter_rdl_assigns.svh.iv      ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pld_if.svh.iv                       ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_tlp_enum.svh.iv                     ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_straps_core.vh.iv                   ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_glb_rdl_assigns.svh.iv              ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_glb_xtra_logic.svh.iv               ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_0_xtra_logic.svh.iv             ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_1_xtra_logic.svh.iv             ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_2_xtra_logic.svh.iv             ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf0_rdl_assigns.svh.iv              ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pf1_rdl_assigns.svh.iv              ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cafu_csr0_reg_macros.vh.iv                 ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rnr_cxl_soft_ip_intf.svh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rnr_ial_sip_intf.svh.iv                    ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rtlgen_include_latest.vh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_cfg_pkg.vh.iv          ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_cfg_struct_ports.vh.iv ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_cmb_customsb_rdl_assigns.svh.iv     ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_custom_sb_global_struct.svh.iv      ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_pm_data_struct.vh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_include_cmb_customsb.vh.iv   ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_rtlgen_pkg_cmb_customsb.vh.iv       ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/rtlgen_include_v12.vh.iv                   ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/ial_tc_bbs_reg_macros.vh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxl_io_gtunit_struct.svh.iv                ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.cmp                                        ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/dni/sandboxes/gpu01_2658212_0/sld/ipgen/alt_sld_fab_0/alt_sld_fab_0.cmp                                                      ; --            ; --          ; --         ;
+; MISC_FILE                        ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/dni/sandboxes/gpu01_2658212_0/sld/ipgen/alt_sld_fab_0.ip                                                                     ; --            ; --          ; --         ;
+; MUX_RESTRUCTURE                  ; Off                                                                                                                                                                                   ; Auto          ; --          ; --         ;
+; OPTIMIZATION_MODE                ; Superior Performance                                                                                                                                                                  ; Balanced      ; --          ; --         ;
+; OPTIMIZATION_TECHNIQUE           ; Speed                                                                                                                                                                                 ; Balanced      ; --          ; --         ;
+; PHYSICAL_SYNTHESIS_HIGH_EFFORT   ; On                                                                                                                                                                                    ; Off           ; --          ; --         ;
+; POST_ROUTE_PHYSICAL_SYNTHESIS    ; On                                                                                                                                                                                    ; Off           ; --          ; --         ;
+; PROJECT_OUTPUT_DIRECTORY         ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/output_files                                                                                                                 ; --            ; --          ; --         ;
+; ROUTER_TIMING_OPTIMIZATION_LEVEL ; MAXIMUM                                                                                                                                                                               ; Normal        ; --          ; --         ;
+; RTM_HIGH_PERFORMANCE_EFFORT      ; On                                                                                                                                                                                    ; Off           ; --          ; --         ;
+; SOPCINFO_FILE                    ; /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/dni/sandboxes/gpu01_2658212_0/sld/ipgen/alt_sld_fab_0/alt_sld_fab_0.sopcinfo                                                 ; --            ; --          ; --         ;
+; TOP_LEVEL_ENTITY                 ; rv64_cxl_fpga_top                                                                                                                                                                     ; rv64_cxl_full ; --          ; --         ;
++----------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------+-------------+------------+
+
+
++------------------------------------------------------+
+; Flow Elapsed Time                                    ;
++-----------------+--------------+---------------------+
+; Module Name     ; Elapsed Time ; Peak Virtual Memory ;
++-----------------+--------------+---------------------+
+; Synthesis       ; 00:06:30     ; 6118 MB             ;
+; Fitter          ; 00:43:53     ; 23673 MB            ;
+; Timing Analyzer ; 00:00:58     ; 11510 MB            ;
+; Assembler       ; 00:01:09     ; 8585 MB             ;
+; Total           ; 00:52:30     ; --                  ;
++-----------------+--------------+---------------------+
+
+
++----------------------------------------------------------------------------+
+; Flow OS Summary                                                            ;
++-----------------+------------------+---------+------------+----------------+
+; Module Name     ; Machine Hostname ; OS Name ; OS Version ; Processor type ;
++-----------------+------------------+---------+------------+----------------+
+; Synthesis       ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
+; Fitter          ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
+; Timing Analyzer ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
+; Assembler       ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
++-----------------+------------------+---------+------------+----------------+
+
+
+------------
+; Flow Log ;
+------------
+quartus_syn --read_settings_files=on --write_settings_files=off rv64_cxl_full -c rv64_cxl_full
+quartus_fit --read_settings_files=on --write_settings_files=off rv64_cxl_full -c rv64_cxl_full
+quartus_sta rv64_cxl_full -c rv64_cxl_full --mode=finalize
+quartus_asm --read_settings_files=on --write_settings_files=off rv64_cxl_full -c rv64_cxl_full
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+

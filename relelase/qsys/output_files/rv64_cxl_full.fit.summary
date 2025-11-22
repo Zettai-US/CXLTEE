@@ -1,0 +1,18 @@
+Fitter Status : Successful - Tue Nov  4 04:15:41 2025
+Quartus Prime Version : 24.2.0 Build 40 06/27/2024 SC Pro Edition
+Revision Name : rv64_cxl_full
+Top-level Entity Name : rv64_cxl_fpga_top
+Family : Agilex 7
+Device : AGIB027R29A1E2VR3
+Timing Models : Preliminary
+Power Models : Preliminary
+Device Status : Preliminary
+Logic utilization (in ALMs) : 130,976 / 912,800 ( 14 % )
+Total dedicated logic registers : 327245
+Total pins : 185 / 1,040 ( 18 % )
+Total block memory bits : 14,099,064 / 271,810,560 ( 5 % )
+Total RAM Blocks : 1,248 / 13,272 ( 9 % )
+Total DSP Blocks : 0 / 8,528 ( 0 % )
+Total HSSI HPS : 0 / 1 ( 0 % )
+Total HSSI R-Tiles : 1 / 3 ( 33 % )
+Total PLLs : 1 / 36 ( 3 % )

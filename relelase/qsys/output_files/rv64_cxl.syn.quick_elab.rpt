@@ -1,0 +1,196 @@
+Synthesis report
+Sun Nov  2 22:05:57 2025
+Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Design Analysis Summary
+  3. Verilog Macro Usage
+  4. Warnings for rv64/RocketTileLink.sv
+  5. Warnings for rv64/rv64_cxl_top.sv
+  6. Warnings for rv64/tilelink_cxl_bridge.sv
+  7. Warnings for rv64/tilelink_cxl_pkg.sv
+  8. General Warnings
+  9. Design Analysis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++------------------------------------------------------------+
+; Design Analysis Summary                                    ;
++------------------------+-----------------------------------+
+; Design Analysis Status ; Failed - Sun Nov  2 22:05:56 2025 ;
+; Revision Name          ; rv64_cxl                          ;
+; Top-level Entity Name  ; rv64_cxl_top                      ;
+; Family                 ; Agilex 7                          ;
++------------------------+-----------------------------------+
+
+
++-------------------------------------------------------------------+
+; Verilog Macro Usage                                               ;
++-----------------------------+----------+------+-------+-----------+
+; Name                        ; Location ; From ; Value ; Arguments ;
++-----------------------------+----------+------+-------+-----------+
+; rv64/tilelink_cxl_bridge.sv ;          ;      ;       ;           ;
+;     SIMULATION              ;          ;      ;       ;           ;
+;         Refer               ; 602      ; None ;       ;           ;
++-----------------------------+----------+------+-------+-----------+
+&lt;same as above&gt; indicates that the value matches the previous occurence of the macro.
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/RocketTileLink.sv                                                                                                               ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                    ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------+
+; 13469      ; Warning  ; 1     ; Verilog HDL assignment warning at RocketTileLink.sv(125): truncated value with size 9 to match size of target (8) ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------+
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/rv64_cxl_top.sv                                                                                                                         ;
++------------+----------+-------+---------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                            ;
++------------+----------+-------+---------------------------------------------------------------------------------------------------------------------------+
+; 24541      ; Warning  ; 14    ; Verilog HDL warning at rv64_cxl_top.sv(239): actual bit length 4 differs from formal bit length 3 for port "tl_a_size"    ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(239): actual bit length 4 differs from formal bit length 3 for port "tl_a_size"    ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(242): actual bit length 8 differs from formal bit length 64 for port "tl_a_mask"   ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(243): actual bit length 64 differs from formal bit length 512 for port "tl_a_data" ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(249): actual bit length 2 differs from formal bit length 3 for port "tl_d_param"   ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(250): actual bit length 4 differs from formal bit length 3 for port "tl_d_size"    ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(252): actual bit length 3 differs from formal bit length 12 for port "tl_d_sink"   ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(253): actual bit length 64 differs from formal bit length 512 for port "tl_d_data" ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(260): actual bit length 2 differs from formal bit length 3 for port "tl_b_param"   ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(261): actual bit length 4 differs from formal bit length 3 for port "tl_b_size"    ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(271): actual bit length 4 differs from formal bit length 3 for port "tl_c_size"    ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(274): actual bit length 64 differs from formal bit length 512 for port "tl_c_data" ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(279): actual bit length 3 differs from formal bit length 12 for port "tl_e_sink"   ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(289): actual bit length 32 differs from formal bit length 5 for port "axi_awuser"  ;
+;     24541  ;          ;       ; Verilog HDL warning at rv64_cxl_top.sv(309): actual bit length 32 differs from formal bit length 5 for port "axi_aruser"  ;
++------------+----------+-------+---------------------------------------------------------------------------------------------------------------------------+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/tilelink_cxl_bridge.sv                                                                                                                 ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                           ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------+
+; 13469      ; Warning  ; 1     ; Verilog HDL assignment warning at tilelink_cxl_bridge.sv(256): truncated value with size 17 to match size of target (16) ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Warnings for rv64/tilelink_cxl_pkg.sv                                                                                                                                                  ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                                                         ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 21442      ; Warning  ; 9     ; Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(179): parameter 'DATA_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(180): parameter 'DATA_BYTES' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam      ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(183): parameter 'TL_SOURCE_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(184): parameter 'AXI_ID_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam    ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(185): parameter 'TL_SINK_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam   ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(188): parameter 'NUM_TRACKERS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam    ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(191): parameter 'CACHELINE_SIZE' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam  ;
+;     21442  ;          ;       ; Verilog HDL warning at tilelink_cxl_pkg.sv(192): parameter 'CACHELINE_BITS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam  ;
++------------+----------+-------+--------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; General Warnings                                                                                                                                                                                                              ;
++------------+------------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity         ; Count ; Sample Warning                                                                                                                                                                        ;
++------------+------------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 20759      ; Critical Warning ; 1     ; Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide. ;
++------------+------------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++--------------------------+
+; Design Analysis Messages ;
++--------------------------+
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
+    Info: Copyright (C) 2024  Intel Corporation. All rights reserved.
+    Info: Your use of Intel Corporation's design tools, logic functions 
+    Info: and other software and tools, and any partner logic 
+    Info: functions, and any output files from any of the foregoing 
+    Info: (including device programming or simulation files), and any 
+    Info: associated documentation or information are expressly subject 
+    Info: to the terms and conditions of the Intel Program License 
+    Info: Subscription Agreement, the Intel Quartus Prime License Agreement,
+    Info: the Intel FPGA IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Intel and sold by Intel or its authorized distributors.  Please
+    Info: refer to the Intel FPGA Software License Subscription Agreements 
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Sun Nov  2 22:05:49 2025
+    Info: System process ID: 1610146
+Info: Command: quartus_syn --quick_elab rv64_cxl
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "rv64_cxl"
+Info: Revision = "rv64_cxl"
+Info: Running Design Analysis for tile IP
+Info: Analyzing source files for Design Analysis mode for tile IP
+Info (21958): Initialized Quartus Message Database
+Info (16303): Superior Performance optimization mode selected -- timing performance will be prioritized at the potential cost of increased logic area and compilation time
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(178): parameter 'ADDR_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 178
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(179): parameter 'DATA_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 179
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(180): parameter 'DATA_BYTES' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 180
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(183): parameter 'TL_SOURCE_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 183
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(184): parameter 'AXI_ID_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 184
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(185): parameter 'TL_SINK_WIDTH' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 185
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(188): parameter 'NUM_TRACKERS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 188
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(191): parameter 'CACHELINE_SIZE' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 191
+Warning (21442): Verilog HDL warning at tilelink_cxl_pkg.sv(192): parameter 'CACHELINE_BITS' declared inside package 'tilelink_cxl_pkg' shall be treated as localparam File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_pkg.sv Line: 192
+Critical Warning (20759): Use the Reset Release IP in Intel Agilex 7 FPGA designs to ensure a successful configuration. For more information about the Reset Release IP, refer to the Configuration User Guide.
+Warning (13469): Verilog HDL assignment warning at RocketTileLink.sv(125): truncated value with size 9 to match size of target (8) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/RocketTileLink.sv Line: 125
+Warning (13469): Verilog HDL assignment warning at tilelink_cxl_bridge.sv(256): truncated value with size 17 to match size of target (16) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 256
+Error (13264): Can't resolve multiple constant drivers for net "trackers[15].valid" at tilelink_cxl_bridge.sv(537) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 537
+Error (13265): Constant driver at tilelink_cxl_bridge.sv(575) File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/tilelink_cxl_bridge.sv Line: 575
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(239): actual bit length 4 differs from formal bit length 3 for port "tl_a_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 239
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(242): actual bit length 8 differs from formal bit length 64 for port "tl_a_mask" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 242
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(243): actual bit length 64 differs from formal bit length 512 for port "tl_a_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 243
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(249): actual bit length 2 differs from formal bit length 3 for port "tl_d_param" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 249
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(250): actual bit length 4 differs from formal bit length 3 for port "tl_d_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 250
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(252): actual bit length 3 differs from formal bit length 12 for port "tl_d_sink" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 252
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(253): actual bit length 64 differs from formal bit length 512 for port "tl_d_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 253
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(260): actual bit length 2 differs from formal bit length 3 for port "tl_b_param" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 260
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(261): actual bit length 4 differs from formal bit length 3 for port "tl_b_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 261
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(271): actual bit length 4 differs from formal bit length 3 for port "tl_c_size" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 271
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(274): actual bit length 64 differs from formal bit length 512 for port "tl_c_data" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 274
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(279): actual bit length 3 differs from formal bit length 12 for port "tl_e_sink" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 279
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(289): actual bit length 32 differs from formal bit length 5 for port "axi_awuser" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 289
+Warning (24541): Verilog HDL warning at rv64_cxl_top.sv(309): actual bit length 32 differs from formal bit length 5 for port "axi_aruser" File: /home/shu/src/firesim_qts_24_1_cxl_release/relelase/qsys/rv64/rv64_cxl_top.sv Line: 309
+Error: Quartus Prime Synthesis was unsuccessful. 2 errors, 1 warning
+    Error: Peak virtual memory: 1339 megabytes
+    Error: Processing ended: Sun Nov  2 22:05:57 2025
+    Error: Elapsed time: 00:00:08
+    Error: System process ID: 1610146
+
+
