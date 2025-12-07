@@ -56,10 +56,14 @@ set_global_assignment -name SYNTH_TIMING_DRIVEN_SYNTHESIS ON
 set_global_assignment -name NUM_PARALLEL_PROCESSORS 8
 
 # Vortex-specific synthesis options
+set_global_assignment -name VERILOG_MACRO "XLEN_64=1"
 set_global_assignment -name VERILOG_MACRO "NUM_CLUSTERS=1"
 set_global_assignment -name VERILOG_MACRO "NUM_CORES=4"
 set_global_assignment -name VERILOG_MACRO "NUM_WARPS=8"
 set_global_assignment -name VERILOG_MACRO "NUM_THREADS=32"
+set_global_assignment -name VERILOG_MACRO "QUARTUS=1"
+set_global_assignment -name VERILOG_MACRO "FPU_DSP=1"
+set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
 
 #============================================================
 # Timing Constraints

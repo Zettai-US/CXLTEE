@@ -4,5 +4,12 @@ obj_dir
 *.md
 _compiler
 dni
-*.sh
 tmp-clearbox
+build
+build_vip
+e2e_vip_work
+vip_example_work
+vip_test_work
+sb
+IA*
+ia780i*

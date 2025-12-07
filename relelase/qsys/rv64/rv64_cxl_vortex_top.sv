@@ -38,10 +38,10 @@ module rv64_cxl_vortex_top
     output logic        ddr4_we_n,
     output logic        ddr4_reset_n,
     output logic        ddr4_act_n,
-    inout  logic [8:0]  ddr4_dqs_p,
-    inout  logic [8:0]  ddr4_dqs_n,
-    inout  logic [71:0] ddr4_dq,
-    inout  logic [8:0]  ddr4_dm_n,
+    inout  wire [8:0]  ddr4_dqs_p,
+    inout  wire [8:0]  ddr4_dqs_n,
+    inout  wire [71:0] ddr4_dq,
+    inout  wire [8:0]  ddr4_dm_n,
 
     // Status LEDs
     output logic [3:0] led
@@ -140,6 +140,12 @@ module rv64_cxl_vortex_top
     logic         cafu_port1_rvalid;
     logic         cafu_port1_rready;
 
+    // Vortex 4-bit ID signals (for width conversion)
+    logic [3:0]   vx_port0_awid;
+    logic [3:0]   vx_port0_arid;
+    logic [3:0]   vx_port1_awid;
+    logic [3:0]   vx_port1_arid;
+
     // Vortex GPU signals
     logic        vortex_csr_valid;
     logic        vortex_csr_ready;
@@ -152,9 +158,12 @@ module rv64_cxl_vortex_top
     logic        kernel_launch_ready;
     sqe_vx_t     kernel_desc;
 
-    logic        kernel_done;
-    logic [63:0] kernel_cycles;
-    logic [63:0] kernel_perf_counters[8];
+    logic                     kernel_done;
+    logic [63:0]              kernel_cycles;
+    logic [63:0]              kernel_perf_counters[8];
+    vortex_kernel_args_t      kernel_args;
+    logic [31:0]              kernel_status;
+    vortex_perf_counters_t    perf_counters;
 
     // Queue Manager signals
     logic        doorbell_trigger;
@@ -360,51 +369,101 @@ module rv64_cxl_vortex_top
         .pf1_memory_access_en()
     );
 
-    // Clock assignments
-    assign avmm_clk = cxl_clk;
-    // Note: avmm_reset_n is provided by CXL IP output (ip2csr_avmm_rstn)
+    // Note: avmm_clk and avmm_reset_n are provided by CXL IP outputs
+    // (ip2csr_avmm_clk and ip2csr_avmm_rstn)
 
     // ========================================================================
-    // MMIO Controller (BAR0-3 Decoder)
+    // MMIO Controller (BAR0 Decoder for Vortex CSR Access)
     // ========================================================================
 
-    // Simplified MMIO controller for Vortex CSR access
-    // Full implementation would include SQ/CQ/Loader windows
+    // CSR Address Map (matching vortex_cxl.h and vortex_gpu_wrapper.sv):
+    // 0x040: Doorbell register
+    // 0x100-0x13F: Vortex GPU CSRs
+    //   0x100: KERNEL_ADDR_LO    0x104: KERNEL_ADDR_HI
+    //   0x108: KERNEL_ARGS_LO    0x10C: KERNEL_ARGS_HI
+    //   0x110: GRID_DIM_X        0x114: GRID_DIM_Y        0x118: GRID_DIM_Z
+    //   0x11C: BLOCK_DIM_X       0x120: BLOCK_DIM_Y       0x124: BLOCK_DIM_Z
+    //   0x128: LAUNCH            0x12C: STATUS
+    //   0x130: CYCLE_LO          0x134: CYCLE_HI
+    //   0x138: INSTR_LO          0x13C: INSTR_HI
+
+    localparam logic [11:0] MMIO_CSR_DOORBELL   = 12'h040;
+    localparam logic [11:0] MMIO_CSR_RANGE_LO   = 12'h100;
+    localparam logic [11:0] MMIO_CSR_RANGE_HI   = 12'h140;
+
+    // State machine for MMIO transactions
+    typedef enum logic [1:0] {
+        MMIO_IDLE,
+        MMIO_WAIT_CSR,
+        MMIO_COMPLETE
+    } mmio_state_t;
+
+    mmio_state_t mmio_state;
 
     always_ff @(posedge avmm_clk or negedge avmm_reset_n) begin
         if (!avmm_reset_n) begin
             vortex_csr_valid <= 1'b0;
+            vortex_csr_write <= 1'b0;
+            vortex_csr_addr <= 12'h0;
+            vortex_csr_wdata <= 64'h0;
             avmm_readdata <= 64'h0;
             avmm_readdatavalid <= 1'b0;
             avmm_waitrequest <= 1'b0;
             doorbell_trigger <= 1'b0;
+            mmio_state <= MMIO_IDLE;
         end else begin
-            // Default
-            vortex_csr_valid <= 1'b0;
-            avmm_readdatavalid <= 1'b0;
+            // Default pulse signals
             doorbell_trigger <= 1'b0;
+            avmm_readdatavalid <= 1'b0;
 
-            // AVMM transaction handling
-            if (avmm_read || avmm_write) begin
-                // Check if address is in Vortex CSR range (0x090-0x150)
-                if (avmm_address >= 12'h090 && avmm_address < 12'h160) begin
-                    vortex_csr_valid <= 1'b1;
-                    vortex_csr_addr <= avmm_address[11:0];
-                    vortex_csr_wdata <= avmm_writedata;
-                    vortex_csr_write <= avmm_write;
+            case (mmio_state)
+                MMIO_IDLE: begin
+                    avmm_waitrequest <= 1'b0;
+                    vortex_csr_valid <= 1'b0;
+
+                    if (avmm_read || avmm_write) begin
+                        // Doorbell register
+                        if (avmm_write && avmm_address[11:0] == MMIO_CSR_DOORBELL) begin
+                            doorbell_trigger <= 1'b1;
+                            // Doorbell write completes immediately
+                        end
+                        // Vortex CSR range
+                        else if (avmm_address[11:0] >= MMIO_CSR_RANGE_LO &&
+                                 avmm_address[11:0] < MMIO_CSR_RANGE_HI) begin
+                            vortex_csr_valid <= 1'b1;
+                            vortex_csr_addr <= avmm_address[11:0];
+                            vortex_csr_wdata <= avmm_writedata;
+                            vortex_csr_write <= avmm_write;
+                            avmm_waitrequest <= 1'b1;
+                            mmio_state <= MMIO_WAIT_CSR;
+                        end
+                        // Unknown address - return 0
+                        else if (avmm_read) begin
+                            avmm_readdata <= 64'h0;
+                            avmm_readdatavalid <= 1'b1;
+                        end
+                    end
                 end
 
-                // Doorbell register (triggers SQ processing)
-                if (avmm_write && avmm_address == CSR_DOORBELL) begin
-                    doorbell_trigger <= 1'b1;
+                MMIO_WAIT_CSR: begin
+                    vortex_csr_valid <= 1'b0;  // Pulse for one cycle
+
+                    if (vortex_csr_ready) begin
+                        avmm_waitrequest <= 1'b0;
+                        if (!vortex_csr_write) begin
+                            avmm_readdata <= vortex_csr_rdata;
+                            avmm_readdatavalid <= 1'b1;
+                        end
+                        mmio_state <= MMIO_COMPLETE;
+                    end
                 end
 
-                // Read response (next cycle)
-                if (avmm_read && vortex_csr_ready) begin
-                    avmm_readdata <= vortex_csr_rdata;
-                    avmm_readdatavalid <= 1'b1;
+                MMIO_COMPLETE: begin
+                    mmio_state <= MMIO_IDLE;
                 end
-            end
+
+                default: mmio_state <= MMIO_IDLE;
+            endcase
         end
     end
 
@@ -506,8 +565,8 @@ module rv64_cxl_vortex_top
         // Performance counters
         .perf_counters(perf_counters),
 
-        // AXI Port0 (Host Memory)
-        .m_axi_port0_awid(cafu_port0_awid),
+        // AXI Port0 (Host Memory) - Note: 4-bit to 12-bit ID conversion
+        .m_axi_port0_awid(vx_port0_awid),
         .m_axi_port0_awaddr(cafu_port0_awaddr),
         .m_axi_port0_awlen(cafu_port0_awlen),
         .m_axi_port0_awsize(cafu_port0_awsize),
@@ -522,11 +581,11 @@ module rv64_cxl_vortex_top
         .m_axi_port0_wlast(cafu_port0_wlast),
         .m_axi_port0_wvalid(cafu_port0_wvalid),
         .m_axi_port0_wready(cafu_port0_wready),
-        .m_axi_port0_bid(cafu_port0_bid),
+        .m_axi_port0_bid(cafu_port0_bid[3:0]),
         .m_axi_port0_bresp(cafu_port0_bresp),
         .m_axi_port0_bvalid(cafu_port0_bvalid),
         .m_axi_port0_bready(cafu_port0_bready),
-        .m_axi_port0_arid(cafu_port0_arid),
+        .m_axi_port0_arid(vx_port0_arid),
         .m_axi_port0_araddr(cafu_port0_araddr),
         .m_axi_port0_arlen(cafu_port0_arlen),
         .m_axi_port0_arsize(cafu_port0_arsize),
@@ -536,19 +595,56 @@ module rv64_cxl_vortex_top
         .m_axi_port0_arprot(cafu_port0_arprot),
         .m_axi_port0_arvalid(cafu_port0_arvalid),
         .m_axi_port0_arready(cafu_port0_arready),
-        .m_axi_port0_rid(cafu_port0_rid),
+        .m_axi_port0_rid(cafu_port0_rid[3:0]),
         .m_axi_port0_rdata(cafu_port0_rdata),
         .m_axi_port0_rresp(cafu_port0_rresp),
         .m_axi_port0_rlast(cafu_port0_rlast),
         .m_axi_port0_rvalid(cafu_port0_rvalid),
         .m_axi_port0_rready(cafu_port0_rready),
 
-        // AXI Port1 (Device Memory) - similar connections
-        .m_axi_port1_awid(cafu_port1_awid),
+        // AXI Port1 (Device Memory) - Note: 4-bit to 12-bit ID conversion
+        .m_axi_port1_awid(vx_port1_awid),
         .m_axi_port1_awaddr(cafu_port1_awaddr),
-        // ... (all other Port1 signals)
+        .m_axi_port1_awlen(cafu_port1_awlen),
+        .m_axi_port1_awsize(cafu_port1_awsize),
+        .m_axi_port1_awburst(cafu_port1_awburst),
+        .m_axi_port1_awlock(cafu_port1_awlock),
+        .m_axi_port1_awcache(cafu_port1_awcache),
+        .m_axi_port1_awprot(cafu_port1_awprot),
+        .m_axi_port1_awvalid(cafu_port1_awvalid),
+        .m_axi_port1_awready(cafu_port1_awready),
+        .m_axi_port1_wdata(cafu_port1_wdata),
+        .m_axi_port1_wstrb(cafu_port1_wstrb),
+        .m_axi_port1_wlast(cafu_port1_wlast),
+        .m_axi_port1_wvalid(cafu_port1_wvalid),
+        .m_axi_port1_wready(cafu_port1_wready),
+        .m_axi_port1_bid(cafu_port1_bid[3:0]),
+        .m_axi_port1_bresp(cafu_port1_bresp),
+        .m_axi_port1_bvalid(cafu_port1_bvalid),
+        .m_axi_port1_bready(cafu_port1_bready),
+        .m_axi_port1_arid(vx_port1_arid),
+        .m_axi_port1_araddr(cafu_port1_araddr),
+        .m_axi_port1_arlen(cafu_port1_arlen),
+        .m_axi_port1_arsize(cafu_port1_arsize),
+        .m_axi_port1_arburst(cafu_port1_arburst),
+        .m_axi_port1_arlock(cafu_port1_arlock),
+        .m_axi_port1_arcache(cafu_port1_arcache),
+        .m_axi_port1_arprot(cafu_port1_arprot),
+        .m_axi_port1_arvalid(cafu_port1_arvalid),
+        .m_axi_port1_arready(cafu_port1_arready),
+        .m_axi_port1_rid(cafu_port1_rid[3:0]),
+        .m_axi_port1_rdata(cafu_port1_rdata),
+        .m_axi_port1_rresp(cafu_port1_rresp),
+        .m_axi_port1_rlast(cafu_port1_rlast),
+        .m_axi_port1_rvalid(cafu_port1_rvalid),
         .m_axi_port1_rready(cafu_port1_rready)
     );
+
+    // Zero-extend 4-bit Vortex IDs to 12-bit CAFU IDs
+    assign cafu_port0_awid = {8'h0, vx_port0_awid};
+    assign cafu_port0_arid = {8'h0, vx_port0_arid};
+    assign cafu_port1_awid = {8'h0, vx_port1_awid};
+    assign cafu_port1_arid = {8'h0, vx_port1_arid};
 
     // ========================================================================
     // Status LEDs

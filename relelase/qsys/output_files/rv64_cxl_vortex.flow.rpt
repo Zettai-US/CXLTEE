@@ -1,46 +1,26 @@
 Flow report for rv64_cxl_vortex
-Sat Nov 22 03:02:55 2025
+Sun Dec  7 04:03:06 2025
 Quartus Prime Version 24.2.0 Build 40 06/27/2024 SC Pro Edition
 
 
 ---------------------
 ; Table of Contents ;
 ---------------------
-  1. Legal Notice
-  2. Flow Summary
-  3. Flow Settings
-  4. Flow Non-Default Global Settings
-  5. Flow Elapsed Time
-  6. Flow OS Summary
-  7. Flow Log
+  1. Flow Summary
+  2. Flow Settings
+  3. Flow Non-Default Global Settings
+  4. Flow Elapsed Time
+  5. Flow OS Summary
+  6. Flow Log
+  7. Legal Notice
 
 
 
-----------------
-; Legal Notice ;
-----------------
-Copyright (C) 2024  Intel Corporation. All rights reserved.
-Your use of Intel Corporation's design tools, logic functions 
-and other software and tools, and any partner logic 
-functions, and any output files from any of the foregoing 
-(including device programming or simulation files), and any 
-associated documentation or information are expressly subject 
-to the terms and conditions of the Intel Program License 
-Subscription Agreement, the Intel Quartus Prime License Agreement,
-the Intel FPGA IP License Agreement, or other applicable license
-agreement, including, without limitation, that your use is for
-the sole purpose of programming logic devices manufactured by
-Intel and sold by Intel or its authorized distributors.  Please
-refer to the Intel FPGA Software License Subscription Agreements 
-on the Quartus Prime software download page.
-
-
-
-+-----------------------------------------------------+
-; Flow Summary                                        ;
-+-------------+---------------------------------------+
-; Flow Status ; Successful - Sat Nov 22 03:02:54 2025 ;
-+-------------+---------------------------------------+
++-----------------------------------------------------------+
+; Flow Summary                                              ;
++-------------+---------------------------------------------+
+; Flow Status ; Synthesis Failed - Sun Dec  7 04:03:05 2025 ;
++-------------+---------------------------------------------+
 
 
 +-----------------------------------------+
@@ -48,7 +28,7 @@ on the Quartus Prime software download page.
 +-------------------+---------------------+
 ; Option            ; Setting             ;
 +-------------------+---------------------+
-; Start date & time ; 11/22/2025 02:58:18 ;
+; Start date & time ; 12/07/2025 04:02:05 ;
 ; Main task         ; Compilation         ;
 ; Revision Name     ; rv64_cxl_vortex     ;
 +-------------------+---------------------+
@@ -134,36 +114,60 @@ on the Quartus Prime software download page.
 ; TCL_ENTITY_FILE                  ; ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1120/synth/cxltyp2_quartus_constraints_ed_dis.tcl                                                               ; --              ; intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1120_vn3jiwa ; --         ;
 ; TOP_LEVEL_ENTITY                 ; rv64_cxl_vortex_top                                                                                                                                                                                        ; rv64_cxl_vortex ; --                                                              ; --         ;
 ; USE_SIGNALTAP_FILE               ; OFF                                                                                                                                                                                                        ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; XLEN_64=1                                                                                                                                                                                                  ; --              ; --                                                              ; --         ;
 ; VERILOG_MACRO                    ; NUM_CLUSTERS=1                                                                                                                                                                                             ; --              ; --                                                              ; --         ;
 ; VERILOG_MACRO                    ; NUM_CORES=4                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
 ; VERILOG_MACRO                    ; NUM_WARPS=8                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
 ; VERILOG_MACRO                    ; NUM_THREADS=32                                                                                                                                                                                             ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; QUARTUS=1                                                                                                                                                                                                  ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; FPU_DSP=1                                                                                                                                                                                                  ; --              ; --                                                              ; --         ;
+; VERILOG_MACRO                    ; SYNTHESIS=1                                                                                                                                                                                                ; --              ; --                                                              ; --         ;
 +----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------+-----------------------------------------------------------------+------------+
 
 
-+-------------------------------------------------------------------------+
-; Flow Elapsed Time                                                       ;
-+------------------------------------+--------------+---------------------+
-; Module Name                        ; Elapsed Time ; Peak Virtual Memory ;
-+------------------------------------+--------------+---------------------+
-; Synthesis (Analysis & Elaboration) ; 00:04:38     ; 4518 MB             ;
-; Total                              ; 00:04:38     ; --                  ;
-+------------------------------------+--------------+---------------------+
++--------------------------------------------------+
+; Flow Elapsed Time                                ;
++-------------+--------------+---------------------+
+; Module Name ; Elapsed Time ; Peak Virtual Memory ;
++-------------+--------------+---------------------+
+; Synthesis   ; 00:01:05     ; 5415 MB             ;
+; Total       ; 00:01:05     ; --                  ;
++-------------+--------------+---------------------+
 
 
-+-----------------------------------------------------------------------------------------------+
-; Flow OS Summary                                                                               ;
-+------------------------------------+------------------+---------+------------+----------------+
-; Module Name                        ; Machine Hostname ; OS Name ; OS Version ; Processor type ;
-+------------------------------------+------------------+---------+------------+----------------+
-; Synthesis (Analysis & Elaboration) ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
-+------------------------------------+------------------+---------+------------+----------------+
++------------------------------------------------------------------------+
+; Flow OS Summary                                                        ;
++-------------+------------------+---------+------------+----------------+
+; Module Name ; Machine Hostname ; OS Name ; OS Version ; Processor type ;
++-------------+------------------+---------+------------+----------------+
+; Synthesis   ; gpu01            ; Ubuntu  ; 24         ; x86_64         ;
++-------------+------------------+---------+------------+----------------+
 
 
 ------------
 ; Flow Log ;
 ------------
-quartus_syn --read_settings_files=on --write_settings_files=off rv64_cxl_vortex -c rv64_cxl_vortex --analysis_and_elaboration
+quartus_syn --read_settings_files=on --write_settings_files=off rv64_cxl_vortex -c rv64_cxl_vortex --quick_elab
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2024  Intel Corporation. All rights reserved.
+Your use of Intel Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Intel Program License 
+Subscription Agreement, the Intel Quartus Prime License Agreement,
+the Intel FPGA IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Intel and sold by Intel or its authorized distributors.  Please
+refer to the Intel FPGA Software License Subscription Agreements 
+on the Quartus Prime software download page.
 
 
 

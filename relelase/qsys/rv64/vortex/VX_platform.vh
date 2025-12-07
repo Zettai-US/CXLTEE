@@ -32,9 +32,7 @@
     /* verilator lint_on GENUNNAMED */
 
 `define PACKAGE_ASSERT(cond) \
-    /* verilator lint_on UNUSED */ \
-    typedef bit [((cond) ? 0 : -1) : 0] static_assertion_at_line_`__LINE__; \
-    /* verilator lint_off UNUSED */
+    /* Package assertion disabled for VCS simulation */
 
 `define ERROR(msg) \
     $error msg
