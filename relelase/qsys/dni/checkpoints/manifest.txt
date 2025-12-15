@@ -1,6 +1,1 @@
-22 serialization::archive 19 0 1 0 0 6 0 0 0 8 rv64_cxl 0 0 6 folder 0 0 0 1 1 
- 13 rv64_cxl_full 6 folder 0 1 1 
- 16 rv64_cxl_minimal 6 folder 0 1 1 
- 15 rv64_cxl_rocket 6 folder 0 1 1 
- 15 rv64_cxl_vortex 6 folder 0 1 1 
- 9 rv64_qsys 6 folder 0 1 1 
+22 serialization::archive 19 0 1 0 0 1 0 0 0 22 rv64_cxl_vortex_ia780i 0 0 6 folder 0 0 0 1 1 

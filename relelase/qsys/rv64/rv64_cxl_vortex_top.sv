@@ -18,8 +18,9 @@ module rv64_cxl_vortex_top
     input  logic [15:0] cxl_rx_n,
     output logic [15:0] cxl_tx_p,
     output logic [15:0] cxl_tx_n,
-    input  logic        cxl_refclk_p,
-    input  logic        cxl_refclk_n,
+    // Single-ended reference clock (HCSL standard - positive side only)
+    // The R-tile expects a single-ended clock connection to refclk0
+    input  logic        refclk0,
 
     // PCIe Reset
     input  logic        pcie_perst_n,
@@ -50,6 +51,10 @@ module rv64_cxl_vortex_top
     // ========================================================================
     // Internal Signals
     // ========================================================================
+
+    // Reference clock from PLL (routed through fabric)
+    logic refclk_pll_out;
+    logic refclk_pll_locked;
 
     // CXL IP clocks and resets
     logic cxl_clk;
@@ -176,12 +181,24 @@ module rv64_cxl_vortex_top
     logic        cq_ready;
 
     // ========================================================================
+    // Reference Clock Connection
+    // ========================================================================
+    // The CXL IP's internal IOPLL uses coreclkin mode, requiring the reference
+    // clock to be routed through the core fabric global clock network.
+    // Direct connection from input pin to CXL IP to allow Quartus proper clock tracing.
+
+    assign refclk_pll_out = refclk0;
+    assign refclk_pll_locked = 1'b1;
+
+    // ========================================================================
     // Intel CXL R-Tile IP Instance
     // ========================================================================
+    // The CXL IP requires a 100MHz reference clock on refclk0.
+    // Direct connection from input pin - Quartus will route through global clock network.
 
     intel_rtile_cxl_top_cxltyp2_ed cxl_ip_inst (
-        // Reference clocks
-        .refclk0(cxl_refclk_p),
+        // Reference clock - direct connection from input pin
+        .refclk0(refclk0),
         .refclk1(1'b0),  // Not used
         .refclk4(1'b0),  // Not used
 

@@ -38,7 +38,7 @@ set_global_assignment -name GENERATE_COMPRESSED_SOF ON
 set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_vortex_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 24.2.0
-set_global_assignment -name LAST_QUARTUS_VERSION "24.2.0 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 
 #============================================================
 # SystemVerilog Package Files (must be compiled first)
@@ -82,6 +82,17 @@ set_location_assignment PIN_AG37 -to PCIE_REFCLK1
 set_location_assignment PIN_AH38 -to "PCIE_REFCLK1(n)"
 set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK0
 set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK1
+
+# CXL Reference Clock (single-ended, same physical pin as PCIE_REFCLK0)
+# For R-Tile with use_core_refclk=true, use single-ended HCSL clock
+# The clock is routed through a global clock buffer in the design
+set_location_assignment PIN_AR37 -to refclk0
+set_instance_assignment -name IO_STANDARD HCSL -to refclk0
+set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to refclk0
+
+# Global clock buffer output for CXL IP core_refclk
+set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to refclk_global_clkbuf|outclk
+set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to "rv64_cxl_vortex_top:top|refclk_pll_out"
 
 # PCIe Reset
 set_location_assignment PIN_L31 -to PERST_L
@@ -232,12 +243,19 @@ set_global_assignment -name NUM_PARALLEL_PROCESSORS 8
 # Vortex-specific synthesis options
 set_global_assignment -name VERILOG_MACRO "XLEN_64=1"
 set_global_assignment -name VERILOG_MACRO "NUM_CLUSTERS=1"
-set_global_assignment -name VERILOG_MACRO "NUM_CORES=4"
+set_global_assignment -name VERILOG_MACRO "NUM_CORES=2"
 set_global_assignment -name VERILOG_MACRO "NUM_WARPS=8"
 set_global_assignment -name VERILOG_MACRO "NUM_THREADS=32"
 set_global_assignment -name VERILOG_MACRO "QUARTUS=1"
 set_global_assignment -name VERILOG_MACRO "FPU_DSP=1"
 set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
+
+#============================================================
+# Intel FPU IP wrappers for Vortex GPU
+#============================================================
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fmadd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fdiv.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fsqrt.sv
 
 #============================================================
 # Timing Constraints

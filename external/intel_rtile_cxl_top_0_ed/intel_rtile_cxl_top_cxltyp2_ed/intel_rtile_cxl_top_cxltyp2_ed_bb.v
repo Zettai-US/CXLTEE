@@ -5,8 +5,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		input  wire         resetn,                            //              resetn.reset_n
 		input  wire         nInit_done,                        //          ninit_done.ninit_done
 		output wire         pll_lock_o,                        //                 pll.pll_lock_o
-		input  wire [1:0]   u2ip_0_qos_devload,                //         qos_devload.u2ip_0_qos_devload
-		input  wire [1:0]   u2ip_1_qos_devload,                //                    .u2ip_1_qos_devload
+		input  wire [1:0]   usr2ip_qos_devload,                //         qos_devload.usr2ip_qos_devload
 		output wire         ip2hdm_clk,                        //          ip2hdm_clk.clk
 		output wire         ip2hdm_reset_n,                    //      ip2hdm_reset_n.reset_n
 		output wire         cxl_warm_rst_n,                    //      cxl_warm_rst_n.reset_n
@@ -27,7 +26,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		input  wire [1:0]   cafu2ip_aximm0_awburst,            //                    .awburst
 		input  wire [2:0]   cafu2ip_aximm0_awprot,             //                    .awprot
 		input  wire [3:0]   cafu2ip_aximm0_awqos,              //                    .awqos
-		input  wire [5:0]   cafu2ip_aximm0_awuser,             //                    .awuser
+		input  wire [6:0]   cafu2ip_aximm0_awuser,             //                    .awuser
 		input  wire         cafu2ip_aximm0_awvalid,            //                    .awvalid
 		input  wire [3:0]   cafu2ip_aximm0_awcache,            //                    .awcache
 		input  wire [1:0]   cafu2ip_aximm0_awlock,             //                    .awlock
@@ -41,7 +40,7 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		input  wire [1:0]   cafu2ip_aximm1_awburst,            //                    .awburst
 		input  wire [2:0]   cafu2ip_aximm1_awprot,             //                    .awprot
 		input  wire [3:0]   cafu2ip_aximm1_awqos,              //                    .awqos
-		input  wire [5:0]   cafu2ip_aximm1_awuser,             //                    .awuser
+		input  wire [6:0]   cafu2ip_aximm1_awuser,             //                    .awuser
 		input  wire         cafu2ip_aximm1_awvalid,            //                    .awvalid
 		input  wire [3:0]   cafu2ip_aximm1_awcache,            //                    .awcache
 		input  wire [1:0]   cafu2ip_aximm1_awlock,             //                    .awlock
@@ -100,14 +99,14 @@ module intel_rtile_cxl_top_cxltyp2_ed (
 		output wire [511:0] ip2cafu_aximm0_rdata,              //                    .rdata
 		output wire [1:0]   ip2cafu_aximm0_rresp,              //                    .rresp
 		output wire         ip2cafu_aximm0_rlast,              //                    .rlast
-		output wire         ip2cafu_aximm0_ruser,              //                    .ruser
+		output wire [1:0]   ip2cafu_aximm0_ruser,              //                    .ruser
 		output wire         ip2cafu_aximm0_rvalid,             //                    .rvalid
 		input  wire         cafu2ip_aximm0_rready,             //                    .rready
 		output wire [11:0]  ip2cafu_aximm1_rid,                //  axi2ccip_rdrsp_ch1.rid
 		output wire [511:0] ip2cafu_aximm1_rdata,              //                    .rdata
 		output wire [1:0]   ip2cafu_aximm1_rresp,              //                    .rresp
 		output wire         ip2cafu_aximm1_rlast,              //                    .rlast
-		output wire         ip2cafu_aximm1_ruser,              //                    .ruser
+		output wire [1:0]   ip2cafu_aximm1_ruser,              //                    .ruser
 		output wire         ip2cafu_aximm1_rvalid,             //                    .rvalid
 		input  wire         cafu2ip_aximm1_rready,             //                    .rready
 		input  wire [95:0]  cafu2ip_csr0_cfg_if,               //       cafu_csr0_cfg.cafu2ip_cfg_if

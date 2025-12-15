@@ -5,8 +5,7 @@
 		.resetn                            (_connected_to_resetn_),                            //   input,    width = 1,              resetn.reset_n
 		.nInit_done                        (_connected_to_nInit_done_),                        //   input,    width = 1,          ninit_done.ninit_done
 		.pll_lock_o                        (_connected_to_pll_lock_o_),                        //  output,    width = 1,                 pll.pll_lock_o
-		.u2ip_0_qos_devload                (_connected_to_u2ip_0_qos_devload_),                //   input,    width = 2,         qos_devload.u2ip_0_qos_devload
-		.u2ip_1_qos_devload                (_connected_to_u2ip_1_qos_devload_),                //   input,    width = 2,                    .u2ip_1_qos_devload
+		.usr2ip_qos_devload                (_connected_to_usr2ip_qos_devload_),                //   input,    width = 2,         qos_devload.usr2ip_qos_devload
 		.ip2hdm_clk                        (_connected_to_ip2hdm_clk_),                        //  output,    width = 1,          ip2hdm_clk.clk
 		.ip2hdm_reset_n                    (_connected_to_ip2hdm_reset_n_),                    //  output,    width = 1,      ip2hdm_reset_n.reset_n
 		.cxl_warm_rst_n                    (_connected_to_cxl_warm_rst_n_),                    //  output,    width = 1,      cxl_warm_rst_n.reset_n
@@ -27,7 +26,7 @@
 		.cafu2ip_aximm0_awburst            (_connected_to_cafu2ip_aximm0_awburst_),            //   input,    width = 2,                    .awburst
 		.cafu2ip_aximm0_awprot             (_connected_to_cafu2ip_aximm0_awprot_),             //   input,    width = 3,                    .awprot
 		.cafu2ip_aximm0_awqos              (_connected_to_cafu2ip_aximm0_awqos_),              //   input,    width = 4,                    .awqos
-		.cafu2ip_aximm0_awuser             (_connected_to_cafu2ip_aximm0_awuser_),             //   input,    width = 6,                    .awuser
+		.cafu2ip_aximm0_awuser             (_connected_to_cafu2ip_aximm0_awuser_),             //   input,    width = 7,                    .awuser
 		.cafu2ip_aximm0_awvalid            (_connected_to_cafu2ip_aximm0_awvalid_),            //   input,    width = 1,                    .awvalid
 		.cafu2ip_aximm0_awcache            (_connected_to_cafu2ip_aximm0_awcache_),            //   input,    width = 4,                    .awcache
 		.cafu2ip_aximm0_awlock             (_connected_to_cafu2ip_aximm0_awlock_),             //   input,    width = 2,                    .awlock
@@ -41,7 +40,7 @@
 		.cafu2ip_aximm1_awburst            (_connected_to_cafu2ip_aximm1_awburst_),            //   input,    width = 2,                    .awburst
 		.cafu2ip_aximm1_awprot             (_connected_to_cafu2ip_aximm1_awprot_),             //   input,    width = 3,                    .awprot
 		.cafu2ip_aximm1_awqos              (_connected_to_cafu2ip_aximm1_awqos_),              //   input,    width = 4,                    .awqos
-		.cafu2ip_aximm1_awuser             (_connected_to_cafu2ip_aximm1_awuser_),             //   input,    width = 6,                    .awuser
+		.cafu2ip_aximm1_awuser             (_connected_to_cafu2ip_aximm1_awuser_),             //   input,    width = 7,                    .awuser
 		.cafu2ip_aximm1_awvalid            (_connected_to_cafu2ip_aximm1_awvalid_),            //   input,    width = 1,                    .awvalid
 		.cafu2ip_aximm1_awcache            (_connected_to_cafu2ip_aximm1_awcache_),            //   input,    width = 4,                    .awcache
 		.cafu2ip_aximm1_awlock             (_connected_to_cafu2ip_aximm1_awlock_),             //   input,    width = 2,                    .awlock
@@ -100,14 +99,14 @@
 		.ip2cafu_aximm0_rdata              (_connected_to_ip2cafu_aximm0_rdata_),              //  output,  width = 512,                    .rdata
 		.ip2cafu_aximm0_rresp              (_connected_to_ip2cafu_aximm0_rresp_),              //  output,    width = 2,                    .rresp
 		.ip2cafu_aximm0_rlast              (_connected_to_ip2cafu_aximm0_rlast_),              //  output,    width = 1,                    .rlast
-		.ip2cafu_aximm0_ruser              (_connected_to_ip2cafu_aximm0_ruser_),              //  output,    width = 1,                    .ruser
+		.ip2cafu_aximm0_ruser              (_connected_to_ip2cafu_aximm0_ruser_),              //  output,    width = 2,                    .ruser
 		.ip2cafu_aximm0_rvalid             (_connected_to_ip2cafu_aximm0_rvalid_),             //  output,    width = 1,                    .rvalid
 		.cafu2ip_aximm0_rready             (_connected_to_cafu2ip_aximm0_rready_),             //   input,    width = 1,                    .rready
 		.ip2cafu_aximm1_rid                (_connected_to_ip2cafu_aximm1_rid_),                //  output,   width = 12,  axi2ccip_rdrsp_ch1.rid
 		.ip2cafu_aximm1_rdata              (_connected_to_ip2cafu_aximm1_rdata_),              //  output,  width = 512,                    .rdata
 		.ip2cafu_aximm1_rresp              (_connected_to_ip2cafu_aximm1_rresp_),              //  output,    width = 2,                    .rresp
 		.ip2cafu_aximm1_rlast              (_connected_to_ip2cafu_aximm1_rlast_),              //  output,    width = 1,                    .rlast
-		.ip2cafu_aximm1_ruser              (_connected_to_ip2cafu_aximm1_ruser_),              //  output,    width = 1,                    .ruser
+		.ip2cafu_aximm1_ruser              (_connected_to_ip2cafu_aximm1_ruser_),              //  output,    width = 2,                    .ruser
 		.ip2cafu_aximm1_rvalid             (_connected_to_ip2cafu_aximm1_rvalid_),             //  output,    width = 1,                    .rvalid
 		.cafu2ip_aximm1_rready             (_connected_to_cafu2ip_aximm1_rready_),             //   input,    width = 1,                    .rready
 		.cafu2ip_csr0_cfg_if               (_connected_to_cafu2ip_csr0_cfg_if_),               //   input,   width = 96,       cafu_csr0_cfg.cafu2ip_cfg_if

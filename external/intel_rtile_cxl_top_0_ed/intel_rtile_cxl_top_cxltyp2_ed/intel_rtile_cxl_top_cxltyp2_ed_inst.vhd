@@ -6,8 +6,7 @@
 			resetn                            : in  std_logic                      := 'X';             -- reset_n
 			nInit_done                        : in  std_logic                      := 'X';             -- ninit_done
 			pll_lock_o                        : out std_logic;                                         -- pll_lock_o
-			u2ip_0_qos_devload                : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- u2ip_0_qos_devload
-			u2ip_1_qos_devload                : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- u2ip_1_qos_devload
+			usr2ip_qos_devload                : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- usr2ip_qos_devload
 			ip2hdm_clk                        : out std_logic;                                         -- clk
 			ip2hdm_reset_n                    : out std_logic;                                         -- reset_n
 			cxl_warm_rst_n                    : out std_logic;                                         -- reset_n
@@ -28,7 +27,7 @@
 			cafu2ip_aximm0_awburst            : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- awburst
 			cafu2ip_aximm0_awprot             : in  std_logic_vector(2 downto 0)   := (others => 'X'); -- awprot
 			cafu2ip_aximm0_awqos              : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- awqos
-			cafu2ip_aximm0_awuser             : in  std_logic_vector(5 downto 0)   := (others => 'X'); -- awuser
+			cafu2ip_aximm0_awuser             : in  std_logic_vector(6 downto 0)   := (others => 'X'); -- awuser
 			cafu2ip_aximm0_awvalid            : in  std_logic                      := 'X';             -- awvalid
 			cafu2ip_aximm0_awcache            : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- awcache
 			cafu2ip_aximm0_awlock             : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- awlock
@@ -42,7 +41,7 @@
 			cafu2ip_aximm1_awburst            : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- awburst
 			cafu2ip_aximm1_awprot             : in  std_logic_vector(2 downto 0)   := (others => 'X'); -- awprot
 			cafu2ip_aximm1_awqos              : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- awqos
-			cafu2ip_aximm1_awuser             : in  std_logic_vector(5 downto 0)   := (others => 'X'); -- awuser
+			cafu2ip_aximm1_awuser             : in  std_logic_vector(6 downto 0)   := (others => 'X'); -- awuser
 			cafu2ip_aximm1_awvalid            : in  std_logic                      := 'X';             -- awvalid
 			cafu2ip_aximm1_awcache            : in  std_logic_vector(3 downto 0)   := (others => 'X'); -- awcache
 			cafu2ip_aximm1_awlock             : in  std_logic_vector(1 downto 0)   := (others => 'X'); -- awlock
@@ -101,14 +100,14 @@
 			ip2cafu_aximm0_rdata              : out std_logic_vector(511 downto 0);                    -- rdata
 			ip2cafu_aximm0_rresp              : out std_logic_vector(1 downto 0);                      -- rresp
 			ip2cafu_aximm0_rlast              : out std_logic;                                         -- rlast
-			ip2cafu_aximm0_ruser              : out std_logic;                                         -- ruser
+			ip2cafu_aximm0_ruser              : out std_logic_vector(1 downto 0);                      -- ruser
 			ip2cafu_aximm0_rvalid             : out std_logic;                                         -- rvalid
 			cafu2ip_aximm0_rready             : in  std_logic                      := 'X';             -- rready
 			ip2cafu_aximm1_rid                : out std_logic_vector(11 downto 0);                     -- rid
 			ip2cafu_aximm1_rdata              : out std_logic_vector(511 downto 0);                    -- rdata
 			ip2cafu_aximm1_rresp              : out std_logic_vector(1 downto 0);                      -- rresp
 			ip2cafu_aximm1_rlast              : out std_logic;                                         -- rlast
-			ip2cafu_aximm1_ruser              : out std_logic;                                         -- ruser
+			ip2cafu_aximm1_ruser              : out std_logic_vector(1 downto 0);                      -- ruser
 			ip2cafu_aximm1_rvalid             : out std_logic;                                         -- rvalid
 			cafu2ip_aximm1_rready             : in  std_logic                      := 'X';             -- rready
 			cafu2ip_csr0_cfg_if               : in  std_logic_vector(95 downto 0)  := (others => 'X'); -- cafu2ip_cfg_if
@@ -967,8 +966,7 @@
 			resetn                            => CONNECTED_TO_resetn,                            --              resetn.reset_n
 			nInit_done                        => CONNECTED_TO_nInit_done,                        --          ninit_done.ninit_done
 			pll_lock_o                        => CONNECTED_TO_pll_lock_o,                        --                 pll.pll_lock_o
-			u2ip_0_qos_devload                => CONNECTED_TO_u2ip_0_qos_devload,                --         qos_devload.u2ip_0_qos_devload
-			u2ip_1_qos_devload                => CONNECTED_TO_u2ip_1_qos_devload,                --                    .u2ip_1_qos_devload
+			usr2ip_qos_devload                => CONNECTED_TO_usr2ip_qos_devload,                --         qos_devload.usr2ip_qos_devload
 			ip2hdm_clk                        => CONNECTED_TO_ip2hdm_clk,                        --          ip2hdm_clk.clk
 			ip2hdm_reset_n                    => CONNECTED_TO_ip2hdm_reset_n,                    --      ip2hdm_reset_n.reset_n
 			cxl_warm_rst_n                    => CONNECTED_TO_cxl_warm_rst_n,                    --      cxl_warm_rst_n.reset_n
