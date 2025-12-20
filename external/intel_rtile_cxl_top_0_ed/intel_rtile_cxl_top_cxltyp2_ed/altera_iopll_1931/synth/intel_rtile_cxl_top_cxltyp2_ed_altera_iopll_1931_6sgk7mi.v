@@ -90,8 +90,14 @@ wire [3:0] final_cntsel;
 wire [2:0] final_num_ps;
 assign reconfig_from_pll[10:0] = reconfig_from_pll_wire;
 
-wire adjpllin_wire = 1'b0;
-wire dedicated_refclk_wire = 1'b0;
+// Configuration for refclkin mode (dedicated reference clock input)
+// In non-cascade mode (standalone PLL), pll_cascade_in should be tied to VCC (1'b1)
+// This is required to properly terminate the cascade input when not using PLL cascading
+wire adjpllin_wire = 1'b1;  // Tie high for standalone mode
+
+// Connect the dedicated reference clock - this routes the refclk input to the PLL's
+// dedicated refclk[0] input pin for proper clock routing in refclkin mode
+wire dedicated_refclk_wire = refclk;
  
 //Calibration wires
 wire cal_ok_wire;
@@ -221,7 +227,7 @@ tennm_iopll #(
     .c8_out_en(counter8_enable),
     .c8_ph_mux_prst(0),
     .c8_prst(1),
-    .clkin_0_src("coreclkin"),
+    .clkin_0_src("refclkin"),
     .clkin_1_src("ioclkin_0"),
     .clock_name_0(""),
     .clock_name_1("sbr_clk"),

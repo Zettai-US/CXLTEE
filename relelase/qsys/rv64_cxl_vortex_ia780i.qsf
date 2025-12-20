@@ -61,7 +61,7 @@ set_global_assignment -name QIP_FILE rv64/vortex/vortex_files.qip
 #============================================================
 # Intel CXL R-Tile IP
 #============================================================
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed_nocheck2.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
 
 #============================================================
 # IA-780i Clock Pins

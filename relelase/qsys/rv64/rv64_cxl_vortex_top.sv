@@ -210,8 +210,7 @@ module rv64_cxl_vortex_top
         .pll_lock_o(),  // Unused
 
         // QoS device load (not used initially)
-        .u2ip_0_qos_devload(2'b00),
-        .u2ip_1_qos_devload(2'b00),
+        .usr2ip_qos_devload(2'b00),
 
         // CXL physical interface (differential pairs)
         .cxl_rx_n(cxl_rx_n),

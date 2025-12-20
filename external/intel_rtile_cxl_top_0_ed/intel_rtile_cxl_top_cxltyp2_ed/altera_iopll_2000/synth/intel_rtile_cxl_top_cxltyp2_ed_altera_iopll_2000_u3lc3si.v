@@ -90,8 +90,22 @@ wire [3:0] final_cntsel;
 wire [2:0] final_num_ps;
 assign reconfig_from_pll[10:0] = reconfig_from_pll_wire;
 
-wire adjpllin_wire = 1'b0;
-wire dedicated_refclk_wire = 1'b0;
+// Configuration for refclkin mode (dedicated reference clock input)
+// In non-cascade mode (standalone PLL), pll_cascade_in should be tied to VCC (1'b1)
+// This is required to properly terminate the cascade input when not using PLL cascading
+// Using a register instead of wire constant to satisfy Quartus "real signal" requirement
+(* preserve *) reg adjpllin_reg /* synthesis syn_keep=1 */;
+initial adjpllin_reg = 1'b1;
+always @(posedge refclk or posedge rst) begin
+    if (rst)
+        adjpllin_reg <= 1'b1;
+    else
+        adjpllin_reg <= 1'b1;
+end
+wire adjpllin_wire = adjpllin_reg;
+
+// Connect the dedicated reference clock for refclkin mode
+wire dedicated_refclk_wire = refclk;
  
 //Calibration wires
 wire cal_ok_wire;
@@ -109,8 +123,9 @@ wire cal_ok_wire;
 //       - until upstream PLL is locked, keep reset high so that the PLL
 //         can't be calibrated.
 
-wire rst_n_wire = ~((rst & cal_ok_wire) | (~permit_cal));
-wire dprio_rst_n_wire = ~(~reconfig_to_pll[1] | (~permit_cal));
+// Reset logic matching working IOPLL 1931 - simplified to avoid cal_ok_wire race condition
+wire rst_n_wire = ~(rst | (~permit_cal));
+wire dprio_rst_n_wire = ~((~reconfig_to_pll[1] & cal_ok_wire) | (~permit_cal));
 
 
 //------------- Counter enable localparams -------------------------------
@@ -195,7 +210,7 @@ tennm_iopll #(
     .c8_out_en(counter8_enable),
     .c8_ph_mux_prst(0),
     .c8_prst(1),
-    .clkin_0_src("coreclkin"),
+    .clkin_0_src("refclkin"),
     .clkin_1_src("ioclkin_0"),
     .clock_name_0(""),
     .clock_name_1("sbr_clk"),
