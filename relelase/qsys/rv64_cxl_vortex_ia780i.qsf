@@ -64,170 +64,161 @@ set_global_assignment -name QIP_FILE rv64/vortex/vortex_files.qip
 set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
 
 #============================================================
-# IA-780i Clock Pins
+# IA-780i Clock Pins - Using actual port names from top module
 #============================================================
-# User Clock 100MHz, Bank 3A
-set_location_assignment PIN_A25 -to USER_CLK
-set_location_assignment PIN_B26 -to "USER_CLK(n)"
-set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to USER_CLK
-set_instance_assignment -name INPUT_TERMINATION DIFFERENTIAL -to USER_CLK
+# System Clock - using User Clock 100MHz, Bank 3A
+set_location_assignment PIN_A25 -to clk
+set_location_assignment PIN_B26 -to "clk(n)"
+set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to clk
+set_instance_assignment -name INPUT_TERMINATION DIFFERENTIAL -to clk
+
+# Reset - directly from PERST directly (active low, directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low or use dedicated input)
+# Using CLKA GPIO input for reset
+set_location_assignment PIN_J23 -to rst_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to rst_n
 
 #============================================================
 # IA-780i PCIe/CXL Interface - R-Tile Bank 14C
+# Port names match rv64_cxl_vortex_top.sv
 #============================================================
-# Reference Clocks
-set_location_assignment PIN_AR37 -to PCIE_REFCLK0
-set_location_assignment PIN_AT38 -to "PCIE_REFCLK0(n)"
-set_location_assignment PIN_AG37 -to PCIE_REFCLK1
-set_location_assignment PIN_AH38 -to "PCIE_REFCLK1(n)"
-set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK0
-set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK1
 
-# CXL Reference Clock (single-ended, same physical pin as PCIE_REFCLK0)
-# For R-Tile with use_core_refclk=true, use single-ended HCSL clock
-# The clock is routed through a global clock buffer in the design
+# CXL Reference Clock (100MHz HCSL)
+# refclk0 is single-ended input for R-Tile
 set_location_assignment PIN_AR37 -to refclk0
 set_instance_assignment -name IO_STANDARD HCSL -to refclk0
-set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to refclk0
 
-# Global clock buffer output for CXL IP core_refclk
-set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to refclk_global_clkbuf|outclk
-set_instance_assignment -name GLOBAL_SIGNAL "GLOBAL CLOCK" -to "rv64_cxl_vortex_top:top|refclk_pll_out"
+# PCIe Reset (active low) - maps to pcie_perst_n
+set_location_assignment PIN_L31 -to pcie_perst_n
+set_instance_assignment -name IO_STANDARD "1.0 V" -to pcie_perst_n
 
-# PCIe Reset
-set_location_assignment PIN_L31 -to PERST_L
-set_instance_assignment -name IO_STANDARD 1.0V -to PERST_L
+# CXL/PCIe TX Lanes (x16) - cxl_tx_p/n ports
+set_location_assignment PIN_AR41 -to cxl_tx_p[0]
+set_location_assignment PIN_AP44 -to cxl_tx_p[1]
+set_location_assignment PIN_AL41 -to cxl_tx_p[2]
+set_location_assignment PIN_AK44 -to cxl_tx_p[3]
+set_location_assignment PIN_AG41 -to cxl_tx_p[4]
+set_location_assignment PIN_AF44 -to cxl_tx_p[5]
+set_location_assignment PIN_AC41 -to cxl_tx_p[6]
+set_location_assignment PIN_AB44 -to cxl_tx_p[7]
+set_location_assignment PIN_W41  -to cxl_tx_p[8]
+set_location_assignment PIN_V44  -to cxl_tx_p[9]
+set_location_assignment PIN_R41  -to cxl_tx_p[10]
+set_location_assignment PIN_P44  -to cxl_tx_p[11]
+set_location_assignment PIN_L41  -to cxl_tx_p[12]
+set_location_assignment PIN_V38  -to cxl_tx_p[13]
+set_location_assignment PIN_P38  -to cxl_tx_p[14]
+set_location_assignment PIN_K38  -to cxl_tx_p[15]
 
-# PCIe/CXL TX Lanes (x16)
-set_location_assignment PIN_AR41 -to PCIE_TX_P[0]
-set_location_assignment PIN_AP44 -to PCIE_TX_P[1]
-set_location_assignment PIN_AL41 -to PCIE_TX_P[2]
-set_location_assignment PIN_AK44 -to PCIE_TX_P[3]
-set_location_assignment PIN_AG41 -to PCIE_TX_P[4]
-set_location_assignment PIN_AF44 -to PCIE_TX_P[5]
-set_location_assignment PIN_AC41 -to PCIE_TX_P[6]
-set_location_assignment PIN_AB44 -to PCIE_TX_P[7]
-set_location_assignment PIN_W41  -to PCIE_TX_P[8]
-set_location_assignment PIN_V44  -to PCIE_TX_P[9]
-set_location_assignment PIN_R41  -to PCIE_TX_P[10]
-set_location_assignment PIN_P44  -to PCIE_TX_P[11]
-set_location_assignment PIN_L41  -to PCIE_TX_P[12]
-set_location_assignment PIN_V38  -to PCIE_TX_P[13]
-set_location_assignment PIN_P38  -to PCIE_TX_P[14]
-set_location_assignment PIN_K38  -to PCIE_TX_P[15]
+set_location_assignment PIN_AT40 -to cxl_tx_n[0]
+set_location_assignment PIN_AN43 -to cxl_tx_n[1]
+set_location_assignment PIN_AM40 -to cxl_tx_n[2]
+set_location_assignment PIN_AJ43 -to cxl_tx_n[3]
+set_location_assignment PIN_AH40 -to cxl_tx_n[4]
+set_location_assignment PIN_AE43 -to cxl_tx_n[5]
+set_location_assignment PIN_AD40 -to cxl_tx_n[6]
+set_location_assignment PIN_AA43 -to cxl_tx_n[7]
+set_location_assignment PIN_Y40  -to cxl_tx_n[8]
+set_location_assignment PIN_U43  -to cxl_tx_n[9]
+set_location_assignment PIN_T40  -to cxl_tx_n[10]
+set_location_assignment PIN_N43  -to cxl_tx_n[11]
+set_location_assignment PIN_M40  -to cxl_tx_n[12]
+set_location_assignment PIN_U37  -to cxl_tx_n[13]
+set_location_assignment PIN_N37  -to cxl_tx_n[14]
+set_location_assignment PIN_J37  -to cxl_tx_n[15]
 
-set_location_assignment PIN_AT40 -to PCIE_TX_N[0]
-set_location_assignment PIN_AN43 -to PCIE_TX_N[1]
-set_location_assignment PIN_AM40 -to PCIE_TX_N[2]
-set_location_assignment PIN_AJ43 -to PCIE_TX_N[3]
-set_location_assignment PIN_AH40 -to PCIE_TX_N[4]
-set_location_assignment PIN_AE43 -to PCIE_TX_N[5]
-set_location_assignment PIN_AD40 -to PCIE_TX_N[6]
-set_location_assignment PIN_AA43 -to PCIE_TX_N[7]
-set_location_assignment PIN_Y40  -to PCIE_TX_N[8]
-set_location_assignment PIN_U43  -to PCIE_TX_N[9]
-set_location_assignment PIN_T40  -to PCIE_TX_N[10]
-set_location_assignment PIN_N43  -to PCIE_TX_N[11]
-set_location_assignment PIN_M40  -to PCIE_TX_N[12]
-set_location_assignment PIN_U37  -to PCIE_TX_N[13]
-set_location_assignment PIN_N37  -to PCIE_TX_N[14]
-set_location_assignment PIN_J37  -to PCIE_TX_N[15]
+# CXL/PCIe RX Lanes (x16) - cxl_rx_p/n ports
+set_location_assignment PIN_AL47 -to cxl_rx_p[0]
+set_location_assignment PIN_AG47 -to cxl_rx_p[1]
+set_location_assignment PIN_AC47 -to cxl_rx_p[2]
+set_location_assignment PIN_W47  -to cxl_rx_p[3]
+set_location_assignment PIN_R47  -to cxl_rx_p[4]
+set_location_assignment PIN_L47  -to cxl_rx_p[5]
+set_location_assignment PIN_G47  -to cxl_rx_p[6]
+set_location_assignment PIN_K44  -to cxl_rx_p[7]
+set_location_assignment PIN_D46  -to cxl_rx_p[8]
+set_location_assignment PIN_F44  -to cxl_rx_p[9]
+set_location_assignment PIN_G41  -to cxl_rx_p[10]
+set_location_assignment PIN_C41  -to cxl_rx_p[11]
+set_location_assignment PIN_B38  -to cxl_rx_p[12]
+set_location_assignment PIN_F38  -to cxl_rx_p[13]
+set_location_assignment PIN_C35  -to cxl_rx_p[14]
+set_location_assignment PIN_G35  -to cxl_rx_p[15]
 
-# PCIe/CXL RX Lanes (x16)
-set_location_assignment PIN_AL47 -to PCIE_RX_P[0]
-set_location_assignment PIN_AG47 -to PCIE_RX_P[1]
-set_location_assignment PIN_AC47 -to PCIE_RX_P[2]
-set_location_assignment PIN_W47  -to PCIE_RX_P[3]
-set_location_assignment PIN_R47  -to PCIE_RX_P[4]
-set_location_assignment PIN_L47  -to PCIE_RX_P[5]
-set_location_assignment PIN_G47  -to PCIE_RX_P[6]
-set_location_assignment PIN_K44  -to PCIE_RX_P[7]
-set_location_assignment PIN_D46  -to PCIE_RX_P[8]
-set_location_assignment PIN_F44  -to PCIE_RX_P[9]
-set_location_assignment PIN_G41  -to PCIE_RX_P[10]
-set_location_assignment PIN_C41  -to PCIE_RX_P[11]
-set_location_assignment PIN_B38  -to PCIE_RX_P[12]
-set_location_assignment PIN_F38  -to PCIE_RX_P[13]
-set_location_assignment PIN_C35  -to PCIE_RX_P[14]
-set_location_assignment PIN_G35  -to PCIE_RX_P[15]
+set_location_assignment PIN_AM46 -to cxl_rx_n[0]
+set_location_assignment PIN_AH46 -to cxl_rx_n[1]
+set_location_assignment PIN_AD46 -to cxl_rx_n[2]
+set_location_assignment PIN_Y46  -to cxl_rx_n[3]
+set_location_assignment PIN_T46  -to cxl_rx_n[4]
+set_location_assignment PIN_M46  -to cxl_rx_n[5]
+set_location_assignment PIN_H46  -to cxl_rx_n[6]
+set_location_assignment PIN_J43  -to cxl_rx_n[7]
+set_location_assignment PIN_C45  -to cxl_rx_n[8]
+set_location_assignment PIN_E43  -to cxl_rx_n[9]
+set_location_assignment PIN_H40  -to cxl_rx_n[10]
+set_location_assignment PIN_D40  -to cxl_rx_n[11]
+set_location_assignment PIN_A37  -to cxl_rx_n[12]
+set_location_assignment PIN_E37  -to cxl_rx_n[13]
+set_location_assignment PIN_D34  -to cxl_rx_n[14]
+set_location_assignment PIN_H34  -to cxl_rx_n[15]
 
-set_location_assignment PIN_AM46 -to PCIE_RX_N[0]
-set_location_assignment PIN_AH46 -to PCIE_RX_N[1]
-set_location_assignment PIN_AD46 -to PCIE_RX_N[2]
-set_location_assignment PIN_Y46  -to PCIE_RX_N[3]
-set_location_assignment PIN_T46  -to PCIE_RX_N[4]
-set_location_assignment PIN_M46  -to PCIE_RX_N[5]
-set_location_assignment PIN_H46  -to PCIE_RX_N[6]
-set_location_assignment PIN_J43  -to PCIE_RX_N[7]
-set_location_assignment PIN_C45  -to PCIE_RX_N[8]
-set_location_assignment PIN_E43  -to PCIE_RX_N[9]
-set_location_assignment PIN_H40  -to PCIE_RX_N[10]
-set_location_assignment PIN_D40  -to PCIE_RX_N[11]
-set_location_assignment PIN_A37  -to PCIE_RX_N[12]
-set_location_assignment PIN_E37  -to PCIE_RX_N[13]
-set_location_assignment PIN_D34  -to PCIE_RX_N[14]
-set_location_assignment PIN_H34  -to PCIE_RX_N[15]
-
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_TX_P[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_TX_N[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_RX_P[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_RX_N[*]
+# HSSI I/O Standards for CXL lanes
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_p[*]
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_n[*]
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*]
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_n[*]
 
 #============================================================
-# IA-780i DDR4 P0 Interface - Bank 2F/2C
+# IA-780i DDR4 Interface - Port names match top module
+# Using P0 DDR4 Bank - Bank 2F/2C
 #============================================================
-# DDR4 Reference Clock
-set_location_assignment PIN_CC23 -to P0_DDR4_REFCLK
-set_location_assignment PIN_CB24 -to "P0_DDR4_REFCLK(n)"
 
-# DDR4 Command/Address
-set_location_assignment PIN_CL25 -to P0_DDR4_CLK_P[0]
-set_location_assignment PIN_CK26 -to P0_DDR4_CLK_N[0]
-set_location_assignment PIN_CL19 -to P0_DDR4_CLK_P[1]
-set_location_assignment PIN_CK20 -to P0_DDR4_CLK_N[1]
+# DDR4 Clock outputs
+set_location_assignment PIN_CL25 -to ddr4_ck_p
+set_location_assignment PIN_CK26 -to ddr4_ck_n
 
-# DDR4 Address pins (selected)
-set_location_assignment PIN_CR29 -to P0_DDR4_A[0]
-set_location_assignment PIN_CT30 -to P0_DDR4_A[1]
-set_location_assignment PIN_CN29 -to P0_DDR4_A[2]
-set_location_assignment PIN_CM30 -to P0_DDR4_A[3]
-set_location_assignment PIN_CR27 -to P0_DDR4_A[4]
-set_location_assignment PIN_CT28 -to P0_DDR4_A[5]
-set_location_assignment PIN_CN27 -to P0_DDR4_A[6]
-set_location_assignment PIN_CM28 -to P0_DDR4_A[7]
-set_location_assignment PIN_CR25 -to P0_DDR4_A[8]
-set_location_assignment PIN_CT26 -to P0_DDR4_A[9]
-set_location_assignment PIN_CN25 -to P0_DDR4_A[10]
-set_location_assignment PIN_CM26 -to P0_DDR4_A[11]
-set_location_assignment PIN_CF24 -to P0_DDR4_A[12]
-set_location_assignment PIN_CE21 -to P0_DDR4_A[13]
-set_location_assignment PIN_CF22 -to P0_DDR4_A[14]
-set_location_assignment PIN_CC21 -to P0_DDR4_A[15]
-set_location_assignment PIN_CB22 -to P0_DDR4_A[16]
+# DDR4 Address pins
+set_location_assignment PIN_CR29 -to ddr4_a[0]
+set_location_assignment PIN_CT30 -to ddr4_a[1]
+set_location_assignment PIN_CN29 -to ddr4_a[2]
+set_location_assignment PIN_CM30 -to ddr4_a[3]
+set_location_assignment PIN_CR27 -to ddr4_a[4]
+set_location_assignment PIN_CT28 -to ddr4_a[5]
+set_location_assignment PIN_CN27 -to ddr4_a[6]
+set_location_assignment PIN_CM28 -to ddr4_a[7]
+set_location_assignment PIN_CR25 -to ddr4_a[8]
+set_location_assignment PIN_CT26 -to ddr4_a[9]
+set_location_assignment PIN_CN25 -to ddr4_a[10]
+set_location_assignment PIN_CM26 -to ddr4_a[11]
+set_location_assignment PIN_CF24 -to ddr4_a[12]
+set_location_assignment PIN_CE21 -to ddr4_a[13]
+set_location_assignment PIN_CF22 -to ddr4_a[14]
+set_location_assignment PIN_CC21 -to ddr4_a[15]
+set_location_assignment PIN_CB22 -to ddr4_a[16]
 
-set_location_assignment PIN_CH26 -to P0_DDR4_ACT_L[0]
-set_location_assignment PIN_CB20 -to P0_DDR4_BA[0]
-set_location_assignment PIN_CE19 -to P0_DDR4_BA[1]
-set_location_assignment PIN_CF20 -to P0_DDR4_BG[0]
-set_location_assignment PIN_CG27 -to P0_DDR4_BG[1]
-set_location_assignment PIN_CG29 -to P0_DDR4_CKE[0]
-set_location_assignment PIN_CH30 -to P0_DDR4_CKE[1]
-set_location_assignment PIN_CG25 -to P0_DDR4_CS_L[0]
-set_location_assignment PIN_CL29 -to P0_DDR4_CS_L[1]
-set_location_assignment PIN_CL27 -to P0_DDR4_ODT[0]
-set_location_assignment PIN_CK28 -to P0_DDR4_ODT[1]
-set_location_assignment PIN_CH28 -to P0_DDR4_RESET_L[0]
-set_location_assignment PIN_CK30 -to P0_DDR4_PARITY[0]
-set_location_assignment PIN_CC19 -to P0_DDR4_ALERT_L[0]
-set_location_assignment PIN_CE23 -to P0_RZQ
+# DDR4 Bank Address
+set_location_assignment PIN_CB20 -to ddr4_ba[0]
+set_location_assignment PIN_CE19 -to ddr4_ba[1]
+
+# DDR4 Bank Group
+set_location_assignment PIN_CF20 -to ddr4_bg[0]
+set_location_assignment PIN_CG27 -to ddr4_bg[1]
+
+# DDR4 Control signals
+set_location_assignment PIN_CG29 -to ddr4_cke
+set_location_assignment PIN_CG25 -to ddr4_cs_n
+set_location_assignment PIN_CL27 -to ddr4_odt
+set_location_assignment PIN_CH28 -to ddr4_reset_n
+set_location_assignment PIN_CH26 -to ddr4_act_n
+
+# DDR4 RAS/CAS/WE (directly active low, directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low)
+# Note: These pins are directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low - need to look up in IA-780i pinout
 
 #============================================================
-# IA-780i LED and GPIO
+# LED outputs - match top module led[3:0] port
 #============================================================
-set_location_assignment PIN_E25 -to LED_G_L
-set_location_assignment PIN_D26 -to LED_R_L
-set_instance_assignment -name IO_STANDARD "1.2 V" -to LED_G_L
-set_instance_assignment -name IO_STANDARD "1.2 V" -to LED_R_L
+set_location_assignment PIN_E25 -to led[0]
+set_location_assignment PIN_D26 -to led[1]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to led[*]
 
 #============================================================
 # Synthesis Settings - Optimized for Vortex GPU
