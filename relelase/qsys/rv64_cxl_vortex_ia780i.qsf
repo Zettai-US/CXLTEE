@@ -82,14 +82,15 @@ set_instance_assignment -name IO_STANDARD "1.2 V" -to rst_n
 # Port names match rv64_cxl_vortex_top.sv
 #============================================================
 
-# CXL Reference Clock (100MHz HCSL)
-# refclk0 is single-ended input for R-Tile
+# CXL Reference Clock (100MHz HCSL differential)
+# refclk0 is the positive side of differential HCSL reference clock for R-Tile
 set_location_assignment PIN_AR37 -to refclk0
+set_location_assignment PIN_AT38 -to "refclk0(n)"
 set_instance_assignment -name IO_STANDARD HCSL -to refclk0
 
 # PCIe Reset (active low) - maps to pcie_perst_n
 set_location_assignment PIN_L31 -to pcie_perst_n
-set_instance_assignment -name IO_STANDARD "1.0 V" -to pcie_perst_n
+set_instance_assignment -name IO_STANDARD "1.0 V" -to pcie_perst_n -entity rv64_cxl_vortex_top
 
 # CXL/PCIe TX Lanes (x16) - cxl_tx_p/n ports
 set_location_assignment PIN_AR41 -to cxl_tx_p[0]
@@ -100,14 +101,14 @@ set_location_assignment PIN_AG41 -to cxl_tx_p[4]
 set_location_assignment PIN_AF44 -to cxl_tx_p[5]
 set_location_assignment PIN_AC41 -to cxl_tx_p[6]
 set_location_assignment PIN_AB44 -to cxl_tx_p[7]
-set_location_assignment PIN_W41  -to cxl_tx_p[8]
-set_location_assignment PIN_V44  -to cxl_tx_p[9]
-set_location_assignment PIN_R41  -to cxl_tx_p[10]
-set_location_assignment PIN_P44  -to cxl_tx_p[11]
-set_location_assignment PIN_L41  -to cxl_tx_p[12]
-set_location_assignment PIN_V38  -to cxl_tx_p[13]
-set_location_assignment PIN_P38  -to cxl_tx_p[14]
-set_location_assignment PIN_K38  -to cxl_tx_p[15]
+set_location_assignment PIN_W41 -to cxl_tx_p[8]
+set_location_assignment PIN_V44 -to cxl_tx_p[9]
+set_location_assignment PIN_R41 -to cxl_tx_p[10]
+set_location_assignment PIN_P44 -to cxl_tx_p[11]
+set_location_assignment PIN_L41 -to cxl_tx_p[12]
+set_location_assignment PIN_V38 -to cxl_tx_p[13]
+set_location_assignment PIN_P38 -to cxl_tx_p[14]
+set_location_assignment PIN_K38 -to cxl_tx_p[15]
 
 set_location_assignment PIN_AT40 -to cxl_tx_n[0]
 set_location_assignment PIN_AN43 -to cxl_tx_n[1]
@@ -117,55 +118,55 @@ set_location_assignment PIN_AH40 -to cxl_tx_n[4]
 set_location_assignment PIN_AE43 -to cxl_tx_n[5]
 set_location_assignment PIN_AD40 -to cxl_tx_n[6]
 set_location_assignment PIN_AA43 -to cxl_tx_n[7]
-set_location_assignment PIN_Y40  -to cxl_tx_n[8]
-set_location_assignment PIN_U43  -to cxl_tx_n[9]
-set_location_assignment PIN_T40  -to cxl_tx_n[10]
-set_location_assignment PIN_N43  -to cxl_tx_n[11]
-set_location_assignment PIN_M40  -to cxl_tx_n[12]
-set_location_assignment PIN_U37  -to cxl_tx_n[13]
-set_location_assignment PIN_N37  -to cxl_tx_n[14]
-set_location_assignment PIN_J37  -to cxl_tx_n[15]
+set_location_assignment PIN_Y40 -to cxl_tx_n[8]
+set_location_assignment PIN_U43 -to cxl_tx_n[9]
+set_location_assignment PIN_T40 -to cxl_tx_n[10]
+set_location_assignment PIN_N43 -to cxl_tx_n[11]
+set_location_assignment PIN_M40 -to cxl_tx_n[12]
+set_location_assignment PIN_U37 -to cxl_tx_n[13]
+set_location_assignment PIN_N37 -to cxl_tx_n[14]
+set_location_assignment PIN_J37 -to cxl_tx_n[15]
 
 # CXL/PCIe RX Lanes (x16) - cxl_rx_p/n ports
 set_location_assignment PIN_AL47 -to cxl_rx_p[0]
 set_location_assignment PIN_AG47 -to cxl_rx_p[1]
 set_location_assignment PIN_AC47 -to cxl_rx_p[2]
-set_location_assignment PIN_W47  -to cxl_rx_p[3]
-set_location_assignment PIN_R47  -to cxl_rx_p[4]
-set_location_assignment PIN_L47  -to cxl_rx_p[5]
-set_location_assignment PIN_G47  -to cxl_rx_p[6]
-set_location_assignment PIN_K44  -to cxl_rx_p[7]
-set_location_assignment PIN_D46  -to cxl_rx_p[8]
-set_location_assignment PIN_F44  -to cxl_rx_p[9]
-set_location_assignment PIN_G41  -to cxl_rx_p[10]
-set_location_assignment PIN_C41  -to cxl_rx_p[11]
-set_location_assignment PIN_B38  -to cxl_rx_p[12]
-set_location_assignment PIN_F38  -to cxl_rx_p[13]
-set_location_assignment PIN_C35  -to cxl_rx_p[14]
-set_location_assignment PIN_G35  -to cxl_rx_p[15]
+set_location_assignment PIN_W47 -to cxl_rx_p[3]
+set_location_assignment PIN_R47 -to cxl_rx_p[4]
+set_location_assignment PIN_L47 -to cxl_rx_p[5]
+set_location_assignment PIN_G47 -to cxl_rx_p[6]
+set_location_assignment PIN_K44 -to cxl_rx_p[7]
+set_location_assignment PIN_D46 -to cxl_rx_p[8]
+set_location_assignment PIN_F44 -to cxl_rx_p[9]
+set_location_assignment PIN_G41 -to cxl_rx_p[10]
+set_location_assignment PIN_C41 -to cxl_rx_p[11]
+set_location_assignment PIN_B38 -to cxl_rx_p[12]
+set_location_assignment PIN_F38 -to cxl_rx_p[13]
+set_location_assignment PIN_C35 -to cxl_rx_p[14]
+set_location_assignment PIN_G35 -to cxl_rx_p[15]
 
 set_location_assignment PIN_AM46 -to cxl_rx_n[0]
 set_location_assignment PIN_AH46 -to cxl_rx_n[1]
 set_location_assignment PIN_AD46 -to cxl_rx_n[2]
-set_location_assignment PIN_Y46  -to cxl_rx_n[3]
-set_location_assignment PIN_T46  -to cxl_rx_n[4]
-set_location_assignment PIN_M46  -to cxl_rx_n[5]
-set_location_assignment PIN_H46  -to cxl_rx_n[6]
-set_location_assignment PIN_J43  -to cxl_rx_n[7]
-set_location_assignment PIN_C45  -to cxl_rx_n[8]
-set_location_assignment PIN_E43  -to cxl_rx_n[9]
-set_location_assignment PIN_H40  -to cxl_rx_n[10]
-set_location_assignment PIN_D40  -to cxl_rx_n[11]
-set_location_assignment PIN_A37  -to cxl_rx_n[12]
-set_location_assignment PIN_E37  -to cxl_rx_n[13]
-set_location_assignment PIN_D34  -to cxl_rx_n[14]
-set_location_assignment PIN_H34  -to cxl_rx_n[15]
+set_location_assignment PIN_Y46 -to cxl_rx_n[3]
+set_location_assignment PIN_T46 -to cxl_rx_n[4]
+set_location_assignment PIN_M46 -to cxl_rx_n[5]
+set_location_assignment PIN_H46 -to cxl_rx_n[6]
+set_location_assignment PIN_J43 -to cxl_rx_n[7]
+set_location_assignment PIN_C45 -to cxl_rx_n[8]
+set_location_assignment PIN_E43 -to cxl_rx_n[9]
+set_location_assignment PIN_H40 -to cxl_rx_n[10]
+set_location_assignment PIN_D40 -to cxl_rx_n[11]
+set_location_assignment PIN_A37 -to cxl_rx_n[12]
+set_location_assignment PIN_E37 -to cxl_rx_n[13]
+set_location_assignment PIN_D34 -to cxl_rx_n[14]
+set_location_assignment PIN_H34 -to cxl_rx_n[15]
 
 # HSSI I/O Standards for CXL lanes
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_p[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_n[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_n[*]
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_p[*] -entity rv64_cxl_vortex_top
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_n[*] -entity rv64_cxl_vortex_top
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*] -entity rv64_cxl_vortex_top
+set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_n[*] -entity rv64_cxl_vortex_top
 
 #============================================================
 # IA-780i DDR4 Interface - Port names match top module
@@ -218,7 +219,7 @@ set_location_assignment PIN_CH26 -to ddr4_act_n
 #============================================================
 set_location_assignment PIN_E25 -to led[0]
 set_location_assignment PIN_D26 -to led[1]
-set_instance_assignment -name IO_STANDARD "1.2 V" -to led[*]
+set_instance_assignment -name IO_STANDARD "1.2 V" -to led[*] -entity rv64_cxl_vortex_top
 
 #============================================================
 # Synthesis Settings - Optimized for Vortex GPU

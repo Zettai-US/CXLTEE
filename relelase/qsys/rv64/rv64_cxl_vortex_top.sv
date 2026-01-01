@@ -170,6 +170,36 @@ module rv64_cxl_vortex_top
     logic [31:0]              kernel_status;
     vortex_perf_counters_t    perf_counters;
 
+    // ========================================================================
+    // Performance Counter and Kernel Args Wiring
+    // ========================================================================
+    // Connect kernel_cycles from perf_counters
+    assign kernel_cycles = perf_counters.cycles;
+
+    // Connect kernel_perf_counters array from perf_counters struct
+    assign kernel_perf_counters[0] = perf_counters.cycles;
+    assign kernel_perf_counters[1] = perf_counters.instrs;
+    assign kernel_perf_counters[2] = perf_counters.mem_reads;
+    assign kernel_perf_counters[3] = perf_counters.mem_writes;
+    assign kernel_perf_counters[4] = perf_counters.cache_hits;
+    assign kernel_perf_counters[5] = perf_counters.cache_misses;
+    assign kernel_perf_counters[6] = perf_counters.branch_taken;
+    assign kernel_perf_counters[7] = perf_counters.branch_not_taken;
+
+    // Convert kernel_desc (sqe_vx_t) to kernel_args (vortex_kernel_args_t)
+    assign kernel_args.pc_start        = kernel_desc.base_ptr;
+    assign kernel_args.num_warps       = (kernel_desc.grid_x * kernel_desc.grid_y * kernel_desc.grid_z *
+                                          kernel_desc.block_x * kernel_desc.block_y * kernel_desc.block_z + 31) / 32;
+    assign kernel_args.num_threads     = kernel_desc.grid_x * kernel_desc.grid_y * kernel_desc.grid_z *
+                                         kernel_desc.block_x * kernel_desc.block_y * kernel_desc.block_z;
+    assign kernel_args.grid_x          = kernel_desc.grid_x;
+    assign kernel_args.grid_y          = kernel_desc.grid_y;
+    assign kernel_args.grid_z          = kernel_desc.grid_z;
+    assign kernel_args.block_x         = kernel_desc.block_x;
+    assign kernel_args.block_y         = kernel_desc.block_y;
+    assign kernel_args.block_z         = kernel_desc.block_z;
+    assign kernel_args.kernel_param_ptr = kernel_desc.kernel_param_ptr;
+
     // Queue Manager signals
     logic        doorbell_trigger;
     sqe_vx_t     sq_descriptor;
@@ -204,7 +234,7 @@ module rv64_cxl_vortex_top
 
         // Reset (active low)
         .resetn(pcie_perst_n),
-        .nInit_done(rst_n),  // FPGA config done
+        .nInit_done(1'b0),  // FPGA config done - active low, tie to 0 to indicate config complete
 
         // PLL lock output
         .pll_lock_o(),  // Unused

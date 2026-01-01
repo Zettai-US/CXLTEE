@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<preferences>
- <debug showDebugMenu="0" />
- <window width="2190" height="1284" x="-3" y="31" />
- <systemtable filter="All Interfaces" />
- <library
-   expandedCategories="Library,Library/Basic Functions/Simulation; Debug and Verification/Debug and Performance,Existing IP Variants,Library/Basic Functions/Bridges and Adaptors,Library/Interface Protocols/Serial,Library/Interface Protocols,Project,Library/Basic Functions/Simulation; Debug and Verification,Library/Basic Functions,Library/Basic Functions/Bridges and Adaptors/Memory Mapped" />
- <generation path="" simulation="VERILOG" vcs="1" />
-</preferences>
