@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB027R29A1E2VR3"
+     defaultValue="AGIB023R18A1E1V"
      onHdl="0"
      affectsHdl="1" />
   <parameter

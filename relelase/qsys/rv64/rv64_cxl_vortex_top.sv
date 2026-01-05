@@ -9,43 +9,76 @@ module rv64_cxl_vortex_top
     import cxl_memuring_pkg::*;
     import cxl_memuring_vortex_pkg::*;
 (
-    // Global clock and reset
-    input  logic clk,
-    input  logic rst_n,
+    // =========================================================================
+    // PCIe / CXL Interface (directly to R-tile pins)
+    // =========================================================================
+    input  wire                 PERST_L,
+    input  wire                 PCIE_REFCLK0,
+    input  wire                 PCIE_REFCLK1,
+    input  wire [15:0]          PCIE_RX_P,
+    input  wire [15:0]          PCIE_RX_N,
+    output wire [15:0]          PCIE_TX_P,
+    output wire [15:0]          PCIE_TX_N,
 
-    // CXL Physical Interface (16 lanes, x16)
-    input  logic [15:0] cxl_rx_p,
-    input  logic [15:0] cxl_rx_n,
-    output logic [15:0] cxl_tx_p,
-    output logic [15:0] cxl_tx_n,
-    // Single-ended reference clock (HCSL standard - positive side only)
-    // The R-tile expects a single-ended clock connection to refclk0
-    input  logic        refclk0,
+    // =========================================================================
+    // General Clocks
+    // =========================================================================
+    input  wire                 USER_CLK,        // 100MHz user clock
 
-    // PCIe Reset
-    input  logic        pcie_perst_n,
+    // =========================================================================
+    // DDR4 Port 0 Interface
+    // =========================================================================
+    input  wire                 P0_DDR4_REFCLK,
+    output wire [1:0]           P0_DDR4_CLK_P,
+    output wire [1:0]           P0_DDR4_CLK_N,
+    output wire [16:0]          P0_DDR4_A,
+    output wire [0:0]           P0_DDR4_ACT_L,
+    output wire [1:0]           P0_DDR4_BA,
+    output wire [1:0]           P0_DDR4_BG,
+    output wire [1:0]           P0_DDR4_CKE,
+    output wire [1:0]           P0_DDR4_CS_L,
+    output wire [1:0]           P0_DDR4_ODT,
+    output wire [0:0]           P0_DDR4_RESET_L,
+    output wire [0:0]           P0_DDR4_PARITY,
+    input  wire [0:0]           P0_DDR4_ALERT_L,
+    inout  wire [7:0]           P0_DDR4_DM,
+    inout  wire [7:0]           P0_DDR4_DQS_P,
+    inout  wire [7:0]           P0_DDR4_DQS_N,
+    inout  wire [63:0]          P0_DDR4_DQ,
+    input  wire                 P0_RZQ,
 
-    // DDR4 Interface (Device local memory)
-    output logic        ddr4_ck_p,
-    output logic        ddr4_ck_n,
-    output logic [16:0] ddr4_a,
-    output logic [1:0]  ddr4_ba,
-    output logic [1:0]  ddr4_bg,
-    output logic        ddr4_cke,
-    output logic        ddr4_cs_n,
-    output logic        ddr4_odt,
-    output logic        ddr4_ras_n,
-    output logic        ddr4_cas_n,
-    output logic        ddr4_we_n,
-    output logic        ddr4_reset_n,
-    output logic        ddr4_act_n,
-    inout  wire [8:0]  ddr4_dqs_p,
-    inout  wire [8:0]  ddr4_dqs_n,
-    inout  wire [71:0] ddr4_dq,
-    inout  wire [8:0]  ddr4_dm_n,
+    // =========================================================================
+    // DDR4 Port 1 Interface
+    // =========================================================================
+    input  wire                 P1_DDR4_REFCLK,
+    output wire [1:0]           P1_DDR4_CLK_P,
+    output wire [1:0]           P1_DDR4_CLK_N,
+    output wire [16:0]          P1_DDR4_A,
+    output wire [0:0]           P1_DDR4_ACT_L,
+    output wire [1:0]           P1_DDR4_BA,
+    output wire [1:0]           P1_DDR4_BG,
+    output wire [1:0]           P1_DDR4_CKE,
+    output wire [1:0]           P1_DDR4_CS_L,
+    output wire [1:0]           P1_DDR4_ODT,
+    output wire [0:0]           P1_DDR4_RESET_L,
+    output wire [0:0]           P1_DDR4_PARITY,
+    input  wire [0:0]           P1_DDR4_ALERT_L,
+    inout  wire [7:0]           P1_DDR4_DM,
+    inout  wire [7:0]           P1_DDR4_DQS_P,
+    inout  wire [7:0]           P1_DDR4_DQS_N,
+    inout  wire [63:0]          P1_DDR4_DQ,
+    input  wire                 P1_RZQ,
 
+    // =========================================================================
     // Status LEDs
-    output logic [3:0] led
+    // =========================================================================
+    output wire                 LED_G_L,         // Green LED (active low)
+    output wire                 LED_R_L,         // Red LED (active low)
+
+    // =========================================================================
+    // Debug Interface
+    // =========================================================================
+    inout  wire                 DEBUG_TP         // Test point
 );
 
     // ========================================================================

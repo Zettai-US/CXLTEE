@@ -604,7 +604,7 @@
 --------------------
 
    SYS_INFO_DEVICE_FAMILY                            : Agilex 7
-   SYS_INFO_DEVICE                                   : AGIB027R29A1E2VR3
+   SYS_INFO_DEVICE                                   : AGIB023R18A1E1V
    SYS_INFO_DEVICE_SPEEDGRADE                        : 2
    SYS_INFO_DEVICE_TEMPERATURE_GRADE                 : EXTENDED
    SYS_INFO_DEVICE_POWER_MODEL                       : STANDARD_POWER
