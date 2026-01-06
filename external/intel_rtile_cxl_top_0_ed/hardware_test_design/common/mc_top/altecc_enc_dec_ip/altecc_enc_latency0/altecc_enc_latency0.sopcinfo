@@ -4,8 +4,8 @@
  kind="altecc_enc_latency0"
  version="1.0"
  fabric="QSYS">
- <!-- Format version 24.1 115 (Future versions may contain additional information.) -->
- <!-- 2025.08.03.08:55:59 -->
+ <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
+ <!-- 2026.01.06.00:06:35 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -45,7 +45,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE_SPEEDGRADE">
   <type>java.lang.String</type>
-  <value>2</value>
+  <value>1</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -81,9 +81,9 @@
  <module
    name="altecc_0"
    kind="altecc"
-   version="19.1.4"
-   entity="altecc_enc_latency0_altecc_1914_xfsfwyy"
-   library="altecc_1914"
+   version="19.1.7"
+   entity="altecc_enc_latency0_altecc_1917_u7wipdy"
+   library="altecc_1917"
    path="altecc_0"
    hpath="altecc_0"
    className="altecc">
@@ -186,7 +186,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="data" kind="conduit_end" version="24.1">
+  <interface name="data" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -240,7 +240,7 @@ parameters are a RESULT of the module parameters. -->
     <role>data</role>
    </port>
   </interface>
-  <interface name="q" kind="conduit_end" version="24.1">
+  <interface name="q" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -305,7 +305,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IModule</subtype>
   <displayName>ALTECC Intel FPGA IP</displayName>
-  <version>19.1.4</version>
+  <version>19.1.7</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -313,8 +313,8 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Conduit</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
- <reportVersion>24.1 115</reportVersion>
+ <reportVersion>25.1 129</reportVersion>
  <uniqueIdentifier></uniqueIdentifier>
 </EnsembleReport>

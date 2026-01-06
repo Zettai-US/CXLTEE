@@ -59,9 +59,9 @@
         </parameters>
         <interconnectAssignments></interconnectAssignments>
         <className>altecc</className>
-        <version>19.1.4</version>
+        <version>19.1.7</version>
         <name>altecc_0</name>
-        <uniqueName>altecc_dec_latency1_altecc_1914_bxbrpla</uniqueName>
+        <uniqueName>altecc_dec_latency1_altecc_1917_qolpqra</uniqueName>
         <nonce>0</nonce>
         <incidentConnections></incidentConnections>
         <path>altecc_dec_latency1.altecc_0</path>

@@ -49,6 +49,10 @@
             <value>true</value>
           </parameter>
           <parameter>
+            <name>GUI_DISABLE_REG_POWER_UP_VALUE</name>
+            <value>false</value>
+          </parameter>
+          <parameter>
             <name>GUI_Depth</name>
             <value>256</value>
           </parameter>
@@ -191,9 +195,9 @@
         </parameters>
         <interconnectAssignments></interconnectAssignments>
         <className>fifo</className>
-        <version>19.2.7</version>
+        <version>19.4.0</version>
         <name>fifo_0</name>
-        <uniqueName>fifo_8b_256w_show_ahead_fifo_1927_mrd5iwy</uniqueName>
+        <uniqueName>fifo_8b_256w_show_ahead_fifo_1940_7ats2oa</uniqueName>
         <nonce>0</nonce>
         <incidentConnections></incidentConnections>
         <path>fifo_8b_256w_show_ahead.fifo_0</path>

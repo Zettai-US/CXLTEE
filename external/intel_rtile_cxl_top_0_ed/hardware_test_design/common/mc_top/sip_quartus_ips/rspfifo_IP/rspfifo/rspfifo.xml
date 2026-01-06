@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2025.08.03.08:56:56"
- outputDirectory="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/">
+ date="2026.01.06.00:07:51"
+ outputDirectory="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -30,7 +30,7 @@
   <parameter
      name="AUTO_DEVICE_SPEEDGRADE"
      type="String"
-     defaultValue="2"
+     defaultValue="1"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -67,34 +67,34 @@
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_UNIQUE_ID" value="" />
-  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="1" />
   <generatedFiles>
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/synth/rspfifo.v"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/synth/rspfifo.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/synth/rspfifo.v"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/synth/rspfifo.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo.ip" />
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo.ip" />
   </sourceFiles>
   <childSourceFiles>
-   <file
-       path="/home/steve/opt/unionfs/alt_24_1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
+   <file path="/opt/altera_pro/25.1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="rspfifo">"Generating: rspfifo"</message>
-   <message level="Info" culprit="rspfifo">"Generating: rspfifo_fifo_1927_y5j447y"</message>
+   <message level="Info" culprit="rspfifo">"Generating: rspfifo_fifo_1940_u6bybby"</message>
   </messages>
  </entity>
- <entity kind="fifo" version="19.2.7" name="rspfifo_fifo_1927_y5j447y">
+ <entity kind="fifo" version="19.4.0" name="rspfifo_fifo_1940_u6bybby">
   <parameter name="GUI_Full" value="true" />
   <parameter name="GUI_RdUsedw_width" value="6" />
   <parameter name="GUI_AlmostFullThr" value="1" />
+  <parameter name="GUI_DISABLE_REG_POWER_UP_VALUE" value="false" />
   <parameter name="GUI_AlmostEmpty" value="false" />
   <parameter name="DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="GUI_RAM_BLOCK_TYPE" value="Auto" />
@@ -137,28 +137,27 @@
   <parameter name="GUI_Width" value="560" />
   <generatedFiles>
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/fifo_1927/synth/rspfifo_fifo_1927_y5j447y.v"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/fifo_1940/synth/rspfifo_fifo_1940_u6bybby.v"
        attributes="" />
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/fifo_1927/synth/rspfifo_fifo_1927_y5j447y.sdc"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/fifo_1940/synth/rspfifo_fifo_1940_u6bybby.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/fifo_1927/synth/rspfifo_fifo_1927_y5j447y.v"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/fifo_1940/synth/rspfifo_fifo_1940_u6bybby.v"
        attributes="" />
    <file
-       path="/tmp/alt0303_12999260468794332030.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/rspfifo/fifo_1927/synth/rspfifo_fifo_1927_y5j447y.sdc"
+       path="/home/victoryang00/firesim_qts/external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/fifo_1940/synth/rspfifo_fifo_1940_u6bybby.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </childGeneratedFiles>
   <sourceFiles>
-   <file
-       path="/home/steve/opt/unionfs/alt_24_1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
+   <file path="/opt/altera_pro/25.1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
   <instantiator instantiator="rspfifo" as="fifo_0" />
   <messages>
-   <message level="Info" culprit="rspfifo">"Generating: rspfifo_fifo_1927_y5j447y"</message>
+   <message level="Info" culprit="rspfifo">"Generating: rspfifo_fifo_1940_u6bybby"</message>
   </messages>
  </entity>
 </deploy>

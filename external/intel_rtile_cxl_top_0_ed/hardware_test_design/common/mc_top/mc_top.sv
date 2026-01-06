@@ -601,7 +601,7 @@ module mc_top
     for( genvar chanCount = 0; chanCount < MC_CHANNEL; chanCount=chanCount+1 )
     begin : GEN_CHAN_COUNT_ECC_OFF
 
-        always_comb 
+        always_comb
         begin
           // == to emif ==
             emif_amm_read[ chanCount ]       = mem_read_rmw_mclk[    chanCount ];
@@ -609,16 +609,18 @@ module mc_top
             emif_amm_address[ chanCount ]    = mem_address_rmw_mclk[ chanCount ];
             emif_amm_byteenable[ chanCount ] = '1;
 
-            emif_amm_writedata[ chanCount ][MC_HA_DP_DATA_WIDTH-1:0]                     = mem_writedata_rmw_mclk[    chanCount ];
-            emif_amm_writedata[ chanCount ][MC_HA_DP_DATA_WIDTH]                         = mem_write_poison_rmw_mclk[ chanCount ];
-            emif_amm_writedata[ chanCount ][EMIF_AMM_DATA_WIDTH-1:MC_HA_DP_DATA_WIDTH+1] = '0;
+            // For x64 non-ECC where EMIF_AMM_DATA_WIDTH == MC_HA_DP_DATA_WIDTH,
+            // no poison bit storage - just direct data mapping
+            emif_amm_writedata[ chanCount ] = '0;
+            emif_amm_writedata[ chanCount ][MC_HA_DP_DATA_WIDTH-1:0] = mem_writedata_rmw_mclk[ chanCount ];
 
           // == from emif ==
             mem_ready_rmw_mclk[chanCount]              = emif_amm_ready[chanCount] ;
 
-          // ==== releaded to read response ====
+          // ==== related to read response ====
             mem_readdata_rmw_mclk[ chanCount ]       = emif_amm_readdata[ chanCount ][MC_HA_DP_DATA_WIDTH-1:0];
-            mem_read_poison_rmw_mclk[ chanCount ]    = emif_amm_readdata[ chanCount ][MC_HA_DP_DATA_WIDTH];
+            // Poison bit not supported in x64 non-ECC mode (no extra bits in EMIF bus)
+            mem_read_poison_rmw_mclk[ chanCount ]    = 1'b0;
             mem_readdatavalid_rmw_mclk[ chanCount ]  = emif_amm_readdatavalid[ chanCount ] ;
         end
 

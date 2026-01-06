@@ -30,18 +30,18 @@ module rv64_cxl_vortex_top
     input  wire                 USER_CLK,        // 100MHz user clock
 
     // =========================================================================
-    // DDR4 Port 0 Interface
+    // DDR4 Port 0 Interface (x64 single-rank, CK_WIDTH=1)
     // =========================================================================
     input  wire                 P0_DDR4_REFCLK,
-    output wire [1:0]           P0_DDR4_CLK_P,
-    output wire [1:0]           P0_DDR4_CLK_N,
+    output wire [0:0]           P0_DDR4_CLK_P,
+    output wire [0:0]           P0_DDR4_CLK_N,
     output wire [16:0]          P0_DDR4_A,
     output wire [0:0]           P0_DDR4_ACT_L,
     output wire [1:0]           P0_DDR4_BA,
     output wire [1:0]           P0_DDR4_BG,
-    output wire [1:0]           P0_DDR4_CKE,
-    output wire [1:0]           P0_DDR4_CS_L,
-    output wire [1:0]           P0_DDR4_ODT,
+    output wire [0:0]           P0_DDR4_CKE,
+    output wire [0:0]           P0_DDR4_CS_L,
+    output wire [0:0]           P0_DDR4_ODT,
     output wire [0:0]           P0_DDR4_RESET_L,
     output wire [0:0]           P0_DDR4_PARITY,
     input  wire [0:0]           P0_DDR4_ALERT_L,
@@ -52,26 +52,11 @@ module rv64_cxl_vortex_top
     input  wire                 P0_RZQ,
 
     // =========================================================================
-    // DDR4 Port 1 Interface
+    // DDR4 Port 1 Interface - DISABLED (MC_CHANNEL=1)
+    // NOTE: P1 DDR4 is completely removed due to EMIF2 ADDR_CMD_GRP placement
+    // conflicts with IA-780i board pinout. All P1 DDR4 pin assignments are
+    // commented out in ia780i_device_bbrev1.tcl.
     // =========================================================================
-    input  wire                 P1_DDR4_REFCLK,
-    output wire [1:0]           P1_DDR4_CLK_P,
-    output wire [1:0]           P1_DDR4_CLK_N,
-    output wire [16:0]          P1_DDR4_A,
-    output wire [0:0]           P1_DDR4_ACT_L,
-    output wire [1:0]           P1_DDR4_BA,
-    output wire [1:0]           P1_DDR4_BG,
-    output wire [1:0]           P1_DDR4_CKE,
-    output wire [1:0]           P1_DDR4_CS_L,
-    output wire [1:0]           P1_DDR4_ODT,
-    output wire [0:0]           P1_DDR4_RESET_L,
-    output wire [0:0]           P1_DDR4_PARITY,
-    input  wire [0:0]           P1_DDR4_ALERT_L,
-    inout  wire [7:0]           P1_DDR4_DM,
-    inout  wire [7:0]           P1_DDR4_DQS_P,
-    inout  wire [7:0]           P1_DDR4_DQS_N,
-    inout  wire [63:0]          P1_DDR4_DQ,
-    input  wire                 P1_RZQ,
 
     // =========================================================================
     // Status LEDs
@@ -288,59 +273,58 @@ module rv64_cxl_vortex_top
     // Assign intermediate signals to struct fields (cast logic to enum)
     always_comb begin
         // Port 0 - Write Address
-        hdm_to_mc_axi4[0].awsize  = cafu_common_pkg::t_cafu_axi4_burst_size_encoding'(hdm0_awsize);
-        hdm_to_mc_axi4[0].awburst = cafu_common_pkg::t_cafu_axi4_burst_encoding'(hdm0_awburst);
-        hdm_to_mc_axi4[0].awprot  = cafu_common_pkg::t_cafu_axi4_prot_encoding'(hdm0_awprot);
-        hdm_to_mc_axi4[0].awqos   = cafu_common_pkg::t_cafu_axi4_qos_encoding'(hdm0_awqos);
-        hdm_to_mc_axi4[0].awcache = cafu_common_pkg::t_cafu_axi4_awcache_encoding'(hdm0_awcache);
-        hdm_to_mc_axi4[0].awlock  = cafu_common_pkg::t_cafu_axi4_lock_encoding'(hdm0_awlock);
+        hdm_to_mc_axi4[0].awsize  = t_cafu_axi4_burst_size_encoding'(hdm0_awsize);
+        hdm_to_mc_axi4[0].awburst = t_cafu_axi4_burst_encoding'(hdm0_awburst);
+        hdm_to_mc_axi4[0].awprot  = t_cafu_axi4_prot_encoding'(hdm0_awprot);
+        hdm_to_mc_axi4[0].awqos   = t_cafu_axi4_qos_encoding'(hdm0_awqos);
+        hdm_to_mc_axi4[0].awcache = t_cafu_axi4_awcache_encoding'(hdm0_awcache);
+        hdm_to_mc_axi4[0].awlock  = t_cafu_axi4_lock_encoding'(hdm0_awlock);
         // Port 0 - Read Address
-        hdm_to_mc_axi4[0].arsize  = cafu_common_pkg::t_cafu_axi4_burst_size_encoding'(hdm0_arsize);
-        hdm_to_mc_axi4[0].arburst = cafu_common_pkg::t_cafu_axi4_burst_encoding'(hdm0_arburst);
-        hdm_to_mc_axi4[0].arprot  = cafu_common_pkg::t_cafu_axi4_prot_encoding'(hdm0_arprot);
-        hdm_to_mc_axi4[0].arqos   = cafu_common_pkg::t_cafu_axi4_qos_encoding'(hdm0_arqos);
-        hdm_to_mc_axi4[0].arcache = cafu_common_pkg::t_cafu_axi4_arcache_encoding'(hdm0_arcache);
-        hdm_to_mc_axi4[0].arlock  = cafu_common_pkg::t_cafu_axi4_lock_encoding'(hdm0_arlock);
+        hdm_to_mc_axi4[0].arsize  = t_cafu_axi4_burst_size_encoding'(hdm0_arsize);
+        hdm_to_mc_axi4[0].arburst = t_cafu_axi4_burst_encoding'(hdm0_arburst);
+        hdm_to_mc_axi4[0].arprot  = t_cafu_axi4_prot_encoding'(hdm0_arprot);
+        hdm_to_mc_axi4[0].arqos   = t_cafu_axi4_qos_encoding'(hdm0_arqos);
+        hdm_to_mc_axi4[0].arcache = t_cafu_axi4_arcache_encoding'(hdm0_arcache);
+        hdm_to_mc_axi4[0].arlock  = t_cafu_axi4_lock_encoding'(hdm0_arlock);
         // Port 1 - Write Address
-        hdm_to_mc_axi4[1].awsize  = cafu_common_pkg::t_cafu_axi4_burst_size_encoding'(hdm1_awsize);
-        hdm_to_mc_axi4[1].awburst = cafu_common_pkg::t_cafu_axi4_burst_encoding'(hdm1_awburst);
-        hdm_to_mc_axi4[1].awprot  = cafu_common_pkg::t_cafu_axi4_prot_encoding'(hdm1_awprot);
-        hdm_to_mc_axi4[1].awqos   = cafu_common_pkg::t_cafu_axi4_qos_encoding'(hdm1_awqos);
-        hdm_to_mc_axi4[1].awcache = cafu_common_pkg::t_cafu_axi4_awcache_encoding'(hdm1_awcache);
-        hdm_to_mc_axi4[1].awlock  = cafu_common_pkg::t_cafu_axi4_lock_encoding'(hdm1_awlock);
+        hdm_to_mc_axi4[1].awsize  = t_cafu_axi4_burst_size_encoding'(hdm1_awsize);
+        hdm_to_mc_axi4[1].awburst = t_cafu_axi4_burst_encoding'(hdm1_awburst);
+        hdm_to_mc_axi4[1].awprot  = t_cafu_axi4_prot_encoding'(hdm1_awprot);
+        hdm_to_mc_axi4[1].awqos   = t_cafu_axi4_qos_encoding'(hdm1_awqos);
+        hdm_to_mc_axi4[1].awcache = t_cafu_axi4_awcache_encoding'(hdm1_awcache);
+        hdm_to_mc_axi4[1].awlock  = t_cafu_axi4_lock_encoding'(hdm1_awlock);
         // Port 1 - Read Address
-        hdm_to_mc_axi4[1].arsize  = cafu_common_pkg::t_cafu_axi4_burst_size_encoding'(hdm1_arsize);
-        hdm_to_mc_axi4[1].arburst = cafu_common_pkg::t_cafu_axi4_burst_encoding'(hdm1_arburst);
-        hdm_to_mc_axi4[1].arprot  = cafu_common_pkg::t_cafu_axi4_prot_encoding'(hdm1_arprot);
-        hdm_to_mc_axi4[1].arqos   = cafu_common_pkg::t_cafu_axi4_qos_encoding'(hdm1_arqos);
-        hdm_to_mc_axi4[1].arcache = cafu_common_pkg::t_cafu_axi4_arcache_encoding'(hdm1_arcache);
-        hdm_to_mc_axi4[1].arlock  = cafu_common_pkg::t_cafu_axi4_lock_encoding'(hdm1_arlock);
+        hdm_to_mc_axi4[1].arsize  = t_cafu_axi4_burst_size_encoding'(hdm1_arsize);
+        hdm_to_mc_axi4[1].arburst = t_cafu_axi4_burst_encoding'(hdm1_arburst);
+        hdm_to_mc_axi4[1].arprot  = t_cafu_axi4_prot_encoding'(hdm1_arprot);
+        hdm_to_mc_axi4[1].arqos   = t_cafu_axi4_qos_encoding'(hdm1_arqos);
+        hdm_to_mc_axi4[1].arcache = t_cafu_axi4_arcache_encoding'(hdm1_arcache);
+        hdm_to_mc_axi4[1].arlock  = t_cafu_axi4_lock_encoding'(hdm1_arlock);
     end
 
     // Memory controller status and size
     logic [63:0] mc_memsize;
-    logic [4:0]  mc_sr_status [1:0];
-    mc_ecc_pkg::mc_err_cnt_t [1:0] mc_err_cnt;
+    logic [4:0]  mc_sr_status [0:0];  // Single channel unpacked array (MC_CHANNEL=1)
+    mc_ecc_pkg::mc_err_cnt_t [0:0] mc_err_cnt;  // Single channel packed array (MC_CHANNEL=1)
 
     // DDR4 internal signals (memory controller to physical interface)
-    logic [1:0] mem_refclk;
-    logic [1:0] mem_act_n;
-    logic [1:0] mem_reset_n;
-    logic [1:0] mem_par;
-    logic [1:0] mem_oct_rzqin;
-    logic [1:0] mem_alert_n;
-    logic [1:0][0:0] mem_ck;
-    logic [1:0][0:0] mem_ck_n;
-    logic [1:0][16:0] mem_a;
-    logic [1:0][1:0] mem_ba;
-    logic [1:0][1:0] mem_bg;
-    logic [1:0][0:0] mem_cke;
-    logic [1:0][0:0] mem_cs_n;
-    logic [1:0][0:0] mem_odt;
-    wire [1:0][17:0] mem_dqs;
-    wire [1:0][17:0] mem_dqs_n;
-    wire [1:0][71:0] mem_dq;
-    wire [1:0][8:0] mem_dbi_n;
+    // Sized for MC_CHANNEL=1 (single channel)
+    logic [0:0] mem_refclk;
+    logic [0:0] mem_act_n;
+    logic [0:0] mem_reset_n;
+    logic [0:0] mem_par;
+    logic [0:0] mem_oct_rzqin;
+    logic [0:0] mem_alert_n;
+    logic [0:0][0:0] mem_ck;
+    logic [0:0][0:0] mem_ck_n;
+    logic [0:0][16:0] mem_a;
+    logic [0:0][1:0] mem_ba;
+    logic [0:0][1:0] mem_bg;
+    logic [0:0][0:0] mem_cke;
+    logic [0:0][0:0] mem_cs_n;
+    logic [0:0][0:0] mem_odt;
+    // DDR4 bidirectional signals - directly connected to top-level ports
+    // x64 non-ECC: 64-bit DQ, 8 DQS pairs, 8 DM/DBI pins
 
     // ========================================================================
     // Reference Clock Connection
@@ -386,104 +370,104 @@ module rv64_cxl_vortex_top
         .cxl_warm_rst_n(),  // Unused
         .cxl_cold_rst_n(),  // Unused
 
-        // HDM memory size (from mc_top)
-        .mc2ip_memsize(mc_memsize),
+        // HDM memory size - report 0 bytes (no memory until EMIF properly configured)
+        .mc2ip_memsize(64'h0),
 
-        // Memory controller status (from mc_top)
-        .mc2ip_0_sr_status(mc_sr_status[0]),
-        .mc2ip_1_sr_status(mc_sr_status[1]),
+        // Memory controller status - indicate not ready
+        .mc2ip_0_sr_status(5'b00000),
+        .mc2ip_1_sr_status(5'b00000),
 
-        // HDM AXI-MM Port 0 (to mc_top channel 0)
-        .ip2hdm_aximm0_awvalid(hdm_to_mc_axi4[0].awvalid),
-        .ip2hdm_aximm0_awid(hdm_to_mc_axi4[0].awid),
-        .ip2hdm_aximm0_awaddr(hdm_to_mc_axi4[0].awaddr),
-        .ip2hdm_aximm0_awlen(hdm_to_mc_axi4[0].awlen),
-        .ip2hdm_aximm0_awsize(hdm0_awsize),      // Use intermediate logic signal
-        .ip2hdm_aximm0_awburst(hdm0_awburst),    // Use intermediate logic signal
-        .ip2hdm_aximm0_awprot(hdm0_awprot),      // Use intermediate logic signal
-        .ip2hdm_aximm0_awqos(hdm0_awqos),        // Use intermediate logic signal
-        .ip2hdm_aximm0_awcache(hdm0_awcache),    // Use intermediate logic signal
-        .ip2hdm_aximm0_awlock(hdm0_awlock),      // Use intermediate logic signal
-        .ip2hdm_aximm0_awregion(hdm_to_mc_axi4[0].awregion),
-        .ip2hdm_aximm0_awuser(hdm_to_mc_axi4[0].awuser),
-        .hdm2ip_aximm0_awready(mc_to_hdm_axi4[0].awready),
-        .ip2hdm_aximm0_wvalid(hdm_to_mc_axi4[0].wvalid),
-        .ip2hdm_aximm0_wdata(hdm_to_mc_axi4[0].wdata),
-        .ip2hdm_aximm0_wstrb(hdm_to_mc_axi4[0].wstrb),
-        .ip2hdm_aximm0_wlast(hdm_to_mc_axi4[0].wlast),
-        .ip2hdm_aximm0_wuser(hdm_to_mc_axi4[0].wuser),
-        .hdm2ip_aximm0_wready(mc_to_hdm_axi4[0].wready),
-        .hdm2ip_aximm0_bvalid(mc_to_hdm_axi4[0].bvalid),
-        .hdm2ip_aximm0_bid(mc_to_hdm_axi4[0].bid),
-        .hdm2ip_aximm0_bresp(mc_to_hdm_axi4[0].bresp),
-        .hdm2ip_aximm0_buser(mc_to_hdm_axi4[0].buser),
-        .ip2hdm_aximm0_bready(hdm_to_mc_axi4[0].bready),
-        .ip2hdm_aximm0_arvalid(hdm_to_mc_axi4[0].arvalid),
-        .ip2hdm_aximm0_arid(hdm_to_mc_axi4[0].arid),
-        .ip2hdm_aximm0_araddr(hdm_to_mc_axi4[0].araddr),
-        .ip2hdm_aximm0_arlen(hdm_to_mc_axi4[0].arlen),
-        .ip2hdm_aximm0_arsize(hdm0_arsize),      // Use intermediate logic signal
-        .ip2hdm_aximm0_arburst(hdm0_arburst),    // Use intermediate logic signal
-        .ip2hdm_aximm0_arprot(hdm0_arprot),      // Use intermediate logic signal
-        .ip2hdm_aximm0_arqos(hdm0_arqos),        // Use intermediate logic signal
-        .ip2hdm_aximm0_arcache(hdm0_arcache),    // Use intermediate logic signal
-        .ip2hdm_aximm0_arlock(hdm0_arlock),      // Use intermediate logic signal
-        .ip2hdm_aximm0_arregion(hdm_to_mc_axi4[0].arregion),
-        .ip2hdm_aximm0_aruser(hdm_to_mc_axi4[0].aruser),
-        .hdm2ip_aximm0_arready(mc_to_hdm_axi4[0].arready),
-        .hdm2ip_aximm0_rvalid(mc_to_hdm_axi4[0].rvalid),
-        .hdm2ip_aximm0_rid(mc_to_hdm_axi4[0].rid),
-        .hdm2ip_aximm0_rdata(mc_to_hdm_axi4[0].rdata),
-        .hdm2ip_aximm0_rresp(mc_to_hdm_axi4[0].rresp),
-        .hdm2ip_aximm0_rlast(mc_to_hdm_axi4[0].rlast),
-        .hdm2ip_aximm0_ruser(mc_to_hdm_axi4[0].ruser),
-        .ip2hdm_aximm0_rready(hdm_to_mc_axi4[0].rready),
+        // HDM AXI-MM Port 0 - tied off (no memory controller yet)
+        .ip2hdm_aximm0_awvalid(),  // Unconnected output
+        .ip2hdm_aximm0_awid(),
+        .ip2hdm_aximm0_awaddr(),
+        .ip2hdm_aximm0_awlen(),
+        .ip2hdm_aximm0_awsize(),
+        .ip2hdm_aximm0_awburst(),
+        .ip2hdm_aximm0_awprot(),
+        .ip2hdm_aximm0_awqos(),
+        .ip2hdm_aximm0_awcache(),
+        .ip2hdm_aximm0_awlock(),
+        .ip2hdm_aximm0_awregion(),
+        .ip2hdm_aximm0_awuser(),
+        .hdm2ip_aximm0_awready(1'b0),  // Not ready
+        .ip2hdm_aximm0_wvalid(),
+        .ip2hdm_aximm0_wdata(),
+        .ip2hdm_aximm0_wstrb(),
+        .ip2hdm_aximm0_wlast(),
+        .ip2hdm_aximm0_wuser(),
+        .hdm2ip_aximm0_wready(1'b0),   // Not ready
+        .hdm2ip_aximm0_bvalid(1'b0),   // No responses
+        .hdm2ip_aximm0_bid(8'h0),
+        .hdm2ip_aximm0_bresp(2'b00),
+        .hdm2ip_aximm0_buser(1'b0),
+        .ip2hdm_aximm0_bready(),
+        .ip2hdm_aximm0_arvalid(),
+        .ip2hdm_aximm0_arid(),
+        .ip2hdm_aximm0_araddr(),
+        .ip2hdm_aximm0_arlen(),
+        .ip2hdm_aximm0_arsize(),
+        .ip2hdm_aximm0_arburst(),
+        .ip2hdm_aximm0_arprot(),
+        .ip2hdm_aximm0_arqos(),
+        .ip2hdm_aximm0_arcache(),
+        .ip2hdm_aximm0_arlock(),
+        .ip2hdm_aximm0_arregion(),
+        .ip2hdm_aximm0_aruser(),
+        .hdm2ip_aximm0_arready(1'b0),   // Not ready
+        .hdm2ip_aximm0_rvalid(1'b0),    // No read responses
+        .hdm2ip_aximm0_rid(8'h0),
+        .hdm2ip_aximm0_rdata(512'h0),
+        .hdm2ip_aximm0_rresp(2'b00),
+        .hdm2ip_aximm0_rlast(1'b0),
+        .hdm2ip_aximm0_ruser(1'b0),
+        .ip2hdm_aximm0_rready(),
 
-        // HDM AXI-MM Port 1 (to mc_top channel 1)
-        .ip2hdm_aximm1_awvalid(hdm_to_mc_axi4[1].awvalid),
-        .ip2hdm_aximm1_awid(hdm_to_mc_axi4[1].awid),
-        .ip2hdm_aximm1_awaddr(hdm_to_mc_axi4[1].awaddr),
-        .ip2hdm_aximm1_awlen(hdm_to_mc_axi4[1].awlen),
-        .ip2hdm_aximm1_awsize(hdm1_awsize),      // Use intermediate logic signal
-        .ip2hdm_aximm1_awburst(hdm1_awburst),    // Use intermediate logic signal
-        .ip2hdm_aximm1_awprot(hdm1_awprot),      // Use intermediate logic signal
-        .ip2hdm_aximm1_awqos(hdm1_awqos),        // Use intermediate logic signal
-        .ip2hdm_aximm1_awcache(hdm1_awcache),    // Use intermediate logic signal
-        .ip2hdm_aximm1_awlock(hdm1_awlock),      // Use intermediate logic signal
-        .ip2hdm_aximm1_awregion(hdm_to_mc_axi4[1].awregion),
-        .ip2hdm_aximm1_awuser(hdm_to_mc_axi4[1].awuser),
-        .hdm2ip_aximm1_awready(mc_to_hdm_axi4[1].awready),
-        .ip2hdm_aximm1_wvalid(hdm_to_mc_axi4[1].wvalid),
-        .ip2hdm_aximm1_wdata(hdm_to_mc_axi4[1].wdata),
-        .ip2hdm_aximm1_wstrb(hdm_to_mc_axi4[1].wstrb),
-        .ip2hdm_aximm1_wlast(hdm_to_mc_axi4[1].wlast),
-        .ip2hdm_aximm1_wuser(hdm_to_mc_axi4[1].wuser),
-        .hdm2ip_aximm1_wready(mc_to_hdm_axi4[1].wready),
-        .hdm2ip_aximm1_bvalid(mc_to_hdm_axi4[1].bvalid),
-        .hdm2ip_aximm1_bid(mc_to_hdm_axi4[1].bid),
-        .hdm2ip_aximm1_bresp(mc_to_hdm_axi4[1].bresp),
-        .hdm2ip_aximm1_buser(mc_to_hdm_axi4[1].buser),
-        .ip2hdm_aximm1_bready(hdm_to_mc_axi4[1].bready),
-        .ip2hdm_aximm1_arvalid(hdm_to_mc_axi4[1].arvalid),
-        .ip2hdm_aximm1_arid(hdm_to_mc_axi4[1].arid),
-        .ip2hdm_aximm1_araddr(hdm_to_mc_axi4[1].araddr),
-        .ip2hdm_aximm1_arlen(hdm_to_mc_axi4[1].arlen),
-        .ip2hdm_aximm1_arsize(hdm1_arsize),      // Use intermediate logic signal
-        .ip2hdm_aximm1_arburst(hdm1_arburst),    // Use intermediate logic signal
-        .ip2hdm_aximm1_arprot(hdm1_arprot),      // Use intermediate logic signal
-        .ip2hdm_aximm1_arqos(hdm1_arqos),        // Use intermediate logic signal
-        .ip2hdm_aximm1_arcache(hdm1_arcache),    // Use intermediate logic signal
-        .ip2hdm_aximm1_arlock(hdm1_arlock),      // Use intermediate logic signal
-        .ip2hdm_aximm1_arregion(hdm_to_mc_axi4[1].arregion),
-        .ip2hdm_aximm1_aruser(hdm_to_mc_axi4[1].aruser),
-        .hdm2ip_aximm1_arready(mc_to_hdm_axi4[1].arready),
-        .hdm2ip_aximm1_rvalid(mc_to_hdm_axi4[1].rvalid),
-        .hdm2ip_aximm1_rid(mc_to_hdm_axi4[1].rid),
-        .hdm2ip_aximm1_rdata(mc_to_hdm_axi4[1].rdata),
-        .hdm2ip_aximm1_rresp(mc_to_hdm_axi4[1].rresp),
-        .hdm2ip_aximm1_rlast(mc_to_hdm_axi4[1].rlast),
-        .hdm2ip_aximm1_ruser(mc_to_hdm_axi4[1].ruser),
-        .ip2hdm_aximm1_rready(hdm_to_mc_axi4[1].rready),
+        // HDM AXI-MM Port 1 - tied off (no memory controller yet)
+        .ip2hdm_aximm1_awvalid(),
+        .ip2hdm_aximm1_awid(),
+        .ip2hdm_aximm1_awaddr(),
+        .ip2hdm_aximm1_awlen(),
+        .ip2hdm_aximm1_awsize(),
+        .ip2hdm_aximm1_awburst(),
+        .ip2hdm_aximm1_awprot(),
+        .ip2hdm_aximm1_awqos(),
+        .ip2hdm_aximm1_awcache(),
+        .ip2hdm_aximm1_awlock(),
+        .ip2hdm_aximm1_awregion(),
+        .ip2hdm_aximm1_awuser(),
+        .hdm2ip_aximm1_awready(1'b0),   // Not ready
+        .ip2hdm_aximm1_wvalid(),
+        .ip2hdm_aximm1_wdata(),
+        .ip2hdm_aximm1_wstrb(),
+        .ip2hdm_aximm1_wlast(),
+        .ip2hdm_aximm1_wuser(),
+        .hdm2ip_aximm1_wready(1'b0),    // Not ready
+        .hdm2ip_aximm1_bvalid(1'b0),    // No responses
+        .hdm2ip_aximm1_bid(8'h0),
+        .hdm2ip_aximm1_bresp(2'b00),
+        .hdm2ip_aximm1_buser(1'b0),
+        .ip2hdm_aximm1_bready(),
+        .ip2hdm_aximm1_arvalid(),
+        .ip2hdm_aximm1_arid(),
+        .ip2hdm_aximm1_araddr(),
+        .ip2hdm_aximm1_arlen(),
+        .ip2hdm_aximm1_arsize(),
+        .ip2hdm_aximm1_arburst(),
+        .ip2hdm_aximm1_arprot(),
+        .ip2hdm_aximm1_arqos(),
+        .ip2hdm_aximm1_arcache(),
+        .ip2hdm_aximm1_arlock(),
+        .ip2hdm_aximm1_arregion(),
+        .ip2hdm_aximm1_aruser(),
+        .hdm2ip_aximm1_arready(1'b0),   // Not ready
+        .hdm2ip_aximm1_rvalid(1'b0),    // No read responses
+        .hdm2ip_aximm1_rid(8'h0),
+        .hdm2ip_aximm1_rdata(512'h0),
+        .hdm2ip_aximm1_rresp(2'b00),
+        .hdm2ip_aximm1_rlast(1'b0),
+        .hdm2ip_aximm1_ruser(1'b0),
+        .ip2hdm_aximm1_rready(),
 
         // Quiesce interface
         .ip2cafu_quiesce_req(),
@@ -940,22 +924,22 @@ module rv64_cxl_vortex_top
     assign LED_R_L = ~led_red_reg;
 
     // ========================================================================
-    // Memory Controller Top (mc_top) - DDR4 EMIF Interface
+    // Memory Controller Top (mc_top) - DDR4 EMIF Interface (x64 non-ECC)
     // ========================================================================
-    // Connect reference clocks from top-level ports
+    // Connect reference clocks from top-level ports (MC_CHANNEL=1, only P0)
     assign mem_refclk[0] = P0_DDR4_REFCLK;
-    assign mem_refclk[1] = P1_DDR4_REFCLK;
 
-    // RZQ inputs
+    // RZQ input (single channel)
     assign mem_oct_rzqin[0] = P0_RZQ;
-    assign mem_oct_rzqin[1] = P1_RZQ;
 
-    // Alert inputs
+    // Alert input (single channel)
     assign mem_alert_n[0] = P0_DDR4_ALERT_L;
-    assign mem_alert_n[1] = P1_DDR4_ALERT_L;
 
+    // NOTE: Using MC_CHANNEL=1 to work around EMIF2 ADDR_CMD_GRP placement issue
+    // The IA-780i board's P1 DDR4 pins don't match the required tile resources
+    // for "DDR4 Scheme 2" placement. Using single channel for now.
     mc_top #(
-        .MC_CHANNEL(2),
+        .MC_CHANNEL(1),               // Single channel due to EMIF2 placement issue
         .MC_HA_DDR4_ADDR_WIDTH(17),
         .MC_HA_DDR4_BA_WIDTH(2),
         .MC_HA_DDR4_BG_WIDTH(2),
@@ -963,9 +947,12 @@ module rv64_cxl_vortex_top
         .MC_HA_DDR4_CKE_WIDTH(1),
         .MC_HA_DDR4_CS_WIDTH(1),
         .MC_HA_DDR4_ODT_WIDTH(1),
-        .MC_HA_DDR4_DQ_WIDTH(72),
-        .MC_HA_DDR4_DQS_WIDTH(18),
-        .MC_HA_DDR4_DBI_WIDTH(9)
+        .MC_HA_DDR4_DQ_WIDTH(64),     // x64 non-ECC memory
+        .MC_HA_DDR4_DQS_WIDTH(8),     // 8 DQS pairs for x64
+        .MC_HA_DDR4_DBI_WIDTH(8),     // 8 DBI/DM pins
+        .EMIF_AMM_DATA_WIDTH(512),    // 512-bit data bus for x64 non-ECC
+        .EMIF_AMM_BE_WIDTH(64),       // 64-bit byte-enable for x64 non-ECC
+        .MC_ECC_EN(0)                 // Disable ECC for x64 memory
     ) mc_top_inst (
         // Clock and reset
         .eclk(cxl_clk),
@@ -982,65 +969,47 @@ module rv64_cxl_vortex_top
         .iafu2mc_to_mc_axi4(hdm_to_mc_axi4),
         .mc2iafu_from_mc_axi4(mc_to_hdm_axi4),
 
-        // DDR4 Interface - Channel 0 and 1
-        .mem_refclk(mem_refclk),
-        .mem_act_n(mem_act_n),
-        .mem_reset_n(mem_reset_n),
-        .mem_par(mem_par),
-        .mem_oct_rzqin(mem_oct_rzqin),
-        .mem_alert_n(mem_alert_n),
-        .mem_ck(mem_ck),
-        .mem_ck_n(mem_ck_n),
-        .mem_a(mem_a),
-        .mem_ba(mem_ba),
-        .mem_bg(mem_bg),
-        .mem_cke(mem_cke),
-        .mem_cs_n(mem_cs_n),
-        .mem_odt(mem_odt),
-        .mem_dqs(mem_dqs),
-        .mem_dqs_n(mem_dqs_n),
-        .mem_dq(mem_dq),
-        .mem_dbi_n(mem_dbi_n)
+        // DDR4 Interface - Channel 0 only (MC_CHANNEL=1)
+        .mem_refclk(mem_refclk[0]),
+        .mem_act_n(mem_act_n[0]),
+        .mem_reset_n(mem_reset_n[0]),
+        .mem_par(mem_par[0]),
+        .mem_oct_rzqin(mem_oct_rzqin[0]),
+        .mem_alert_n(mem_alert_n[0]),
+        .mem_ck(mem_ck[0]),
+        .mem_ck_n(mem_ck_n[0]),
+        .mem_a(mem_a[0]),
+        .mem_ba(mem_ba[0]),
+        .mem_bg(mem_bg[0]),
+        .mem_cke(mem_cke[0]),
+        .mem_cs_n(mem_cs_n[0]),
+        .mem_odt(mem_odt[0]),
+        // Bidirectional DDR4 pins - Channel 0 only
+        .mem_dqs(P0_DDR4_DQS_P),
+        .mem_dqs_n(P0_DDR4_DQS_N),
+        .mem_dq(P0_DDR4_DQ),
+        .mem_dbi_n(P0_DDR4_DM)
     );
 
     // ========================================================================
     // DDR4 Physical Interface Connections
     // ========================================================================
-    // Port 0 (Channel 0)
+    // Port 0 (Channel 0) - x64 single-rank, CK_WIDTH=1, CKE/CS/ODT_WIDTH=1
     assign P0_DDR4_CLK_P[0] = mem_ck[0][0];
     assign P0_DDR4_CLK_N[0] = mem_ck_n[0][0];
-    assign P0_DDR4_CLK_P[1] = 1'b0;  // Second clock not used
-    assign P0_DDR4_CLK_N[1] = 1'b0;
     assign P0_DDR4_A = mem_a[0];
     assign P0_DDR4_ACT_L = mem_act_n[0];
     assign P0_DDR4_BA = mem_ba[0];
     assign P0_DDR4_BG = mem_bg[0];
     assign P0_DDR4_CKE[0] = mem_cke[0][0];
-    assign P0_DDR4_CKE[1] = 1'b0;
     assign P0_DDR4_CS_L[0] = mem_cs_n[0][0];
-    assign P0_DDR4_CS_L[1] = 1'b1;
     assign P0_DDR4_ODT[0] = mem_odt[0][0];
-    assign P0_DDR4_ODT[1] = 1'b0;
     assign P0_DDR4_RESET_L = mem_reset_n[0];
     assign P0_DDR4_PARITY = mem_par[0];
 
-    // Port 1 (Channel 1)
-    assign P1_DDR4_CLK_P[0] = mem_ck[1][0];
-    assign P1_DDR4_CLK_N[0] = mem_ck_n[1][0];
-    assign P1_DDR4_CLK_P[1] = 1'b0;
-    assign P1_DDR4_CLK_N[1] = 1'b0;
-    assign P1_DDR4_A = mem_a[1];
-    assign P1_DDR4_ACT_L = mem_act_n[1];
-    assign P1_DDR4_BA = mem_ba[1];
-    assign P1_DDR4_BG = mem_bg[1];
-    assign P1_DDR4_CKE[0] = mem_cke[1][0];
-    assign P1_DDR4_CKE[1] = 1'b0;
-    assign P1_DDR4_CS_L[0] = mem_cs_n[1][0];
-    assign P1_DDR4_CS_L[1] = 1'b1;
-    assign P1_DDR4_ODT[0] = mem_odt[1][0];
-    assign P1_DDR4_ODT[1] = 1'b0;
-    assign P1_DDR4_RESET_L = mem_reset_n[1];
-    assign P1_DDR4_PARITY = mem_par[1];
+    // Port 1 (Channel 1) - REMOVED from top-level ports
+    // Channel 1 disabled due to EMIF2 ADDR_CMD_GRP placement issue
+    // P1 DDR4 pins are no longer driven by this design - board must provide termination
 
     // Bidirectional DDR4 data signals - directly connect to mc_top internal wires
     // The EMIF IP inside mc_top handles the bidirectional I/O

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ip name="FIFO Intel FPGA IP">
+ <timestamp>2026-01-06T00:07:59.668240414</timestamp>
+ <file></file>
+ <old_version>19.2.6</old_version>
+ <new_version>19.4.0</new_version>
+ <changes>
+  <change>19.4.0</change>
+  <change> New lpm_hint option "DISABLE_REG_POWER_UP_VALUE=TRUE|FALSE". Default is FALSE </change>
+  <change> Removed M144K from all devices </change>
+  <change> Added Agilex 3 Family support </change>
+  <change> Added Agilex 5 UG and datasheet links </change>
+ </changes>
+</ip>

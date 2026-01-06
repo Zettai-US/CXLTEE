@@ -1,0 +1,19 @@
+# system info rspfifo on 2026.01.06.00:07:49
+system_info:
+name,value
+DEVICE,AGIB023R18A1E1V
+DEVICE_FAMILY,Agilex 7
+GENERATION_ID,0
+#
+#
+# Files generated for rspfifo on 2026.01.06.00:07:49
+files:
+filepath,kind,attributes,module,is_top
+sim/rspfifo.v,VERILOG,CONTAINS_INLINE_CONFIGURATION,rspfifo,true
+fifo_1940/sim/rspfifo_fifo_1940_u6bybby.v,VERILOG,,rspfifo_fifo_1940_u6bybby,false
+fifo_1940/sim/rspfifo_fifo_1940_u6bybby.sdc,SDC_ENTITY,NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION,rspfifo_fifo_1940_u6bybby,false
+#
+# Map from instance-path to kind of module
+instances:
+instancePath,module
+rspfifo.fifo_0,rspfifo_fifo_1940_u6bybby

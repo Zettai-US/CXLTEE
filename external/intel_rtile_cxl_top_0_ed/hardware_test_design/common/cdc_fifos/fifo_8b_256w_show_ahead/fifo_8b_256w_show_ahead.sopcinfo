@@ -4,8 +4,8 @@
  kind="fifo_8b_256w_show_ahead"
  version="1.0"
  fabric="QSYS">
- <!-- Format version 24.1 115 (Future versions may contain additional information.) -->
- <!-- 2025.08.03.08:55:42 -->
+ <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
+ <!-- 2026.01.06.00:08:10 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -45,7 +45,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE_SPEEDGRADE">
   <type>java.lang.String</type>
-  <value>2</value>
+  <value>1</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -81,9 +81,9 @@
  <module
    name="fifo_0"
    kind="fifo"
-   version="19.2.7"
-   entity="fifo_8b_256w_show_ahead_fifo_1927_mrd5iwy"
-   library="fifo_1927"
+   version="19.4.0"
+   entity="fifo_8b_256w_show_ahead_fifo_1940_7ats2oa"
+   library="fifo_1940"
    path="fifo_0"
    hpath="fifo_0"
    className="fifo">
@@ -213,6 +213,14 @@ the requested settings for a module instance. -->
   <parameter name="GUI_DISABLE_DCFIFO_EMBEDDED_TIMING_CONSTRAINT">
    <type>boolean</type>
    <value>true</value>
+   <derived>false</derived>
+   <enabled>false</enabled>
+   <visible>true</visible>
+   <valid>true</valid>
+  </parameter>
+  <parameter name="GUI_DISABLE_REG_POWER_UP_VALUE">
+   <type>boolean</type>
+   <value>false</value>
    <derived>false</derived>
    <enabled>false</enabled>
    <visible>true</visible>
@@ -450,7 +458,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="fifo_input" kind="conduit_end" version="24.1">
+  <interface name="fifo_input" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -532,7 +540,7 @@ parameters are a RESULT of the module parameters. -->
     <role>aclr</role>
    </port>
   </interface>
-  <interface name="fifo_output" kind="conduit_end" version="24.1">
+  <interface name="fifo_output" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -615,7 +623,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IModule</subtype>
   <displayName>FIFO Intel FPGA IP</displayName>
-  <version>19.2.7</version>
+  <version>19.4.0</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -623,8 +631,8 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Conduit</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
- <reportVersion>24.1 115</reportVersion>
+ <reportVersion>25.1 129</reportVersion>
  <uniqueIdentifier></uniqueIdentifier>
 </EnsembleReport>

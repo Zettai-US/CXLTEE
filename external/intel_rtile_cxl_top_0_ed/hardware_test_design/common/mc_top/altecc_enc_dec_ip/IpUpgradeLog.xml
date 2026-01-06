@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ip name="ALTECC Intel FPGA IP">
+ <timestamp>2026-01-06T00:06:24.325295401</timestamp>
+ <file></file>
+ <old_version>19.1.4</old_version>
+ <new_version>19.1.7</new_version>
+ <changes>
+  <change>19.1.7</change>
+  <change> Add interface descriptions in IP Catalog  </change>
+  <change> Remove datasheet link from IP Details Tab  </change>
+  <change> Add Agilex 3 support  </change>
+ </changes>
+</ip>
+
+<ip name="ALTECC Intel FPGA IP">
+ <timestamp>2026-01-06T00:06:43.041081337</timestamp>
+ <file></file>
+ <old_version>19.1.4</old_version>
+ <new_version>19.1.7</new_version>
+ <changes>
+  <change>19.1.7</change>
+  <change> Add interface descriptions in IP Catalog  </change>
+  <change> Remove datasheet link from IP Details Tab  </change>
+  <change> Add Agilex 3 support  </change>
+ </changes>
+</ip>
+
+<ip name="ALTECC Intel FPGA IP">
+ <timestamp>2026-01-06T00:07:01.957083392</timestamp>
+ <file></file>
+ <old_version>19.1.4</old_version>
+ <new_version>19.1.7</new_version>
+ <changes>
+  <change>19.1.7</change>
+  <change> Add interface descriptions in IP Catalog  </change>
+  <change> Remove datasheet link from IP Details Tab  </change>
+  <change> Add Agilex 3 support  </change>
+ </changes>
+</ip>

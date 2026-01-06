@@ -1,13 +1,13 @@
-// (C) 2001-2024 Intel Corporation. All rights reserved.
-// Your use of Intel Corporation's design tools, logic functions and other 
+// (C) 2001-2025 Altera Corporation. All rights reserved.
+// Your use of Altera Corporation's design tools, logic functions and other 
 // software and tools, and its AMPP partner logic functions, and any output 
 // files from any of the foregoing (including device programming or simulation 
 // files), and any associated documentation or information are expressly subject 
-// to the terms and conditions of the Intel Program License Subscription 
-// Agreement, Intel FPGA IP License Agreement, or other applicable 
+// to the terms and conditions of the Altera Program License Subscription 
+// Agreement, Altera IP License Agreement, or other applicable 
 // license agreement, including, without limitation, that your use is for the 
-// sole purpose of programming logic devices manufactured by Intel and sold by 
-// Intel or its authorized distributors.  Please refer to the applicable 
+// sole purpose of programming logic devices manufactured by Altera and sold by 
+// Altera or its authorized distributors.  Please refer to the applicable 
 // agreement for further details.
 
 
@@ -2106,5 +2106,5 @@ module altera_emif_arch_fm_io_tiles #(
 
 endmodule
 `ifdef QUESTA_INTEL_OEM
-`pragma questa_oem_00 "EVeqkz9MvDzapiiVw7+udc++m43wu2P9R6Bkf/lfBn9ZttFzW71hzuu9P3yzPlvUUu1GESHEht8oUjkuxH5nYF5m2Y4yEaZOsor1W+qakklkcNM5gczDB8G/zUljAitcohcjlH9xX4F5r3RrLLQB1HrtXmnxKKrsVs2RsxKt4plRYJGUCxRjs6twKgr6lps1q22taZT7+7dZh7dYE0uKJfWB1PYeKR+rbOxvrAyMNm17Ies0Vsl/kcZ66hCa0cxXw4w0Fyjibd+1pmoa3KnGaTBErSNL1IdeYka0p/TnGQ4ny7EFj5kJWtiwMSWR77bb4RT4tneNfK8718tMGMCEFpnRfZt30Yov386tAL2EAtTvraGyRSnxswOaEM0Euq2RjTsYuUbDi3aIVMuM42NLmideJE3+qwxDbdlSsMKgL3mo3Gi0GC4+gK9WlKm83RIfmGU05QKXIW2H1WIAZGopr4HOg7vHShQgncu77Se1cRmI3JaQNNcZRcLkaCjGITBoBw1QHhDKcdePaqSYxf00G+4yT/HdROXWNd3pP1UNh8nfhvohVcHuVO5tydrpfWP1TP227pkZ+bkHe+aLHtx1qIbTg3KDF/48Jg4ZWRcWTC/Uoo1AqviAeOBrNH+zCoqQaUgZB9x0Clma48SPv3I3ZCDDD2JBxC+Cf+QXyVgX8obb27SRlxyIYMwUH88ohSg2RnlEM2xJDs1NXtIr1m/PhYPGFmI0pNQLApemuSi3bi5RTpa78Kpz4R3xmpJf8qiH57IBA9Yd1MDe4YOLbNZ9SPU2C2PbIYUHD4aHjPNDo4dz7JgZ+VUwSNUs0tZDTEyITg4TcEEFrzcDFBRlYeZzj0rGfa7ypkHecOfkGuiLkkKT2uYbr+RcJ2mqLYhj43BAZ0PwrUvIIYuiSDmGALWnPBp7xv/hO4ApUDCZEhAIm4pWFGmafrlADKhOnmxxBQv4cRN7Mk5RiPPDGpyCsmyU/X71RgZoYGMTEeNWwsZFyLcaQuWBzWu5R2O+ds7khwfU"
+`pragma questa_oem_00 "HRFB9h0JM+4tnc46TLLQGKXeO0wFf2L7Uf3z86pAG7o4XIe3zmPCNcFxIfwQnMRLnVc45aRiC0lz1DuXjuXmcYi5WzRmA9Eyd+Rg9QXs7Q+U3H84PxdgCWLgfNJh+a4mGYTcM/tgb0XFxwY8IfDnryr54Yz1pzo75222Rs3U6FhM3fCzxrnQ20kIdG4oZk+nc5kSUHTp5fDK41aMUpNmb4850AHzUXv8tZU6gDRdfqi1RosvPZo0/hs7qi1DkbDHsv8hij2DtRib9z890nJX9u73/+2ih9IRVO/79Z6lKB666FsiC7ao090LU46RqB/5kLOXNCN8DxA1arCxaul5P17uo53CQ3IHtm/FXFKNbiUJuyQz0sihs5UdC1Oa0DKGg8fh4Z+DQFmMpo2QTM1kapvBpre6unJKCY7O6lIsO2L8TNPN7DNTJE6u3nbl9H95Y3O+YJzxHjAVvqrZVaLQSZ0mjldsAJWOdG+Uu+XRlPBpKxF9+Lw4SJH75JVP4g45SGqz6CBXyHr5U9X/ZFcWxooRceYhJqxJn2I3gbcLfhG//puQ5OmVBUtTNP0jzRRoFcIixCgWr4CTZMKjWd/Vd1hoOQ1/HreLlY4kTKyYMj8F/gjX04qiqXWZt3C7lFIkOOWrkkq8tl36PT0U3nnzXIk4krqsuuKB2NTJuZ4NmJvM+KFGGIKoqpFh7cOb51xP0PUdY81E7zagwGTu1J+xlY83F7kjbL3rKmXAyVEBBkjEDUhya0RYn18exQzQ2wF5U+2DXd/TQV+CvArZFD4XHfj5ZxNOnHJseZ/TaNWITMMUouRj3ZuicSY7DLTweamStXsJm3N+QJRsk99bRcs4pQpfjJehrXzpmj2Zfp+KMRQdMI1Q0QTdwg7v22airPGI7CTNx25L9BnVSW/9cWWXVU3SbJlG5D4eR8PNn3kBTiICiTCwgpKte8pRa0ruIppJReFGUpXXB8VhVKcPrjgh79bUadyzfT/8BdFHAK2sRYHeMBf28mWsbHYXJX4sYLQd"
 `endif

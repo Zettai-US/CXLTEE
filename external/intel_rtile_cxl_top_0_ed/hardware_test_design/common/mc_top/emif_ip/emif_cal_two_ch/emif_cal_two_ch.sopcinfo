@@ -4,8 +4,8 @@
  kind="emif_cal_two_ch"
  version="1.0"
  fabric="QSYS">
- <!-- Format version 24.1 115 (Future versions may contain additional information.) -->
- <!-- 2025.08.03.08:56:44 -->
+ <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
+ <!-- 2026.01.06.00:06:16 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -45,7 +45,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE_SPEEDGRADE">
   <type>java.lang.String</type>
-  <value>2</value>
+  <value>1</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -81,9 +81,9 @@
  <module
    name="emif_cal"
    kind="altera_emif_cal"
-   version="2.7.4"
-   entity="emif_cal_two_ch_altera_emif_cal_274_w6umeni"
-   library="altera_emif_cal_274"
+   version="2.7.7"
+   entity="emif_cal_two_ch_altera_emif_cal_277_w4se6ky"
+   library="altera_emif_cal_277"
    path="emif_cal"
    hpath="emif_cal"
    className="altera_emif_cal">
@@ -205,7 +205,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="AUTO_DEVICE_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>2</value>
+   <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -238,7 +238,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="emif_calbus_0" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus_0" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -322,7 +322,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_1" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus_1" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -406,7 +406,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_clk" kind="clock_source" version="24.1">
+  <interface name="emif_calbus_clk" kind="clock_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -480,9 +480,9 @@ parameters are a RESULT of the module parameters. -->
  <module
    name="emif_cal_emif_cal"
    kind="altera_emif_cal_iossm"
-   version="2.7.4"
-   entity="emif_cal_two_ch_altera_emif_cal_iossm_274_psjm22a"
-   library="altera_emif_cal_iossm_274"
+   version="2.7.7"
+   entity="emif_cal_two_ch_altera_emif_cal_iossm_277_udi6bxq"
+   library="altera_emif_cal_iossm_277"
    path="emif_cal.emif_cal"
    hpath="emif_cal|emif_cal"
    className="altera_emif_cal_iossm">
@@ -792,7 +792,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="emif_calbus_0" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus_0" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -876,7 +876,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_1" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus_1" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -960,7 +960,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_clk" kind="clock_source" version="24.1">
+  <interface name="emif_calbus_clk" kind="clock_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -1037,7 +1037,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IModule</subtype>
   <displayName>External Memory Interfaces Intel Calibration IP</displayName>
-  <version>2.7.4</version>
+  <version>2.7.7</version>
  </plugin>
  <plugin>
   <instanceCount>4</instanceCount>
@@ -1045,7 +1045,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Conduit</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -1053,7 +1053,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Clock Output</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>1</instanceCount>
@@ -1061,8 +1061,8 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IModule</subtype>
   <displayName>External Memory Interfaces Intel Calibration IP</displayName>
-  <version>2.7.4</version>
+  <version>2.7.7</version>
  </plugin>
- <reportVersion>24.1 115</reportVersion>
+ <reportVersion>25.1 129</reportVersion>
  <uniqueIdentifier></uniqueIdentifier>
 </EnsembleReport>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preferences>
+ <debug showDebugMenu="0" />
+ <window width="2008" height="1734" x="2534" y="1488" />
+ <systemtable filter="All Interfaces" />
+ <library expandedCategories="Library,Existing IP Variants,Project" />
+ <generation path="" greybox="0" />
+</preferences>

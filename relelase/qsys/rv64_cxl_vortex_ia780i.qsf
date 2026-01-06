@@ -1,3 +1,4 @@
+set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_vortex_top
 # Quartus Settings File for Vortex GPU + CXL Type-2 on IA-780i Board
 # BittWare IA-780i with Agilex 7 AGIB023R18A1E1V FPGA
 # Based on ia780i_golden_top v1.4 pin assignments
@@ -5,221 +6,72 @@
 #============================================================
 # Device Settings - IA-780i Agilex 7 with R-Tile for CXL
 #============================================================
-set_global_assignment -name FAMILY "Agilex 7"
 # IA-780i device: AGIB023R18A1E1V
-set_global_assignment -name DEVICE AGIB023R18A1E1V
-set_global_assignment -name BOARD default
-set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
-set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
-set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
-set_global_assignment -name ENABLE_ED_CRC_CHECK ON
-set_global_assignment -name MINIMUM_SEU_INTERVAL 0
-set_global_assignment -name DEVICE_INITIALIZATION_CLOCK OSC_CLK_1_125MHZ
-set_global_assignment -name AUTO_RESTART_CONFIGURATION OFF
-set_global_assignment -name STRATIXV_CONFIGURATION_SCHEME "AVST X8"
 
 # Power Management (SmartVID)
-set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
-set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
-set_global_assignment -name USE_CONF_DONE SDM_IO16
-set_global_assignment -name USE_INIT_DONE SDM_IO5
-set_global_assignment -name USE_PWRMGT_ALERT SDM_IO9
-set_global_assignment -name USE_HPS_COLD_RESET SDM_IO7
-set_global_assignment -name VID_OPERATION_MODE "PMBUS SLAVE"
-set_global_assignment -name PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01
-set_global_assignment -name GENERATE_PR_RBF_FILE ON
-set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
-set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-12"
-set_global_assignment -name GENERATE_COMPRESSED_SOF ON
 
 #============================================================
 # Project Settings
 #============================================================
-set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_vortex_top
-set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
-set_global_assignment -name ORIGINAL_QUARTUS_VERSION 24.2.0
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 
 #============================================================
 # SystemVerilog Package Files (must be compiled first)
 #============================================================
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_vortex_pkg.sv
 
 #============================================================
 # Vortex GPU Integration Modules
 #============================================================
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_gpu_wrapper.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_kernel_launcher.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/rv64_cxl_vortex_top.sv
 
 #============================================================
 # Vortex GPU RTL Files
 #============================================================
-set_global_assignment -name QIP_FILE rv64/vortex/vortex_files.qip
 
 #============================================================
 # Intel CXL R-Tile IP
 #============================================================
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
 
 #============================================================
-# IA-780i Clock Pins - Using actual port names from top module
+# Memory Controller (mc_top) RTL and IP
 #============================================================
-# System Clock - using User Clock 100MHz, Bank 3A
-set_location_assignment PIN_A25 -to clk
-set_location_assignment PIN_B26 -to "clk(n)"
-set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to clk
-set_instance_assignment -name INPUT_TERMINATION DIFFERENTIAL -to clk
+# CXL Example Design packages (must be compiled first, in dependency order)
 
-# Reset - directly from PERST directly (active low, directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low or use dedicated input)
-# Using CLKA GPIO input for reset
-set_location_assignment PIN_J23 -to rst_n
-set_instance_assignment -name IO_STANDARD "1.2 V" -to rst_n
+# ============================================================
+# mc_top ENABLED - EMIF IP regenerated for x64 non-ECC
+# ============================================================
+# mc_top memory controller module and dependencies
 
-#============================================================
-# IA-780i PCIe/CXL Interface - R-Tile Bank 14C
-# Port names match rv64_cxl_vortex_top.sv
-#============================================================
+# EMIF IP (DDR4 memory controller) - x64 non-ECC
+# Using IP_FILE for direct IP inclusion (required for IP generation phase)
 
-# CXL Reference Clock (100MHz HCSL differential)
-# refclk0 is the positive side of differential HCSL reference clock for R-Tile
-set_location_assignment PIN_AR37 -to refclk0
-set_location_assignment PIN_AT38 -to "refclk0(n)"
-set_instance_assignment -name IO_STANDARD HCSL -to refclk0
+# ECC IP (still needed for mc_top infrastructure, but ECC disabled)
 
-# PCIe Reset (active low) - maps to pcie_perst_n
-set_location_assignment PIN_L31 -to pcie_perst_n
-set_instance_assignment -name IO_STANDARD "1.0 V" -to pcie_perst_n -entity rv64_cxl_vortex_top
+# SIP Quartus IPs (FIFOs)
 
-# CXL/PCIe TX Lanes (x16) - cxl_tx_p/n ports
-set_location_assignment PIN_AR41 -to cxl_tx_p[0]
-set_location_assignment PIN_AP44 -to cxl_tx_p[1]
-set_location_assignment PIN_AL41 -to cxl_tx_p[2]
-set_location_assignment PIN_AK44 -to cxl_tx_p[3]
-set_location_assignment PIN_AG41 -to cxl_tx_p[4]
-set_location_assignment PIN_AF44 -to cxl_tx_p[5]
-set_location_assignment PIN_AC41 -to cxl_tx_p[6]
-set_location_assignment PIN_AB44 -to cxl_tx_p[7]
-set_location_assignment PIN_W41 -to cxl_tx_p[8]
-set_location_assignment PIN_V44 -to cxl_tx_p[9]
-set_location_assignment PIN_R41 -to cxl_tx_p[10]
-set_location_assignment PIN_P44 -to cxl_tx_p[11]
-set_location_assignment PIN_L41 -to cxl_tx_p[12]
-set_location_assignment PIN_V38 -to cxl_tx_p[13]
-set_location_assignment PIN_P38 -to cxl_tx_p[14]
-set_location_assignment PIN_K38 -to cxl_tx_p[15]
+# CDC FIFOs (for axi2avmm_bridge)
 
-set_location_assignment PIN_AT40 -to cxl_tx_n[0]
-set_location_assignment PIN_AN43 -to cxl_tx_n[1]
-set_location_assignment PIN_AM40 -to cxl_tx_n[2]
-set_location_assignment PIN_AJ43 -to cxl_tx_n[3]
-set_location_assignment PIN_AH40 -to cxl_tx_n[4]
-set_location_assignment PIN_AE43 -to cxl_tx_n[5]
-set_location_assignment PIN_AD40 -to cxl_tx_n[6]
-set_location_assignment PIN_AA43 -to cxl_tx_n[7]
-set_location_assignment PIN_Y40 -to cxl_tx_n[8]
-set_location_assignment PIN_U43 -to cxl_tx_n[9]
-set_location_assignment PIN_T40 -to cxl_tx_n[10]
-set_location_assignment PIN_N43 -to cxl_tx_n[11]
-set_location_assignment PIN_M40 -to cxl_tx_n[12]
-set_location_assignment PIN_U37 -to cxl_tx_n[13]
-set_location_assignment PIN_N37 -to cxl_tx_n[14]
-set_location_assignment PIN_J37 -to cxl_tx_n[15]
-
-# CXL/PCIe RX Lanes (x16) - cxl_rx_p/n ports
-set_location_assignment PIN_AL47 -to cxl_rx_p[0]
-set_location_assignment PIN_AG47 -to cxl_rx_p[1]
-set_location_assignment PIN_AC47 -to cxl_rx_p[2]
-set_location_assignment PIN_W47 -to cxl_rx_p[3]
-set_location_assignment PIN_R47 -to cxl_rx_p[4]
-set_location_assignment PIN_L47 -to cxl_rx_p[5]
-set_location_assignment PIN_G47 -to cxl_rx_p[6]
-set_location_assignment PIN_K44 -to cxl_rx_p[7]
-set_location_assignment PIN_D46 -to cxl_rx_p[8]
-set_location_assignment PIN_F44 -to cxl_rx_p[9]
-set_location_assignment PIN_G41 -to cxl_rx_p[10]
-set_location_assignment PIN_C41 -to cxl_rx_p[11]
-set_location_assignment PIN_B38 -to cxl_rx_p[12]
-set_location_assignment PIN_F38 -to cxl_rx_p[13]
-set_location_assignment PIN_C35 -to cxl_rx_p[14]
-set_location_assignment PIN_G35 -to cxl_rx_p[15]
-
-set_location_assignment PIN_AM46 -to cxl_rx_n[0]
-set_location_assignment PIN_AH46 -to cxl_rx_n[1]
-set_location_assignment PIN_AD46 -to cxl_rx_n[2]
-set_location_assignment PIN_Y46 -to cxl_rx_n[3]
-set_location_assignment PIN_T46 -to cxl_rx_n[4]
-set_location_assignment PIN_M46 -to cxl_rx_n[5]
-set_location_assignment PIN_H46 -to cxl_rx_n[6]
-set_location_assignment PIN_J43 -to cxl_rx_n[7]
-set_location_assignment PIN_C45 -to cxl_rx_n[8]
-set_location_assignment PIN_E43 -to cxl_rx_n[9]
-set_location_assignment PIN_H40 -to cxl_rx_n[10]
-set_location_assignment PIN_D40 -to cxl_rx_n[11]
-set_location_assignment PIN_A37 -to cxl_rx_n[12]
-set_location_assignment PIN_E37 -to cxl_rx_n[13]
-set_location_assignment PIN_D34 -to cxl_rx_n[14]
-set_location_assignment PIN_H34 -to cxl_rx_n[15]
-
-# HSSI I/O Standards for CXL lanes
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_p[*] -entity rv64_cxl_vortex_top
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_tx_n[*] -entity rv64_cxl_vortex_top
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*] -entity rv64_cxl_vortex_top
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_n[*] -entity rv64_cxl_vortex_top
+# CXL ED Defines include path - required for cafu_common_pkg.sv and others
+set_global_assignment -name SEARCH_PATH "../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common"
+set_global_assignment -name SEARCH_PATH "../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0"
 
 #============================================================
-# IA-780i DDR4 Interface - Port names match top module
-# Using P0 DDR4 Bank - Bank 2F/2C
+# IA-780i Device and Pin Assignments
+# Source the official BittWare golden top device file
 #============================================================
-
-# DDR4 Clock outputs
-set_location_assignment PIN_CL25 -to ddr4_ck_p
-set_location_assignment PIN_CK26 -to ddr4_ck_n
-
-# DDR4 Address pins
-set_location_assignment PIN_CR29 -to ddr4_a[0]
-set_location_assignment PIN_CT30 -to ddr4_a[1]
-set_location_assignment PIN_CN29 -to ddr4_a[2]
-set_location_assignment PIN_CM30 -to ddr4_a[3]
-set_location_assignment PIN_CR27 -to ddr4_a[4]
-set_location_assignment PIN_CT28 -to ddr4_a[5]
-set_location_assignment PIN_CN27 -to ddr4_a[6]
-set_location_assignment PIN_CM28 -to ddr4_a[7]
-set_location_assignment PIN_CR25 -to ddr4_a[8]
-set_location_assignment PIN_CT26 -to ddr4_a[9]
-set_location_assignment PIN_CN25 -to ddr4_a[10]
-set_location_assignment PIN_CM26 -to ddr4_a[11]
-set_location_assignment PIN_CF24 -to ddr4_a[12]
-set_location_assignment PIN_CE21 -to ddr4_a[13]
-set_location_assignment PIN_CF22 -to ddr4_a[14]
-set_location_assignment PIN_CC21 -to ddr4_a[15]
-set_location_assignment PIN_CB22 -to ddr4_a[16]
-
-# DDR4 Bank Address
-set_location_assignment PIN_CB20 -to ddr4_ba[0]
-set_location_assignment PIN_CE19 -to ddr4_ba[1]
-
-# DDR4 Bank Group
-set_location_assignment PIN_CF20 -to ddr4_bg[0]
-set_location_assignment PIN_CG27 -to ddr4_bg[1]
-
-# DDR4 Control signals
-set_location_assignment PIN_CG29 -to ddr4_cke
-set_location_assignment PIN_CG25 -to ddr4_cs_n
-set_location_assignment PIN_CL27 -to ddr4_odt
-set_location_assignment PIN_CH28 -to ddr4_reset_n
-set_location_assignment PIN_CH26 -to ddr4_act_n
-
-# DDR4 RAS/CAS/WE (directly active low, directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low)
-# Note: These pins are directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low directly active low - need to look up in IA-780i pinout
+source ../../ia780i_golden_top/ia780i_device_bbrev1.tcl
 
 #============================================================
-# LED outputs - match top module led[3:0] port
+# The golden top TCL file provides all pin assignments including:
+# - USER_CLK (100MHz user clock)
+# - PERST_L (PCIe reset)
+# - PCIE_REFCLK0, PCIE_REFCLK1 (PCIe reference clocks)
+# - PCIE_TX_P/N[15:0], PCIE_RX_P/N[15:0] (PCIe lanes)
+# - P0_DDR4_*, P1_DDR4_* (DDR4 interfaces)
+# - LED_G_L, LED_R_L (status LEDs)
+# - DEBUG_TP (debug test point)
 #============================================================
-set_location_assignment PIN_E25 -to led[0]
-set_location_assignment PIN_D26 -to led[1]
-set_instance_assignment -name IO_STANDARD "1.2 V" -to led[*] -entity rv64_cxl_vortex_top
+
+# NOTE: P1 DDR4 pin assignments from ia780i_device_bbrev1.tcl are commented
+# out in that file for single-clock x64 configuration. No explicit removal needed.
 
 #============================================================
 # Synthesis Settings - Optimized for Vortex GPU
@@ -245,14 +97,10 @@ set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
 #============================================================
 # Intel FPU IP wrappers for Vortex GPU
 #============================================================
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fmadd.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fdiv.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fsqrt.sv
 
 #============================================================
 # Timing Constraints
 #============================================================
-set_global_assignment -name SDC_FILE rv64_cxl_vortex.sdc
 
 #============================================================
 # Debug Settings
@@ -265,3 +113,40 @@ set_global_assignment -name USE_SIGNALTAP_FILE OFF
 #============================================================
 set_global_assignment -name MESSAGE_DISABLE 10036
 set_global_assignment -name MESSAGE_DISABLE 12125
+# Note: emif.ip and emif2.ip are included via their .qip files - don't add IP_FILE to avoid duplicates
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_vortex_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_gpu_wrapper.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_kernel_launcher.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/rv64_cxl_vortex_top.sv
+set_global_assignment -name QIP_FILE rv64/vortex/vortex_files.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_common_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/ed_cxlip_top_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/ed_mc_axi_if_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_ecc_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_emif.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_ecc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_channel_adapter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_rmw_shim.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_devmem_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_cxlmem_ready_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/axi2avmm_bridge.sv
+set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif.ip
+# DISABLED: emif2.ip removed due to ADDR_CMD_GRP placement issue (MC_CHANNEL=1)
+#set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif2_ip/emif2.ip
+set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif_cal_two_ch.ip
+# Single channel calibration wrapper for MC_CHANNEL=1
+set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif_cal_one_ch.sv
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_enc_latency0/altecc_enc_latency0.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/altecc_dec_latency1.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency2/altecc_dec_latency2.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/reqfifo.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/rspfifo.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cdc_fifos/fifo_8b_256w_show_ahead/fifo_8b_256w_show_ahead.qip
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fmadd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fdiv.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fsqrt.sv
+set_global_assignment -name SDC_FILE rv64_cxl_vortex.sdc
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"

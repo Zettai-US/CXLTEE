@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <EnsembleReport name="emif2" kind="emif2" version="1.0" fabric="QSYS">
- <!-- Format version 24.1 115 (Future versions may contain additional information.) -->
- <!-- 2025.08.03.08:56:36 -->
+ <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
+ <!-- 2026.01.05.23:36:35 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -41,7 +41,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE_SPEEDGRADE">
   <type>java.lang.String</type>
-  <value>2</value>
+  <value>1</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -86,6 +86,16 @@
   <valid>true</valid>
   <sysinfo_type>RESET_DOMAIN</sysinfo_type>
   <sysinfo_arg>pll_ref_clk</sysinfo_arg>
+ </parameter>
+ <parameter name="AUTO_CTRL_AMM_0_CPU_INFO_ID">
+  <type>java.lang.String</type>
+  <value></value>
+  <derived>false</derived>
+  <enabled>true</enabled>
+  <visible>false</visible>
+  <valid>true</valid>
+  <sysinfo_type>CPU_INFO_ID</sysinfo_type>
+  <sysinfo_arg>ctrl_amm_0</sysinfo_arg>
  </parameter>
  <parameter name="AUTO_EMIF_CALBUS_CLK_CLOCK_RATE">
   <type>java.lang.Long</type>
@@ -137,9 +147,9 @@
  <module
    name="emif_fm_0"
    kind="altera_emif_fm"
-   version="2.7.4"
-   entity="emif2_altera_emif_fm_274_pjmxz3a"
-   library="altera_emif_fm_274"
+   version="2.7.7"
+   entity="emif2_altera_emif_fm_277_4cf4aey"
+   library="altera_emif_fm_277"
    path="emif_fm_0"
    hpath="emif_fm_0"
    className="altera_emif_fm">
@@ -165,7 +175,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>2</value>
+   <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -194,7 +204,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_DIE_REVISIONS">
    <type>[Ljava.lang.String;</type>
-   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -282,7 +292,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_FPGA_SPEEDGRADE_GUI">
    <type>java.lang.String</type>
-   <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+   <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -290,7 +300,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_TARGET_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>E2V</value>
+   <value>E1V</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4826,7 +4836,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_DATA_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4834,7 +4844,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_NUM_OF_READ_GROUPS">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4842,7 +4852,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_NUM_OF_WRITE_GROUPS">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -6034,7 +6044,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_DQ_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6690,7 +6700,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_DQS_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6930,7 +6940,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TTL_DQS_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -6938,7 +6948,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TTL_DQ_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -18913,7 +18923,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="local_reset_req" kind="conduit_end" version="24.1">
+  <interface name="local_reset_req" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -18967,7 +18977,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_reset_req</role>
    </port>
   </interface>
-  <interface name="local_reset_status" kind="conduit_end" version="24.1">
+  <interface name="local_reset_status" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19021,7 +19031,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_reset_done</role>
    </port>
   </interface>
-  <interface name="pll_ref_clk" kind="clock_sink" version="24.1">
+  <interface name="pll_ref_clk" kind="clock_sink" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19067,7 +19077,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="pll_locked" kind="conduit_end" version="24.1">
+  <interface name="pll_locked" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19121,7 +19131,7 @@ parameters are a RESULT of the module parameters. -->
     <role>pll_locked</role>
    </port>
   </interface>
-  <interface name="oct" kind="conduit_end" version="24.1">
+  <interface name="oct" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19175,7 +19185,7 @@ parameters are a RESULT of the module parameters. -->
     <role>oct_rzqin</role>
    </port>
   </interface>
-  <interface name="mem" kind="conduit_end" version="24.1">
+  <interface name="mem" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19297,29 +19307,29 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>mem_dqs</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dqs</role>
    </port>
    <port>
     <name>mem_dqs_n</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dqs_n</role>
    </port>
    <port>
     <name>mem_dq</name>
     <direction>Bidir</direction>
-    <width>72</width>
+    <width>64</width>
     <role>mem_dq</role>
    </port>
    <port>
     <name>mem_dbi_n</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dbi_n</role>
    </port>
   </interface>
-  <interface name="status" kind="conduit_end" version="24.1">
+  <interface name="status" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19379,7 +19389,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_cal_fail</role>
    </port>
   </interface>
-  <interface name="emif_usr_reset_n" kind="reset_source" version="24.1">
+  <interface name="emif_usr_reset_n" kind="reset_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19441,7 +19451,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="emif_usr_clk" kind="clock_source" version="24.1">
+  <interface name="emif_usr_clk" kind="clock_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19511,7 +19521,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="ctrl_amm_0" kind="avalon_slave" version="24.1">
+  <interface name="ctrl_amm_0" kind="avalon_slave" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -19549,7 +19559,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="addressSpan">
     <type>java.math.BigInteger</type>
-    <value>9663676416</value>
+    <value>8589934592</value>
     <derived>true</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -19827,6 +19837,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -19964,7 +19982,7 @@ parameters are a RESULT of the module parameters. -->
     <valid>true</valid>
    </parameter>
    <type>avalon</type>
-   <span>9663676416</span>
+   <span>8589934592</span>
    <isStart>false</isStart>
    <port>
     <name>amm_ready_0</name>
@@ -19993,13 +20011,13 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_readdata_0</name>
     <direction>Output</direction>
-    <width>576</width>
+    <width>512</width>
     <role>readdata</role>
    </port>
    <port>
     <name>amm_writedata_0</name>
     <direction>Input</direction>
-    <width>576</width>
+    <width>512</width>
     <role>writedata</role>
    </port>
    <port>
@@ -20011,7 +20029,7 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_byteenable_0</name>
     <direction>Input</direction>
-    <width>72</width>
+    <width>64</width>
     <role>byteenable</role>
    </port>
    <port>
@@ -20021,7 +20039,7 @@ parameters are a RESULT of the module parameters. -->
     <role>readdatavalid</role>
    </port>
   </interface>
-  <interface name="emif_calbus" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -20105,7 +20123,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_clk" kind="clock_sink" version="24.1">
+  <interface name="emif_calbus_clk" kind="clock_sink" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -20156,7 +20174,7 @@ parameters are a RESULT of the module parameters. -->
    name="emif_fm_0_arch"
    kind="altera_emif_arch_fm"
    version="19.1"
-   entity="emif2_altera_emif_arch_fm_191_a6cfycq"
+   entity="emif2_altera_emif_arch_fm_191_tjne4ji"
    library="altera_emif_arch_fm_191"
    path="emif_fm_0.arch"
    hpath="emif_fm_0|arch"
@@ -20181,7 +20199,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>2</value>
+   <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20205,7 +20223,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_DIE_REVISIONS">
    <type>[Ljava.lang.String;</type>
-   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20285,7 +20303,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_FPGA_SPEEDGRADE_GUI">
    <type>java.lang.String</type>
-   <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+   <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20293,7 +20311,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_TARGET_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>E2V</value>
+   <value>E1V</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24829,7 +24847,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_DATA_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24837,7 +24855,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_NUM_OF_READ_GROUPS">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24845,7 +24863,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_TTL_NUM_OF_WRITE_GROUPS">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26037,7 +26055,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_DQ_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26693,7 +26711,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_DQS_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26933,7 +26951,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TTL_DQS_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26941,7 +26959,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TTL_DQ_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -39013,7 +39031,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEQ_PT_SYN_CONTENT">
    <type>java.lang.String</type>
-   <value>00024c400000000000000001000a2be8010e1308480909010102110902000101001401000903033400000000000000000d00c08100b0000000000000000000004066008000c40707016c00d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100131211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b0000000908000000004434241474645404352515846555054526168575560646361086766618131211201b1a1928232221302b2a2938333231403b3a3948434241004b4a4908030201500b0a0958535251605b5a5968636261706b6a6978737271807b7a7988838281008b8a8900000a70000100010002002000030400000408000005146000060c0f</value>
+   <value>00024c400000000000000001000a2be8010e1308400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a70000100010002002000030400000408000005146000060c0f</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39021,7 +39039,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEQ_PT_SIM_CONTENT">
    <type>java.lang.String</type>
-   <value>00024c400000000000000001000a2be8010e1308480909010102110902000101001401000903033400000000000000000d20e08100b0000000000000000000004077d58000c40707016c00d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100131211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b0000000908000000004434241474645404352515846555054526168575560646361086766618131211201b1a1928232221302b2a2938333231403b3a3948434241004b4a4908030201500b0a0958535251605b5a5968636261706b6a6978737271807b7a7988838281008b8a8900000a70000100010002002000030400000408000005146000060c0f</value>
+   <value>00024c400000000000000001000a2be8010e1308400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a70000100010002002000030400000408000005146000060c0f</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39157,7 +39175,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="LANES_USAGE_1">
    <type>int</type>
-   <value>45</value>
+   <value>5</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39221,7 +39239,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_USAGE_4">
    <type>int</type>
-   <value>16252799</value>
+   <value>3967</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39437,7 +39455,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="LANE_PIN_USAGE_17">
    <type>int</type>
-   <value>71582788</value>
+   <value>17476</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39445,7 +39463,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="LANE_PIN_USAGE_18">
    <type>int</type>
-   <value>286266145</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -39453,7 +39471,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="LANE_PIN_USAGE_19">
    <type>int</type>
-   <value>4</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40013,7 +40031,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DB_PINS_PROC_MODE_22">
    <type>int</type>
-   <value>275876963</value>
+   <value>1073741823</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40021,7 +40039,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DB_PINS_PROC_MODE_23">
    <type>int</type>
-   <value>103911395</value>
+   <value>1073741823</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40461,7 +40479,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_DATA_IN_MODE_13">
    <type>int</type>
-   <value>33329737</value>
+   <value>9</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40469,7 +40487,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_DATA_IN_MODE_14">
    <type>int</type>
-   <value>585</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40709,7 +40727,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_C2L_DRIVEN_4">
    <type>int</type>
-   <value>16056143</value>
+   <value>3919</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40821,7 +40839,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_OCT_MODE_4">
    <type>int</type>
-   <value>16252799</value>
+   <value>3967</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -40933,7 +40951,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PINS_DCC_SPLIT_4">
    <type>int</type>
-   <value>196656</value>
+   <value>48</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41013,7 +41031,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_0">
    <type>int</type>
-   <value>133311503</value>
+   <value>149044250</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41021,7 +41039,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_1">
    <type>int</type>
-   <value>95526003</value>
+   <value>145895565</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41029,7 +41047,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_2">
    <type>int</type>
-   <value>75572298</value>
+   <value>142746762</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41037,7 +41055,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_3">
    <type>int</type>
-   <value>55630906</value>
+   <value>139597959</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41045,7 +41063,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_4">
    <type>int</type>
-   <value>19954731</value>
+   <value>120716420</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41053,7 +41071,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_5">
    <type>int</type>
-   <value>7</value>
+   <value>77687911</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41061,7 +41079,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_6">
    <type>int</type>
-   <value>0</value>
+   <value>60891209</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41069,7 +41087,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_7">
    <type>int</type>
-   <value>0</value>
+   <value>45143095</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -41077,7 +41095,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_MEM_PINS_PINLOC_8">
    <type>int</type>
-   <value>0</value>
+   <value>7359519</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -42053,7 +42071,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_DQS_BUSES_LANELOC_0">
    <type>int</type>
-   <value>5249027</value>
+   <value>6302724</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -42061,7 +42079,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="UNUSED_DQS_BUSES_LANELOC_1">
    <type>int</type>
-   <value>4</value>
+   <value>4101</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -42165,7 +42183,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DBC_PIPE_LATS_1">
    <type>int</type>
-   <value>34952</value>
+   <value>2184</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -42261,7 +42279,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DB_SEQ_RD_EN_FULL_PIPELINES_1">
    <type>int</type>
-   <value>34952</value>
+   <value>2184</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48533,7 +48551,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48541,7 +48559,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_PINLOC_0">
    <type>int</type>
-   <value>1048648</value>
+   <value>1048640</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48709,7 +48727,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_PINLOC_21">
    <type>int</type>
-   <value>138546306</value>
+   <value>134274</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48717,7 +48735,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_PINLOC_22">
    <type>int</type>
-   <value>141695109</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48725,7 +48743,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_PINLOC_23">
    <type>int</type>
-   <value>149042316</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48733,7 +48751,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQ_PINLOC_24">
    <type>int</type>
-   <value>143</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48941,7 +48959,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DBI_N_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48949,7 +48967,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DBI_N_PINLOC_0">
    <type>int</type>
-   <value>18880521</value>
+   <value>18880520</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -48973,7 +48991,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DBI_N_PINLOC_3">
    <type>int</type>
-   <value>138</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50317,7 +50335,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50325,7 +50343,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_PINLOC_0">
    <type>int</type>
-   <value>16781321</value>
+   <value>16781320</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50349,7 +50367,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_PINLOC_3">
    <type>int</type>
-   <value>136</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50437,7 +50455,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_N_WIDTH">
    <type>int</type>
-   <value>9</value>
+   <value>8</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50445,7 +50463,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_N_PINLOC_0">
    <type>int</type>
-   <value>17830921</value>
+   <value>17830920</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -50469,7 +50487,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_MEM_DQS_N_PINLOC_3">
    <type>int</type>
-   <value>137</value>
+   <value>0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51517,7 +51535,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_CTRL_AMM_RDATA_WIDTH">
    <type>int</type>
-   <value>576</value>
+   <value>512</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51525,7 +51543,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_CTRL_AMM_WDATA_WIDTH">
    <type>int</type>
-   <value>576</value>
+   <value>512</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51541,7 +51559,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_CTRL_AMM_BYTEEN_WIDTH">
    <type>int</type>
-   <value>72</value>
+   <value>64</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52867,7 +52885,7 @@ the requested settings for a module instance. -->
    <visible>true</visible>
    <valid>true</valid>
   </parameter>
-  <interface name="local_reset_req" kind="conduit_end" version="24.1">
+  <interface name="local_reset_req" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -52921,7 +52939,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_reset_req</role>
    </port>
   </interface>
-  <interface name="local_reset_status" kind="conduit_end" version="24.1">
+  <interface name="local_reset_status" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -52975,7 +52993,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_reset_done</role>
    </port>
   </interface>
-  <interface name="pll_ref_clk" kind="clock_sink" version="24.1">
+  <interface name="pll_ref_clk" kind="clock_sink" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53021,7 +53039,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="pll_locked" kind="conduit_end" version="24.1">
+  <interface name="pll_locked" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53075,7 +53093,7 @@ parameters are a RESULT of the module parameters. -->
     <role>pll_locked</role>
    </port>
   </interface>
-  <interface name="oct" kind="conduit_end" version="24.1">
+  <interface name="oct" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53129,7 +53147,7 @@ parameters are a RESULT of the module parameters. -->
     <role>oct_rzqin</role>
    </port>
   </interface>
-  <interface name="mem" kind="conduit_end" version="24.1">
+  <interface name="mem" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53251,29 +53269,29 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>mem_dqs</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dqs</role>
    </port>
    <port>
     <name>mem_dqs_n</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dqs_n</role>
    </port>
    <port>
     <name>mem_dq</name>
     <direction>Bidir</direction>
-    <width>72</width>
+    <width>64</width>
     <role>mem_dq</role>
    </port>
    <port>
     <name>mem_dbi_n</name>
     <direction>Bidir</direction>
-    <width>9</width>
+    <width>8</width>
     <role>mem_dbi_n</role>
    </port>
   </interface>
-  <interface name="status" kind="conduit_end" version="24.1">
+  <interface name="status" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53333,7 +53351,7 @@ parameters are a RESULT of the module parameters. -->
     <role>local_cal_fail</role>
    </port>
   </interface>
-  <interface name="emif_usr_reset_n" kind="reset_source" version="24.1">
+  <interface name="emif_usr_reset_n" kind="reset_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53395,7 +53413,7 @@ parameters are a RESULT of the module parameters. -->
     <role>reset_n</role>
    </port>
   </interface>
-  <interface name="emif_usr_clk" kind="clock_source" version="24.1">
+  <interface name="emif_usr_clk" kind="clock_source" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53465,7 +53483,7 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
-  <interface name="ctrl_amm_0" kind="avalon_slave" version="24.1">
+  <interface name="ctrl_amm_0" kind="avalon_slave" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -53495,7 +53513,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="addressSpan">
     <type>java.math.BigInteger</type>
-    <value>9663676416</value>
+    <value>8589934592</value>
     <derived>true</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -53773,6 +53791,14 @@ parameters are a RESULT of the module parameters. -->
     <visible>true</visible>
     <valid>true</valid>
    </parameter>
+   <parameter name="waitrequestTimeout">
+    <type>int</type>
+    <value>1024</value>
+    <derived>false</derived>
+    <enabled>false</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
    <parameter name="wellBehavedWaitrequest">
     <type>boolean</type>
     <value>false</value>
@@ -53910,7 +53936,7 @@ parameters are a RESULT of the module parameters. -->
     <valid>true</valid>
    </parameter>
    <type>avalon</type>
-   <span>9663676416</span>
+   <span>8589934592</span>
    <isStart>false</isStart>
    <port>
     <name>amm_ready_0</name>
@@ -53939,13 +53965,13 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_readdata_0</name>
     <direction>Output</direction>
-    <width>576</width>
+    <width>512</width>
     <role>readdata</role>
    </port>
    <port>
     <name>amm_writedata_0</name>
     <direction>Input</direction>
-    <width>576</width>
+    <width>512</width>
     <role>writedata</role>
    </port>
    <port>
@@ -53957,7 +53983,7 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_byteenable_0</name>
     <direction>Input</direction>
-    <width>72</width>
+    <width>64</width>
     <role>byteenable</role>
    </port>
    <port>
@@ -53967,7 +53993,7 @@ parameters are a RESULT of the module parameters. -->
     <role>readdatavalid</role>
    </port>
   </interface>
-  <interface name="emif_calbus" kind="conduit_end" version="24.1">
+  <interface name="emif_calbus" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -54051,7 +54077,7 @@ parameters are a RESULT of the module parameters. -->
     <role>calbus_seq_param_tbl</role>
    </port>
   </interface>
-  <interface name="emif_calbus_clk" kind="clock_sink" version="24.1">
+  <interface name="emif_calbus_clk" kind="clock_sink" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
 parameters are a RESULT of the module parameters. -->
@@ -54104,7 +54130,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IModule</subtype>
   <displayName>External Memory Interfaces (EMIF) IP</displayName>
-  <version>2.7.4</version>
+  <version>2.7.7</version>
  </plugin>
  <plugin>
   <instanceCount>14</instanceCount>
@@ -54112,7 +54138,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Conduit</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>4</instanceCount>
@@ -54120,7 +54146,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Clock Input</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -54128,7 +54154,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Reset Output</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -54136,7 +54162,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Clock Output</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>2</instanceCount>
@@ -54144,7 +54170,7 @@ parameters are a RESULT of the module parameters. -->
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>
   <displayName>Avalon Memory Mapped Agent</displayName>
-  <version>24.1</version>
+  <version>25.1</version>
  </plugin>
  <plugin>
   <instanceCount>1</instanceCount>
@@ -54154,6 +54180,6 @@ parameters are a RESULT of the module parameters. -->
   <displayName>EMIF Architecture Component</displayName>
   <version>19.1</version>
  </plugin>
- <reportVersion>24.1 115</reportVersion>
+ <reportVersion>25.1 129</reportVersion>
  <uniqueIdentifier></uniqueIdentifier>
 </EnsembleReport>
