@@ -253,3 +253,14 @@ set_global_assignment -name IP_FILE   ../../../qsys/ip/rv64_qsys/rv64_qsys_reset
 set_global_assignment -name QSYS_FILE ../../../qsys/rv64_qsys.qsys
 set_global_assignment -name QSYS_FILE ../../../qsys/cxldbg.ip
 
+
+# =============================================================================
+# Zero-Copy PMP - Hardware-Enforced Zero-Copy I/O for RISC-V TEEs over CXL
+# Added by link_rtl.sh
+# =============================================================================
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/pmp/zerocopy_pmp_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/pmp/zerocopy_pmp_checker.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/pmp/zerocopy_pmp_csr.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/pmp/zerocopy_pmp_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../rtl/pmp/zerocopy_pmp_wrapper.sv
+

@@ -29,33 +29,61 @@ clone_or_update() {
   fi
 }
 
-apply_patch_or_die() {
-  local target_dir="$1" patch_file="$2"
-  echo "[patch] Applying ${patch_file} in ${target_dir}"
-  if git -C "${target_dir}" apply --index "${patch_file}"; then
-    echo "[patch] Applied with index"
-  elif git -C "${target_dir}" apply "${patch_file}"; then
-    echo "[patch] Applied without index"
-  else
-    echo "[ERROR] Failed to apply ${patch_file} to ${target_dir}" >&2
-    exit 1
+# Check if a patch marker exists in target file
+patch_already_applied() {
+  local target_dir="$1" marker="$2"
+  if grep -rq "$marker" "$target_dir" 2>/dev/null; then
+    return 0  # Already applied
   fi
+  return 1  # Not applied
+}
+
+apply_patch_if_needed() {
+  local target_dir="$1" patch_file="$2" marker="$3"
+
+  # Check if patch content already exists
+  if patch_already_applied "$target_dir" "$marker"; then
+    echo "[patch] Already applied: $(basename $patch_file) (found: $marker)"
+    return 0
+  fi
+
+  echo "[patch] Applying ${patch_file} in ${target_dir}"
+  if git -C "${target_dir}" apply --index "${patch_file}" 2>/dev/null; then
+    echo "[patch] Applied with index"
+  elif git -C "${target_dir}" apply "${patch_file}" 2>/dev/null; then
+    echo "[patch] Applied without index"
+  elif git -C "${target_dir}" apply --3way "${patch_file}" 2>/dev/null; then
+    echo "[patch] Applied with 3-way merge"
+  else
+    echo "[warn] Patch did not apply cleanly: $(basename $patch_file)"
+    echo "[warn] This may be OK if the changes were already made manually"
+    return 1
+  fi
+  return 0
 }
 
 echo "==== Chipyard ===="
 clone_or_update https://github.com/ucb-bar/chipyard.git "${EXT_DIR}/chipyard" "${CHIPYARD_REF}"
-# Initialize only what we need for patching: rocket-chip
+
+# Initialize only what we need: rocket-chip
+echo "[init] Initializing rocket-chip submodule..."
 (cd "${EXT_DIR}/chipyard" && git submodule update --init --recursive generators/rocket-chip)
 
-if [ -f "${PATCH_DIR}/chipyard.patch" ]; then
-  echo "[patch] Trying chipyard.patch (may not match current tree)"
-  if ! git -C "${EXT_DIR}/chipyard" apply --index "${PATCH_DIR}/chipyard.patch"; then
-    echo "[warn] chipyard.patch did not apply cleanly; proceeding. (IA780i config has been added separately)"
-  fi
+# Apply rocket-chip patch (adds WithAFUMemPort)
+if [ -f "${PATCH_DIR}/rocket-chip.diff" ]; then
+  apply_patch_if_needed \
+    "${EXT_DIR}/chipyard/generators/rocket-chip" \
+    "${PATCH_DIR}/rocket-chip.diff" \
+    "WithAFUMemPort"
 fi
 
-if [ -f "${PATCH_DIR}/rocket-chip.diff" ]; then
-  apply_patch_or_die "${EXT_DIR}/chipyard/generators/rocket-chip" "${PATCH_DIR}/rocket-chip.diff"
+# Apply chipyard patch (modifies GemminiRocketConfig - may not exist in newer versions)
+if [ -f "${PATCH_DIR}/chipyard.patch" ]; then
+  echo "[patch] Trying chipyard.patch (optional - depends on Chipyard version)"
+  apply_patch_if_needed \
+    "${EXT_DIR}/chipyard" \
+    "${PATCH_DIR}/chipyard.patch" \
+    "WithAFUMemPort.*16G" || true
 fi
 
 echo "==== OpenOCD ===="
@@ -73,7 +101,22 @@ if [ -f "${PATCH_DIR}/xvc_rv.cfg" ]; then
   cp -f "${PATCH_DIR}/xvc_rv.cfg" "${EXT_DIR}/openocd/board/xvc_rv.cfg"
 fi
 
+echo ""
+echo "==== Verification ===="
+
+# Verify WithAFUMemPort exists
+if grep -q "class WithAFUMemPort" "${EXT_DIR}/chipyard/generators/rocket-chip/src/main/scala/subsystem/Configs.scala" 2>/dev/null; then
+  echo "[OK] WithAFUMemPort found in rocket-chip"
+else
+  echo "[WARN] WithAFUMemPort NOT found - may need manual addition"
+fi
+
+echo ""
 echo "==== Done ===="
 echo "Sources are under: ${EXT_DIR}"
 echo "- Chipyard: ${EXT_DIR}/chipyard"
 echo "- OpenOCD : ${EXT_DIR}/openocd"
+echo ""
+echo "Next steps:"
+echo "  1. Enable TEE config: ./scripts/enable_tee_config.sh"
+echo "  2. Build RTL:         ./scripts/build_chipyard_rtl.sh IA780iTEERocketConfig"

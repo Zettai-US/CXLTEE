@@ -43,6 +43,7 @@ import tmp_cafu_csr0_cfg_pkg::*;
 import intel_cxl_pio_parameters :: *;
 import mc_ecc_pkg::*;
 import ed_mc_axi_if_pkg::*;
+import zerocopy_pmp_pkg::*;
 #(
 
    localparam T1IP_ENABLE              = 1'b0 
@@ -2372,8 +2373,70 @@ afu_top afu_top_inst(
 );
 `else
 
-assign iafu2mc_to_mc_axi4      = cxlip2iafu_to_mc_axi4;
-assign iafu2cxlip_from_mc_axi4 = mc2iafu_from_mc_axi4;
+// REPLACED BY ZEROCOPY_PMP: assign iafu2mc_to_mc_axi4      = cxlip2iafu_to_mc_axi4;
+// REPLACED BY ZEROCOPY_PMP: assign iafu2cxlip_from_mc_axi4 = mc2iafu_from_mc_axi4;
+
+// =============================================================================
+// Zero-Copy PMP Integration
+// Hardware-Enforced Zero-Copy I/O for RISC-V TEEs over CXL
+// Replaces bypass path with Protocol-Aware PMP firewall
+// =============================================================================
+
+// Internal signals for PMP
+logic pmp_violation_irq_int;
+logic pmp_enabled_int;
+
+// CXL SourceID - extract from packet headers in production
+// For initial testing, use host CPU default
+logic [15:0] cxl_sourceid_extracted;
+assign cxl_sourceid_extracted = 16'h0001;
+
+// Instantiate Zero-Copy PMP Wrapper
+zerocopy_pmp_wrapper #(
+    .NUM_CHANNELS    (ed_cxlip_top_pkg::MC_CHANNEL),
+    .AXIL_ADDR_WIDTH (12),
+    .AXIL_DATA_WIDTH (32)
+) u_zerocopy_pmp (
+    .clk             (ip2hdm_clk),
+    .rst_n           (ip2hdm_reset_n_f),
+
+    // AXI4 from CXL IP
+    .s_mc_axi4       (cxlip2iafu_to_mc_axi4),
+    .m_mc_axi4       (iafu2mc_to_mc_axi4),
+
+    // AXI4 responses
+    .m_mc_axi4_resp  (mc2iafu_from_mc_axi4),
+    .s_mc_axi4_resp  (iafu2cxlip_from_mc_axi4),
+
+    // Configuration interface - tie off for initial testing
+    // Connect to RISC-V AXI-Lite master for M-mode PMP configuration
+    .cfg_axil_awaddr (12'h0),
+    .cfg_axil_awvalid(1'b0),
+    .cfg_axil_awready(),
+    .cfg_axil_wdata  (32'h0),
+    .cfg_axil_wstrb  (4'h0),
+    .cfg_axil_wvalid (1'b0),
+    .cfg_axil_wready (),
+    .cfg_axil_bresp  (),
+    .cfg_axil_bvalid (),
+    .cfg_axil_bready (1'b1),
+    .cfg_axil_araddr (12'h0),
+    .cfg_axil_arvalid(1'b0),
+    .cfg_axil_arready(),
+    .cfg_axil_rdata  (),
+    .cfg_axil_rresp  (),
+    .cfg_axil_rvalid (),
+    .cfg_axil_rready (1'b1),
+
+    // CXL SourceID
+    .cxl_sourceid    (cxl_sourceid_extracted),
+
+    // Status outputs
+    .violation_irq   (pmp_violation_irq_int),
+    .pmp_enabled     (pmp_enabled_int)
+);
+
+// End Zero-Copy PMP Integration
 
 // bypass host, Target HDM
 localparam [5:0] AXUSER = 6'b11_0000;
