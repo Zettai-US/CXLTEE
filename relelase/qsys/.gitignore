@@ -1,0 +1,61 @@
+# Quartus Prime Generated Files
+output_files/
+qdb/
+db/
+incremental_db/
+tmp-clearbox/
+dni/
+
+# Quartus Workspace (user-specific)
+*.qws
+
+# Quartus backup and temp files
+*.bak
+*.qws.bak
+*.rpt.bak
+*~
+
+# Compilation logs (can be large)
+*.log
+nohup.out
+
+# Simulation outputs
+*.vcd
+*.wlf
+*.vstf
+work/
+obj_dir/
+*.vvp
+
+# IP upgrade reports (regenerated)
+ip_upgrade_port_diff_reports/
+
+# Platform Designer generated (large, regenerated from .qsys)
+rv64_qsys/
+
+# SignalTap files
+*.stp.bak
+
+# Programmer temporary files
+*.jdi.bak
+
+# OS generated
+.DS_Store
+Thumbs.db
+
+# Editor files
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Keep these (not ignored):
+# - *.qpf, *.qsf (project files)
+# - *.sdc (timing constraints)
+# - *.tcl (scripts)
+# - *.qsys (Platform Designer source)
+# - rv64/ (RTL source)
+# - tb/ (testbench)
+# - ip/ (IP configurations)
+# Chipyard generated RTL (symlink to ../../../output/rtl/gen-collateral)
+rv64/gen-collateral

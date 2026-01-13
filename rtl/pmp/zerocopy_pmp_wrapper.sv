@@ -26,6 +26,7 @@ module zerocopy_pmp_wrapper
   import zerocopy_pmp_pkg::*;
   import ed_mc_axi_if_pkg::*;
   import ed_cxlip_top_pkg::*;
+  import cafu_common_pkg::*;
 #(
   parameter int unsigned NUM_CHANNELS = MC_CHANNEL,  // Usually 2
   parameter int unsigned AXIL_ADDR_WIDTH = 12,
@@ -96,6 +97,55 @@ module zerocopy_pmp_wrapper
 
       if (ch == 0) begin : gen_ch0_pmp
 
+        // =====================================================================
+        // Intermediate wires for enum-typed outputs (Quartus synthesis fix)
+        // Module outputs are plain logic, struct fields are enums - need casts
+        // =====================================================================
+
+        // Slave response channel (s_mc_axi4_resp) - outputs from PMP
+        logic [1:0] s_bresp_wire;
+        logic [1:0] s_rresp_wire;
+
+        // Master channel (m_mc_axi4) - outputs from PMP
+        logic [2:0] m_awsize_wire;
+        logic [1:0] m_awburst_wire;
+        logic [2:0] m_awprot_wire;
+        logic [3:0] m_awqos_wire;
+        logic [3:0] m_awcache_wire;
+        logic [1:0] m_awlock_wire;
+        logic [2:0] m_arsize_wire;
+        logic [1:0] m_arburst_wire;
+        logic [2:0] m_arprot_wire;
+        logic [3:0] m_arqos_wire;
+        logic [3:0] m_arcache_wire;
+        logic [1:0] m_arlock_wire;
+
+        // =====================================================================
+        // Explicit type casts from wires to enum struct fields
+        // =====================================================================
+
+        // Slave response assignments
+        assign s_mc_axi4_resp[ch].bresp = t_cafu_axi4_resp_encoding'(s_bresp_wire);
+        assign s_mc_axi4_resp[ch].rresp = t_cafu_axi4_resp_encoding'(s_rresp_wire);
+
+        // Master channel assignments
+        assign m_mc_axi4[ch].awsize  = t_cafu_axi4_burst_size_encoding'(m_awsize_wire);
+        assign m_mc_axi4[ch].awburst = t_cafu_axi4_burst_encoding'(m_awburst_wire);
+        assign m_mc_axi4[ch].awprot  = t_cafu_axi4_prot_encoding'(m_awprot_wire);
+        assign m_mc_axi4[ch].awqos   = t_cafu_axi4_qos_encoding'(m_awqos_wire);
+        assign m_mc_axi4[ch].awcache = t_cafu_axi4_awcache_encoding'(m_awcache_wire);
+        assign m_mc_axi4[ch].awlock  = t_cafu_axi4_lock_encoding'(m_awlock_wire);
+        assign m_mc_axi4[ch].arsize  = t_cafu_axi4_burst_size_encoding'(m_arsize_wire);
+        assign m_mc_axi4[ch].arburst = t_cafu_axi4_burst_encoding'(m_arburst_wire);
+        assign m_mc_axi4[ch].arprot  = t_cafu_axi4_prot_encoding'(m_arprot_wire);
+        assign m_mc_axi4[ch].arqos   = t_cafu_axi4_qos_encoding'(m_arqos_wire);
+        assign m_mc_axi4[ch].arcache = t_cafu_axi4_arcache_encoding'(m_arcache_wire);
+        assign m_mc_axi4[ch].arlock  = t_cafu_axi4_lock_encoding'(m_arlock_wire);
+
+        // =====================================================================
+        // PMP Instance
+        // =====================================================================
+
         zerocopy_pmp_top #(
           .AXI_ADDR_WIDTH  (52),
           .AXI_DATA_WIDTH  (512),
@@ -107,7 +157,7 @@ module zerocopy_pmp_wrapper
           .clk             (clk),
           .rst_n           (rst_n),
 
-          // AXI4 Slave (from CXL IP)
+          // AXI4 Slave (from CXL IP) - inputs use struct fields directly
           .s_axi_awid      (s_mc_axi4[ch].awid),
           .s_axi_awaddr    (s_mc_axi4[ch].awaddr),
           .s_axi_awlen     (s_mc_axi4[ch].awlen),
@@ -130,7 +180,7 @@ module zerocopy_pmp_wrapper
           .s_axi_wready    (s_mc_axi4_resp[ch].wready),
 
           .s_axi_bid       (s_mc_axi4_resp[ch].bid),
-          .s_axi_bresp     (s_mc_axi4_resp[ch].bresp),
+          .s_axi_bresp     (s_bresp_wire),  // Use intermediate wire
           .s_axi_buser     (s_mc_axi4_resp[ch].buser),
           .s_axi_bvalid    (s_mc_axi4_resp[ch].bvalid),
           .s_axi_bready    (s_mc_axi4[ch].bready),
@@ -151,22 +201,22 @@ module zerocopy_pmp_wrapper
 
           .s_axi_rid       (s_mc_axi4_resp[ch].rid),
           .s_axi_rdata     (s_mc_axi4_resp[ch].rdata),
-          .s_axi_rresp     (s_mc_axi4_resp[ch].rresp),
+          .s_axi_rresp     (s_rresp_wire),  // Use intermediate wire
           .s_axi_rlast     (s_mc_axi4_resp[ch].rlast),
           .s_axi_ruser     (s_mc_axi4_resp[ch].ruser),
           .s_axi_rvalid    (s_mc_axi4_resp[ch].rvalid),
           .s_axi_rready    (s_mc_axi4[ch].rready),
 
-          // AXI4 Master (to DDR MC)
+          // AXI4 Master (to DDR MC) - enum outputs use intermediate wires
           .m_axi_awid      (m_mc_axi4[ch].awid),
           .m_axi_awaddr    (m_mc_axi4[ch].awaddr),
           .m_axi_awlen     (m_mc_axi4[ch].awlen),
-          .m_axi_awsize    (m_mc_axi4[ch].awsize),
-          .m_axi_awburst   (m_mc_axi4[ch].awburst),
-          .m_axi_awprot    (m_mc_axi4[ch].awprot),
-          .m_axi_awqos     (m_mc_axi4[ch].awqos),
-          .m_axi_awcache   (m_mc_axi4[ch].awcache),
-          .m_axi_awlock    (m_mc_axi4[ch].awlock),
+          .m_axi_awsize    (m_awsize_wire),   // Use intermediate wire
+          .m_axi_awburst   (m_awburst_wire),  // Use intermediate wire
+          .m_axi_awprot    (m_awprot_wire),   // Use intermediate wire
+          .m_axi_awqos     (m_awqos_wire),    // Use intermediate wire
+          .m_axi_awcache   (m_awcache_wire),  // Use intermediate wire
+          .m_axi_awlock    (m_awlock_wire),   // Use intermediate wire
           .m_axi_awregion  (m_mc_axi4[ch].awregion),
           .m_axi_awuser    (m_mc_axi4[ch].awuser),
           .m_axi_awvalid   (m_mc_axi4[ch].awvalid),
@@ -188,12 +238,12 @@ module zerocopy_pmp_wrapper
           .m_axi_arid      (m_mc_axi4[ch].arid),
           .m_axi_araddr    (m_mc_axi4[ch].araddr),
           .m_axi_arlen     (m_mc_axi4[ch].arlen),
-          .m_axi_arsize    (m_mc_axi4[ch].arsize),
-          .m_axi_arburst   (m_mc_axi4[ch].arburst),
-          .m_axi_arprot    (m_mc_axi4[ch].arprot),
-          .m_axi_arqos     (m_mc_axi4[ch].arqos),
-          .m_axi_arcache   (m_mc_axi4[ch].arcache),
-          .m_axi_arlock    (m_mc_axi4[ch].arlock),
+          .m_axi_arsize    (m_arsize_wire),   // Use intermediate wire
+          .m_axi_arburst   (m_arburst_wire),  // Use intermediate wire
+          .m_axi_arprot    (m_arprot_wire),   // Use intermediate wire
+          .m_axi_arqos     (m_arqos_wire),    // Use intermediate wire
+          .m_axi_arcache   (m_arcache_wire),  // Use intermediate wire
+          .m_axi_arlock    (m_arlock_wire),   // Use intermediate wire
           .m_axi_arregion  (m_mc_axi4[ch].arregion),
           .m_axi_aruser    (m_mc_axi4[ch].aruser),
           .m_axi_arvalid   (m_mc_axi4[ch].arvalid),

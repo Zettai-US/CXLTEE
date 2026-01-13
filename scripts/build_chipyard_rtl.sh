@@ -104,6 +104,30 @@ SCALA_EOF
 }
 
 # =============================================================================
+# Setup Chipyard Environment (firtool, etc.)
+# =============================================================================
+
+setup_chipyard_env() {
+  local conda_env="${CY_DIR}/.conda-env"
+
+  # Add conda env bin to PATH for firtool and other tools
+  if [ -d "${conda_env}/bin" ]; then
+    export PATH="${conda_env}/bin:$PATH"
+    log "Added Chipyard conda env to PATH"
+  fi
+
+  # Verify firtool is available
+  if ! command -v firtool &> /dev/null; then
+    err "firtool not found in PATH"
+    err "Install it with: cd ${CY_DIR} && ./build-setup.sh"
+    err "Or download manually from https://github.com/llvm/circt/releases"
+    exit 1
+  fi
+
+  log "firtool: $(firtool --version 2>&1 | grep CIRCT || echo 'available')"
+}
+
+# =============================================================================
 # Main Script
 # =============================================================================
 
@@ -111,6 +135,9 @@ log "Building Chipyard RTL for config: $CONFIG_NAME"
 
 # Fix Java version
 fix_java_version
+
+# Setup Chipyard environment (firtool, etc.)
+setup_chipyard_env
 
 # Fix any merge conflicts
 fix_merge_conflicts "${CY_DIR}/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala"
@@ -258,5 +285,5 @@ echo "    - Rocket.sv        Rocket core"
 echo ""
 echo "  Next steps:"
 echo "    1. Link RTL:  ./scripts/link_rtl.sh"
-echo "    2. Build FPGA: ./scripts/build_fpga_cxl.sh compile"
+echo "    2. Build FPGA: ./scripts/build_fpga.sh intel-ed compile"
 echo ""
