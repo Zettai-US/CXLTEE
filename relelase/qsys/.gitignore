@@ -1,5 +1,6 @@
 # Quartus Prime Generated Files
-output_files/
+output_files/*
+!output_files/*.sof
 qdb/
 db/
 incremental_db/
