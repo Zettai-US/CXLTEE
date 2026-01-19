@@ -1,47 +1,31 @@
-# Minimal SDC for Vortex GPU + CXL Integration
+# SDC for CXL Type-2 + Vortex GPU Integration
 # Intel Agilex 7 FPGA on BittWare IA-780i
 #
 # IMPORTANT: The Intel CXL R-Tile IP generates its own SDC constraints
-# that include clock definitions for refclk0. We should not re-define those.
+# that include clock definitions for refclk0/refclk1.
 
 #============================================================
-# PCIe/CXL Reference Clock - 100MHz HCSL
+# PCIe/CXL Reference Clocks - 100MHz HCSL
 #============================================================
-# R-Tile reference clock from HCSL input (PIN_AR37)
-# This is required for the R-Tile PLL to locate its source clock
-if {[llength [get_ports -nowarn {refclk0}]] > 0} {
-    create_clock -name refclk0 -period 10.000 [get_ports {refclk0}]
-}
-
-# System clock - 100MHz differential (if used)
-if {[llength [get_ports -nowarn {clk}]] > 0} {
-    create_clock -name clk -period 10.000 [get_ports {clk}]
-}
+# R-Tile reference clocks (100MHz)
+create_clock -name PCIE_REFCLK0 -period 10.000 [get_ports {PCIE_REFCLK0}]
+create_clock -name PCIE_REFCLK1 -period 10.000 [get_ports {PCIE_REFCLK1}]
 
 #============================================================
-# False Paths for Asynchronous Signals
+# Fabric PLL Reference Clock - 100MHz
 #============================================================
-
-# PCIe/CXL reset is asynchronous - use catch to handle missing ports
-if {[llength [get_ports -nowarn {pcie_perst_n}]] > 0} {
-    set_false_path -from [get_ports {pcie_perst_n}]
-}
-if {[llength [get_ports -nowarn {rst_n}]] > 0} {
-    set_false_path -from [get_ports {rst_n}]
-}
-
-# LED outputs are not timing critical
-if {[llength [get_ports -nowarn {led[*]}]] > 0} {
-    set_false_path -to [get_ports {led[*]}]
-}
+# USER_CLK provides the reference for the CXL IP's internal fabric PLL
+create_clock -name USER_CLK -period 10.000 [get_ports {USER_CLK}]
 
 #============================================================
-# Timing Relaxation for Initial Bringup
+# PERST_L - Asynchronous Reset
 #============================================================
+# PCIe/CXL reset is asynchronous
+set_false_path -from [get_ports {PERST_L}]
 
-# Relax all paths initially - unconstrained paths will use defaults
-# The CXL IP provides its own timing constraints
-
+#============================================================
+# Clock Derivation
+#============================================================
 # Derive clocks from PLLs automatically
 derive_pll_clocks -create_base_clocks
 
@@ -49,9 +33,9 @@ derive_pll_clocks -create_base_clocks
 derive_clock_uncertainty
 
 #============================================================
-# Notes for Timing Closure
+# Notes for CXL Enumeration
 #============================================================
-# After initial bringup succeeds:
-# 1. Add specific constraints for Vortex GPU paths
-# 2. Tighten timing with set_max_delay constraints
-# 3. Enable Hyper-Retiming for optimization
+# 1. PCIE_REFCLK0/1 are 100MHz HCSL clocks for R-Tile
+# 2. USER_CLK (100MHz) feeds the CXL IP's fabric PLL via refclk4
+# 3. PERST_L must be properly deasserted after power-on
+# 4. CXL link training occurs after reset deasserts

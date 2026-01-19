@@ -1,55 +1,29 @@
-set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_vortex_top
-# Quartus Settings File for Vortex GPU + CXL Type-2 on IA-780i Board
+# Quartus Settings File for CXL Type-2 on IA-780i Board
 # BittWare IA-780i with Agilex 7 AGIB023R18A1E1V FPGA
-# Based on ia780i_golden_top v1.4 pin assignments
+# Based on pcie_g4x8x2 reference design structure
+#
+# NOTE: DDR4 is DISABLED in this configuration to avoid EMIF placement
+# conflicts with IA-780i board pinout. To enable DDR4, define ENABLE_DDR4
+# and properly configure the EMIF IP for the board.
+
+set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_vortex_top
 
 #============================================================
 # Device Settings - IA-780i Agilex 7 with R-Tile for CXL
 #============================================================
-# IA-780i device: AGIB023R18A1E1V
-
-# Power Management (SmartVID)
+# Device is set via ia780i_device_bbrev1.tcl
 
 #============================================================
 # Project Settings
 #============================================================
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
+set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
 
 #============================================================
-# SystemVerilog Package Files (must be compiled first)
+# CXL ED Defines include path
 #============================================================
-
-#============================================================
-# Vortex GPU Integration Modules
-#============================================================
-
-#============================================================
-# Vortex GPU RTL Files
-#============================================================
-
-#============================================================
-# Intel CXL R-Tile IP
-#============================================================
-
-#============================================================
-# Memory Controller (mc_top) RTL and IP
-#============================================================
-# CXL Example Design packages (must be compiled first, in dependency order)
-
-# ============================================================
-# mc_top ENABLED - EMIF IP regenerated for x64 non-ECC
-# ============================================================
-# mc_top memory controller module and dependencies
-
-# EMIF IP (DDR4 memory controller) - x64 non-ECC
-# Using IP_FILE for direct IP inclusion (required for IP generation phase)
-
-# ECC IP (still needed for mc_top infrastructure, but ECC disabled)
-
-# SIP Quartus IPs (FIFOs)
-
-# CDC FIFOs (for axi2avmm_bridge)
-
-# CXL ED Defines include path - required for cafu_common_pkg.sv and others
 set_global_assignment -name SEARCH_PATH "../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common"
 set_global_assignment -name SEARCH_PATH "../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0"
 
@@ -60,47 +34,30 @@ set_global_assignment -name SEARCH_PATH "../../external/intel_rtile_cxl_top_0_ed
 source ../../ia780i_golden_top/ia780i_device_bbrev1.tcl
 
 #============================================================
-# The golden top TCL file provides all pin assignments including:
-# - USER_CLK (100MHz user clock)
-# - PERST_L (PCIe reset)
-# - PCIE_REFCLK0, PCIE_REFCLK1 (PCIe reference clocks)
-# - PCIE_TX_P/N[15:0], PCIE_RX_P/N[15:0] (PCIe lanes)
-# - P0_DDR4_*, P1_DDR4_* (DDR4 interfaces)
-# - LED_G_L, LED_R_L (status LEDs)
-# - DEBUG_TP (debug test point)
+# Top-Level RTL
+# Simplified design without DDR4 - follows pcie_g4x8x2 pattern
 #============================================================
-
-# NOTE: P1 DDR4 pin assignments from ia780i_device_bbrev1.tcl are commented
-# out in that file for single-clock x64 configuration. No explicit removal needed.
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/rv64_cxl_vortex_top.sv
 
 #============================================================
-# Synthesis Settings - Optimized for Vortex GPU
+# Intel CXL R-Tile IP
 #============================================================
-set_global_assignment -name OPTIMIZATION_MODE "SUPERIOR PERFORMANCE"
-set_global_assignment -name OPTIMIZATION_TECHNIQUE SPEED
-set_global_assignment -name ROUTER_TIMING_OPTIMIZATION_LEVEL MAXIMUM
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
+
+#============================================================
+# Synthesis Settings
+#============================================================
+set_global_assignment -name OPTIMIZATION_MODE "BALANCED"
+set_global_assignment -name OPTIMIZATION_TECHNIQUE BALANCED
 set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
 set_global_assignment -name ALLOW_REGISTER_RETIMING ON
 set_global_assignment -name SYNTH_TIMING_DRIVEN_SYNTHESIS ON
 set_global_assignment -name NUM_PARALLEL_PROCESSORS 8
 
-# Vortex-specific synthesis options
-set_global_assignment -name VERILOG_MACRO "XLEN_64=1"
-set_global_assignment -name VERILOG_MACRO "NUM_CLUSTERS=1"
-set_global_assignment -name VERILOG_MACRO "NUM_CORES=2"
-set_global_assignment -name VERILOG_MACRO "NUM_WARPS=8"
-set_global_assignment -name VERILOG_MACRO "NUM_THREADS=32"
-set_global_assignment -name VERILOG_MACRO "QUARTUS=1"
-set_global_assignment -name VERILOG_MACRO "FPU_DSP=1"
-set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
-
-#============================================================
-# Intel FPU IP wrappers for Vortex GPU
-#============================================================
-
 #============================================================
 # Timing Constraints
 #============================================================
+set_global_assignment -name SDC_FILE rv64_cxl_vortex.sdc
 
 #============================================================
 # Debug Settings
@@ -113,40 +70,8 @@ set_global_assignment -name USE_SIGNALTAP_FILE OFF
 #============================================================
 set_global_assignment -name MESSAGE_DISABLE 10036
 set_global_assignment -name MESSAGE_DISABLE 12125
-# Note: emif.ip and emif2.ip are included via their .qip files - don't add IP_FILE to avoid duplicates
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/cxl_memuring_vortex_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_gpu_wrapper.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex_kernel_launcher.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/rv64_cxl_vortex_top.sv
-set_global_assignment -name QIP_FILE rv64/vortex/vortex_files.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cafu_csr0/cafu_common_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/ed_cxlip_top_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/ed_mc_axi_if_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_ecc_pkg.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_top.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_emif.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_ecc.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_channel_adapter.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_rmw_shim.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_devmem_top.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/mc_cxlmem_ready_control.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/axi2avmm_bridge.sv
-set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif.ip
-# DISABLED: emif2.ip removed due to ADDR_CMD_GRP placement issue (MC_CHANNEL=1)
-#set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif2_ip/emif2.ip
-set_global_assignment -name IP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif_cal_two_ch.ip
-# Single channel calibration wrapper for MC_CHANNEL=1
-set_global_assignment -name SYSTEMVERILOG_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/emif_ip/emif_cal_one_ch.sv
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_enc_latency0/altecc_enc_latency0.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/altecc_dec_latency1.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency2/altecc_dec_latency2.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/reqfifo.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo/rspfifo.qip
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/cdc_fifos/fifo_8b_256w_show_ahead/fifo_8b_256w_show_ahead.qip
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fmadd.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fdiv.sv
-set_global_assignment -name SYSTEMVERILOG_FILE rv64/vortex/fpu/ip/acl_fsqrt.sv
-set_global_assignment -name SDC_FILE rv64_cxl_vortex.sdc
+
+#============================================================
+# Last Quartus Version
+#============================================================
 set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
