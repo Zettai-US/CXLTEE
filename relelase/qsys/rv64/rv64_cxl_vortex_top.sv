@@ -89,6 +89,11 @@ module rv64_cxl_vortex_top
     // Reset Release signal - critical for proper initialization
     wire nInit_done;
 
+    // GPF Phase 2 handshake signals - required for power management init
+    wire ip2usr_gpf_ph2_req;
+    reg  gpf_ph2_req_q;
+    reg  usr2ip_gpf_ph2_ack;
+
     // ========================================================================
     // Intel Reset Release IP - Required for Agilex 7 designs
     // ========================================================================
@@ -98,6 +103,21 @@ module rv64_cxl_vortex_top
     intel_reset_release reset_release_inst (
         .ninit_done(nInit_done)
     );
+
+    // ========================================================================
+    // GPF Phase 2 Handshake Logic - Required for power management init
+    // ========================================================================
+    // Simple loopback: acknowledge GPF Phase 2 request after one cycle delay
+    // This tells the CXL IP that power management initialization is complete
+    always @(posedge cxl_clk or negedge cxl_rst_n) begin
+        if (!cxl_rst_n) begin
+            gpf_ph2_req_q     <= 1'b0;
+            usr2ip_gpf_ph2_ack <= 1'b0;
+        end else begin
+            gpf_ph2_req_q     <= ip2usr_gpf_ph2_req;
+            usr2ip_gpf_ph2_ack <= gpf_ph2_req_q;
+        end
+    end
 
     // ========================================================================
     // Intel CXL R-Tile IP Instance
@@ -110,7 +130,7 @@ module rv64_cxl_vortex_top
         // Reference clocks - IA-780i PCIe reference clocks
         .refclk0(PCIE_REFCLK0),
         .refclk1(PCIE_REFCLK1),
-        .refclk4(USER_CLK),  // 100MHz fabric PLL reference clock
+        .refclk4(USER_CLK),  // 100MHz fabric PLL reference clock (on-board oscillator)
 
         // Reset (active low) - IA-780i PERST_L
         .resetn(PERST_L),
@@ -390,6 +410,17 @@ module rv64_cxl_vortex_top
         .usr2ip_app_err_info(14'h0),
         .usr2ip_app_err_func_num(3'h0),
         .ip2usr_app_err_ready(),
+
+        // =====================================================================
+        // GPF Phase 2 Handshake - Required for power management initialization
+        // =====================================================================
+        .ip2usr_gpf_ph2_req_o(ip2usr_gpf_ph2_req),  // Request from IP
+        .usr2ip_gpf_ph2_ack_i(usr2ip_gpf_ph2_ack),  // Acknowledge to IP
+
+        // =====================================================================
+        // Cache Eviction Policy - Set to normal eviction
+        // =====================================================================
+        .usr2ip_cache_evict_policy(2'b00),  // Normal eviction policy
 
         // =====================================================================
         // AXI-ST Streaming Interfaces - Accept any data from IP (for cache coherency)

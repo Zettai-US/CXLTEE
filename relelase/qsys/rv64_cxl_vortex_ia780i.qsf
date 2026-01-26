@@ -45,6 +45,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE rv64/rv64_cxl_vortex_top.sv
 set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
 
 #============================================================
+# Intel Reset Release IP - Required for proper FPGA init
+#============================================================
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/hardware_test_design/common/intel_reset_release/intel_reset_release/intel_reset_release.qip
+
+#============================================================
 # Synthesis Settings
 #============================================================
 set_global_assignment -name OPTIMIZATION_MODE "BALANCED"
