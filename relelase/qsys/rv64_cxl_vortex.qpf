@@ -1,9 +1,0 @@
-# Quartus Prime Project File for Vortex GPU + CXL Type-2 Integration
-# FireSim with Vortex RISC-V SIMT GPU replacing RocketChip
-# Generated for Intel Agilex 7 FPGA with R-Tile CXL IP
-
-DATE = "03:15:00  November 09, 2025"
-QUARTUS_VERSION = "24.2.0 Pro Edition"
-
-# Revisions
-PROJECT_REVISION = "rv64_cxl_vortex"
