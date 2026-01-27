@@ -7,5 +7,5 @@
    hasInlineConfiguration="true" />
  <topLevel name="rv64_qsys_reset_in.rv64_qsys_reset_in" />
  <deviceFamily name="agilex7" />
- <device name="AGIB027R29A1E2VR3" />
+ <device name="AGIB023R18A1E1V" />
 </simPackage>

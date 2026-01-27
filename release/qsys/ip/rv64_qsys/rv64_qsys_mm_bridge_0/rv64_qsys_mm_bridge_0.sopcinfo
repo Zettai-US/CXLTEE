@@ -36,7 +36,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE">
   <type>java.lang.String</type>
-  <value>AGIB027R29A1E2VR3</value>
+  <value>AGIB023R18A1E1V</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>

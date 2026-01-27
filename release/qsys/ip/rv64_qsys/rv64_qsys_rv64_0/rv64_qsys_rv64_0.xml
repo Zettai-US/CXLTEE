@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB027R29A1E2VR3"
+     defaultValue="AGIB023R18A1E1V"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -360,7 +360,7 @@
   <parameter name="AUTO_UNIQUE_ID" value="" />
   <parameter name="AUTO_CPU_CLK_CLOCK_RATE" value="-1" />
   <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
   <parameter name="AUTO_CSR_CLK_CLOCK_RATE" value="-1" />
   <parameter name="AUTO_AXI4_MEM_ADDRESS_MAP" value="" />
   <parameter name="AUTO_AXI4_MEM_ADDRESS_WIDTH" value="-1" />

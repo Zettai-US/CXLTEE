@@ -1,7 +1,7 @@
 QTS ?= ~/opt/unionfs/alt_24_1/
 
 intel_rtile_cxl_top_cxltyp2_ed_example_design/intel_rtile_cxl_top_0_ed/hardware_test_design/cxltyp2_ed.sv: intel_rtile_cxl_top_cxltyp2_ed.ip
-	${QTS}/qsys/bin/qsys-generate intel_rtile_cxl_top_cxltyp2_ed.ip --part=AGIB027R29A1E2VR3 -ed=all
+	${QTS}/qsys/bin/qsys-generate intel_rtile_cxl_top_cxltyp2_ed.ip --part=AGIB023R18A1E1V -ed=all
 
 intel_rtile_cxl_top_cxltyp2_ed.ip: tcl/intel_rtile_cxl_top_cxltyp2_ed_genqsys.tcl
 	cp tcl/intel_rtile_cxl_top_cxltyp2_ed_genqsys.tcl .

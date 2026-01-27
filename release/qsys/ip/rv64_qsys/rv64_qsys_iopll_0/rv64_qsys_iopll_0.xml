@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB027R29A1E2VR3"
+     defaultValue="AGIB023R18A1E1V"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -86,7 +86,7 @@
  <entity kind="rv64_qsys_iopll_0" version="1.0" name="rv64_qsys_iopll_0">
   <parameter name="AUTO_REFCLK_CLOCK_DOMAIN" value="-1" />
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_REFCLK_CLOCK_RATE" value="-1" />
@@ -662,7 +662,7 @@
   <parameter
      name="out_clk_cascading_source"
      value="OUT_CLK_CASCADING_SOURCE_UNUSED" />
-  <parameter name="gui_device_component" value="AGIB027R29A1E2VR3" />
+  <parameter name="gui_device_component" value="AGIB023R18A1E1V" />
   <parameter name="gui_pll_auto_reset" value="false" />
   <parameter name="gui_divide_factor_c4" value="6" />
   <parameter name="gui_divide_factor_c3" value="6" />
@@ -828,7 +828,7 @@
   <parameter name="gui_output_clock_frequency_ps8" value="10000.0" />
   <parameter name="out_clk_2_phase_ps" value="1000000000" />
   <parameter name="gui_extclkout_0_source" value="C0" />
-  <parameter name="system_info_device_component" value="AGIB027R29A1E2VR3" />
+  <parameter name="system_info_device_component" value="AGIB023R18A1E1V" />
   <parameter name="refclk1_frequency" value="0 MHz" />
   <parameter name="clock_name_1" value="outclk0" />
   <parameter name="clock_name_2" value="" />

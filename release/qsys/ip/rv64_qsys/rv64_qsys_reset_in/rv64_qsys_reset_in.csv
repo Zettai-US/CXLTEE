@@ -1,7 +1,7 @@
 # system info rv64_qsys_reset_in on 2025.08.28.06:21:55
 system_info:
 name,value
-DEVICE,AGIB027R29A1E2VR3
+DEVICE,AGIB023R18A1E1V
 DEVICE_FAMILY,Agilex 7
 GENERATION_ID,0
 #

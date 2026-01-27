@@ -1562,7 +1562,7 @@
           </parameter>
           <parameter>
             <name>gui_device_component</name>
-            <value>AGIB027R29A1E2VR3</value>
+            <value>AGIB023R18A1E1V</value>
           </parameter>
           <parameter>
             <name>gui_device_family</name>
@@ -3282,7 +3282,7 @@
           </parameter>
           <parameter>
             <name>system_info_device_component</name>
-            <value>AGIB027R29A1E2VR3</value>
+            <value>AGIB023R18A1E1V</value>
           </parameter>
           <parameter>
             <name>system_info_device_family</name>
