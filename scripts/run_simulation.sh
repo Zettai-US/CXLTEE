@@ -42,6 +42,7 @@ declare -A TEST_TOP=(
     ["vip"]="tb_cxl_vip"
     ["e2e"]="tb_e2e_test"
     ["unit"]="tb_unit_test"
+    ["pmp"]="tb_zerocopy_pmp"
 )
 
 declare -A TEST_FILELIST=(
@@ -49,6 +50,7 @@ declare -A TEST_FILELIST=(
     ["vip"]="cxl_vip.f"
     ["e2e"]="e2e_test.f"
     ["unit"]="unit_test.f"
+    ["pmp"]="${REPO_ROOT}/rtl/pmp/pmp_sim.f"
 )
 
 declare -A TEST_TIMEOUT=(
@@ -56,6 +58,7 @@ declare -A TEST_TIMEOUT=(
     ["vip"]=600
     ["e2e"]=1800
     ["unit"]=120
+    ["pmp"]=120
 )
 
 #-------------------------------------------------------------------------------
@@ -70,6 +73,7 @@ Tests:
   vip           VIP-enhanced verification
   e2e           End-to-end CXL test
   unit          Quick unit tests
+  pmp           Zero-Copy PMP standalone test
 
 Actions:
   compile       Compile simulation only
@@ -236,7 +240,7 @@ main() {
                 action="$1"
                 shift
                 ;;
-            cxl|vip|e2e|unit)
+            cxl|vip|e2e|unit|pmp)
                 test="$1"
                 shift
                 ;;
