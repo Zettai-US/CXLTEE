@@ -38,7 +38,7 @@ source "${SCRIPT_DIR}/lib/quartus_functions.sh"
 REPO_ROOT="$(get_repo_root)"
 
 # Device settings (Agilex)
-DEFAULT_DEVICE="AGFB014R24A2E2V"
+DEFAULT_DEVICE="AGIB023R18A1E1V"
 
 # Project directories
 QSYS_DIR="${REPO_ROOT}/relelase/qsys"

@@ -215,8 +215,15 @@ run_quartus_step() {
     local log_file="output_files/${project}.${step}.log"
     ensure_dir "output_files"
 
-    if $step_cmd --read_settings_files=on --write_settings_files=off \
-        "${extra_args[@]}" "$project" 2>&1 | tee "$log_file"; then
+    # quartus_sta uses different flags than other tools
+    local cmd_args=()
+    if [[ "$step" == "sta" || "$step" == "timing" ]]; then
+        cmd_args=("$project" -c "$project" --mode=finalize)
+    else
+        cmd_args=(--read_settings_files=on --write_settings_files=off "$project" -c "$project")
+    fi
+
+    if $step_cmd "${cmd_args[@]}" "${extra_args[@]}" 2>&1 | tee "$log_file"; then
         log_success "$step_desc complete"
         return 0
     else
@@ -241,13 +248,23 @@ run_quartus_flow() {
     # Step 2: Fitter
     run_quartus_step fit "$project" || return 1
 
-    # Step 3: Assembler
-    run_quartus_step asm "$project" || return 1
+    # Step 2b: Fitter Fast Forward (Hyper-Retimer)
+    log_step "Fitter Fast Forward..."
+    local ff_log="output_files/${project}.fit_ff.log"
+    if quartus_fit --read_settings_files=on --write_settings_files=off \
+        "$project" -c "$project" --fastforward --continue_flow 2>&1 | tee "$ff_log"; then
+        log_success "Fitter Fast Forward complete"
+    else
+        log_warn "Fitter Fast Forward had issues - see $ff_log"
+    fi
 
-    # Step 4: Timing Analysis (optional)
+    # Step 3: Timing Analysis (before assembler, matching Quartus flow)
     if [[ "$skip_sta" != "true" ]]; then
         run_quartus_step sta "$project" || log_warn "Timing analysis had issues"
     fi
+
+    # Step 4: Assembler (generates SOF)
+    run_quartus_step asm "$project" || return 1
 
     # Check for output file
     local sof_file="output_files/${project}.sof"
