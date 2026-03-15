@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RV64 CXL FPGA - RTL Architecture</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    min-height: 100vh;
+    padding: 32px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    color: #7ec8e3;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 28px;
+  }
+  .diagram-container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── FPGA boundary ── */
+  .fpga-box {
+    border: 2.5px solid #3a7bd5;
+    border-radius: 14px;
+    padding: 24px 22px 22px;
+    position: relative;
+    background: linear-gradient(180deg, #13151d 0%, #0f1117 100%);
+  }
+  .fpga-label {
+    position: absolute;
+    top: -13px;
+    left: 28px;
+    background: #0f1117;
+    padding: 0 12px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #3a7bd5;
+    letter-spacing: 0.5px;
+  }
+  .fpga-chip {
+    position: absolute;
+    top: -13px;
+    right: 28px;
+    background: #0f1117;
+    padding: 0 12px;
+    font-size: 0.75rem;
+    color: #555;
+  }
+
+  /* ── SoC wrapper ── */
+  .soc-box {
+    border: 2px solid #50c878;
+    border-radius: 10px;
+    padding: 20px 18px 18px;
+    position: relative;
+    margin-bottom: 18px;
+    background: rgba(80,200,120,0.03);
+  }
+  .soc-label {
+    position: absolute;
+    top: -12px;
+    left: 22px;
+    background: #0f1117;
+    padding: 0 10px;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: #50c878;
+  }
+
+  /* ── Module blocks ── */
+  .module {
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+    position: relative;
+  }
+  .module .name {
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+  }
+  .module .desc {
+    font-size: 0.72rem;
+    color: #aaa;
+    line-height: 1.4;
+  }
+
+  .mod-rocket   { background: #1a2744; border: 1.5px solid #4a90d9; }
+  .mod-width    { background: #1a2a1a; border: 1.5px solid #50c878; }
+  .mod-crypto   { background: #2a1a2a; border: 1.5px solid #c850c8; }
+  .mod-cxl-ip   { background: #2a2210; border: 1.5px solid #e8a838; }
+  .mod-phy      { background: #1a1a2a; border: 1.5px solid #6a6ae8; }
+  .mod-bridge   { background: #2a1a1a; border: 1.5px solid #e86a6a; }
+  .mod-side     { background: #1a2020; border: 1.5px solid #50a0a0; }
+
+  /* ── Layout ── */
+  .row {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .col { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .center { display: flex; justify-content: center; }
+
+  /* ── Arrows ── */
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 4px 0;
+    color: #666;
+    font-size: 0.7rem;
+  }
+  .arrow-down .shaft {
+    width: 2px;
+    height: 18px;
+    background: linear-gradient(180deg, #555, #888);
+  }
+  .arrow-down .head {
+    width: 0; height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 8px solid #888;
+  }
+  .arrow-down .label {
+    margin-top: 2px;
+    color: #888;
+    font-size: 0.65rem;
+    white-space: nowrap;
+  }
+  .arrow-big {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 8px 0;
+  }
+  .arrow-big .shaft {
+    width: 3px;
+    height: 24px;
+    background: linear-gradient(180deg, #e8a838, #e85838);
+  }
+  .arrow-big .head {
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 10px solid #e85838;
+  }
+  .arrow-big .label {
+    margin-top: 3px;
+    font-size: 0.7rem;
+    color: #e8a838;
+    font-weight: 600;
+  }
+
+  /* ── Rocket inner ── */
+  .rocket-inner {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .rocket-sub {
+    background: #0d1a33;
+    border: 1px solid #3a6fb5;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 0.7rem;
+    text-align: center;
+    color: #7ec8e3;
+  }
+
+  /* ── CXL IP inner ── */
+  .cxl-inner {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .cxl-sub {
+    background: #1f1a0a;
+    border: 1px solid #c89030;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 0.68rem;
+    text-align: center;
+    color: #e8c868;
+  }
+
+  /* ── Edge / connector line ── */
+  .edge-line {
+    border-top: 2.5px dashed #e85838;
+    margin: 16px 0;
+    position: relative;
+    text-align: center;
+  }
+  .edge-line span {
+    position: relative;
+    top: -10px;
+    background: #0f1117;
+    padding: 0 14px;
+    font-size: 0.75rem;
+    color: #e85838;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  /* ── Host block ── */
+  .host-box {
+    border: 2px solid #e85838;
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    max-width: 400px;
+    margin: 0 auto;
+    background: rgba(232,88,56,0.05);
+  }
+  .host-box .name { font-weight: 700; color: #e85838; font-size: 0.9rem; }
+  .host-box .desc { font-size: 0.72rem; color: #aaa; margin-top: 4px; }
+
+  /* ── Side interfaces ── */
+  .side-panel {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .side-if {
+    background: #111820;
+    border: 1.5px solid #3a6a8a;
+    border-radius: 7px;
+    padding: 10px 16px;
+    text-align: center;
+    min-width: 130px;
+  }
+  .side-if .if-name {
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: #50a0c0;
+    margin-bottom: 4px;
+  }
+  .side-if .if-pins {
+    font-size: 0.65rem;
+    color: #789;
+    line-height: 1.5;
+  }
+
+  /* ── Memory map ── */
+  .memmap-section {
+    margin-top: 32px;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .memmap-section h2 {
+    text-align: center;
+    font-size: 0.95rem;
+    color: #7ec8e3;
+    margin-bottom: 14px;
+  }
+  .memmap {
+    border: 1.5px solid #334;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .memmap-row {
+    display: flex;
+    border-bottom: 1px solid #222;
+    font-size: 0.72rem;
+  }
+  .memmap-row:last-child { border-bottom: none; }
+  .memmap-addr {
+    width: 155px;
+    padding: 8px 10px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    color: #888;
+    background: #111318;
+    border-right: 1px solid #222;
+    font-size: 0.68rem;
+  }
+  .memmap-desc {
+    flex: 1;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .memmap-tag {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tag-local { background: #1a3a1a; color: #50c878; border: 1px solid #2a5a2a; }
+  .tag-coherent { background: #2a1a1a; color: #e86a6a; border: 1px solid #5a2a2a; }
+
+  /* ── Protocol table ── */
+  .proto-section {
+    margin-top: 32px;
+    max-width: 650px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .proto-section h2 {
+    text-align: center;
+    font-size: 0.95rem;
+    color: #7ec8e3;
+    margin-bottom: 14px;
+  }
+  .proto-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+  }
+  .proto-table th {
+    background: #1a1a28;
+    color: #7ec8e3;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 2px solid #334;
+  }
+  .proto-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #1a1a22;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.68rem;
+  }
+  .proto-table tr:hover { background: rgba(126,200,227,0.04); }
+  .proto-arrow { color: #e8a838; font-weight: bold; text-align: center !important; }
+
+  /* ── Bus annotation ── */
+  .bus-label {
+    text-align: center;
+    font-size: 0.67rem;
+    color: #666;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    padding: 2px 0;
+  }
+
+  /* ── Crypto annotation ── */
+  .crypto-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .crypto-note .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #c850c8;
+  }
+  .crypto-note span {
+    font-size: 0.65rem;
+    color: #a060a0;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    font-size: 0.65rem;
+    color: #444;
+  }
+</style>
+</head>
+<body>
+
+<h1>RV64 CXL Type 2 FPGA Accelerator</h1>
+<p class="subtitle">RTL Architecture &mdash; rv64_cxl_fpga_top &rarr; Intel Agilex 7 &rarr; CXL Host</p>
+
+<div class="diagram-container">
+
+  <!-- ════ FPGA Boundary ════ -->
+  <div class="fpga-box">
+    <div class="fpga-label">rv64_cxl_fpga_top.sv</div>
+    <div class="fpga-chip">Intel Agilex 7 &bull; AGIB023R18A1E2VR3</div>
+
+    <!-- ── SoC Wrapper ── -->
+    <div class="soc-box">
+      <div class="soc-label">rv64_cxl_top.sv &mdash; RISC-V SoC Wrapper</div>
+
+      <!-- RocketChip -->
+      <div class="center">
+        <div class="module mod-rocket" style="width:520px;">
+          <div class="name">DigitalTop / rv64.v</div>
+          <div class="desc">Chipyard RocketChip &bull; IA780iRocketConfig &bull; 1x Rocket Core</div>
+          <div class="rocket-inner">
+            <div class="rocket-sub">Rocket Core</div>
+            <div class="rocket-sub">L1 I$</div>
+            <div class="rocket-sub">L1 D$</div>
+            <div class="rocket-sub">L2 Cache<br>(Inclusive)</div>
+            <div class="rocket-sub">TileLink<br>Crossbar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="arrow-down">
+        <div class="shaft"></div>
+        <div class="head"></div>
+      </div>
+      <div class="bus-label">AXI4 &bull; 64-bit data &bull; 35-bit addr &bull; 4-bit ID</div>
+
+      <!-- Width Converter -->
+      <div class="center">
+        <div class="module mod-width" style="width:420px;">
+          <div class="name">axi4_width_converter.sv</div>
+          <div class="desc">64-bit &rarr; 512-bit &bull; Packs 8 narrow beats into 1 wide beat</div>
+        </div>
+      </div>
+
+      <!-- Arrow -->
+      <div class="arrow-down">
+        <div class="shaft"></div>
+        <div class="head"></div>
+      </div>
+      <div class="bus-label">AXI4 &bull; 512-bit data &bull; 52-bit addr &bull; 12-bit ID</div>
+
+      <!-- AES-GCM -->
+      <div class="center">
+        <div class="module mod-crypto" style="width:480px;">
+          <div class="name">aes_gcm_256.sv</div>
+          <div class="desc">AES-GCM-256 Encryption &bull; TEE Data Protection</div>
+          <div class="rocket-inner">
+            <div style="background:#1f0a1f;border:1px solid #a040a0;border-radius:5px;padding:6px 12px;font-size:0.7rem;color:#d080d0;">
+              hkdf_sha256.sv<br>Key Derivation
+            </div>
+            <div style="background:#1f0a1f;border:1px solid #a040a0;border-radius:5px;padding:6px 12px;font-size:0.7rem;color:#d080d0;">
+              TDX Attestation<br>Key Provisioning
+            </div>
+          </div>
+          <div class="crypto-note">
+            <div class="dot"></div>
+            <span>All data leaving FPGA is encrypted</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end soc-box -->
+
+    <!-- Arrow SoC → CXL IP -->
+    <div class="arrow-down">
+      <div class="shaft" style="height:12px;"></div>
+      <div class="head"></div>
+    </div>
+    <div class="bus-label">AXI4 Master &bull; 512-bit &bull; User fields carry CXL opcodes</div>
+
+    <!-- ── Intel CXL IP ── -->
+    <div class="center">
+      <div class="module mod-cxl-ip" style="width:700px;">
+        <div class="name">intel_rtile_cxl_top_cxltyp2_ed</div>
+        <div class="desc">Intel CXL R-Tile IP Core &bull; Type 2 Device &bull; Bidirectional Coherence</div>
+        <div class="cxl-inner">
+          <div class="cxl-sub">CXL.cache<br>Protocol Engine</div>
+          <div class="cxl-sub">CXL.mem<br>Protocol Engine</div>
+          <div class="cxl-sub">AXI4 Master/Slave<br>HDM Bridge</div>
+          <div class="cxl-sub">Avalon-MM<br>CSR Interface</div>
+          <div class="cxl-sub">Transaction<br>Layer</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:8px;"></div>
+
+    <!-- ── TileLink-CXL Bridge (side) ── -->
+    <div class="row" style="margin-top: 8px;">
+      <div style="flex:1;"></div>
+      <div class="module mod-bridge" style="width:340px; opacity: 0.7;">
+        <div class="name">tilelink_cxl_bridge.sv</div>
+        <div class="desc">TileLink &harr; CXL.cache Protocol Bridge<br><em style="color:#e86a6a;">(Partially wired &mdash; future direct coherence path)</em></div>
+      </div>
+      <div style="flex:2;"></div>
+    </div>
+
+    <!-- Side interfaces -->
+    <div class="side-panel">
+      <div class="side-if">
+        <div class="if-name">JTAG Debug</div>
+        <div class="if-pins">TCK &bull; TMS<br>TDI &bull; TDO</div>
+      </div>
+      <div class="side-if">
+        <div class="if-name">UART Console</div>
+        <div class="if-pins">TX &bull; RX</div>
+      </div>
+      <div class="side-if">
+        <div class="if-name">Status</div>
+        <div class="if-pins">heartbeat &bull; rocket_active<br>debug_dmactive<br>crypto_ready &bull; crypto_error</div>
+      </div>
+      <div class="side-if">
+        <div class="if-name">Clocks</div>
+        <div class="if-pins">refclk0 (100 MHz)<br>refclk1 (100 MHz)<br>refclk4 (156.25 MHz)</div>
+      </div>
+      <div class="side-if">
+        <div class="if-name">Resets</div>
+        <div class="if-pins">pin_perst_n (PCIe)<br>sys_resetn (System)</div>
+      </div>
+    </div>
+
+  </div><!-- end fpga-box -->
+
+  <!-- ════ Physical Edge ════ -->
+  <div class="arrow-big">
+    <div class="shaft"></div>
+    <div class="head"></div>
+  </div>
+  <div class="edge-line"><span>CXL x16 Physical Link &bull; PCIe Connector</span></div>
+  <div class="arrow-big">
+    <div class="shaft"></div>
+    <div class="head"></div>
+  </div>
+
+  <!-- ════ Host ════ -->
+  <div class="host-box">
+    <div class="name">Host CPU (x86)</div>
+    <div class="desc">CXL Root Complex &bull; Sees RISC-V device as CXL Type 2 Accelerator with coherent HDM</div>
+  </div>
+
+  <!-- ════ Memory Map ════ -->
+  <div class="memmap-section">
+    <h2>RISC-V Physical Address Map</h2>
+    <div class="memmap">
+      <div class="memmap-row">
+        <div class="memmap-addr">0x0_0000_0000<br>&darr;<br>0x3_FFFF_FFFF</div>
+        <div class="memmap-desc">
+          <span class="memmap-tag tag-local">Non-Coherent</span>
+          Local DDR4 &mdash; 16 GB
+        </div>
+      </div>
+      <div class="memmap-row">
+        <div class="memmap-addr">0x4_0000_0000<br>&darr;<br>0x7_FFFF_FFFF</div>
+        <div class="memmap-desc">
+          <span class="memmap-tag tag-coherent">CXL.cache</span>
+          Host Memory &mdash; 16 GB (Coherent)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ Protocol Mapping ════ -->
+  <div class="proto-section">
+    <h2>TileLink &harr; CXL.cache Protocol Mapping</h2>
+    <table class="proto-table">
+      <thead>
+        <tr>
+          <th>TileLink Operation</th>
+          <th></th>
+          <th>CXL.cache Opcode</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>AcquireBlock(NtoT)</td>
+          <td class="proto-arrow">&rarr;</td>
+          <td>RdOwn</td>
+          <td style="color:#888">Exclusive read</td>
+        </tr>
+        <tr>
+          <td>AcquireBlock(NtoB)</td>
+          <td class="proto-arrow">&rarr;</td>
+          <td>RdShared</td>
+          <td style="color:#888">Shared read</td>
+        </tr>
+        <tr>
+          <td>AcquireBlock(BtoT)</td>
+          <td class="proto-arrow">&rarr;</td>
+          <td>RdOwnNoData</td>
+          <td style="color:#888">Upgrade to exclusive</td>
+        </tr>
+        <tr>
+          <td>Release(TtoN) + data</td>
+          <td class="proto-arrow">&rarr;</td>
+          <td>WrInv</td>
+          <td style="color:#888">Writeback + invalidate</td>
+        </tr>
+        <tr>
+          <td>Release(TtoB)</td>
+          <td class="proto-arrow">&rarr;</td>
+          <td>CleanEvict</td>
+          <td style="color:#888">Clean eviction</td>
+        </tr>
+        <tr><td colspan="4" style="height:6px; border:none;"></td></tr>
+        <tr>
+          <td>Probe(toN)</td>
+          <td class="proto-arrow">&larr;</td>
+          <td>SnpInv</td>
+          <td style="color:#888">Invalidating snoop</td>
+        </tr>
+        <tr>
+          <td>Probe(toB)</td>
+          <td class="proto-arrow">&larr;</td>
+          <td>SnpData</td>
+          <td style="color:#888">Data snoop</td>
+        </tr>
+        <tr>
+          <td>Probe(toT)</td>
+          <td class="proto-arrow">&larr;</td>
+          <td>SnpCur</td>
+          <td style="color:#888">Current state snoop</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    Generated from firesim_qts RTL &bull; rv64_cxl_fpga_top.sv &rarr; rv64_cxl_top.sv &rarr; DigitalTop
+  </div>
+
+</div><!-- end diagram-container -->
+
+</body>
+</html>
