@@ -215,12 +215,12 @@ run_quartus_step() {
     local log_file="output_files/${project}.${step}.log"
     ensure_dir "output_files"
 
-    # quartus_sta uses different flags than other tools
+    # Build command args (no --write_settings_files=off; DDM needs settings)
     local cmd_args=()
     if [[ "$step" == "sta" || "$step" == "timing" ]]; then
         cmd_args=("$project" -c "$project" --mode=finalize)
     else
-        cmd_args=(--read_settings_files=on --write_settings_files=off "$project" -c "$project")
+        cmd_args=("$project" -c "$project")
     fi
 
     if $step_cmd "${cmd_args[@]}" "${extra_args[@]}" 2>&1 | tee "$log_file"; then
@@ -242,21 +242,15 @@ run_quartus_flow() {
 
     log_info "Starting Quartus compilation flow for: $project"
 
+    # Clean stale databases before compilation (preserve qdb for IP reuse)
+    log_info "Cleaning stale databases..."
+    rm -rf db incremental_db tmp-clearbox
+
     # Step 1: Synthesis
     run_quartus_step syn "$project" || return 1
 
-    # Step 2: Fitter
+    # Step 2: Fitter (Hyper-Retimer Fast Forward handled by FLOW_ENABLE_HYPER_RETIMER_FAST_FORWARD in constraints TCL)
     run_quartus_step fit "$project" || return 1
-
-    # Step 2b: Fitter Fast Forward (Hyper-Retimer)
-    log_step "Fitter Fast Forward..."
-    local ff_log="output_files/${project}.fit_ff.log"
-    if quartus_fit --read_settings_files=on --write_settings_files=off \
-        "$project" -c "$project" --fastforward --continue_flow 2>&1 | tee "$ff_log"; then
-        log_success "Fitter Fast Forward complete"
-    else
-        log_warn "Fitter Fast Forward had issues - see $ff_log"
-    fi
 
     # Step 3: Timing Analysis (before assembler, matching Quartus flow)
     if [[ "$skip_sta" != "true" ]]; then

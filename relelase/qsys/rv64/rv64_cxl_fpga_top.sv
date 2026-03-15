@@ -26,8 +26,6 @@ module rv64_cxl_fpga_top (
     // Configuration and Status (directly from host)
     // ========================================================================
     input  logic [63:0] mc2ip_memsize,     // Memory size configuration (16GB default)
-    input  logic [1:0]  u2ip_0_qos_devload,
-    input  logic [1:0]  u2ip_1_qos_devload,
     input  logic [4:0]  mc2ip_0_sr_status,
     input  logic [4:0]  mc2ip_1_sr_status,
 
@@ -84,7 +82,7 @@ module rv64_cxl_fpga_top (
     logic [1:0]  axi_awburst;
     logic [2:0]  axi_awprot;
     logic [3:0]  axi_awqos;
-    logic [5:0]  axi_awuser;
+    logic [6:0]  axi_awuser;
     logic [3:0]  axi_awcache;
     logic [1:0]  axi_awlock;
     logic [3:0]  axi_awregion;
@@ -151,10 +149,6 @@ module rv64_cxl_fpga_top (
         .resetn                            (pin_perst_n),
         .nInit_done                        (nInit_done),
         .pll_lock_o                        (pll_lock_o),
-
-        // QoS
-        .u2ip_0_qos_devload                (u2ip_0_qos_devload),
-        .u2ip_1_qos_devload                (u2ip_1_qos_devload),
 
         // HDM clock and resets
         .ip2hdm_clk                        (ip2hdm_clk),
@@ -238,7 +232,7 @@ module rv64_cxl_fpga_top (
         .cafu2ip_aximm1_awburst            (2'h0),
         .cafu2ip_aximm1_awprot             (3'h0),
         .cafu2ip_aximm1_awqos              (4'h0),
-        .cafu2ip_aximm1_awuser             (6'h0),
+        .cafu2ip_aximm1_awuser             (7'h0),
         .cafu2ip_aximm1_awvalid            (1'b0),
         .cafu2ip_aximm1_awcache            (4'h0),
         .cafu2ip_aximm1_awlock             (2'h0),
@@ -459,7 +453,7 @@ module rv64_cxl_fpga_top (
     assign axi_awburst  = m_axi_awburst;
     assign axi_awprot   = m_axi_awprot;
     assign axi_awqos    = m_axi_awqos;
-    assign axi_awuser   = m_axi_awuser[5:0];
+    assign axi_awuser   = {1'b0, m_axi_awuser[5:0]};
     assign axi_awvalid  = m_axi_awvalid;
     assign axi_awcache  = m_axi_awcache;
     assign axi_awlock   = m_axi_awlock;

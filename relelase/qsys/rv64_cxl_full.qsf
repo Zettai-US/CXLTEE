@@ -2,22 +2,8 @@
 # Architecture: DigitalTop (Rocket+L2) -> AXI4 Width Conv -> Intel R-Tile CXL IP
 # Target Board: BittWare IA-780i
 
-#============================================================
-# Device Settings - IA-780i Agilex 7 with R-Tile for CXL
-#============================================================
-set_global_assignment -name FAMILY "Agilex 7"
-set_global_assignment -name DEVICE AGIB023R18A1E1V
-set_global_assignment -name BOARD default
-set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
-set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
-set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
-set_global_assignment -name ENABLE_ED_CRC_CHECK ON
-set_global_assignment -name MINIMUM_SEU_INTERVAL 0
-set_global_assignment -name DEVICE_INITIALIZATION_CLOCK OSC_CLK_1_125MHZ
-set_global_assignment -name AUTO_RESTART_CONFIGURATION OFF
-set_global_assignment -name STRATIXV_CONFIGURATION_SCHEME "AVST X8"
-
 # Project settings
+set_global_assignment -name FAMILY "Agilex 7"
 set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_fpga_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 24.2.0
@@ -44,16 +30,16 @@ set_global_assignment -name SOURCE_TCL_SCRIPT_FILE chipyard_rtl.tcl
 # =============================================================================
 # Intel CXL R-Tile IP
 # =============================================================================
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed_nocheck2.qip
+set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
+
+# Search paths for CXL IP
+set_global_assignment -name SEARCH_PATH ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed
+set_global_assignment -name SEARCH_PATH ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth
 
 # =============================================================================
-# Synthesis settings
+# Synthesis & Fitter Settings (from reference cxltyp2_quartus_constraints_ed_en.tcl)
 # =============================================================================
-set_global_assignment -name OPTIMIZATION_MODE "SUPERIOR PERFORMANCE"
-set_global_assignment -name OPTIMIZATION_TECHNIQUE SPEED
-set_global_assignment -name ROUTER_TIMING_OPTIMIZATION_LEVEL MAXIMUM
-set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
-set_global_assignment -name ALLOW_REGISTER_RETIMING ON
+source ./constraints/cxltyp2_quartus_constraints_ed_en.tcl
 set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
 
 # Verilog macros for synthesis
@@ -61,19 +47,7 @@ set_global_assignment -name VERILOG_MACRO "SYNTHESIS=1"
 set_global_assignment -name VERILOG_MACRO "RANDOMIZE_GARBAGE_ASSIGN=1"
 
 # Timing constraints
-set_global_assignment -name SDC_FILE rv64_cxl_full.sdc
-
-# Power Management (SmartVID for IA-780i)
-set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
-set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
-set_global_assignment -name USE_CONF_DONE SDM_IO16
-set_global_assignment -name USE_INIT_DONE SDM_IO5
-# Note: USE_PWRMGT_ALERT SDM_IO9 not supported in Quartus 25.1
-set_global_assignment -name USE_HPS_COLD_RESET SDM_IO7
-set_global_assignment -name VID_OPERATION_MODE "PMBUS SLAVE"
-set_global_assignment -name PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01
-set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
-set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-12"
+set_global_assignment -name SDC_FILE ./constraints/rv64_cxl_full.sdc
 
 # Message suppression
 set_global_assignment -name MESSAGE_DISABLE 10034
@@ -83,108 +57,6 @@ set_global_assignment -name MESSAGE_DISABLE 10230
 set_global_assignment -name ENABLE_SIGNALTAP OFF
 
 #============================================================
-# IA-780i Clock Pins
+# Pin Assignments (from reference ia780i_pinout.tcl, names match RTL ports)
 #============================================================
-# User Clock 100MHz, Bank 3A
-set_location_assignment PIN_A25 -to USER_CLK
-set_location_assignment PIN_B26 -to "USER_CLK(n)"
-set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to USER_CLK
-set_instance_assignment -name INPUT_TERMINATION DIFFERENTIAL -to USER_CLK
-
-#============================================================
-# IA-780i PCIe/CXL Interface - R-Tile Bank 14C
-#============================================================
-# Reference Clocks
-set_location_assignment PIN_AR37 -to PCIE_REFCLK0
-set_location_assignment PIN_AT38 -to "PCIE_REFCLK0(n)"
-set_location_assignment PIN_AG37 -to PCIE_REFCLK1
-set_location_assignment PIN_AH38 -to "PCIE_REFCLK1(n)"
-set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK0
-set_instance_assignment -name IO_STANDARD HCSL -to PCIE_REFCLK1
-
-# PCIe Reset
-set_location_assignment PIN_L31 -to PERST_L
-set_instance_assignment -name IO_STANDARD 1.0V -to PERST_L
-
-# PCIe/CXL TX Lanes (x16)
-set_location_assignment PIN_AR41 -to PCIE_TX_P[0]
-set_location_assignment PIN_AP44 -to PCIE_TX_P[1]
-set_location_assignment PIN_AL41 -to PCIE_TX_P[2]
-set_location_assignment PIN_AK44 -to PCIE_TX_P[3]
-set_location_assignment PIN_AG41 -to PCIE_TX_P[4]
-set_location_assignment PIN_AF44 -to PCIE_TX_P[5]
-set_location_assignment PIN_AC41 -to PCIE_TX_P[6]
-set_location_assignment PIN_AB44 -to PCIE_TX_P[7]
-set_location_assignment PIN_W41  -to PCIE_TX_P[8]
-set_location_assignment PIN_V44  -to PCIE_TX_P[9]
-set_location_assignment PIN_R41  -to PCIE_TX_P[10]
-set_location_assignment PIN_P44  -to PCIE_TX_P[11]
-set_location_assignment PIN_L41  -to PCIE_TX_P[12]
-set_location_assignment PIN_V38  -to PCIE_TX_P[13]
-set_location_assignment PIN_P38  -to PCIE_TX_P[14]
-set_location_assignment PIN_K38  -to PCIE_TX_P[15]
-
-set_location_assignment PIN_AT40 -to PCIE_TX_N[0]
-set_location_assignment PIN_AN43 -to PCIE_TX_N[1]
-set_location_assignment PIN_AM40 -to PCIE_TX_N[2]
-set_location_assignment PIN_AJ43 -to PCIE_TX_N[3]
-set_location_assignment PIN_AH40 -to PCIE_TX_N[4]
-set_location_assignment PIN_AE43 -to PCIE_TX_N[5]
-set_location_assignment PIN_AD40 -to PCIE_TX_N[6]
-set_location_assignment PIN_AA43 -to PCIE_TX_N[7]
-set_location_assignment PIN_Y40  -to PCIE_TX_N[8]
-set_location_assignment PIN_U43  -to PCIE_TX_N[9]
-set_location_assignment PIN_T40  -to PCIE_TX_N[10]
-set_location_assignment PIN_N43  -to PCIE_TX_N[11]
-set_location_assignment PIN_M40  -to PCIE_TX_N[12]
-set_location_assignment PIN_U37  -to PCIE_TX_N[13]
-set_location_assignment PIN_N37  -to PCIE_TX_N[14]
-set_location_assignment PIN_J37  -to PCIE_TX_N[15]
-
-# PCIe/CXL RX Lanes (x16)
-set_location_assignment PIN_AL47 -to PCIE_RX_P[0]
-set_location_assignment PIN_AG47 -to PCIE_RX_P[1]
-set_location_assignment PIN_AC47 -to PCIE_RX_P[2]
-set_location_assignment PIN_W47  -to PCIE_RX_P[3]
-set_location_assignment PIN_R47  -to PCIE_RX_P[4]
-set_location_assignment PIN_L47  -to PCIE_RX_P[5]
-set_location_assignment PIN_G47  -to PCIE_RX_P[6]
-set_location_assignment PIN_K44  -to PCIE_RX_P[7]
-set_location_assignment PIN_D46  -to PCIE_RX_P[8]
-set_location_assignment PIN_F44  -to PCIE_RX_P[9]
-set_location_assignment PIN_G41  -to PCIE_RX_P[10]
-set_location_assignment PIN_C41  -to PCIE_RX_P[11]
-set_location_assignment PIN_B38  -to PCIE_RX_P[12]
-set_location_assignment PIN_F38  -to PCIE_RX_P[13]
-set_location_assignment PIN_C35  -to PCIE_RX_P[14]
-set_location_assignment PIN_G35  -to PCIE_RX_P[15]
-
-set_location_assignment PIN_AM46 -to PCIE_RX_N[0]
-set_location_assignment PIN_AH46 -to PCIE_RX_N[1]
-set_location_assignment PIN_AD46 -to PCIE_RX_N[2]
-set_location_assignment PIN_Y46  -to PCIE_RX_N[3]
-set_location_assignment PIN_T46  -to PCIE_RX_N[4]
-set_location_assignment PIN_M46  -to PCIE_RX_N[5]
-set_location_assignment PIN_H46  -to PCIE_RX_N[6]
-set_location_assignment PIN_J43  -to PCIE_RX_N[7]
-set_location_assignment PIN_C45  -to PCIE_RX_N[8]
-set_location_assignment PIN_E43  -to PCIE_RX_N[9]
-set_location_assignment PIN_H40  -to PCIE_RX_N[10]
-set_location_assignment PIN_D40  -to PCIE_RX_N[11]
-set_location_assignment PIN_A37  -to PCIE_RX_N[12]
-set_location_assignment PIN_E37  -to PCIE_RX_N[13]
-set_location_assignment PIN_D34  -to PCIE_RX_N[14]
-set_location_assignment PIN_H34  -to PCIE_RX_N[15]
-
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_TX_P[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_TX_N[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_RX_P[*]
-set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to PCIE_RX_N[*]
-
-#============================================================
-# IA-780i LED and GPIO
-#============================================================
-set_location_assignment PIN_E25 -to LED_G_L
-set_location_assignment PIN_D26 -to LED_R_L
-set_instance_assignment -name IO_STANDARD "1.2 V" -to LED_G_L
-set_instance_assignment -name IO_STANDARD "1.2 V" -to LED_R_L
+source ./constraints/rv64_cxl_pinout.tcl

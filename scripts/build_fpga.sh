@@ -61,7 +61,7 @@ declare -A CONFIG_DIR=(
 declare -A CONFIG_TOP=(
     ["cxl-rocket"]="rv64_cxl_top"
     ["cxl-minimal"]="rv64_cxl_top"
-    ["cxl-full"]="rv64_cxl_top"
+    ["cxl-full"]="rv64_cxl_fpga_top"
     ["intel-ed"]="ed_top_wrapper_typ2"
 )
 
@@ -158,6 +158,9 @@ do_syn_only() {
 
     setup_quartus_env || return 1
     cd "$PROJECT_DIR" || die "Cannot access project directory"
+
+    # Clean stale databases before synthesis (preserve qdb for IP reuse)
+    rm -rf db incremental_db tmp-clearbox
 
     ensure_dir "output_files"
     run_quartus_step syn "$PROJECT"
