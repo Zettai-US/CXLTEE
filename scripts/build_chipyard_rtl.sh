@@ -27,33 +27,51 @@ if [ ! -d "${CY_DIR}" ]; then
   exit 1
 fi
 
+# Check for required system packages
+check_prerequisites() {
+  local missing=()
+
+  if ! command -v dtc &> /dev/null; then
+    missing+=("device-tree-compiler")
+  fi
+
+  # Need JDK (javac), not just JRE (java)
+  if [ ! -x "/usr/lib/jvm/java-8-openjdk-amd64/bin/javac" ] && ! command -v javac &> /dev/null; then
+    missing+=("openjdk-8-jdk")
+  fi
+
+  if [ ${#missing[@]} -gt 0 ]; then
+    err "Missing required packages: ${missing[*]}"
+    err "Install with: sudo apt-get install -y ${missing[*]}"
+    exit 1
+  fi
+}
+
+check_prerequisites
+
 # =============================================================================
 # Fix Java Version (Chipyard requires Java 8 or 11, not 21+)
 # =============================================================================
 
 fix_java_version() {
-  local java_ver
-  java_ver=$(java -version 2>&1 | head -1 | grep -oP '"\K[0-9]+' || echo "0")
-
-  if [ "$java_ver" -ge 17 ]; then
-    warn "Java $java_ver detected. Chipyard requires Java 8 or 11."
-
-    # Try to find Java 8
-    if [ -d "/usr/lib/jvm/java-8-openjdk-amd64" ]; then
-      log "Switching to Java 8..."
-      export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
-      export PATH=$JAVA_HOME/bin:$PATH
-    elif [ -d "/usr/lib/jvm/java-11-openjdk-amd64" ]; then
-      log "Switching to Java 11..."
-      export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
-      export PATH=$JAVA_HOME/bin:$PATH
-    else
-      err "No compatible Java found. Install openjdk-8-jdk or openjdk-11-jdk"
+  # Always prefer Java 8 JDK if available — Chipyard needs javac + Java 8 compat
+  if [ -x "/usr/lib/jvm/java-8-openjdk-amd64/bin/javac" ]; then
+    export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+    export PATH="$JAVA_HOME/bin:$PATH"
+    log "Using Java 8: $($JAVA_HOME/bin/java -version 2>&1 | head -1)"
+  elif [ -x "/usr/lib/jvm/java-11-openjdk-amd64/bin/javac" ]; then
+    export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+    export PATH="$JAVA_HOME/bin:$PATH"
+    log "Using Java 11: $($JAVA_HOME/bin/java -version 2>&1 | head -1)"
+  else
+    local java_ver
+    java_ver=$(java -version 2>&1 | head -1 | grep -oP '"\K[0-9]+' || echo "0")
+    if [ "$java_ver" -ge 17 ]; then
+      err "Java $java_ver detected but no Java 8/11 JDK found."
+      err "Install with: sudo apt-get install -y openjdk-8-jdk"
       exit 1
     fi
-
-    log "Now using: $(java -version 2>&1 | head -1)"
-  else
+    export JAVA_HOME="${JAVA_HOME:-$(dirname $(dirname $(readlink -f $(which java))))}"
     log "Java version OK: $(java -version 2>&1 | head -1)"
   fi
 }
@@ -145,7 +163,58 @@ fix_merge_conflicts "${CY_DIR}/generators/chipyard/src/main/scala/config/RoCCAcc
 cd "${CY_DIR}"
 
 # =============================================================================
-# Initialize Chipyard (if needed)
+# Initialize Chipyard Submodules (if needed)
+# =============================================================================
+
+log "Checking submodule initialization..."
+
+# Check if key submodules are properly initialized (have source files present)
+needs_init=0
+for check_path in \
+  "tools/cde/cde/src/chipsalliance/rocketchip/config.scala" \
+  "generators/diplomacy/diplomacy/src/diplomacy/package.scala" \
+  "generators/boom/src/main/scala" \
+  "generators/testchipip/src/main/scala" \
+  "tools/firrtl2/src/main/scala/firrtl2/package.scala" \
+  "tools/firrtl2/bridge/src/main/scala/Bridge.scala"
+do
+  if [ ! -e "$check_path" ]; then
+    warn "Missing: $check_path"
+    needs_init=1
+  fi
+done
+
+if [ "$needs_init" -eq 1 ]; then
+  log "Initializing Chipyard submodules (this may take a while)..."
+
+  # Clean up broken submodule directories (have stale target/ but no .git)
+  git submodule status 2>/dev/null | grep "^-" | awk '{print $2}' | while read -r sm; do
+    if [ -d "$sm" ] && [ ! -f "$sm/.git" ] && [ ! -d "$sm/.git" ]; then
+      log "Cleaning broken submodule dir: $sm"
+      rm -rf "$sm"
+    fi
+  done
+
+  # Use the official Chipyard init script
+  bash scripts/init-submodules-no-riscv-tools-nolog.sh || {
+    warn "init-submodules had issues, continuing..."
+  }
+fi
+
+# Restore any submodule files that may have been staged for deletion
+# (can happen if prior builds/checkouts left dirty submodule state)
+log "Checking submodule integrity..."
+git submodule foreach --quiet '
+  dirty=$(git status --porcelain 2>/dev/null | grep "^D\| D" | wc -l)
+  if [ "$dirty" -gt 0 ]; then
+    git reset HEAD -- . 2>/dev/null
+    git checkout -- . 2>/dev/null
+    echo "[chipyard] Restored $dirty deleted files in $sm_path"
+  fi
+' 2>&1 || true
+
+# =============================================================================
+# Initialize Chipyard Build Setup (if needed)
 # =============================================================================
 
 log "Checking build setup..."
@@ -208,11 +277,11 @@ log "Configuration $CONFIG_NAME ready"
 log "Emitting Verilog for $CONFIG_NAME (this may take 30+ minutes)..."
 cd "${CY_DIR}/sims/verilator"
 
-# Clean any stale state
-make clean CONFIG="$CONFIG_NAME" 2>/dev/null || true
+# Pass explicit Java path to SBT so the Makefile uses the right JDK
+SBT_CMD="${JAVA_HOME}/bin/java -jar ${CY_DIR}/scripts/sbt-launch.jar"
 
-# Generate Verilog
-if ! make CONFIG="$CONFIG_NAME" verilog; then
+# Generate Verilog (no make clean — preserves cached .classpath_cache for faster rebuilds)
+if ! make CONFIG="$CONFIG_NAME" SBT="$SBT_CMD" verilog; then
   err "Verilog generation failed"
   err "Check logs above for Scala compilation errors"
   exit 1
