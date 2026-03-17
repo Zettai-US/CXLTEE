@@ -223,11 +223,16 @@ run_quartus_step() {
         cmd_args=("$project" -c "$project")
     fi
 
-    if $step_cmd "${cmd_args[@]}" "${extra_args[@]}" 2>&1 | tee "$log_file"; then
+    # Run command, logging to file. Use process substitution instead of pipe
+    # to avoid broken-pipe kills when the session drops (set -e + tee issue).
+    $step_cmd "${cmd_args[@]}" "${extra_args[@]}" > >(tee "$log_file") 2>&1
+    local rc=${PIPESTATUS[0]:-$?}
+
+    if [[ $rc -eq 0 ]]; then
         log_success "$step_desc complete"
         return 0
     else
-        log_error "$step_desc failed - see $log_file"
+        log_error "$step_desc failed (exit $rc) - see $log_file"
         return 1
     fi
 }

@@ -28,6 +28,10 @@
 
 set -e
 
+# Workaround for Quartus DDM daemon bug (assertion in ddm_assessor.cpp)
+export QUARTUS_DNI_DAEMON=0
+export DNI_DNI_MODE=disabled
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/common_functions.sh"
 source "${SCRIPT_DIR}/lib/quartus_functions.sh"
@@ -148,6 +152,28 @@ do_compile() {
     cd "$PROJECT_DIR" || die "Cannot access project directory"
 
     ensure_dir "output_files"
+
+    # Ensure CXL IP synthesis output exists
+    local cxl_ip_dir="${REPO_ROOT}/external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed"
+    local cxl_ip_genqsys="${REPO_ROOT}/relelase/tcl/intel_rtile_cxl_top_cxltyp2_ed_genqsys.tcl"
+
+    if [[ ! -d "${cxl_ip_dir}/synth" ]] || [[ ! -f "${cxl_ip_dir}/intel_rtile_cxl_top_cxltyp2_ed.qip" ]]; then
+        log_warn "CXL IP synthesis output not found at ${cxl_ip_dir}"
+        log_info "Generating CXL R-Tile IP from TCL parameterization..."
+        mkdir -p "${cxl_ip_dir}"
+
+        # Step 1: Generate .ip from TCL parameters
+        qsys-script --script="${cxl_ip_genqsys}" --output-directory="${cxl_ip_dir}" \
+            || die "Failed to generate CXL IP from TCL"
+
+        # Step 2: Synthesize IP netlist
+        quartus_ipgenerate "${PROJECT}" -c "${PROJECT}" \
+            || die "Failed to synthesize CXL IP netlist"
+
+        log_success "CXL IP generated"
+    else
+        log_success "CXL IP synthesis output present"
+    fi
 
     local skip_sta="${SKIP_STA:-false}"
     run_quartus_flow "$PROJECT" "$skip_sta"

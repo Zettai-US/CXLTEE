@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Clone Chipyard and OpenOCD, then apply repo patches
+# Fetch Chipyard, init submodules, apply patches, and ensure TEE config exists
 # Usage: scripts/fetch_and_patch_sources.sh [chipyard_ref]
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,6 +10,10 @@ EXT_DIR="${BASE_DIR}/external"
 CHIPYARD_REF="${1:-}"
 
 mkdir -p "${EXT_DIR}"
+
+# =============================================================================
+# Helpers
+# =============================================================================
 
 clone_or_update() {
   local repo_url="$1" dest_dir="$2" ref="${3:-}"
@@ -29,94 +33,180 @@ clone_or_update() {
   fi
 }
 
-# Check if a patch marker exists in target file
 patch_already_applied() {
-  local target_dir="$1" marker="$2"
-  if grep -rq "$marker" "$target_dir" 2>/dev/null; then
-    return 0  # Already applied
-  fi
-  return 1  # Not applied
+  grep -rq "$2" "$1" 2>/dev/null
 }
 
 apply_patch_if_needed() {
   local target_dir="$1" patch_file="$2" marker="$3"
-
-  # Check if patch content already exists
   if patch_already_applied "$target_dir" "$marker"; then
-    echo "[patch] Already applied: $(basename $patch_file) (found: $marker)"
+    echo "[patch] Already applied: $(basename "$patch_file")"
     return 0
   fi
-
-  echo "[patch] Applying ${patch_file} in ${target_dir}"
-  if git -C "${target_dir}" apply --index "${patch_file}" 2>/dev/null; then
-    echo "[patch] Applied with index"
-  elif git -C "${target_dir}" apply "${patch_file}" 2>/dev/null; then
-    echo "[patch] Applied without index"
-  elif git -C "${target_dir}" apply --3way "${patch_file}" 2>/dev/null; then
-    echo "[patch] Applied with 3-way merge"
-  else
-    echo "[warn] Patch did not apply cleanly: $(basename $patch_file)"
-    echo "[warn] This may be OK if the changes were already made manually"
-    return 1
-  fi
-  return 0
+  echo "[patch] Applying $(basename "$patch_file") in ${target_dir}"
+  git -C "${target_dir}" apply --index "${patch_file}" 2>/dev/null \
+    || git -C "${target_dir}" apply "${patch_file}" 2>/dev/null \
+    || git -C "${target_dir}" apply --3way "${patch_file}" 2>/dev/null \
+    || { echo "[warn] Patch did not apply cleanly: $(basename "$patch_file")"; return 1; }
 }
+
+# =============================================================================
+# Clone Chipyard
+# =============================================================================
 
 echo "==== Chipyard ===="
 clone_or_update https://github.com/ucb-bar/chipyard.git "${EXT_DIR}/chipyard" "${CHIPYARD_REF}"
 
-# Initialize only what we need: rocket-chip
-echo "[init] Initializing rocket-chip submodule..."
-(cd "${EXT_DIR}/chipyard" && git submodule update --init --recursive generators/rocket-chip)
+CHIPYARD_DIR="${EXT_DIR}/chipyard"
+cd "${CHIPYARD_DIR}"
 
-# Apply rocket-chip patch (adds WithAFUMemPort)
+# =============================================================================
+# Initialize Submodules
+# =============================================================================
+
+echo ""
+echo "==== Submodules ===="
+
+needs_init=0
+for check_path in \
+  "tools/cde/cde/src/chipsalliance/rocketchip/config.scala" \
+  "generators/rocket-chip/src/main/scala/rocket/Rocket.scala" \
+  "generators/diplomacy/diplomacy/src/diplomacy/package.scala" \
+  "tools/firrtl2/src/main/scala/firrtl2/package.scala" \
+  "tools/firrtl2/bridge/src/main/scala/Bridge.scala"
+do
+  [ ! -e "$check_path" ] && needs_init=1
+done
+
+if [ "$needs_init" -eq 1 ]; then
+  echo "[init] Initializing submodules (this may take a while on first run)..."
+
+  # Init only what's needed for IA780iTEERocketConfig
+  git submodule update --init --recursive \
+    generators/rocket-chip \
+    generators/diplomacy \
+    generators/hardfloat \
+    generators/testchipip \
+    tools/cde \
+    tools/firrtl2
+else
+  echo "[init] Submodules already initialized"
+fi
+
+# =============================================================================
+# Apply Patches
+# =============================================================================
+
+echo ""
+echo "==== Patches ===="
+
 if [ -f "${PATCH_DIR}/rocket-chip.diff" ]; then
   apply_patch_if_needed \
-    "${EXT_DIR}/chipyard/generators/rocket-chip" \
+    "${CHIPYARD_DIR}/generators/rocket-chip" \
     "${PATCH_DIR}/rocket-chip.diff" \
     "WithAFUMemPort"
 fi
 
-# Apply chipyard patch (modifies GemminiRocketConfig - may not exist in newer versions)
 if [ -f "${PATCH_DIR}/chipyard.patch" ]; then
-  echo "[patch] Trying chipyard.patch (optional - depends on Chipyard version)"
   apply_patch_if_needed \
-    "${EXT_DIR}/chipyard" \
+    "${CHIPYARD_DIR}" \
     "${PATCH_DIR}/chipyard.patch" \
     "WithAFUMemPort.*16G" || true
 fi
 
-echo "==== OpenOCD ===="
-clone_or_update https://github.com/openocd-org/openocd.git "${EXT_DIR}/openocd"
+# =============================================================================
+# Fix Merge Conflicts
+# =============================================================================
 
-if [ -f "${PATCH_DIR}/xvc_jtag.patch" ]; then
-  # Upstream OpenOCD does not ship xlnx-pcie-xvc.c; store patch for manual use
-  mkdir -p "${EXT_DIR}/openocd/local_patches"
-  cp -f "${PATCH_DIR}/xvc_jtag.patch" "${EXT_DIR}/openocd/local_patches/xvc_jtag.patch"
-  echo "[note] Stored XVC PCIe patch at external/openocd/local_patches/xvc_jtag.patch"
+ROCC_FILE="${CHIPYARD_DIR}/generators/chipyard/src/main/scala/config/RoCCAcceleratorConfigs.scala"
+if [ -f "$ROCC_FILE" ] && grep -q "<<<<<<< " "$ROCC_FILE" 2>/dev/null; then
+  echo "[fix] Resolving merge conflict in RoCCAcceleratorConfigs.scala"
+  cat > "$ROCC_FILE" << 'SCALA_EOF'
+package chipyard
+
+import org.chipsalliance.cde.config.{Config}
+
+class ReRoCCTestConfig extends Config(
+  new rerocc.WithReRoCC ++
+  new chipyard.config.WithCharacterCountRoCC ++
+  new chipyard.config.WithAccumulatorRoCC ++
+  new chipyard.config.WithAccumulatorRoCC ++
+  new chipyard.config.WithAccumulatorRoCC ++
+  new chipyard.config.WithAccumulatorRoCC ++
+  new freechips.rocketchip.rocket.WithNHugeCores(1) ++
+  new chipyard.config.AbstractConfig)
+SCALA_EOF
 fi
 
-mkdir -p "${EXT_DIR}/openocd/board"
-if [ -f "${PATCH_DIR}/xvc_rv.cfg" ]; then
-  cp -f "${PATCH_DIR}/xvc_rv.cfg" "${EXT_DIR}/openocd/board/xvc_rv.cfg"
+# =============================================================================
+# TEE Configuration Fragments
+# =============================================================================
+
+echo ""
+echo "==== TEE Configuration ===="
+
+TILE_FRAGMENTS="${CHIPYARD_DIR}/generators/chipyard/src/main/scala/config/fragments/TileFragments.scala"
+ROCKET_CONFIGS="${CHIPYARD_DIR}/generators/chipyard/src/main/scala/config/RocketConfigs.scala"
+
+# Add WithTEECore fragment (U-mode, S-mode, 16 PMPs)
+if [ -f "$TILE_FRAGMENTS" ] && ! grep -q "WithTEECore" "$TILE_FRAGMENTS" 2>/dev/null; then
+  echo "[config] Adding WithTEECore to TileFragments.scala"
+  cat >> "$TILE_FRAGMENTS" << 'EOF'
+
+// TEE config fragment: enables U-mode, S-mode, 16 PMP entries
+class WithTEECore extends Config((site, here, up) => {
+  case TilesLocated(InSubsystem) => up(TilesLocated(InSubsystem), site) map {
+    case tp: RocketTileAttachParams => tp.copy(tileParams = tp.tileParams.copy(
+      core = tp.tileParams.core.copy(
+        useUser = true,
+        useSupervisor = true,
+        nPMPs = 16
+      )))
+    case other => other
+  }
+})
+EOF
+else
+  echo "[config] WithTEECore already present"
 fi
+
+# Add IA780iTEERocketConfig (single core, TEE-enabled)
+if [ -f "$ROCKET_CONFIGS" ] && ! grep -q "class IA780iTEERocketConfig" "$ROCKET_CONFIGS" 2>/dev/null; then
+  echo "[config] Adding IA780iTEERocketConfig to RocketConfigs.scala"
+  cat >> "$ROCKET_CONFIGS" << 'EOF'
+
+// TEE-enabled single-core Rocket for CXL (IA-780i)
+class IA780iTEERocketConfig extends Config(
+  new chipyard.config.WithTEECore ++
+  new freechips.rocketchip.rocket.WithNHugeCores(1) ++
+  new freechips.rocketchip.rocket.WithNBreakpoints(4) ++
+  new freechips.rocketchip.rocket.WithNoFPU ++
+  new chipyard.config.WithSystemBusWidth(128) ++
+  new freechips.rocketchip.subsystem.WithAFUMemPort((1L << 30) * 16L) ++
+  new chipyard.config.AbstractConfig)
+EOF
+else
+  echo "[config] IA780iTEERocketConfig already present"
+fi
+
+# =============================================================================
+# Verification
+# =============================================================================
 
 echo ""
 echo "==== Verification ===="
 
-# Verify WithAFUMemPort exists
-if grep -q "class WithAFUMemPort" "${EXT_DIR}/chipyard/generators/rocket-chip/src/main/scala/subsystem/Configs.scala" 2>/dev/null; then
-  echo "[OK] WithAFUMemPort found in rocket-chip"
-else
-  echo "[WARN] WithAFUMemPort NOT found - may need manual addition"
-fi
+ok=0 warn=0
+for marker in WithAFUMemPort WithTEECore IA780iTEERocketConfig; do
+  if grep -rq "class ${marker}" "${CHIPYARD_DIR}/generators" 2>/dev/null; then
+    echo "[OK] ${marker}"
+    ((ok++)) || true
+  else
+    echo "[WARN] ${marker} not found"
+    ((warn++)) || true
+  fi
+done
 
 echo ""
-echo "==== Done ===="
-echo "Sources are under: ${EXT_DIR}"
-echo "- Chipyard: ${EXT_DIR}/chipyard"
-echo "- OpenOCD : ${EXT_DIR}/openocd"
-echo ""
-echo "Next steps:"
-echo "  1. Enable TEE config: ./scripts/enable_tee_config.sh"
-echo "  2. Build RTL:         ./scripts/build_chipyard_rtl.sh IA780iTEERocketConfig"
+echo "==== Done ($ok OK, $warn warnings) ===="
+echo "Next: ./scripts/build_chipyard_rtl.sh"

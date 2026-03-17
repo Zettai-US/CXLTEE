@@ -18,6 +18,7 @@ set_global_assignment -name STRATIXV_CONFIGURATION_SCHEME "AVST X8"
 # =============================================================================
 set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
 set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
+set_global_assignment -name USE_PWRMGT_ALERT SDM_IO9
 set_global_assignment -name USE_CONF_DONE SDM_IO16
 set_global_assignment -name USE_INIT_DONE SDM_IO5
 set_global_assignment -name USE_HPS_COLD_RESET SDM_IO7

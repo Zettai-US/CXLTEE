@@ -1,9 +1,17 @@
 // rv64_cxl_top.sv - Direct AXI4 integration of Chipyard RocketChip with CXL
 // Architecture: DigitalTop -> Width Converter -> AES-GCM Crypto -> CXL IP
 //
-// TEE Memory Encryption: All data to/from CXL is encrypted with AES-GCM-256
+// TEE Memory Encryption: Selective encryption based on address range.
+// Transactions to the encrypted region go through AES-GCM-256.
+// All other transactions bypass crypto and go directly to CXL IP.
 
-module rv64_cxl_top (
+module rv64_cxl_top #(
+    // Encrypted memory region (device-local address space).
+    // CXL.mem transactions in [BASE, END) go through AES-GCM.
+    // Matches WithAFUMemPort 16GB. R-Tile CXL IP uses zero-based offsets.
+    parameter logic [51:0] ENCRYPTED_BASE = 52'h0_0000_0000,
+    parameter logic [51:0] ENCRYPTED_END  = 52'h4_0000_0000   // 16GB
+) (
     // System clocks
     input  logic        sys_clk,
     input  logic        sys_rst_n,
@@ -57,10 +65,8 @@ module rv64_cxl_top (
     input  logic [1:0]  m_axi_rresp,
     input  logic        m_axi_rlast,
 
-    // TEE Key provisioning interface
-    input  logic [255:0] tee_root_key,      // Root key from TDX attestation
-    input  logic         tee_key_valid,     // Key is valid
-    output logic         tee_key_ready,     // Ready to accept key
+    // TEE key status (key loaded via MMIO from firmware)
+    output logic         tee_key_ready,
 
     // JTAG debug interface
     input  logic        jtag_tck,
@@ -119,6 +125,230 @@ module rv64_cxl_top (
     logic [63:0] rocket_r_data;
     logic [1:0]  rocket_r_resp;
     logic        rocket_r_last;
+
+    // =========================================================================
+    // TEE MMIO Registers (firmware writes key + config here)
+    //   0x1_0000_0000 + 0x00..0x1C : ROOT_KEY[0..7]  (8 x 32-bit = 256 bits)
+    //   0x1_0000_0000 + 0x20       : KEY_TRIGGER      (write 1 to start HKDF)
+    //   0x1_0000_0000 + 0x24       : STATUS           (read: [0]=keys_valid [1]=crypto_error)
+    // =========================================================================
+    // =========================================================================
+    // Boot ROM - firmware loaded via $readmemh, Rocket jumps here from TLROM
+    // =========================================================================
+    localparam BOOT_ROM_WORDS = 128;  // 128 x 64-bit = 1024 bytes
+    localparam logic [34:0] BOOT_BASE = 35'h0_8000_0000;
+    localparam logic [34:0] BOOT_END  = 35'h0_8000_0400;  // 1KB
+
+    logic [63:0] boot_rom [0:BOOT_ROM_WORDS-1];
+    initial $readmemh("rv64/boot_stub.hex", boot_rom);
+
+    // MMIO at top of Rocket's 16GB address space, above usable CXL memory
+    // Rocket mem_axi4_0 range: 0x0_8000_0000 to 0x4_7FFF_FFFF
+    // Host CXL traffic never touches this — separate m_axi_* bus
+    localparam logic [34:0] MMIO_BASE = 35'h4_7FFF_0000;
+    localparam logic [34:0] MMIO_END  = 35'h4_7FFF_0040;
+
+    logic [255:0] tee_root_key;
+    logic         tee_key_valid;
+    logic [31:0]  mmio_key_reg [0:7];
+
+    // Address decode
+    wire aw_is_mmio = (rocket_aw_addr >= MMIO_BASE) && (rocket_aw_addr < MMIO_END);
+    wire ar_is_mmio = (rocket_ar_addr >= MMIO_BASE) && (rocket_ar_addr < MMIO_END);
+    wire ar_is_boot = (rocket_ar_addr >= BOOT_BASE) && (rocket_ar_addr < BOOT_END);
+
+    // AXI4 signals passed to width converter (MMIO filtered out)
+    logic        mem_aw_valid, mem_aw_ready;
+    logic [3:0]  mem_aw_id;
+    logic [34:0] mem_aw_addr;
+    logic [7:0]  mem_aw_len;
+    logic [2:0]  mem_aw_size;
+    logic [1:0]  mem_aw_burst;
+    logic        mem_aw_lock;
+    logic [3:0]  mem_aw_cache;
+    logic [2:0]  mem_aw_prot;
+    logic [3:0]  mem_aw_qos;
+
+    logic        mem_w_valid, mem_w_ready;
+    logic [63:0] mem_w_data;
+    logic [7:0]  mem_w_strb;
+    logic        mem_w_last;
+
+    logic        mem_b_valid, mem_b_ready;
+    logic [3:0]  mem_b_id;
+    logic [1:0]  mem_b_resp;
+
+    logic        mem_ar_valid, mem_ar_ready;
+    logic [3:0]  mem_ar_id;
+    logic [34:0] mem_ar_addr;
+    logic [7:0]  mem_ar_len;
+    logic [2:0]  mem_ar_size;
+    logic [1:0]  mem_ar_burst;
+    logic        mem_ar_lock;
+    logic [3:0]  mem_ar_cache;
+    logic [2:0]  mem_ar_prot;
+    logic [3:0]  mem_ar_qos;
+
+    logic        mem_r_valid, mem_r_ready;
+    logic [3:0]  mem_r_id;
+    logic [63:0] mem_r_data;
+    logic [1:0]  mem_r_resp;
+    logic        mem_r_last;
+
+    // Local bus FSM (handles MMIO registers + boot ROM reads)
+    typedef enum logic [2:0] {
+        MMIO_IDLE,
+        MMIO_WRITE_DATA,
+        MMIO_WRITE_RESP,
+        MMIO_READ_RESP,
+        BOOT_READ_RESP
+    } mmio_state_t;
+    mmio_state_t mmio_state;
+    logic [3:0]  mmio_pending_id;
+    logic [9:0]  mmio_reg_addr;  // 10 bits: covers boot ROM (1KB) and MMIO regs
+
+    assign tee_root_key = {mmio_key_reg[7], mmio_key_reg[6], mmio_key_reg[5], mmio_key_reg[4],
+                           mmio_key_reg[3], mmio_key_reg[2], mmio_key_reg[1], mmio_key_reg[0]};
+
+    // MMIO register writes + state transitions
+    always_ff @(posedge sys_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n) begin
+            mmio_state <= MMIO_IDLE;
+            mmio_pending_id <= '0;
+            mmio_reg_addr <= '0;
+            tee_key_valid <= 1'b0;
+            for (int i = 0; i < 8; i++) mmio_key_reg[i] <= '0;
+        end else begin
+            tee_key_valid <= 1'b0;
+
+            case (mmio_state)
+                MMIO_IDLE: begin
+                    if (aw_is_mmio && rocket_aw_valid) begin
+                        mmio_pending_id <= rocket_aw_id;
+                        mmio_reg_addr <= rocket_aw_addr[5:0];
+                        mmio_state <= MMIO_WRITE_DATA;
+                    end else if (ar_is_boot && rocket_ar_valid) begin
+                        mmio_pending_id <= rocket_ar_id;
+                        mmio_reg_addr <= rocket_ar_addr[9:0];  // 10 bits for 1KB
+                        mmio_state <= BOOT_READ_RESP;
+                    end else if (ar_is_mmio && rocket_ar_valid) begin
+                        mmio_pending_id <= rocket_ar_id;
+                        mmio_reg_addr <= rocket_ar_addr[5:0];
+                        mmio_state <= MMIO_READ_RESP;
+                    end
+                end
+
+                MMIO_WRITE_DATA: begin
+                    if (rocket_w_valid) begin
+                        case (mmio_reg_addr[5:2])
+                            4'd0: mmio_key_reg[0] <= rocket_w_data[31:0];
+                            4'd1: mmio_key_reg[1] <= rocket_w_data[31:0];
+                            4'd2: mmio_key_reg[2] <= rocket_w_data[31:0];
+                            4'd3: mmio_key_reg[3] <= rocket_w_data[31:0];
+                            4'd4: mmio_key_reg[4] <= rocket_w_data[31:0];
+                            4'd5: mmio_key_reg[5] <= rocket_w_data[31:0];
+                            4'd6: mmio_key_reg[6] <= rocket_w_data[31:0];
+                            4'd7: mmio_key_reg[7] <= rocket_w_data[31:0];
+                            4'd8: tee_key_valid <= rocket_w_data[0];
+                            default: ;
+                        endcase
+                        mmio_state <= MMIO_WRITE_RESP;
+                    end
+                end
+
+                MMIO_WRITE_RESP: begin
+                    if (rocket_b_ready)
+                        mmio_state <= MMIO_IDLE;
+                end
+
+                MMIO_READ_RESP: begin
+                    if (rocket_r_ready)
+                        mmio_state <= MMIO_IDLE;
+                end
+
+                BOOT_READ_RESP: begin
+                    if (rocket_r_ready)
+                        mmio_state <= MMIO_IDLE;
+                end
+            endcase
+        end
+    end
+
+    // Address routing: MMIO handled locally, everything else to width converter
+    always_comb begin
+        // Default: pass through
+        mem_aw_valid = rocket_aw_valid;  mem_aw_id = rocket_aw_id;
+        mem_aw_addr = rocket_aw_addr;    mem_aw_len = rocket_aw_len;
+        mem_aw_size = rocket_aw_size;    mem_aw_burst = rocket_aw_burst;
+        mem_aw_lock = rocket_aw_lock;    mem_aw_cache = rocket_aw_cache;
+        mem_aw_prot = rocket_aw_prot;    mem_aw_qos = rocket_aw_qos;
+        rocket_aw_ready = mem_aw_ready;
+
+        mem_w_valid = rocket_w_valid;    mem_w_data = rocket_w_data;
+        mem_w_strb = rocket_w_strb;      mem_w_last = rocket_w_last;
+        rocket_w_ready = mem_w_ready;
+
+        rocket_b_valid = mem_b_valid;    rocket_b_id = mem_b_id;
+        rocket_b_resp = mem_b_resp;      mem_b_ready = rocket_b_ready;
+
+        mem_ar_valid = rocket_ar_valid;  mem_ar_id = rocket_ar_id;
+        mem_ar_addr = rocket_ar_addr;    mem_ar_len = rocket_ar_len;
+        mem_ar_size = rocket_ar_size;    mem_ar_burst = rocket_ar_burst;
+        mem_ar_lock = rocket_ar_lock;    mem_ar_cache = rocket_ar_cache;
+        mem_ar_prot = rocket_ar_prot;    mem_ar_qos = rocket_ar_qos;
+        rocket_ar_ready = mem_ar_ready;
+
+        rocket_r_valid = mem_r_valid;    rocket_r_id = mem_r_id;
+        rocket_r_data = mem_r_data;      rocket_r_resp = mem_r_resp;
+        rocket_r_last = mem_r_last;      mem_r_ready = rocket_r_ready;
+
+        // MMIO intercept
+        if (aw_is_mmio && mmio_state == MMIO_IDLE) begin
+            mem_aw_valid = 1'b0;
+            rocket_aw_ready = 1'b1;
+        end
+        if (mmio_state == MMIO_WRITE_DATA) begin
+            mem_w_valid = 1'b0;
+            rocket_w_ready = 1'b1;
+        end
+        if (mmio_state == MMIO_WRITE_RESP) begin
+            rocket_b_valid = 1'b1;
+            rocket_b_id = mmio_pending_id;
+            rocket_b_resp = 2'b00;
+            mem_b_ready = 1'b0;
+        end
+        if ((ar_is_mmio || ar_is_boot) && mmio_state == MMIO_IDLE) begin
+            mem_ar_valid = 1'b0;
+            rocket_ar_ready = 1'b1;
+        end
+        if (mmio_state == BOOT_READ_RESP) begin
+            rocket_r_valid = 1'b1;
+            rocket_r_id = mmio_pending_id;
+            rocket_r_resp = 2'b00;
+            rocket_r_last = 1'b1;
+            mem_r_ready = 1'b0;
+            rocket_r_data = boot_rom[mmio_reg_addr[9:3]];  // 64-bit word index
+        end
+        if (mmio_state == MMIO_READ_RESP) begin
+            rocket_r_valid = 1'b1;
+            rocket_r_id = mmio_pending_id;
+            rocket_r_resp = 2'b00;
+            rocket_r_last = 1'b1;
+            mem_r_ready = 1'b0;
+            case (mmio_reg_addr[5:2])
+                4'd0:    rocket_r_data = {32'h0, mmio_key_reg[0]};
+                4'd1:    rocket_r_data = {32'h0, mmio_key_reg[1]};
+                4'd2:    rocket_r_data = {32'h0, mmio_key_reg[2]};
+                4'd3:    rocket_r_data = {32'h0, mmio_key_reg[3]};
+                4'd4:    rocket_r_data = {32'h0, mmio_key_reg[4]};
+                4'd5:    rocket_r_data = {32'h0, mmio_key_reg[5]};
+                4'd6:    rocket_r_data = {32'h0, mmio_key_reg[6]};
+                4'd7:    rocket_r_data = {32'h0, mmio_key_reg[7]};
+                4'd9:    rocket_r_data = {62'h0, crypto_error, keys_valid};
+                default: rocket_r_data = 64'h0;
+            endcase
+        end
+    end
 
     // =========================================================================
     // Width converter output (pre-crypto) - 512-bit
@@ -263,27 +493,27 @@ module rv64_cxl_top (
     ) u_width_converter (
         .clk(sys_clk),
         .rst_n(sys_rst_n),
-        // Slave interface (from Rocket)
-        .s_axi_awvalid(rocket_aw_valid), .s_axi_awready(rocket_aw_ready),
-        .s_axi_awid(rocket_aw_id), .s_axi_awaddr(rocket_aw_addr),
-        .s_axi_awlen(rocket_aw_len), .s_axi_awsize(rocket_aw_size),
-        .s_axi_awburst(rocket_aw_burst), .s_axi_awlock(rocket_aw_lock),
-        .s_axi_awcache(rocket_aw_cache), .s_axi_awprot(rocket_aw_prot),
-        .s_axi_awqos(rocket_aw_qos),
-        .s_axi_wvalid(rocket_w_valid), .s_axi_wready(rocket_w_ready),
-        .s_axi_wdata(rocket_w_data), .s_axi_wstrb(rocket_w_strb),
-        .s_axi_wlast(rocket_w_last),
-        .s_axi_bvalid(rocket_b_valid), .s_axi_bready(rocket_b_ready),
-        .s_axi_bid(rocket_b_id), .s_axi_bresp(rocket_b_resp),
-        .s_axi_arvalid(rocket_ar_valid), .s_axi_arready(rocket_ar_ready),
-        .s_axi_arid(rocket_ar_id), .s_axi_araddr(rocket_ar_addr),
-        .s_axi_arlen(rocket_ar_len), .s_axi_arsize(rocket_ar_size),
-        .s_axi_arburst(rocket_ar_burst), .s_axi_arlock(rocket_ar_lock),
-        .s_axi_arcache(rocket_ar_cache), .s_axi_arprot(rocket_ar_prot),
-        .s_axi_arqos(rocket_ar_qos),
-        .s_axi_rvalid(rocket_r_valid), .s_axi_rready(rocket_r_ready),
-        .s_axi_rid(rocket_r_id), .s_axi_rdata(rocket_r_data),
-        .s_axi_rresp(rocket_r_resp), .s_axi_rlast(rocket_r_last),
+        // Slave interface (from address decoder, MMIO filtered out)
+        .s_axi_awvalid(mem_aw_valid), .s_axi_awready(mem_aw_ready),
+        .s_axi_awid(mem_aw_id), .s_axi_awaddr(mem_aw_addr),
+        .s_axi_awlen(mem_aw_len), .s_axi_awsize(mem_aw_size),
+        .s_axi_awburst(mem_aw_burst), .s_axi_awlock(mem_aw_lock),
+        .s_axi_awcache(mem_aw_cache), .s_axi_awprot(mem_aw_prot),
+        .s_axi_awqos(mem_aw_qos),
+        .s_axi_wvalid(mem_w_valid), .s_axi_wready(mem_w_ready),
+        .s_axi_wdata(mem_w_data), .s_axi_wstrb(mem_w_strb),
+        .s_axi_wlast(mem_w_last),
+        .s_axi_bvalid(mem_b_valid), .s_axi_bready(mem_b_ready),
+        .s_axi_bid(mem_b_id), .s_axi_bresp(mem_b_resp),
+        .s_axi_arvalid(mem_ar_valid), .s_axi_arready(mem_ar_ready),
+        .s_axi_arid(mem_ar_id), .s_axi_araddr(mem_ar_addr),
+        .s_axi_arlen(mem_ar_len), .s_axi_arsize(mem_ar_size),
+        .s_axi_arburst(mem_ar_burst), .s_axi_arlock(mem_ar_lock),
+        .s_axi_arcache(mem_ar_cache), .s_axi_arprot(mem_ar_prot),
+        .s_axi_arqos(mem_ar_qos),
+        .s_axi_rvalid(mem_r_valid), .s_axi_rready(mem_r_ready),
+        .s_axi_rid(mem_r_id), .s_axi_rdata(mem_r_data),
+        .s_axi_rresp(mem_r_resp), .s_axi_rlast(mem_r_last),
         // Master interface (to crypto)
         .m_axi_awvalid(wc_awvalid), .m_axi_awready(wc_awready),
         .m_axi_awid(wc_awid), .m_axi_awaddr(wc_awaddr),
@@ -366,9 +596,8 @@ module rv64_cxl_top (
 
                 KEY_DERIVE: begin
                     if (hkdf_done && hkdf_okm_valid) begin
-                        // Extract derived keys (first 44 bytes of OKM)
-                        aes_key <= hkdf_okm[1023:768];      // First 256 bits
-                        aes_iv_base <= hkdf_okm[767:672];   // Next 96 bits
+                        aes_key <= hkdf_okm[1023:768];
+                        aes_iv_base <= hkdf_okm[767:672];
                         keys_valid <= 1'b1;
                         key_state <= KEY_READY;
                     end
@@ -376,7 +605,6 @@ module rv64_cxl_top (
 
                 KEY_READY: begin
                     tee_key_ready <= 1'b1;
-                    // Can re-derive if new key provided
                     if (tee_key_valid && hkdf_ready) begin
                         hkdf_start <= 1'b1;
                         tee_key_ready <= 1'b0;
@@ -451,7 +679,16 @@ module rv64_cxl_top (
     );
 
     // =========================================================================
-    // Crypto Bridge FSM - handles AXI transactions through crypto
+    // Selective encryption: address range check
+    // =========================================================================
+    wire write_needs_crypto = (wc_awaddr >= ENCRYPTED_BASE) && (wc_awaddr < ENCRYPTED_END);
+    wire read_needs_crypto  = (wc_araddr >= ENCRYPTED_BASE) && (wc_araddr < ENCRYPTED_END);
+
+    // Latched per-transaction (captured in CRYPTO_IDLE)
+    logic txn_encrypted;
+
+    // =========================================================================
+    // Crypto Bridge FSM - handles AXI transactions through crypto or bypass
     // =========================================================================
     typedef enum logic [3:0] {
         CRYPTO_IDLE,
@@ -459,6 +696,7 @@ module rv64_cxl_top (
         WRITE_ENCRYPT_DATA,
         WRITE_ENCRYPT_WAIT,
         WRITE_FORWARD,
+        WRITE_BYPASS,           // bypass: capture data then forward directly
         READ_FORWARD_ADDR,
         READ_WAIT_DATA,
         READ_DECRYPT_START,
@@ -510,21 +748,22 @@ module rv64_cxl_top (
 
             case (crypto_state)
                 CRYPTO_IDLE: begin
-                    wc_awready <= keys_valid;
-                    wc_arready <= keys_valid;
+                    // Accept writes when keys are valid OR when bypass is possible
+                    wc_awready <= keys_valid || !write_needs_crypto;
+                    wc_arready <= keys_valid || !read_needs_crypto;
 
-                    if (wc_awvalid && keys_valid) begin
-                        // Capture write address
+                    if (wc_awvalid && (keys_valid || !write_needs_crypto)) begin
                         pending_awid <= wc_awid;
                         pending_awaddr <= wc_awaddr;
                         pending_awlen <= wc_awlen;
+                        txn_encrypted <= write_needs_crypto;
                         wc_awready <= 1'b0;
-                        crypto_state <= WRITE_ENCRYPT_START;
-                    end else if (wc_arvalid && keys_valid) begin
-                        // Capture read address
+                        crypto_state <= write_needs_crypto ? WRITE_ENCRYPT_START : WRITE_BYPASS;
+                    end else if (wc_arvalid && (keys_valid || !read_needs_crypto)) begin
                         pending_arid <= wc_arid;
                         pending_araddr <= wc_araddr;
                         pending_arlen <= wc_arlen;
+                        txn_encrypted <= read_needs_crypto;
                         wc_arready <= 1'b0;
                         crypto_state <= READ_FORWARD_ADDR;
                     end
@@ -590,6 +829,17 @@ module rv64_cxl_top (
                     end
                 end
 
+                // ========== WRITE BYPASS (no encryption) ==========
+                WRITE_BYPASS: begin
+                    wc_wready <= 1'b1;
+                    if (wc_wvalid) begin
+                        crypto_wdata_buf <= wc_wdata;
+                        crypto_wstrb_buf <= wc_wstrb;
+                        wc_wready <= 1'b0;
+                        crypto_state <= WRITE_FORWARD;
+                    end
+                end
+
                 // ========== READ PATH ==========
                 READ_FORWARD_ADDR: begin
                     // Forward read address to CXL
@@ -616,8 +866,13 @@ module rv64_cxl_top (
                     if (m_axi_rvalid) begin
                         crypto_rdata_buf <= m_axi_rdata;
                         m_axi_rready <= 1'b0;
-                        dec_start <= 1'b1;
-                        crypto_state <= READ_DECRYPT_START;
+                        if (txn_encrypted) begin
+                            dec_start <= 1'b1;
+                            crypto_state <= READ_DECRYPT_START;
+                        end else begin
+                            // Bypass: return data directly without decrypt
+                            crypto_state <= READ_RETURN;
+                        end
                     end
                 end
 

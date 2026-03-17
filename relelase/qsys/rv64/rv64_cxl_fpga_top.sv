@@ -44,10 +44,8 @@ module rv64_cxl_fpga_top (
     input  logic        uart_rx,
 
     // ========================================================================
-    // TEE Key Provisioning Interface
+    // TEE Key Status (key loaded internally by Rocket firmware via MMIO)
     // ========================================================================
-    input  logic [255:0] tee_root_key,     // Root key from TDX attestation
-    input  logic         tee_key_valid,    // Key is valid
     output logic         tee_key_ready,    // Ready to accept key
 
     // ========================================================================
@@ -71,6 +69,27 @@ module rv64_cxl_fpga_top (
     logic ip2hdm_clk;
     logic ip2hdm_reset_n;
     logic nInit_done;
+
+    // ========================================================================
+    // FPGA Init-Done Sequencer
+    // nInit_done is active-low: 0 = fabric ready, 1 = still initializing.
+    // Counts up from 0 after FPGA configuration (~650 us @ 100 MHz refclk0).
+    // No async reset — pin_perst_n is a dedicated HIP pin and cannot drive
+    // core logic. Relies on FPGA power-on register initialization instead.
+    // ========================================================================
+    logic [15:0] init_delay_cnt   = 16'h0;  // power-on value
+    logic        fpga_init_done_n = 1'b1;   // power-on: not ready
+
+    always_ff @(posedge refclk0) begin
+        if (init_delay_cnt != 16'hFFFF) begin
+            init_delay_cnt   <= init_delay_cnt + 1;
+            fpga_init_done_n <= 1'b1;   // still settling
+        end else begin
+            fpga_init_done_n <= 1'b0;   // fabric ready
+        end
+    end
+
+    assign nInit_done = fpga_init_done_n;
 
     // Internal AXI4 signals (512-bit, internal to FPGA)
     logic        axi_awvalid;
@@ -134,9 +153,6 @@ module rv64_cxl_fpga_top (
     // CSR configuration
     logic [95:0] cafu2ip_csr0_cfg_if;
     logic [5:0]  ip2cafu_csr0_cfg_if;
-
-    // nInit_done comes from system reset (not PCIe PERST#)
-    assign nInit_done = sys_resetn;
 
     // ========================================================================
     // Intel CXL R-Tile IP Core
@@ -424,9 +440,7 @@ module rv64_cxl_fpga_top (
         .jtag_tdi               (jtag_tdi),
         .jtag_tdo               (jtag_tdo),
 
-        // TEE Key provisioning
-        .tee_root_key           (tee_root_key),
-        .tee_key_valid          (tee_key_valid),
+        // TEE Key status (key loaded internally via MMIO)
         .tee_key_ready          (tee_key_ready),
 
         // UART - directly exposed

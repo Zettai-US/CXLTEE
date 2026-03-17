@@ -33,7 +33,7 @@ tmp-clearbox/
 *.pof
 *.rbf
 *.jic
-
+*.log
 # Quartus compilation output directory
 output_files/
 

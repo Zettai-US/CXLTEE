@@ -62,7 +62,7 @@ set_instance_parameter_value intel_rtile_cxl_top_0 CXL_OOO   true
 set_instance_parameter_value intel_rtile_cxl_top_0 CXL_SCC_EN true
 set_instance_parameter_value intel_rtile_cxl_top_0 CXL_MEM_DEV_REGBLOCK_EN   true
 set_instance_parameter_value intel_rtile_cxl_top_0 CXL_MEM_DEV_REGBLOCK_OFFSET   1572864
-set_instance_parameter_value intel_rtile_cxl_top_0 PIPE_MODE_EN_GUI   true
+set_instance_parameter_value intel_rtile_cxl_top_0 PIPE_MODE_EN_GUI   false
 set_instance_parameter_value intel_rtile_cxl_top_0 PTMCAP_EN          false
 set_instance_parameter_value intel_rtile_cxl_top_0 PTM_AUTO_UPDATE    false
 set_instance_parameter_value intel_rtile_cxl_top_0 PTMRCSR_RFSHTIME   0
