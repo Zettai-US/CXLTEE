@@ -68,6 +68,13 @@ module rv64_cxl_top #(
     // TEE key status (key loaded via MMIO from firmware)
     output logic         tee_key_ready,
 
+    // K1/K2 key outputs for P2P DMA re-encryption engine
+    output logic [255:0] k1_aes_key,
+    output logic [95:0]  k1_aes_iv_base,
+    output logic [255:0] k2_aes_key,
+    output logic [95:0]  k2_aes_iv_base,
+    output logic         keys_valid_out,
+
     // JTAG debug interface
     input  logic        jtag_tck,
     input  logic        jtag_tms,
@@ -395,9 +402,11 @@ module rv64_cxl_top #(
     // =========================================================================
     // Crypto engine signals
     // =========================================================================
-    // Derived keys from HKDF
-    logic [255:0] aes_key;
-    logic [95:0]  aes_iv_base;
+    // Derived keys from HKDF (K1 for CXL.mem encryption, K2 for P2P re-encryption)
+    logic [255:0] aes_key;       // K1
+    logic [95:0]  aes_iv_base;   // K1 IV
+    logic [255:0] aes_k2_key;    // K2
+    logic [95:0]  aes_k2_iv_base; // K2 IV
     logic         keys_valid;
 
     // Write path crypto (encrypt plaintext -> ciphertext)
@@ -547,7 +556,7 @@ module rv64_cxl_top #(
     hkdf_sha256 #(
         .MAX_IKM_BYTES(32),
         .MAX_INFO_BYTES(16),
-        .MAX_OKM_BYTES(64)
+        .MAX_OKM_BYTES(128)
     ) u_hkdf (
         .clk(sys_clk),
         .rst_n(sys_rst_n),
@@ -560,7 +569,7 @@ module rv64_cxl_top #(
         .salt_valid(1'b0),
         .info({496'h0, "CXL-TEE-KEY"}),
         .info_len(8'd11),
-        .okm_len(8'd44),  // 32 bytes AES key + 12 bytes IV base
+        .okm_len(8'd88),  // 2 x (32 bytes AES key + 12 bytes IV base) for K1 + K2
         .okm(hkdf_okm),
         .okm_valid(hkdf_okm_valid)
     );
@@ -579,6 +588,8 @@ module rv64_cxl_top #(
             keys_valid <= 1'b0;
             aes_key <= '0;
             aes_iv_base <= '0;
+            aes_k2_key <= '0;
+            aes_k2_iv_base <= '0;
             tee_key_ready <= 1'b1;
             hkdf_start <= 1'b0;
         end else begin
@@ -596,8 +607,12 @@ module rv64_cxl_top #(
 
                 KEY_DERIVE: begin
                     if (hkdf_done && hkdf_okm_valid) begin
+                        // K1: first 44 bytes (bits [1023:672])
                         aes_key <= hkdf_okm[1023:768];
                         aes_iv_base <= hkdf_okm[767:672];
+                        // K2: next 44 bytes (bits [671:320])
+                        aes_k2_key <= hkdf_okm[671:416];
+                        aes_k2_iv_base <= hkdf_okm[415:320];
                         keys_valid <= 1'b1;
                         key_state <= KEY_READY;
                     end
@@ -947,5 +962,14 @@ module rv64_cxl_top #(
             end
         end
     end
+
+    // =========================================================================
+    // K1/K2 Key Outputs for P2P DMA Engine
+    // =========================================================================
+    assign k1_aes_key     = aes_key;
+    assign k1_aes_iv_base = aes_iv_base;
+    assign k2_aes_key     = aes_k2_key;
+    assign k2_aes_iv_base = aes_k2_iv_base;
+    assign keys_valid_out = keys_valid;
 
 endmodule

@@ -57,6 +57,112 @@ check_quartus() {
 }
 
 #-------------------------------------------------------------------------------
+# Quartus Progress Monitoring
+#-------------------------------------------------------------------------------
+quartus_step_status_pattern() {
+    local step="$1"
+
+    case "$step" in
+        syn|synthesis)
+            echo 'Initializing Synthesis|Analyzing source files|Quartus Prime Synthesis was|Error'
+            ;;
+        fit|fitter)
+            echo 'Fitter .*beginning|Fitter .*ending|Router .*|Hyper-Retimer|Quartus Prime Fitter was|Error'
+            ;;
+        asm|assembler)
+            echo 'Running Quartus Prime Assembler|Loading final database|Quartus Prime Assembler was|Error|Critical Warning'
+            ;;
+        sta|timing)
+            echo 'Running Quartus Prime Timing Analyzer|Report Timing|Design Assistant Results|Quartus Prime Timing Analyzer was|Error'
+            ;;
+        *)
+            echo 'successful|unsuccessful|Error|Warning'
+            ;;
+    esac
+}
+
+quartus_step_progress_hint() {
+    local step="$1"
+    local project="$2"
+    local log_file="$3"
+    local pattern
+    pattern="$(quartus_step_status_pattern "$step")"
+
+    local candidates=(
+        "$log_file"
+        "output_files/${project}.${step}.rpt"
+        "output_files/${project}.flow.rpt"
+    )
+
+    local file
+    for file in "${candidates[@]}"; do
+        if [[ -f "$file" ]]; then
+            local hint
+            hint=$(grep -E "$pattern" "$file" 2>/dev/null | tail -1)
+            if [[ -n "$hint" ]]; then
+                echo "$hint"
+                return 0
+            fi
+        fi
+    done
+
+    return 1
+}
+
+monitor_quartus_step() {
+    local pid="$1"
+    local step="$2"
+    local project="$3"
+    local step_desc="$4"
+    local log_file="$5"
+    local interval="${QUARTUS_HEARTBEAT_SECONDS:-60}"
+
+    if ! [[ "$interval" =~ ^[0-9]+$ ]] || [[ "$interval" -le 0 ]]; then
+        return 0
+    fi
+
+    while kill -0 "$pid" 2>/dev/null; do
+        local slept=0
+        while [[ "$slept" -lt "$interval" ]]; do
+            sleep 1
+            if ! kill -0 "$pid" 2>/dev/null; then
+                return 0
+            fi
+            slept=$((slept + 1))
+        done
+
+        local etime=""
+        local cpu=""
+        local mem=""
+        read -r etime cpu mem < <(ps -p "$pid" -o etime=,%cpu=,%mem= 2>/dev/null | awk '{$1=$1; print}')
+
+        local log_age=""
+        if [[ -f "$log_file" ]]; then
+            local mtime=""
+            mtime=$(stat -c %Y "$log_file" 2>/dev/null || true)
+            if [[ -n "$mtime" ]]; then
+                log_age="$(( $(date +%s) - mtime ))s since log update"
+            fi
+        fi
+
+        local hint=""
+        hint=$(quartus_step_progress_hint "$step" "$project" "$log_file" || true)
+
+        local msg="${step_desc} still running"
+        if [[ -n "$etime" ]]; then
+            msg="${msg} (elapsed ${etime}"
+            [[ -n "$cpu" ]] && msg="${msg}, cpu ${cpu}%"
+            [[ -n "$mem" ]] && msg="${msg}, mem ${mem}%"
+            msg="${msg})"
+        fi
+        [[ -n "$log_age" ]] && msg="${msg}; ${log_age}"
+        [[ -n "$hint" ]] && msg="${msg}; last status: ${hint}"
+
+        log_info "$msg"
+    done
+}
+
+#-------------------------------------------------------------------------------
 # QSF File Generation
 #-------------------------------------------------------------------------------
 # Generate a Quartus Settings File
@@ -225,8 +331,19 @@ run_quartus_step() {
 
     # Run command, logging to file. Use process substitution instead of pipe
     # to avoid broken-pipe kills when the session drops (set -e + tee issue).
-    $step_cmd "${cmd_args[@]}" "${extra_args[@]}" > >(tee "$log_file") 2>&1
-    local rc=${PIPESTATUS[0]:-$?}
+    local had_errexit=0
+    [[ $- == *e* ]] && had_errexit=1
+    set +e
+
+    $step_cmd "${cmd_args[@]}" "${extra_args[@]}" > >(tee "$log_file") 2>&1 &
+    local step_pid=$!
+
+    monitor_quartus_step "$step_pid" "$step" "$project" "$step_desc" "$log_file"
+
+    wait "$step_pid"
+    local rc=$?
+
+    [[ $had_errexit -eq 1 ]] && set -e
 
     if [[ $rc -eq 0 ]]; then
         log_success "$step_desc complete"

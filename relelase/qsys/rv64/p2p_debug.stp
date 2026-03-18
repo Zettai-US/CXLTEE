@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session jtag_chain="USB-BlasterII" jtag_device="@1: AGIB023 (0x032D60DD)" sof_file="">
+  <display_tree gui_logging_enabled="0">
+    <display_branch instance="auto_signaltap_0" log="USE_GLOBAL_TEMP" signal_set="USE_GLOBAL_TEMP" trigger="USE_GLOBAL_TEMP"/>
+  </display_tree>
+  <instance entity_name="sld_signaltap" is_auto_node="yes" is_expanded="true" name="auto_signaltap_0" source_file="sld_signaltap.vhd">
+    <node_ip_info instance_id="0" mfg_id="110" node_id="0" version="6"/>
+    <signal_set global_temp="true" name="signal_set: 2026/03/18 00:00:00  #0">
+      <clock name="ip2hdm_clk" polarity="posedge" tap_mode="probeonly"/>
+      <config ram_type="AUTO" reserved_data_nodes="0" reserved_storage_qualifier_nodes="0" reserved_trigger_nodes="0" sample_depth="2048" trigger_in_enable="no" trigger_out_enable="no"/>
+      <!-- P2P DMA AXI Write Channel (aximm1 → GPU) -->
+      <signal_vec name="dma_awaddr" tap_mode="probeonly" type="combinatorial">
+        <signal name="u_p2p_dma|axi_awaddr[63]" tap_mode="probeonly"/>
+        <signal name="u_p2p_dma|axi_awaddr[0]" tap_mode="probeonly"/>
+      </signal_vec>
+      <signal name="dma_awvalid" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_awready" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_wvalid" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_wready" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_bvalid" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_bresp[1]" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_bresp[0]" tap_mode="probeonly" type="combinatorial"/>
+      <!-- P2P DMA AXI Read Channel (aximm1 ← LPDDR5) -->
+      <signal name="dma_arvalid" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_arready" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_rvalid" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_rready" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_rresp[1]" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="dma_rresp[0]" tap_mode="probeonly" type="combinatorial"/>
+      <!-- Re-encrypt pipe status -->
+      <signal name="u_p2p_dma|u_reencrypt|pipe_busy" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="u_p2p_dma|u_reencrypt|pipe_error" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="u_p2p_dma|u_reencrypt|data_out_valid" tap_mode="probeonly" type="combinatorial"/>
+      <!-- DMA FSM state -->
+      <signal_vec name="dma_state" tap_mode="probeonly" type="combinatorial">
+        <signal name="u_p2p_dma|dma_state[3]" tap_mode="probeonly"/>
+        <signal name="u_p2p_dma|dma_state[2]" tap_mode="probeonly"/>
+        <signal name="u_p2p_dma|dma_state[1]" tap_mode="probeonly"/>
+        <signal name="u_p2p_dma|dma_state[0]" tap_mode="probeonly"/>
+      </signal_vec>
+      <!-- DMA status -->
+      <signal name="u_p2p_dma|dma_busy" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="u_p2p_dma|dma_done" tap_mode="probeonly" type="combinatorial"/>
+      <signal name="u_p2p_dma|dma_error" tap_mode="probeonly" type="combinatorial"/>
+      <trigger attribute_mem_mode="false" gap_record="true" global_temp="true" name="trigger: 2026/03/18 00:00:00  #0" position="pre" power_up_trigger_mode="false" record_data_gap="true" segment_size="64" storage_mode="off" storage_qualifier_disabled="no" storage_qualifier_port_is_pin="true" trigger_in="dont_care" trigger_out="active high" trigger_type="circular">
+        <power_up_trigger position="pre" storage_qualifier_disabled="no"/>
+        <!-- Trigger on DMA start (awvalid rising) -->
+        <events use_custom_flow_control="no">
+          <level editor="basic" enabled="yes" name="condition1" type="basic">
+            <power_up enabled="yes" name="default" type="basic"/>
+            <op_node/>
+          </level>
+        </events>
+      </trigger>
+    </signal_set>
+  </instance>
+  <mnemonics/>
+  <static_plugin_mnemonics/>
+  <global_info>
+    <single attribute="active instance" value="0"/>
+    <single attribute="config widget visible" value="1"/>
+    <single attribute="data log widget visible" value="1"/>
+    <single attribute="hierarchy widget visible" value="1"/>
+    <single attribute="instance widget visible" value="1"/>
+    <single attribute="jtag widget visible" value="1"/>
+  </global_info>
+</session>

@@ -73,15 +73,18 @@ module rv64_cxl_fpga_top (
     // ========================================================================
     // FPGA Init-Done Sequencer
     // nInit_done is active-low: 0 = fabric ready, 1 = still initializing.
-    // Counts up from 0 after FPGA configuration (~650 us @ 100 MHz refclk0).
-    // No async reset — pin_perst_n is a dedicated HIP pin and cannot drive
-    // core logic. Relies on FPGA power-on register initialization instead.
+    // Counts up from 0 after system/fabric reset releases (~650 us @ 100 MHz
+    // refclk4). Uses fabric-routable refclk4 — refclk0/1 are HSSI-dedicated
+    // HCSL pins that cannot be routed to fabric logic.
     // ========================================================================
-    logic [15:0] init_delay_cnt   = 16'h0;  // power-on value
-    logic        fpga_init_done_n = 1'b1;   // power-on: not ready
+    logic [15:0] init_delay_cnt;
+    logic        fpga_init_done_n;
 
-    always_ff @(posedge refclk0) begin
-        if (init_delay_cnt != 16'hFFFF) begin
+    always_ff @(posedge refclk4 or negedge sys_resetn) begin
+        if (!sys_resetn) begin
+            init_delay_cnt   <= 16'h0;
+            fpga_init_done_n <= 1'b1;
+        end else if (init_delay_cnt != 16'hFFFF) begin
             init_delay_cnt   <= init_delay_cnt + 1;
             fpga_init_done_n <= 1'b1;   // still settling
         end else begin
@@ -240,52 +243,52 @@ module rv64_cxl_fpga_top (
         .ip2cafu_aximm0_rvalid             (axi_rvalid),
         .cafu2ip_aximm0_rready             (axi_rready),
 
-        // Channel 1 - tied off (not used)
-        .cafu2ip_aximm1_awid               (12'h0),
-        .cafu2ip_aximm1_awaddr             (64'h0),
-        .cafu2ip_aximm1_awlen              (10'h0),
-        .cafu2ip_aximm1_awsize             (3'h0),
-        .cafu2ip_aximm1_awburst            (2'h0),
-        .cafu2ip_aximm1_awprot             (3'h0),
-        .cafu2ip_aximm1_awqos              (4'h0),
-        .cafu2ip_aximm1_awuser             (7'h0),
-        .cafu2ip_aximm1_awvalid            (1'b0),
-        .cafu2ip_aximm1_awcache            (4'h0),
-        .cafu2ip_aximm1_awlock             (2'h0),
-        .cafu2ip_aximm1_awregion           (4'h0),
-        .cafu2ip_aximm1_awatop             (6'h0),
-        .ip2cafu_aximm1_awready            (),
-        .cafu2ip_aximm1_wdata              (512'h0),
-        .cafu2ip_aximm1_wstrb              (64'h0),
-        .cafu2ip_aximm1_wlast              (1'b0),
-        .cafu2ip_aximm1_wuser              (1'b0),
-        .cafu2ip_aximm1_wvalid             (1'b0),
-        .ip2cafu_aximm1_wready             (),
-        .ip2cafu_aximm1_bid                (),
-        .ip2cafu_aximm1_bresp              (),
+        // Channel 1 - P2P DMA Engine (read LPDDR5, write GPU BAR)
+        .cafu2ip_aximm1_awid               (dma_awid),
+        .cafu2ip_aximm1_awaddr             (dma_awaddr),
+        .cafu2ip_aximm1_awlen              (dma_awlen),
+        .cafu2ip_aximm1_awsize             (dma_awsize),
+        .cafu2ip_aximm1_awburst            (dma_awburst),
+        .cafu2ip_aximm1_awprot             (dma_awprot),
+        .cafu2ip_aximm1_awqos              (dma_awqos),
+        .cafu2ip_aximm1_awuser             (dma_awuser),
+        .cafu2ip_aximm1_awvalid            (dma_awvalid),
+        .cafu2ip_aximm1_awcache            (dma_awcache),
+        .cafu2ip_aximm1_awlock             (dma_awlock),
+        .cafu2ip_aximm1_awregion           (dma_awregion),
+        .cafu2ip_aximm1_awatop             (dma_awatop),
+        .ip2cafu_aximm1_awready            (dma_awready),
+        .cafu2ip_aximm1_wdata              (dma_wdata),
+        .cafu2ip_aximm1_wstrb              (dma_wstrb),
+        .cafu2ip_aximm1_wlast              (dma_wlast),
+        .cafu2ip_aximm1_wuser              (dma_wuser),
+        .cafu2ip_aximm1_wvalid             (dma_wvalid),
+        .ip2cafu_aximm1_wready             (dma_wready),
+        .ip2cafu_aximm1_bid                (dma_bid),
+        .ip2cafu_aximm1_bresp              (dma_bresp),
         .ip2cafu_aximm1_buser              (),
-        .ip2cafu_aximm1_bvalid             (),
-        .cafu2ip_aximm1_bready             (1'b1),
-        .cafu2ip_aximm1_arid               (12'h0),
-        .cafu2ip_aximm1_araddr             (64'h0),
-        .cafu2ip_aximm1_arlen              (10'h0),
-        .cafu2ip_aximm1_arsize             (3'h0),
-        .cafu2ip_aximm1_arburst            (2'h0),
-        .cafu2ip_aximm1_arprot             (3'h0),
-        .cafu2ip_aximm1_arqos              (4'h0),
-        .cafu2ip_aximm1_aruser             (6'h0),
-        .cafu2ip_aximm1_arvalid            (1'b0),
-        .cafu2ip_aximm1_arcache            (4'h0),
-        .cafu2ip_aximm1_arlock             (2'h0),
-        .cafu2ip_aximm1_arregion           (4'h0),
-        .ip2cafu_aximm1_arready            (),
-        .ip2cafu_aximm1_rid                (),
-        .ip2cafu_aximm1_rdata              (),
-        .ip2cafu_aximm1_rresp              (),
-        .ip2cafu_aximm1_rlast              (),
+        .ip2cafu_aximm1_bvalid             (dma_bvalid),
+        .cafu2ip_aximm1_bready             (dma_bready),
+        .cafu2ip_aximm1_arid               (dma_arid),
+        .cafu2ip_aximm1_araddr             (dma_araddr),
+        .cafu2ip_aximm1_arlen              (dma_arlen),
+        .cafu2ip_aximm1_arsize             (dma_arsize),
+        .cafu2ip_aximm1_arburst            (dma_arburst),
+        .cafu2ip_aximm1_arprot             (dma_arprot),
+        .cafu2ip_aximm1_arqos              (dma_arqos),
+        .cafu2ip_aximm1_aruser             (dma_aruser),
+        .cafu2ip_aximm1_arvalid            (dma_arvalid),
+        .cafu2ip_aximm1_arcache            (dma_arcache),
+        .cafu2ip_aximm1_arlock             (dma_arlock),
+        .cafu2ip_aximm1_arregion           (dma_arregion),
+        .ip2cafu_aximm1_arready            (dma_arready),
+        .ip2cafu_aximm1_rid                (dma_rid),
+        .ip2cafu_aximm1_rdata              (dma_rdata),
+        .ip2cafu_aximm1_rresp              (dma_rresp),
+        .ip2cafu_aximm1_rlast              (dma_rlast),
         .ip2cafu_aximm1_ruser              (),
-        .ip2cafu_aximm1_rvalid             (),
-        .cafu2ip_aximm1_rready             (1'b1),
+        .ip2cafu_aximm1_rvalid             (dma_rvalid),
+        .cafu2ip_aximm1_rready             (dma_rready),
 
         // CSR configuration
         .cafu2ip_csr0_cfg_if               (cafu2ip_csr0_cfg_if),
@@ -304,18 +307,18 @@ module rv64_cxl_fpga_top (
         .ip2csr_avmm_read                  (),
         .ip2csr_avmm_byteenable            (),
 
-        // CAFU AVMM interface
+        // CAFU AVMM interface → DMA MMIO bridge (host-side control)
         .ip2cafu_avmm_clk                  (ip2cafu_avmm_clk),
         .ip2cafu_avmm_rstn                 (ip2cafu_avmm_rstn),
         .cafu2ip_avmm_waitrequest          (1'b0),
-        .cafu2ip_avmm_readdata             (64'h0),
-        .cafu2ip_avmm_readdatavalid        (1'b0),
+        .cafu2ip_avmm_readdata             (dma_mmio_rd_data),
+        .cafu2ip_avmm_readdatavalid        (dma_mmio_rd_valid),
         .ip2cafu_avmm_burstcount           (),
-        .ip2cafu_avmm_writedata            (),
+        .ip2cafu_avmm_writedata            (cafu_avmm_writedata),
         .ip2cafu_avmm_poison               (),
-        .ip2cafu_avmm_address              (),
-        .ip2cafu_avmm_write                (),
-        .ip2cafu_avmm_read                 (),
+        .ip2cafu_avmm_address              (cafu_avmm_address),
+        .ip2cafu_avmm_write                (cafu_avmm_write),
+        .ip2cafu_avmm_read                 (cafu_avmm_read),
         .ip2cafu_avmm_byteenable           (),
 
         // AFU configuration - defaults
@@ -342,6 +345,65 @@ module rv64_cxl_fpga_top (
     // ========================================================================
     // RocketChip TEE SoC (AXI4-only, no TileLink SerDes)
     // ========================================================================
+
+    // ========================================================================
+    // P2P DMA Engine AXI4 signals (aximm1)
+    // ========================================================================
+    logic        dma_awvalid, dma_awready;
+    logic [11:0] dma_awid;
+    logic [63:0] dma_awaddr;
+    logic [9:0]  dma_awlen;
+    logic [2:0]  dma_awsize;
+    logic [1:0]  dma_awburst;
+    logic [2:0]  dma_awprot;
+    logic [3:0]  dma_awqos;
+    logic [6:0]  dma_awuser;
+    logic [3:0]  dma_awcache;
+    logic [1:0]  dma_awlock;
+    logic [3:0]  dma_awregion;
+    logic [5:0]  dma_awatop;
+
+    logic [511:0] dma_wdata;
+    logic [63:0]  dma_wstrb;
+    logic         dma_wlast;
+    logic         dma_wuser;
+    logic         dma_wvalid, dma_wready;
+
+    logic [11:0] dma_bid;
+    logic [1:0]  dma_bresp;
+    logic        dma_bvalid, dma_bready;
+
+    logic        dma_arvalid, dma_arready;
+    logic [11:0] dma_arid;
+    logic [63:0] dma_araddr;
+    logic [9:0]  dma_arlen;
+    logic [2:0]  dma_arsize;
+    logic [1:0]  dma_arburst;
+    logic [2:0]  dma_arprot;
+    logic [3:0]  dma_arqos;
+    logic [5:0]  dma_aruser;
+    logic [3:0]  dma_arcache;
+    logic [1:0]  dma_arlock;
+    logic [3:0]  dma_arregion;
+
+    logic [11:0]  dma_rid;
+    logic [511:0] dma_rdata;
+    logic [1:0]   dma_rresp;
+    logic         dma_rlast;
+    logic         dma_rvalid, dma_rready;
+
+    // K1/K2 keys from rv64_cxl_top
+    logic [255:0] k1_aes_key, k2_aes_key;
+    logic [95:0]  k1_aes_iv_base, k2_aes_iv_base;
+    logic         keys_valid;
+
+    // DMA MMIO interface
+    logic        dma_mmio_wr_en;
+    logic [5:0]  dma_mmio_addr;
+    logic [63:0] dma_mmio_wr_data;
+    logic        dma_mmio_rd_en;
+    logic [63:0] dma_mmio_rd_data;
+    logic        dma_mmio_rd_valid;
 
     // Intermediate signals from rv64_cxl_top (52-bit addr, 512-bit data)
     logic        m_axi_awvalid, m_axi_awready;
@@ -452,7 +514,14 @@ module rv64_cxl_fpga_top (
         .crypto_ready           (crypto_ready),
         .crypto_error           (crypto_error),
         .transaction_count      (transaction_count),
-        .error_count            (error_count)
+        .error_count            (error_count),
+
+        // K1/K2 keys for P2P DMA
+        .k1_aes_key             (k1_aes_key),
+        .k1_aes_iv_base         (k1_aes_iv_base),
+        .k2_aes_key             (k2_aes_key),
+        .k2_aes_iv_base         (k2_aes_iv_base),
+        .keys_valid_out         (keys_valid)
     );
 
     // ========================================================================
@@ -525,5 +594,100 @@ module rv64_cxl_fpga_top (
     // Status outputs
     assign heartbeat = transaction_count;
     assign rocket_active = m_axi_awvalid | m_axi_arvalid | m_axi_wvalid;
+
+    // ========================================================================
+    // P2P DMA Re-Encryption Engine
+    // Reads K1 ciphertext from LPDDR5, re-encrypts to K2, writes to GPU BAR
+    // Uses aximm1: read (target_hdm=1 → LPDDR5), write (target_hdm=0 → GPU)
+    // ========================================================================
+
+    // DMA MMIO is exposed to RocketChip firmware via rv64_cxl_top's MMIO decoder
+    // at address range 0x4_7FFD_0000. For now, directly tie to CAFU AVMM as a
+    // simple host-side status query path (optional).
+    // The primary MMIO path is through rv64_cxl_top's internal address decoder.
+    //
+    // TODO: Extend rv64_cxl_top MMIO FSM to decode 0x4_7FFD_0000 range and
+    //       route to dma_mmio_* signals. For initial bring-up, tie off MMIO
+    //       and use CAFU AVMM for host-side DMA control instead.
+
+    // CAFU AVMM → DMA MMIO bridge (host-side control path)
+    logic [63:0] cafu_avmm_writedata;
+    logic [63:0] cafu_avmm_address;
+    logic        cafu_avmm_write;
+    logic        cafu_avmm_read;
+
+    // Capture CAFU AVMM signals (directly from CXL IP)
+    // Note: ip2cafu_avmm_* are outputs from CXL IP, directly wired above
+    assign dma_mmio_wr_en   = cafu_avmm_write;
+    assign dma_mmio_addr    = cafu_avmm_address[5:0];
+    assign dma_mmio_wr_data = cafu_avmm_writedata;
+    assign dma_mmio_rd_en   = cafu_avmm_read;
+
+    p2p_dma_engine u_p2p_dma (
+        .clk            (ip2hdm_clk),
+        .rst_n          (ip2hdm_reset_n),
+
+        // MMIO registers
+        .mmio_wr_en     (dma_mmio_wr_en),
+        .mmio_addr      (dma_mmio_addr),
+        .mmio_wr_data   (dma_mmio_wr_data),
+        .mmio_rd_en     (dma_mmio_rd_en),
+        .mmio_rd_data   (dma_mmio_rd_data),
+        .mmio_rd_valid  (dma_mmio_rd_valid),
+
+        // AXI4 Read (LPDDR5, target_hdm=1)
+        .axi_arvalid    (dma_arvalid),
+        .axi_arready    (dma_arready),
+        .axi_arid       (dma_arid),
+        .axi_araddr     (dma_araddr),
+        .axi_arlen      (dma_arlen),
+        .axi_arsize     (dma_arsize),
+        .axi_arburst    (dma_arburst),
+        .axi_aruser     (dma_aruser),
+        .axi_arcache    (dma_arcache),
+        .axi_arlock     (dma_arlock),
+        .axi_arregion   (dma_arregion),
+        .axi_arprot     (dma_arprot),
+        .axi_arqos      (dma_arqos),
+        .axi_rvalid     (dma_rvalid),
+        .axi_rready     (dma_rready),
+        .axi_rid        (dma_rid),
+        .axi_rdata      (dma_rdata),
+        .axi_rresp      (dma_rresp),
+        .axi_rlast      (dma_rlast),
+
+        // AXI4 Write (GPU BAR, target_hdm=0)
+        .axi_awvalid    (dma_awvalid),
+        .axi_awready    (dma_awready),
+        .axi_awid       (dma_awid),
+        .axi_awaddr     (dma_awaddr),
+        .axi_awlen      (dma_awlen),
+        .axi_awsize     (dma_awsize),
+        .axi_awburst    (dma_awburst),
+        .axi_awuser     (dma_awuser),
+        .axi_awcache    (dma_awcache),
+        .axi_awlock     (dma_awlock),
+        .axi_awregion   (dma_awregion),
+        .axi_awatop     (dma_awatop),
+        .axi_awprot     (dma_awprot),
+        .axi_awqos      (dma_awqos),
+        .axi_wvalid     (dma_wvalid),
+        .axi_wready     (dma_wready),
+        .axi_wdata      (dma_wdata),
+        .axi_wstrb      (dma_wstrb),
+        .axi_wlast      (dma_wlast),
+        .axi_wuser      (dma_wuser),
+        .axi_bvalid     (dma_bvalid),
+        .axi_bready     (dma_bready),
+        .axi_bid        (dma_bid),
+        .axi_bresp      (dma_bresp),
+
+        // Crypto keys
+        .k1_key         (k1_aes_key),
+        .k2_key         (k2_aes_key),
+        .k1_iv_base     (k1_aes_iv_base),
+        .k2_iv_base     (k2_aes_iv_base),
+        .keys_valid     (keys_valid)
+    );
 
 endmodule
