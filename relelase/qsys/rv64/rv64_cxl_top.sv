@@ -90,7 +90,29 @@ module rv64_cxl_top #(
     output logic        crypto_ready,       // Crypto engine initialized
     output logic        crypto_error,       // Authentication failure detected
     output logic [31:0] transaction_count,
-    output logic [31:0] error_count
+    output logic [31:0] error_count,
+
+    // DMA MMIO from firmware (sys_clk domain, CDC handled in fpga_top)
+    output logic        fw_dma_wr_en,
+    output logic [5:0]  fw_dma_addr,
+    output logic [63:0] fw_dma_wr_data,
+
+    // SDM TRNG pass-through (sys_clk domain, directly to sdm_mailbox in fpga_top)
+    output logic [3:0]  sdm_avmm_address,
+    output logic        sdm_avmm_write,
+    output logic        sdm_avmm_read,
+    output logic [31:0] sdm_avmm_writedata,
+    input  logic [31:0] sdm_avmm_readdata,
+    input  logic        sdm_avmm_readdatavalid,
+    input  logic        sdm_avmm_waitrequest,
+
+    // AVMM mailbox — Rocket side (sys_clk domain)
+    output logic [31:0] mbox_tx_data,
+    output logic        mbox_tx_valid,
+    input  logic        mbox_tx_ready,
+    input  logic [31:0] mbox_rx_data,
+    input  logic        mbox_rx_valid,
+    output logic        mbox_rx_ack
 );
 
     // =========================================================================
@@ -135,16 +157,18 @@ module rv64_cxl_top #(
 
     // =========================================================================
     // TEE MMIO Registers (firmware writes key + config here)
-    //   0x1_0000_0000 + 0x00..0x1C : ROOT_KEY[0..7]  (8 x 32-bit = 256 bits)
-    //   0x1_0000_0000 + 0x20       : KEY_TRIGGER      (write 1 to start HKDF)
-    //   0x1_0000_0000 + 0x24       : STATUS           (read: [0]=keys_valid [1]=crypto_error)
+    //   0x00..0x1C : KEY_REG[0..7]   (256-bit key material / K1)
+    //   0x20       : KEY_TRIGGER     (write 1 to start HKDF)
+    //   0x24       : STATUS          (read: [0]=keys_valid [1]=crypto_error)
+    //   0x28..0x44 : SALT_REG[0..7]  (256-bit HKDF salt / TRNG nonce)
+    //   0x30       : DEBUG_STATUS    (write: status code visible via JTAG)
     // =========================================================================
     // =========================================================================
     // Boot ROM - firmware loaded via $readmemh, Rocket jumps here from TLROM
     // =========================================================================
-    localparam BOOT_ROM_WORDS = 128;  // 128 x 64-bit = 1024 bytes
+    localparam BOOT_ROM_WORDS = 512;  // 512 x 64-bit = 4096 bytes
     localparam logic [34:0] BOOT_BASE = 35'h0_8000_0000;
-    localparam logic [34:0] BOOT_END  = 35'h0_8000_0400;  // 1KB
+    localparam logic [34:0] BOOT_END  = 35'h0_8000_1000;  // 4KB
 
     logic [63:0] boot_rom [0:BOOT_ROM_WORDS-1];
     initial $readmemh("rv64/boot_stub.hex", boot_rom);
@@ -152,12 +176,17 @@ module rv64_cxl_top #(
     // MMIO at top of Rocket's 16GB address space, above usable CXL memory
     // Rocket mem_axi4_0 range: 0x0_8000_0000 to 0x4_7FFF_FFFF
     // Host CXL traffic never touches this — separate m_axi_* bus
-    localparam logic [34:0] MMIO_BASE = 35'h4_7FFF_0000;
-    localparam logic [34:0] MMIO_END  = 35'h4_7FFF_0040;
+    localparam logic [34:0] MMIO_BASE = 35'h4_7FFC_0000;
+    localparam logic [34:0] MMIO_END  = 35'h4_8000_0000;
 
     logic [255:0] tee_root_key;
+    logic [255:0] tee_salt;
+    logic         tee_salt_valid;
     logic         tee_key_valid;
     logic [31:0]  mmio_key_reg [0:7];
+    logic [31:0]  mmio_salt_reg [0:7];
+    logic [31:0]  debug_status_reg;
+    logic [1:0] mmio_region;  // 00=mbox, 01=dma, 10=trng, 11=tee_csr
 
     // Address decode
     wire aw_is_mmio = (rocket_aw_addr >= MMIO_BASE) && (rocket_aw_addr < MMIO_END);
@@ -212,10 +241,12 @@ module rv64_cxl_top #(
     } mmio_state_t;
     mmio_state_t mmio_state;
     logic [3:0]  mmio_pending_id;
-    logic [9:0]  mmio_reg_addr;  // 10 bits: covers boot ROM (1KB) and MMIO regs
+    logic [11:0] mmio_reg_addr;  // 12 bits: covers boot ROM (4KB) and MMIO regs
 
     assign tee_root_key = {mmio_key_reg[7], mmio_key_reg[6], mmio_key_reg[5], mmio_key_reg[4],
                            mmio_key_reg[3], mmio_key_reg[2], mmio_key_reg[1], mmio_key_reg[0]};
+    assign tee_salt = {mmio_salt_reg[7], mmio_salt_reg[6], mmio_salt_reg[5], mmio_salt_reg[4],
+                       mmio_salt_reg[3], mmio_salt_reg[2], mmio_salt_reg[1], mmio_salt_reg[0]};
 
     // MMIO register writes + state transitions
     always_ff @(posedge sys_clk or negedge sys_rst_n) begin
@@ -224,40 +255,102 @@ module rv64_cxl_top #(
             mmio_pending_id <= '0;
             mmio_reg_addr <= '0;
             tee_key_valid <= 1'b0;
+            tee_salt_valid <= 1'b0;
+            debug_status_reg <= '0;
             for (int i = 0; i < 8; i++) mmio_key_reg[i] <= '0;
+            for (int i = 0; i < 8; i++) mmio_salt_reg[i] <= '0;
+            fw_dma_wr_en <= 1'b0;
+            fw_dma_addr <= 6'd0;
+            fw_dma_wr_data <= 64'd0;
+            sdm_avmm_write <= 1'b0;
+            sdm_avmm_writedata <= 32'd0;
+            mbox_tx_data <= 32'd0;
+            mbox_tx_valid <= 1'b0;
+            mbox_rx_ack <= 1'b0;
+            mmio_region <= 2'b11;
         end else begin
             tee_key_valid <= 1'b0;
+            fw_dma_wr_en <= 1'b0;
+            sdm_avmm_write <= 1'b0;
+            mbox_tx_valid <= 1'b0;
+            mbox_rx_ack <= 1'b0;
 
             case (mmio_state)
                 MMIO_IDLE: begin
                     if (aw_is_mmio && rocket_aw_valid) begin
                         mmio_pending_id <= rocket_aw_id;
-                        mmio_reg_addr <= rocket_aw_addr[5:0];
+                        mmio_region <= rocket_aw_addr[17:16];
+                        mmio_reg_addr <= {5'b0, rocket_aw_addr[6:0]};
                         mmio_state <= MMIO_WRITE_DATA;
                     end else if (ar_is_boot && rocket_ar_valid) begin
                         mmio_pending_id <= rocket_ar_id;
-                        mmio_reg_addr <= rocket_ar_addr[9:0];  // 10 bits for 1KB
+                        mmio_reg_addr <= rocket_ar_addr[11:0];  // 12 bits for 4KB
                         mmio_state <= BOOT_READ_RESP;
                     end else if (ar_is_mmio && rocket_ar_valid) begin
                         mmio_pending_id <= rocket_ar_id;
-                        mmio_reg_addr <= rocket_ar_addr[5:0];
+                        mmio_region <= rocket_ar_addr[17:16];
+                        mmio_reg_addr <= {5'b0, rocket_ar_addr[6:0]};
                         mmio_state <= MMIO_READ_RESP;
                     end
                 end
 
                 MMIO_WRITE_DATA: begin
+                    fw_dma_wr_en <= 1'b0;
+                    sdm_avmm_write <= 1'b0;
+                    mbox_tx_valid <= 1'b0;
+                    mbox_rx_ack <= 1'b0;
                     if (rocket_w_valid) begin
-                        case (mmio_reg_addr[5:2])
-                            4'd0: mmio_key_reg[0] <= rocket_w_data[31:0];
-                            4'd1: mmio_key_reg[1] <= rocket_w_data[31:0];
-                            4'd2: mmio_key_reg[2] <= rocket_w_data[31:0];
-                            4'd3: mmio_key_reg[3] <= rocket_w_data[31:0];
-                            4'd4: mmio_key_reg[4] <= rocket_w_data[31:0];
-                            4'd5: mmio_key_reg[5] <= rocket_w_data[31:0];
-                            4'd6: mmio_key_reg[6] <= rocket_w_data[31:0];
-                            4'd7: mmio_key_reg[7] <= rocket_w_data[31:0];
-                            4'd8: tee_key_valid <= rocket_w_data[0];
-                            default: ;
+                        case (mmio_region)
+                            2'b11: begin  // TEE CSR (0x4_7FFF_xxxx)
+                                case (mmio_reg_addr[6:2])
+                                    5'd0:  mmio_key_reg[0] <= rocket_w_data[31:0];
+                                    5'd1:  mmio_key_reg[1] <= rocket_w_data[31:0];
+                                    5'd2:  mmio_key_reg[2] <= rocket_w_data[31:0];
+                                    5'd3:  mmio_key_reg[3] <= rocket_w_data[31:0];
+                                    5'd4:  mmio_key_reg[4] <= rocket_w_data[31:0];
+                                    5'd5:  mmio_key_reg[5] <= rocket_w_data[31:0];
+                                    5'd6:  mmio_key_reg[6] <= rocket_w_data[31:0];
+                                    5'd7:  mmio_key_reg[7] <= rocket_w_data[31:0];
+                                    5'd8:  tee_key_valid <= rocket_w_data[0];
+                                    5'd10: mmio_salt_reg[0] <= rocket_w_data[31:0];
+                                    5'd11: mmio_salt_reg[1] <= rocket_w_data[31:0];
+                                    5'd12: begin
+                                        mmio_salt_reg[2] <= rocket_w_data[31:0];
+                                        debug_status_reg <= rocket_w_data[31:0];
+                                    end
+                                    5'd13: mmio_salt_reg[3] <= rocket_w_data[31:0];
+                                    5'd14: mmio_salt_reg[4] <= rocket_w_data[31:0];
+                                    5'd15: mmio_salt_reg[5] <= rocket_w_data[31:0];
+                                    5'd16: mmio_salt_reg[6] <= rocket_w_data[31:0];
+                                    5'd17: begin
+                                        mmio_salt_reg[7] <= rocket_w_data[31:0];
+                                        tee_salt_valid <= 1'b1;
+                                    end
+                                    default: ;
+                                endcase
+                            end
+                            2'b10: begin  // SDM TRNG (0x4_7FFE_xxxx)
+                                sdm_avmm_writedata <= rocket_w_data[31:0];
+                                sdm_avmm_write <= 1'b1;
+                            end
+                            2'b01: begin  // DMA (0x4_7FFD_xxxx)
+                                fw_dma_wr_en <= 1'b1;
+                                fw_dma_addr <= mmio_reg_addr[5:0];
+                                fw_dma_wr_data <= rocket_w_data;
+                            end
+                            2'b00: begin  // Mailbox (0x4_7FFC_xxxx)
+                                case (mmio_reg_addr[3:2])
+                                    2'd0: begin
+                                        mbox_tx_data <= rocket_w_data[31:0];
+                                        mbox_tx_valid <= 1'b1;
+                                    end
+                                    2'd3: begin
+                                        if (rocket_w_data[1])
+                                            mbox_rx_ack <= 1'b1;
+                                    end
+                                    default: ;
+                                endcase
+                            end
                         endcase
                         mmio_state <= MMIO_WRITE_RESP;
                     end
@@ -283,6 +376,10 @@ module rv64_cxl_top #(
 
     // Address routing: MMIO handled locally, everything else to width converter
     always_comb begin
+        // Default: combinational outputs for SDM AVMM (read + write address)
+        sdm_avmm_read = 1'b0;
+        sdm_avmm_address = sdm_avmm_write ? mmio_reg_addr[5:2] : 4'd0;
+
         // Default: pass through
         mem_aw_valid = rocket_aw_valid;  mem_aw_id = rocket_aw_id;
         mem_aw_addr = rocket_aw_addr;    mem_aw_len = rocket_aw_len;
@@ -334,25 +431,55 @@ module rv64_cxl_top #(
             rocket_r_resp = 2'b00;
             rocket_r_last = 1'b1;
             mem_r_ready = 1'b0;
-            rocket_r_data = boot_rom[mmio_reg_addr[9:3]];  // 64-bit word index
+            rocket_r_data = boot_rom[mmio_reg_addr[11:3]];  // 64-bit word index
         end
         if (mmio_state == MMIO_READ_RESP) begin
-            rocket_r_valid = 1'b1;
             rocket_r_id = mmio_pending_id;
             rocket_r_resp = 2'b00;
             rocket_r_last = 1'b1;
             mem_r_ready = 1'b0;
-            case (mmio_reg_addr[5:2])
-                4'd0:    rocket_r_data = {32'h0, mmio_key_reg[0]};
-                4'd1:    rocket_r_data = {32'h0, mmio_key_reg[1]};
-                4'd2:    rocket_r_data = {32'h0, mmio_key_reg[2]};
-                4'd3:    rocket_r_data = {32'h0, mmio_key_reg[3]};
-                4'd4:    rocket_r_data = {32'h0, mmio_key_reg[4]};
-                4'd5:    rocket_r_data = {32'h0, mmio_key_reg[5]};
-                4'd6:    rocket_r_data = {32'h0, mmio_key_reg[6]};
-                4'd7:    rocket_r_data = {32'h0, mmio_key_reg[7]};
-                4'd9:    rocket_r_data = {62'h0, crypto_error, keys_valid};
-                default: rocket_r_data = 64'h0;
+            case (mmio_region)
+                2'b11: begin  // TEE CSR
+                    rocket_r_valid = 1'b1;
+                    case (mmio_reg_addr[6:2])
+                        5'd0:    rocket_r_data = {32'h0, mmio_key_reg[0]};
+                        5'd1:    rocket_r_data = {32'h0, mmio_key_reg[1]};
+                        5'd2:    rocket_r_data = {32'h0, mmio_key_reg[2]};
+                        5'd3:    rocket_r_data = {32'h0, mmio_key_reg[3]};
+                        5'd4:    rocket_r_data = {32'h0, mmio_key_reg[4]};
+                        5'd5:    rocket_r_data = {32'h0, mmio_key_reg[5]};
+                        5'd6:    rocket_r_data = {32'h0, mmio_key_reg[6]};
+                        5'd7:    rocket_r_data = {32'h0, mmio_key_reg[7]};
+                        5'd9:    rocket_r_data = {62'h0, crypto_error, keys_valid};
+                        5'd10:   rocket_r_data = {32'h0, mmio_salt_reg[0]};
+                        5'd11:   rocket_r_data = {32'h0, mmio_salt_reg[1]};
+                        5'd12:   rocket_r_data = {32'h0, debug_status_reg};
+                        5'd13:   rocket_r_data = {32'h0, mmio_salt_reg[3]};
+                        5'd14:   rocket_r_data = {32'h0, mmio_salt_reg[4]};
+                        5'd15:   rocket_r_data = {32'h0, mmio_salt_reg[5]};
+                        5'd16:   rocket_r_data = {32'h0, mmio_salt_reg[6]};
+                        5'd17:   rocket_r_data = {32'h0, mmio_salt_reg[7]};
+                        default: rocket_r_data = 64'h0;
+                    endcase
+                end
+                2'b10: begin  // SDM TRNG — wait for AVMM read response
+                    sdm_avmm_address = mmio_reg_addr[5:2];
+                    sdm_avmm_read = 1'b1;
+                    rocket_r_valid = sdm_avmm_readdatavalid;
+                    rocket_r_data = {32'h0, sdm_avmm_readdata};
+                end
+                2'b01: begin  // DMA — reads return 0 (firmware doesn't read DMA regs)
+                    rocket_r_valid = 1'b1;
+                    rocket_r_data = 64'h0;
+                end
+                2'b00: begin  // Mailbox
+                    rocket_r_valid = 1'b1;
+                    case (mmio_reg_addr[3:2])
+                        2'd1:    rocket_r_data = {32'h0, mbox_rx_data};
+                        2'd2:    rocket_r_data = {62'h0, mbox_rx_valid, mbox_tx_ready};
+                        default: rocket_r_data = 64'h0;
+                    endcase
+                end
             endcase
         end
     end
@@ -547,7 +674,9 @@ module rv64_cxl_top #(
     );
 
     // =========================================================================
-    // HKDF Key Derivation - derives AES key and IV seed from root key
+    // HKDF Key Derivation
+    // K1 = tee_root_key (pass-through from firmware, used to decrypt CXL.mem)
+    // K2 = HKDF-SHA256(ikm=K1, salt=TRNG_nonce) (derived, used for GPU re-encrypt)
     // =========================================================================
     logic        hkdf_start, hkdf_ready, hkdf_done;
     logic [1023:0] hkdf_okm;
@@ -565,11 +694,11 @@ module rv64_cxl_top #(
         .done(hkdf_done),
         .ikm({768'h0, tee_root_key}),
         .ikm_len(8'd32),
-        .salt(256'h0),
-        .salt_valid(1'b0),
-        .info({496'h0, "CXL-TEE-KEY"}),
-        .info_len(8'd11),
-        .okm_len(8'd88),  // 2 x (32 bytes AES key + 12 bytes IV base) for K1 + K2
+        .salt(tee_salt),
+        .salt_valid(tee_salt_valid),
+        .info({496'h0, "CXL-TEE-K2"}),
+        .info_len(8'd10),
+        .okm_len(8'd44),  // K2 only: 32 bytes AES key + 12 bytes IV base
         .okm(hkdf_okm),
         .okm_valid(hkdf_okm_valid)
     );
@@ -599,6 +728,10 @@ module rv64_cxl_top #(
                 KEY_IDLE: begin
                     tee_key_ready <= 1'b1;
                     if (tee_key_valid && hkdf_ready) begin
+                        // K1 passes through directly from key registers
+                        aes_key <= tee_root_key;
+                        aes_iv_base <= 96'h0;  // IV base for K1 (firmware can set separately)
+                        // Start HKDF to derive K2
                         hkdf_start <= 1'b1;
                         tee_key_ready <= 1'b0;
                         key_state <= KEY_DERIVE;
@@ -607,12 +740,9 @@ module rv64_cxl_top #(
 
                 KEY_DERIVE: begin
                     if (hkdf_done && hkdf_okm_valid) begin
-                        // K1: first 44 bytes (bits [1023:672])
-                        aes_key <= hkdf_okm[1023:768];
-                        aes_iv_base <= hkdf_okm[767:672];
-                        // K2: next 44 bytes (bits [671:320])
-                        aes_k2_key <= hkdf_okm[671:416];
-                        aes_k2_iv_base <= hkdf_okm[415:320];
+                        // K2: HKDF output (first 44 bytes)
+                        aes_k2_key <= hkdf_okm[1023:768];
+                        aes_k2_iv_base <= hkdf_okm[767:672];
                         keys_valid <= 1'b1;
                         key_state <= KEY_READY;
                     end
@@ -621,6 +751,8 @@ module rv64_cxl_top #(
                 KEY_READY: begin
                     tee_key_ready <= 1'b1;
                     if (tee_key_valid && hkdf_ready) begin
+                        aes_key <= tee_root_key;
+                        aes_iv_base <= 96'h0;
                         hkdf_start <= 1'b1;
                         tee_key_ready <= 1'b0;
                         keys_valid <= 1'b0;
@@ -637,7 +769,7 @@ module rv64_cxl_top #(
     // AES-GCM Encryption Engine (Write Path)
     // =========================================================================
     logic [95:0] enc_iv;
-    assign enc_iv = {aes_iv_base[95:32], aes_iv_base[31:0] ^ write_iv_counter};
+    assign enc_iv = {aes_iv_base[95:32], write_iv_counter};  // NIST SP 800-38D: nonce || counter
 
     aes_gcm_256 u_aes_encrypt (
         .clk(sys_clk),
@@ -667,7 +799,7 @@ module rv64_cxl_top #(
     // AES-GCM Decryption Engine (Read Path)
     // =========================================================================
     logic [95:0] dec_iv;
-    assign dec_iv = {aes_iv_base[95:32], aes_iv_base[31:0] ^ read_iv_counter};
+    assign dec_iv = {aes_iv_base[95:32], read_iv_counter};  // NIST SP 800-38D: nonce || counter
 
     aes_gcm_256 u_aes_decrypt (
         .clk(sys_clk),
@@ -696,8 +828,14 @@ module rv64_cxl_top #(
     // =========================================================================
     // Selective encryption: address range check
     // =========================================================================
-    wire write_needs_crypto = (wc_awaddr >= ENCRYPTED_BASE) && (wc_awaddr < ENCRYPTED_END);
-    wire read_needs_crypto  = (wc_araddr >= ENCRYPTED_BASE) && (wc_araddr < ENCRYPTED_END);
+    // Before keys are loaded, all traffic bypasses crypto — no stall.
+    // This is safe: DMA engine doesn't start until after key derivation,
+    // and no host CXL.mem data should be flowing during firmware boot.
+    // Corrected model: TD encrypts with K_app in software before CXL.mem write.
+    // DDR4 stores K_app ciphertext as-is. No host→DDR4 encryption needed.
+    // Re-encryption (K_app→K_gpu) happens only in the P2P DMA path.
+    wire write_needs_crypto = 1'b0;
+    wire read_needs_crypto  = 1'b0;
 
     // Latched per-transaction (captured in CRYPTO_IDLE)
     logic txn_encrypted;

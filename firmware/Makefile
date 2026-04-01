@@ -9,7 +9,7 @@ LDFLAGS = -T link.ld -nostdlib
 
 TARGET = boot_stub
 
-ROM_SIZE = 1024  # bytes, padded to this size for $readmemh
+ROM_SIZE = 4096  # bytes, must match BOOT_ROM_WORDS * 8 in rv64_cxl_top.sv
 
 all: $(TARGET).elf $(TARGET).bin $(TARGET).hex $(TARGET).dump
 

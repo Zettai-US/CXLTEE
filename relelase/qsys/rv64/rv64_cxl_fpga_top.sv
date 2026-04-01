@@ -23,11 +23,26 @@ module rv64_cxl_fpga_top (
     output logic [15:0] cxl_tx_p,          // CXL TX positive
 
     // ========================================================================
-    // Configuration and Status (directly from host)
+    // DDR4 Interface (IA-780i SODIMM, Bank 2F/2C)
     // ========================================================================
-    input  logic [63:0] mc2ip_memsize,     // Memory size configuration (16GB default)
-    input  logic [4:0]  mc2ip_0_sr_status,
-    input  logic [4:0]  mc2ip_1_sr_status,
+    output logic        ddr4_ck_p,
+    output logic        ddr4_ck_n,
+    output logic [16:0] ddr4_a,
+    output logic [1:0]  ddr4_ba,
+    output logic [1:0]  ddr4_bg,
+    output logic        ddr4_cke,
+    output logic        ddr4_cs_n,
+    output logic        ddr4_odt,
+    output logic        ddr4_act_n,
+    output logic        ddr4_reset_n,
+    output logic        ddr4_par,
+    input  logic        ddr4_alert_n,
+    inout  wire  [63:0] ddr4_dq,
+    inout  wire  [7:0]  ddr4_dqs,
+    inout  wire  [7:0]  ddr4_dqs_n,
+    inout  wire  [7:0]  ddr4_dbi_n,
+    input  logic        ddr4_oct_rzqin,     // On-chip termination reference
+    input  logic        ddr4_pll_ref_clk,   // DDR4 PLL reference clock
 
     // ========================================================================
     // JTAG Debug Interface (directly exposed for debug)
@@ -175,8 +190,8 @@ module rv64_cxl_fpga_top (
         .cxl_warm_rst_n                    (cxl_warm_rst_n),
         .cxl_cold_rst_n                    (cxl_cold_rst_n),
 
-        // Memory size config
-        .mc2ip_memsize                     (mc2ip_memsize),
+        // Memory size config (DDR4 capacity in bytes, from EMIF cal)
+        .mc2ip_memsize                     (64'd17_179_869_184),  // 16 GB
 
         // CXL physical interface
         .cxl_rx_n                          (cxl_rx_n),
@@ -184,9 +199,9 @@ module rv64_cxl_fpga_top (
         .cxl_tx_n                          (cxl_tx_n),
         .cxl_tx_p                          (cxl_tx_p),
 
-        // Memory controller status
-        .mc2ip_0_sr_status                 (mc2ip_0_sr_status),
-        .mc2ip_1_sr_status                 (mc2ip_1_sr_status),
+        // Memory controller status (from EMIF calibration)
+        .mc2ip_0_sr_status                 ({3'b0, emif_cal_fail, emif_cal_success}),
+        .mc2ip_1_sr_status                 (5'b0),  // Channel 1 unused
 
         // Quiesce
         .ip2cafu_quiesce_req               (ip2cafu_quiesce_req),
@@ -243,7 +258,7 @@ module rv64_cxl_fpga_top (
         .ip2cafu_aximm0_rvalid             (axi_rvalid),
         .cafu2ip_aximm0_rready             (axi_rready),
 
-        // Channel 1 - P2P DMA Engine (read LPDDR5, write GPU BAR)
+        // Channel 1 - P2P DMA Engine (read DDR4, write GPU BAR)
         .cafu2ip_aximm1_awid               (dma_awid),
         .cafu2ip_aximm1_awaddr             (dma_awaddr),
         .cafu2ip_aximm1_awlen              (dma_awlen),
@@ -311,8 +326,8 @@ module rv64_cxl_fpga_top (
         .ip2cafu_avmm_clk                  (ip2cafu_avmm_clk),
         .ip2cafu_avmm_rstn                 (ip2cafu_avmm_rstn),
         .cafu2ip_avmm_waitrequest          (1'b0),
-        .cafu2ip_avmm_readdata             (dma_mmio_rd_data),
-        .cafu2ip_avmm_readdatavalid        (dma_mmio_rd_valid),
+        .cafu2ip_avmm_readdata             (cafu_rd_data),
+        .cafu2ip_avmm_readdatavalid        (cafu_rd_valid),
         .ip2cafu_avmm_burstcount           (),
         .ip2cafu_avmm_writedata            (cafu_avmm_writedata),
         .ip2cafu_avmm_poison               (),
@@ -339,8 +354,297 @@ module rv64_cxl_fpga_top (
         .pf0_msix_enable                   (),
         .pf0_msix_fn_mask                  (),
         .pf1_msix_enable                   (),
-        .pf1_msix_fn_mask                  ()
+        .pf1_msix_fn_mask                  (),
+
+        // HDM AXI4 Channel 0 (host CXL.mem → DDR4)
+        .ip2hdm_aximm0_awvalid             (hdm0_awvalid),
+        .ip2hdm_aximm0_awid                (hdm0_awid),
+        .ip2hdm_aximm0_awaddr              (hdm0_awaddr),
+        .ip2hdm_aximm0_awlen               (hdm0_awlen),
+        .ip2hdm_aximm0_awsize              (hdm0_awsize),
+        .ip2hdm_aximm0_awburst             (hdm0_awburst),
+        .ip2hdm_aximm0_awprot              (),
+        .ip2hdm_aximm0_awqos               (),
+        .ip2hdm_aximm0_awcache             (),
+        .ip2hdm_aximm0_awlock              (),
+        .ip2hdm_aximm0_awregion            (),
+        .ip2hdm_aximm0_awuser              (),
+        .hdm2ip_aximm0_awready             (hdm0_awready),
+        .ip2hdm_aximm0_wvalid              (hdm0_wvalid),
+        .ip2hdm_aximm0_wdata               (hdm0_wdata),
+        .ip2hdm_aximm0_wstrb               (hdm0_wstrb),
+        .ip2hdm_aximm0_wlast               (hdm0_wlast),
+        .ip2hdm_aximm0_wuser               (),
+        .hdm2ip_aximm0_wready              (hdm0_wready),
+        .hdm2ip_aximm0_bvalid              (hdm0_bvalid),
+        .hdm2ip_aximm0_bid                 (hdm0_bid),
+        .hdm2ip_aximm0_bresp               (hdm0_bresp),
+        .hdm2ip_aximm0_buser               (1'b0),
+        .ip2hdm_aximm0_bready              (hdm0_bready),
+        .ip2hdm_aximm0_arvalid             (hdm0_arvalid),
+        .ip2hdm_aximm0_arid                (hdm0_arid),
+        .ip2hdm_aximm0_araddr              (hdm0_araddr),
+        .ip2hdm_aximm0_arlen               (hdm0_arlen),
+        .ip2hdm_aximm0_arsize              (hdm0_arsize),
+        .ip2hdm_aximm0_arburst             (hdm0_arburst),
+        .ip2hdm_aximm0_arprot              (),
+        .ip2hdm_aximm0_arqos               (),
+        .ip2hdm_aximm0_arcache             (),
+        .ip2hdm_aximm0_arlock              (),
+        .ip2hdm_aximm0_arregion            (),
+        .ip2hdm_aximm0_aruser              (),
+        .hdm2ip_aximm0_arready             (hdm0_arready),
+        .hdm2ip_aximm0_rvalid              (hdm0_rvalid),
+        .hdm2ip_aximm0_rid                 (hdm0_rid),
+        .hdm2ip_aximm0_rdata               (hdm0_rdata),
+        .hdm2ip_aximm0_rresp               (hdm0_rresp),
+        .hdm2ip_aximm0_rlast               (hdm0_rlast),
+        .hdm2ip_aximm0_ruser               (1'b0),
+        .ip2hdm_aximm0_rready              (hdm0_rready),
+
+        // HDM AXI4 Channel 1 (DMA reads from DDR4)
+        .ip2hdm_aximm1_awvalid             (hdm1_awvalid),
+        .ip2hdm_aximm1_awid                (hdm1_awid),
+        .ip2hdm_aximm1_awaddr              (hdm1_awaddr),
+        .ip2hdm_aximm1_awlen               (hdm1_awlen),
+        .ip2hdm_aximm1_awsize              (hdm1_awsize),
+        .ip2hdm_aximm1_awburst             (hdm1_awburst),
+        .ip2hdm_aximm1_awprot              (),
+        .ip2hdm_aximm1_awqos               (),
+        .ip2hdm_aximm1_awcache             (),
+        .ip2hdm_aximm1_awlock              (),
+        .ip2hdm_aximm1_awregion            (),
+        .ip2hdm_aximm1_awuser              (),
+        .hdm2ip_aximm1_awready             (hdm1_awready),
+        .ip2hdm_aximm1_wvalid              (hdm1_wvalid),
+        .ip2hdm_aximm1_wdata               (hdm1_wdata),
+        .ip2hdm_aximm1_wstrb               (hdm1_wstrb),
+        .ip2hdm_aximm1_wlast               (hdm1_wlast),
+        .ip2hdm_aximm1_wuser               (),
+        .hdm2ip_aximm1_wready              (hdm1_wready),
+        .hdm2ip_aximm1_bvalid              (hdm1_bvalid),
+        .hdm2ip_aximm1_bid                 (hdm1_bid),
+        .hdm2ip_aximm1_bresp               (hdm1_bresp),
+        .hdm2ip_aximm1_buser               (1'b0),
+        .ip2hdm_aximm1_bready              (hdm1_bready),
+        .ip2hdm_aximm1_arvalid             (hdm1_arvalid),
+        .ip2hdm_aximm1_arid                (hdm1_arid),
+        .ip2hdm_aximm1_araddr              (hdm1_araddr),
+        .ip2hdm_aximm1_arlen               (hdm1_arlen),
+        .ip2hdm_aximm1_arsize              (hdm1_arsize),
+        .ip2hdm_aximm1_arburst             (hdm1_arburst),
+        .ip2hdm_aximm1_arprot              (),
+        .ip2hdm_aximm1_arqos               (),
+        .ip2hdm_aximm1_arcache             (),
+        .ip2hdm_aximm1_arlock              (),
+        .ip2hdm_aximm1_arregion            (),
+        .ip2hdm_aximm1_aruser              (),
+        .hdm2ip_aximm1_arready             (hdm1_arready),
+        .hdm2ip_aximm1_rvalid              (hdm1_rvalid),
+        .hdm2ip_aximm1_rid                 (hdm1_rid),
+        .hdm2ip_aximm1_rdata               (hdm1_rdata),
+        .hdm2ip_aximm1_rresp               (hdm1_rresp),
+        .hdm2ip_aximm1_rlast               (hdm1_rlast),
+        .hdm2ip_aximm1_ruser               (1'b0),
+        .ip2hdm_aximm1_rready              (hdm1_rready)
     );
+
+    // ========================================================================
+    // HDM AXI4 signals (from CXL IP ip2hdm ports)
+    // ========================================================================
+    // Channel 0
+    logic        hdm0_awvalid, hdm0_awready, hdm0_wvalid, hdm0_wready;
+    logic [7:0]  hdm0_awid, hdm0_bid, hdm0_arid, hdm0_rid;
+    logic [51:0] hdm0_awaddr, hdm0_araddr;
+    logic [9:0]  hdm0_awlen, hdm0_arlen;
+    logic [2:0]  hdm0_awsize, hdm0_arsize;
+    logic [1:0]  hdm0_awburst, hdm0_arburst;
+    logic [511:0] hdm0_wdata, hdm0_rdata;
+    logic [63:0] hdm0_wstrb;
+    logic        hdm0_wlast, hdm0_bvalid, hdm0_bready;
+    logic [1:0]  hdm0_bresp, hdm0_rresp;
+    logic        hdm0_arvalid, hdm0_arready, hdm0_rvalid, hdm0_rready, hdm0_rlast;
+    // Channel 1
+    logic        hdm1_awvalid, hdm1_awready, hdm1_wvalid, hdm1_wready;
+    logic [7:0]  hdm1_awid, hdm1_bid, hdm1_arid, hdm1_rid;
+    logic [51:0] hdm1_awaddr, hdm1_araddr;
+    logic [9:0]  hdm1_awlen, hdm1_arlen;
+    logic [2:0]  hdm1_awsize, hdm1_arsize;
+    logic [1:0]  hdm1_awburst, hdm1_arburst;
+    logic [511:0] hdm1_wdata, hdm1_rdata;
+    logic [63:0] hdm1_wstrb;
+    logic        hdm1_wlast, hdm1_bvalid, hdm1_bready;
+    logic [1:0]  hdm1_bresp, hdm1_rresp;
+    logic        hdm1_arvalid, hdm1_arready, hdm1_rvalid, hdm1_rready, hdm1_rlast;
+
+    // ========================================================================
+    // DDR4 EMIF + AXI-to-Avalon adapters
+    // Channel 0 serves host CXL.mem writes, Channel 1 serves DMA reads
+    // Simple round-robin arbiter multiplexes both onto single EMIF port
+    // ========================================================================
+
+    // Avalon-MM signals from each adapter
+    logic        amm0_read, amm0_write, amm1_read, amm1_write;
+    logic [25:0] amm0_address, amm1_address;
+    logic [511:0] amm0_writedata, amm1_writedata;
+    logic [63:0] amm0_byteenable, amm1_byteenable;
+    logic [6:0]  amm0_burstcount, amm1_burstcount;
+    logic        amm0_ready, amm1_ready;
+    logic [511:0] amm0_readdata, amm1_readdata;
+    logic        amm0_readdatavalid, amm1_readdatavalid;
+
+    // Shared EMIF Avalon-MM
+    logic        emif_amm_ready, emif_amm_read, emif_amm_write;
+    logic [25:0] emif_amm_address;
+    logic [511:0] emif_amm_writedata, emif_amm_readdata;
+    logic [63:0] emif_amm_byteenable;
+    logic [6:0]  emif_amm_burstcount;
+    logic        emif_amm_readdatavalid;
+    logic        emif_usr_clk, emif_usr_reset_n;
+    logic        emif_cal_success, emif_cal_fail;
+
+    // AXI4-to-Avalon adapter for HDM channel 0
+    axi4_to_avmm u_hdm0_adapter (
+        .clk(ip2hdm_clk), .rst_n(cxl_rst_n_sync),
+        .axi_awvalid(hdm0_awvalid), .axi_awready(hdm0_awready),
+        .axi_awid(hdm0_awid), .axi_awaddr(hdm0_awaddr),
+        .axi_awlen(hdm0_awlen), .axi_awsize(hdm0_awsize), .axi_awburst(hdm0_awburst),
+        // When streaming: suppress write to DDR4, DMA consumes the data
+        // When not streaming: normal DDR4 write
+        .axi_wvalid(hdm0_wvalid && !str_intercept),
+        .axi_wready(hdm0_wready_ddr4),
+        .axi_wdata(hdm0_wdata), .axi_wstrb(hdm0_wstrb), .axi_wlast(hdm0_wlast),
+        .axi_bvalid(hdm0_bvalid_ddr4), .axi_bready(hdm0_bready),
+        .axi_bid(hdm0_bid_ddr4), .axi_bresp(hdm0_bresp_ddr4),
+        .axi_arvalid(hdm0_arvalid), .axi_arready(hdm0_arready),
+        .axi_arid(hdm0_arid), .axi_araddr(hdm0_araddr),
+        .axi_arlen(hdm0_arlen), .axi_arsize(hdm0_arsize), .axi_arburst(hdm0_arburst),
+        .axi_rvalid(hdm0_rvalid), .axi_rready(hdm0_rready),
+        .axi_rid(hdm0_rid), .axi_rdata(hdm0_rdata),
+        .axi_rresp(hdm0_rresp), .axi_rlast(hdm0_rlast),
+        .amm_ready(amm0_ready), .amm_read(amm0_read), .amm_write(amm0_write),
+        .amm_address(amm0_address), .amm_writedata(amm0_writedata),
+        .amm_byteenable(amm0_byteenable), .amm_burstcount(amm0_burstcount),
+        .amm_readdata(amm0_readdata), .amm_readdatavalid(amm0_readdatavalid)
+    );
+
+    // AXI4-to-Avalon adapter for HDM channel 1
+    axi4_to_avmm u_hdm1_adapter (
+        .clk(ip2hdm_clk), .rst_n(cxl_rst_n_sync),
+        .axi_awvalid(hdm1_awvalid), .axi_awready(hdm1_awready),
+        .axi_awid(hdm1_awid), .axi_awaddr(hdm1_awaddr),
+        .axi_awlen(hdm1_awlen), .axi_awsize(hdm1_awsize), .axi_awburst(hdm1_awburst),
+        .axi_wvalid(hdm1_wvalid), .axi_wready(hdm1_wready),
+        .axi_wdata(hdm1_wdata), .axi_wstrb(hdm1_wstrb), .axi_wlast(hdm1_wlast),
+        .axi_bvalid(hdm1_bvalid), .axi_bready(hdm1_bready),
+        .axi_bid(hdm1_bid), .axi_bresp(hdm1_bresp),
+        .axi_arvalid(hdm1_arvalid), .axi_arready(hdm1_arready),
+        .axi_arid(hdm1_arid), .axi_araddr(hdm1_araddr),
+        .axi_arlen(hdm1_arlen), .axi_arsize(hdm1_arsize), .axi_arburst(hdm1_arburst),
+        .axi_rvalid(hdm1_rvalid), .axi_rready(hdm1_rready),
+        .axi_rid(hdm1_rid), .axi_rdata(hdm1_rdata),
+        .axi_rresp(hdm1_rresp), .axi_rlast(hdm1_rlast),
+        .amm_ready(amm1_ready), .amm_read(amm1_read), .amm_write(amm1_write),
+        .amm_address(amm1_address), .amm_writedata(amm1_writedata),
+        .amm_byteenable(amm1_byteenable), .amm_burstcount(amm1_burstcount),
+        .amm_readdata(amm1_readdata), .amm_readdatavalid(amm1_readdatavalid)
+    );
+
+    // Simple round-robin arbiter: channel 0 has priority (host writes)
+    // Both adapters are single-beat, so no burst interleaving concern
+    logic arb_sel;  // 0 = ch0, 1 = ch1
+    wire ch0_active = amm0_read || amm0_write;
+    wire ch1_active = amm1_read || amm1_write;
+
+    always_ff @(posedge ip2hdm_clk or negedge cxl_rst_n_sync) begin
+        if (!cxl_rst_n_sync)
+            arb_sel <= 1'b0;
+        else if (!ch0_active && !ch1_active)
+            arb_sel <= ~arb_sel;  // Toggle when idle
+    end
+
+    wire grant_ch0 = ch0_active && (!ch1_active || !arb_sel);
+    wire grant_ch1 = ch1_active && !grant_ch0;
+
+    // Mux to EMIF
+    assign emif_amm_read       = grant_ch0 ? amm0_read       : amm1_read;
+    assign emif_amm_write      = grant_ch0 ? amm0_write      : amm1_write;
+    assign emif_amm_address    = grant_ch0 ? amm0_address    : amm1_address;
+    assign emif_amm_writedata  = grant_ch0 ? amm0_writedata  : amm1_writedata;
+    assign emif_amm_byteenable = grant_ch0 ? amm0_byteenable : amm1_byteenable;
+    assign emif_amm_burstcount = grant_ch0 ? amm0_burstcount : amm1_burstcount;
+
+    // Demux ready/readdata back
+    assign amm0_ready          = grant_ch0 ? emif_amm_ready          : 1'b0;
+    assign amm1_ready          = grant_ch1 ? emif_amm_ready          : 1'b0;
+    assign amm0_readdata       = emif_amm_readdata;
+    assign amm1_readdata       = emif_amm_readdata;
+    assign amm0_readdatavalid  = grant_ch0 ? emif_amm_readdatavalid  : 1'b0;
+    assign amm1_readdatavalid  = grant_ch1 ? emif_amm_readdatavalid  : 1'b0;
+
+    // DDR4 EMIF instance
+    emif_ddr4 u_emif (
+        .local_reset_req      (1'b0),
+        .local_reset_done     (),
+        .pll_ref_clk          (ddr4_pll_ref_clk),
+        .oct_rzqin            (ddr4_oct_rzqin),
+        .mem_ck               (ddr4_ck_p),
+        .mem_ck_n             (ddr4_ck_n),
+        .mem_a                (ddr4_a),
+        .mem_act_n            (ddr4_act_n),
+        .mem_ba               (ddr4_ba),
+        .mem_bg               (ddr4_bg),
+        .mem_cke              (ddr4_cke),
+        .mem_cs_n             (ddr4_cs_n),
+        .mem_odt              (ddr4_odt),
+        .mem_reset_n          (ddr4_reset_n),
+        .mem_par              (ddr4_par),
+        .mem_alert_n          (ddr4_alert_n),
+        .mem_dqs              (ddr4_dqs),
+        .mem_dqs_n            (ddr4_dqs_n),
+        .mem_dq               (ddr4_dq),
+        .mem_dbi_n            (ddr4_dbi_n),
+        .local_cal_success    (emif_cal_success),
+        .local_cal_fail       (emif_cal_fail),
+        .emif_usr_reset_n     (emif_usr_reset_n),
+        .emif_usr_clk         (emif_usr_clk),
+        .amm_ready_0          (emif_amm_ready),
+        .amm_read_0           (emif_amm_read),
+        .amm_write_0          (emif_amm_write),
+        .amm_address_0        (emif_amm_address),
+        .amm_readdata_0       (emif_amm_readdata),
+        .amm_writedata_0      (emif_amm_writedata),
+        .amm_burstcount_0     (emif_amm_burstcount),
+        .amm_byteenable_0     (emif_amm_byteenable),
+        .amm_readdatavalid_0  (emif_amm_readdatavalid),
+        .calbus_read          (calbus_read),
+        .calbus_write         (calbus_write),
+        .calbus_address       (calbus_address),
+        .calbus_wdata         (calbus_wdata),
+        .calbus_rdata         (calbus_rdata),
+        .calbus_seq_param_tbl (calbus_seq_param_tbl),
+        .calbus_clk           (calbus_clk)
+    );
+
+    // EMIF Calibration IP
+    logic        calbus_read, calbus_write, calbus_clk;
+    logic [19:0] calbus_address;
+    logic [31:0] calbus_wdata, calbus_rdata;
+    logic [4095:0] calbus_seq_param_tbl;
+
+    emif_cal u_emif_cal (
+        .calbus_read_0          (calbus_read),
+        .calbus_write_0         (calbus_write),
+        .calbus_address_0       (calbus_address),
+        .calbus_wdata_0         (calbus_wdata),
+        .calbus_rdata_0         (calbus_rdata),
+        .calbus_seq_param_tbl_0 (calbus_seq_param_tbl),
+        .calbus_clk             (calbus_clk)
+    );
+
+    // Drive mc2ip signals from EMIF calibration status
+    // mc2ip_0_sr_status[0] = cal_success, [1] = cal_fail
+    // mc2ip_memsize = actual DDR4 capacity in bytes
 
     // ========================================================================
     // RocketChip TEE SoC (AXI4-only, no TileLink SerDes)
@@ -442,12 +746,35 @@ module rv64_cxl_fpga_top (
     logic [31:0] transaction_count;
     logic [31:0] error_count;
 
+    // ========================================================================
+    // CDC: Independent clock domains
+    // sys_clk  = refclk4 (156.25 MHz) — Rocket + crypto
+    // ip2hdm_clk (250 MHz) — CXL IP + P2P DMA
+    // ========================================================================
+    logic sys_clk;
+    logic sys_rst_n_sync;
+    logic cxl_rst_n_sync;
+
+    assign sys_clk = refclk4;
+
+    reset_sync u_rst_sync_sys (
+        .clk        (sys_clk),
+        .rst_n_async(sys_resetn),
+        .rst_n_sync (sys_rst_n_sync)
+    );
+
+    reset_sync u_rst_sync_cxl (
+        .clk        (ip2hdm_clk),
+        .rst_n_async(ip2hdm_reset_n),
+        .rst_n_sync (cxl_rst_n_sync)
+    );
+
     rv64_cxl_top u_rocket_tee (
-        // Use CXL IP provided clock
-        .sys_clk                (ip2hdm_clk),
-        .sys_rst_n              (ip2hdm_reset_n),
-        .cxl_clk                (ip2hdm_clk),      // Same clock domain
-        .cxl_rst_n              (ip2hdm_reset_n),
+        // sys_clk domain (refclk4, 156.25 MHz)
+        .sys_clk                (sys_clk),
+        .sys_rst_n              (sys_rst_n_sync),
+        .cxl_clk                (sys_clk),
+        .cxl_rst_n              (sys_rst_n_sync),
 
         // AXI4 Master - connects to CXL IP internally
         .m_axi_awvalid          (m_axi_awvalid),
@@ -521,65 +848,186 @@ module rv64_cxl_fpga_top (
         .k1_aes_iv_base         (k1_aes_iv_base),
         .k2_aes_key             (k2_aes_key),
         .k2_aes_iv_base         (k2_aes_iv_base),
-        .keys_valid_out         (keys_valid)
+        .keys_valid_out         (keys_valid),
+
+        // DMA MMIO from firmware (sys_clk → CDC → ip2hdm_clk)
+        .fw_dma_wr_en           (fw_dma_wr_en),
+        .fw_dma_addr            (fw_dma_addr),
+        .fw_dma_wr_data         (fw_dma_wr_data),
+
+        // SDM TRNG (sys_clk domain, directly to sdm_mailbox)
+        .sdm_avmm_address       (sdm_avmm_address),
+        .sdm_avmm_write         (sdm_avmm_write),
+        .sdm_avmm_read          (sdm_avmm_read),
+        .sdm_avmm_writedata     (sdm_avmm_writedata),
+        .sdm_avmm_readdata      (sdm_avmm_readdata),
+        .sdm_avmm_readdatavalid (sdm_avmm_readdatavalid),
+        .sdm_avmm_waitrequest   (sdm_avmm_waitrequest),
+
+        // AVMM mailbox (sys_clk domain, CDC to ip2cafu_avmm_clk)
+        .mbox_tx_data           (mbox_tx_data),
+        .mbox_tx_valid          (mbox_tx_valid),
+        .mbox_tx_ready          (mbox_tx_ready),
+        .mbox_rx_data           (mbox_rx_data),
+        .mbox_rx_valid          (mbox_rx_valid),
+        .mbox_rx_ack            (mbox_rx_ack)
     );
 
     // ========================================================================
-    // AXI4 Protocol Adapter: rv64_cxl_top (52-bit) -> CXL IP (64-bit)
+    // AXI4 Async Bridge: sys_clk (rv64_cxl_top) → ip2hdm_clk (CXL IP)
+    // 5x Intel DCFIFO for clock domain crossing
+    // ========================================================================
+    logic        bridge_awvalid, bridge_awready;
+    logic [11:0] bridge_awid;
+    logic [51:0] bridge_awaddr;
+    logic [7:0]  bridge_awlen;
+    logic [2:0]  bridge_awsize;
+    logic [1:0]  bridge_awburst, bridge_awlock;
+    logic [3:0]  bridge_awcache, bridge_awqos, bridge_awregion;
+    logic [2:0]  bridge_awprot;
+    logic [31:0] bridge_awuser;
+
+    logic        bridge_wvalid, bridge_wready;
+    logic [511:0] bridge_wdata;
+    logic [63:0] bridge_wstrb;
+    logic        bridge_wlast;
+
+    logic        bridge_bvalid, bridge_bready;
+    logic [11:0] bridge_bid;
+    logic [1:0]  bridge_bresp;
+
+    logic        bridge_arvalid, bridge_arready;
+    logic [11:0] bridge_arid;
+    logic [51:0] bridge_araddr;
+    logic [7:0]  bridge_arlen;
+    logic [2:0]  bridge_arsize;
+    logic [1:0]  bridge_arburst, bridge_arlock;
+    logic [3:0]  bridge_arcache, bridge_arqos, bridge_arregion;
+    logic [2:0]  bridge_arprot;
+    logic [31:0] bridge_aruser;
+
+    logic        bridge_rvalid, bridge_rready;
+    logic [11:0] bridge_rid;
+    logic [511:0] bridge_rdata;
+    logic [1:0]  bridge_rresp;
+    logic        bridge_rlast;
+
+    axi4_async_bridge #(
+        .ADDR_WIDTH     (52),
+        .DATA_WIDTH     (512),
+        .ID_WIDTH       (12),
+        .USER_WIDTH     (32),
+        .FIFO_DEPTH_LOG2(4)     // 16 entries
+    ) u_axi_cdc (
+        // Slave side: sys_clk domain (from rv64_cxl_top)
+        .s_clk          (sys_clk),
+        .s_rst_n        (sys_rst_n_sync),
+        .s_axi_awvalid  (m_axi_awvalid),  .s_axi_awready  (m_axi_awready),
+        .s_axi_awid     (m_axi_awid),     .s_axi_awaddr   (m_axi_awaddr),
+        .s_axi_awlen    (m_axi_awlen),    .s_axi_awsize   (m_axi_awsize),
+        .s_axi_awburst  (m_axi_awburst),  .s_axi_awlock   (m_axi_awlock),
+        .s_axi_awcache  (m_axi_awcache),  .s_axi_awprot   (m_axi_awprot),
+        .s_axi_awqos    (m_axi_awqos),    .s_axi_awregion (m_axi_awregion),
+        .s_axi_awuser   (m_axi_awuser),
+        .s_axi_wvalid   (m_axi_wvalid),   .s_axi_wready   (m_axi_wready),
+        .s_axi_wdata    (m_axi_wdata),    .s_axi_wstrb    (m_axi_wstrb),
+        .s_axi_wlast    (m_axi_wlast),
+        .s_axi_bvalid   (m_axi_bvalid),   .s_axi_bready   (m_axi_bready),
+        .s_axi_bid      (m_axi_bid),      .s_axi_bresp    (m_axi_bresp),
+        .s_axi_arvalid  (m_axi_arvalid),  .s_axi_arready  (m_axi_arready),
+        .s_axi_arid     (m_axi_arid),     .s_axi_araddr   (m_axi_araddr),
+        .s_axi_arlen    (m_axi_arlen),    .s_axi_arsize   (m_axi_arsize),
+        .s_axi_arburst  (m_axi_arburst),  .s_axi_arlock   (m_axi_arlock),
+        .s_axi_arcache  (m_axi_arcache),  .s_axi_arprot   (m_axi_arprot),
+        .s_axi_arqos    (m_axi_arqos),    .s_axi_arregion (m_axi_arregion),
+        .s_axi_aruser   (m_axi_aruser),
+        .s_axi_rvalid   (m_axi_rvalid),   .s_axi_rready   (m_axi_rready),
+        .s_axi_rid      (m_axi_rid),      .s_axi_rdata    (m_axi_rdata),
+        .s_axi_rresp    (m_axi_rresp),    .s_axi_rlast    (m_axi_rlast),
+
+        // Master side: ip2hdm_clk domain (to protocol adapter)
+        .m_clk          (ip2hdm_clk),
+        .m_rst_n        (cxl_rst_n_sync),
+        .m_axi_awvalid  (bridge_awvalid),  .m_axi_awready  (bridge_awready),
+        .m_axi_awid     (bridge_awid),     .m_axi_awaddr   (bridge_awaddr),
+        .m_axi_awlen    (bridge_awlen),    .m_axi_awsize   (bridge_awsize),
+        .m_axi_awburst  (bridge_awburst),  .m_axi_awlock   (bridge_awlock),
+        .m_axi_awcache  (bridge_awcache),  .m_axi_awprot   (bridge_awprot),
+        .m_axi_awqos    (bridge_awqos),    .m_axi_awregion (bridge_awregion),
+        .m_axi_awuser   (bridge_awuser),
+        .m_axi_wvalid   (bridge_wvalid),   .m_axi_wready   (bridge_wready),
+        .m_axi_wdata    (bridge_wdata),    .m_axi_wstrb    (bridge_wstrb),
+        .m_axi_wlast    (bridge_wlast),
+        .m_axi_bvalid   (bridge_bvalid),   .m_axi_bready   (bridge_bready),
+        .m_axi_bid      (bridge_bid),      .m_axi_bresp    (bridge_bresp),
+        .m_axi_arvalid  (bridge_arvalid),  .m_axi_arready  (bridge_arready),
+        .m_axi_arid     (bridge_arid),     .m_axi_araddr   (bridge_araddr),
+        .m_axi_arlen    (bridge_arlen),    .m_axi_arsize   (bridge_arsize),
+        .m_axi_arburst  (bridge_arburst),  .m_axi_arlock   (bridge_arlock),
+        .m_axi_arcache  (bridge_arcache),  .m_axi_arprot   (bridge_arprot),
+        .m_axi_arqos    (bridge_arqos),    .m_axi_arregion (bridge_arregion),
+        .m_axi_aruser   (bridge_aruser),
+        .m_axi_rvalid   (bridge_rvalid),   .m_axi_rready   (bridge_rready),
+        .m_axi_rid      (bridge_rid),      .m_axi_rdata    (bridge_rdata),
+        .m_axi_rresp    (bridge_rresp),    .m_axi_rlast    (bridge_rlast)
+    );
+
+    // ========================================================================
+    // AXI4 Protocol Adapter: bridge (52-bit, ip2hdm_clk) -> CXL IP (64-bit)
     // ========================================================================
 
     // Write address channel
-    assign axi_awid     = m_axi_awid;
-    assign axi_awaddr   = {12'h0, m_axi_awaddr};  // Zero-extend 52→64
-    assign axi_awlen    = {2'b00, m_axi_awlen};   // Extend 8→10
-    assign axi_awsize   = m_axi_awsize;
-    assign axi_awburst  = m_axi_awburst;
-    assign axi_awprot   = m_axi_awprot;
-    assign axi_awqos    = m_axi_awqos;
-    assign axi_awuser   = {1'b0, m_axi_awuser[5:0]};
-    assign axi_awvalid  = m_axi_awvalid;
-    assign axi_awcache  = m_axi_awcache;
-    assign axi_awlock   = m_axi_awlock;
-    assign axi_awregion = m_axi_awregion;
+    assign axi_awid     = bridge_awid;
+    assign axi_awaddr   = {12'h0, bridge_awaddr};  // Zero-extend 52→64
+    assign axi_awlen    = {2'b00, bridge_awlen};    // Extend 8→10
+    assign axi_awsize   = bridge_awsize;
+    assign axi_awburst  = bridge_awburst;
+    assign axi_awprot   = bridge_awprot;
+    assign axi_awqos    = bridge_awqos;
+    assign axi_awuser   = {1'b0, bridge_awuser[5:0]};
+    assign axi_awvalid  = bridge_awvalid;
+    assign axi_awcache  = bridge_awcache;
+    assign axi_awlock   = bridge_awlock;
+    assign axi_awregion = bridge_awregion;
     assign axi_awatop   = 6'h0;
-    assign m_axi_awready = axi_awready;
+    assign bridge_awready = axi_awready;
 
     // Write data channel
-    assign axi_wdata  = m_axi_wdata;
-    assign axi_wstrb  = m_axi_wstrb;
-    assign axi_wlast  = m_axi_wlast;
+    assign axi_wdata  = bridge_wdata;
+    assign axi_wstrb  = bridge_wstrb;
+    assign axi_wlast  = bridge_wlast;
     assign axi_wuser  = 1'b0;
-    assign axi_wvalid = m_axi_wvalid;
-    assign m_axi_wready = axi_wready;
+    assign axi_wvalid = bridge_wvalid;
+    assign bridge_wready = axi_wready;
 
     // Write response channel
-    assign m_axi_bid   = axi_bid;
-    assign m_axi_bresp = axi_bresp;
-    assign m_axi_bvalid = axi_bvalid;
-    assign axi_bready  = m_axi_bready;
+    assign bridge_bid   = axi_bid;
+    assign bridge_bresp = axi_bresp;
+    assign bridge_bvalid = axi_bvalid;
+    assign axi_bready  = bridge_bready;
 
     // Read address channel
-    assign axi_arid     = m_axi_arid;
-    assign axi_araddr   = {12'h0, m_axi_araddr};
-    assign axi_arlen    = {2'b00, m_axi_arlen};
-    assign axi_arsize   = m_axi_arsize;
-    assign axi_arburst  = m_axi_arburst;
-    assign axi_arprot   = m_axi_arprot;
-    assign axi_arqos    = m_axi_arqos;
-    assign axi_aruser   = m_axi_aruser[5:0];
-    assign axi_arvalid  = m_axi_arvalid;
-    assign axi_arcache  = m_axi_arcache;
-    assign axi_arlock   = m_axi_arlock;
-    assign axi_arregion = m_axi_arregion;
-    assign m_axi_arready = axi_arready;
+    assign axi_arid     = bridge_arid;
+    assign axi_araddr   = {12'h0, bridge_araddr};
+    assign axi_arlen    = {2'b00, bridge_arlen};
+    assign axi_arsize   = bridge_arsize;
+    assign axi_arburst  = bridge_arburst;
+    assign axi_arprot   = bridge_arprot;
+    assign axi_arqos    = bridge_arqos;
+    assign axi_aruser   = bridge_aruser[5:0];
+    assign axi_arvalid  = bridge_arvalid;
+    assign axi_arcache  = bridge_arcache;
+    assign axi_arlock   = bridge_arlock;
+    assign axi_arregion = bridge_arregion;
+    assign bridge_arready = axi_arready;
 
     // Read data channel
-    assign m_axi_rid   = axi_rid;
-    assign m_axi_rdata = axi_rdata;
-    assign m_axi_rresp = axi_rresp;
-    assign m_axi_rlast = axi_rlast;
-    assign m_axi_rvalid = axi_rvalid;
-    assign axi_rready  = m_axi_rready;
+    assign bridge_rid   = axi_rid;
+    assign bridge_rdata = axi_rdata;
+    assign bridge_rresp = axi_rresp;
+    assign bridge_rlast = axi_rlast;
+    assign bridge_rvalid = axi_rvalid;
+    assign axi_rready  = bridge_rready;
 
     // ========================================================================
     // Control Signals
@@ -597,31 +1045,238 @@ module rv64_cxl_fpga_top (
 
     // ========================================================================
     // P2P DMA Re-Encryption Engine
-    // Reads K1 ciphertext from LPDDR5, re-encrypts to K2, writes to GPU BAR
-    // Uses aximm1: read (target_hdm=1 → LPDDR5), write (target_hdm=0 → GPU)
+    // Reads K1 ciphertext from DDR4, re-encrypts to K2, writes to GPU BAR
+    // Uses aximm1: read (target_hdm=1 → DDR4), write (target_hdm=0 → GPU)
     // ========================================================================
 
-    // DMA MMIO is exposed to RocketChip firmware via rv64_cxl_top's MMIO decoder
-    // at address range 0x4_7FFD_0000. For now, directly tie to CAFU AVMM as a
-    // simple host-side status query path (optional).
-    // The primary MMIO path is through rv64_cxl_top's internal address decoder.
-    //
-    // TODO: Extend rv64_cxl_top MMIO FSM to decode 0x4_7FFD_0000 range and
-    //       route to dma_mmio_* signals. For initial bring-up, tie off MMIO
-    //       and use CAFU AVMM for host-side DMA control instead.
-
-    // CAFU AVMM → DMA MMIO bridge (host-side control path)
+    // ========================================================================
+    // Host CAFU AVMM — address decode + mailbox CDC
+    // ========================================================================
     logic [63:0] cafu_avmm_writedata;
     logic [63:0] cafu_avmm_address;
     logic        cafu_avmm_write;
     logic        cafu_avmm_read;
 
-    // Capture CAFU AVMM signals (directly from CXL IP)
-    // Note: ip2cafu_avmm_* are outputs from CXL IP, directly wired above
-    assign dma_mmio_wr_en   = cafu_avmm_write;
-    assign dma_mmio_addr    = cafu_avmm_address[5:0];
-    assign dma_mmio_wr_data = cafu_avmm_writedata;
-    assign dma_mmio_rd_en   = cafu_avmm_read;
+    // Host AVMM address decode: bit 7 selects DMA (0) vs mailbox (1)
+    wire cafu_is_mbox = cafu_avmm_address[7];
+    wire cafu_is_dma  = !cafu_avmm_address[7];
+
+    // Host CAN read DMA status but CANNOT write DMA control
+    assign dma_mmio_rd_en   = cafu_avmm_read && cafu_is_dma;
+
+    // ========================================================================
+    // SDM Mailbox Client IP (TRNG entropy source)
+    // Generated by gen_sdm_mailbox.tcl — talks to Agilex 7 SDM hard block
+    // ========================================================================
+    logic [3:0]  sdm_avmm_address;
+    logic        sdm_avmm_write;
+    logic        sdm_avmm_read;
+    logic [31:0] sdm_avmm_writedata;
+    logic [31:0] sdm_avmm_readdata;
+    logic        sdm_avmm_readdatavalid;
+    logic        sdm_avmm_waitrequest;
+
+    sdm_mailbox u_sdm_mbox (
+        .clk_clk                (sys_clk),
+        .reset_reset            (!sys_rst_n_sync),
+        .avmm_address           (sdm_avmm_address),
+        .avmm_write             (sdm_avmm_write),
+        .avmm_read              (sdm_avmm_read),
+        .avmm_writedata         (sdm_avmm_writedata),
+        .avmm_readdata          (sdm_avmm_readdata),
+        .avmm_readdatavalid     (sdm_avmm_readdatavalid),
+        .avmm_waitrequest       (sdm_avmm_waitrequest),
+        .irq_irq                ()
+    );
+
+    // ========================================================================
+    // DMA MMIO from Rocket — toggle CDC (sys_clk → ip2hdm_clk)
+    // Fire-and-forget: firmware writes 2-3 registers sequentially with
+    // many cycles between writes, so no back-pressure needed.
+    // ========================================================================
+    logic        fw_dma_wr_en;
+    logic [5:0]  fw_dma_addr;
+    logic [63:0] fw_dma_wr_data;
+
+    // Latch + toggle on sys_clk
+    logic        dma_wr_toggle_sys;
+    logic [5:0]  dma_wr_addr_lat;
+    logic [63:0] dma_wr_data_lat;
+
+    always_ff @(posedge sys_clk or negedge sys_rst_n_sync) begin
+        if (!sys_rst_n_sync) begin
+            dma_wr_toggle_sys <= 1'b0;
+            dma_wr_addr_lat   <= 6'd0;
+            dma_wr_data_lat   <= 64'd0;
+        end else if (fw_dma_wr_en) begin
+            dma_wr_addr_lat   <= fw_dma_addr;
+            dma_wr_data_lat   <= fw_dma_wr_data;
+            dma_wr_toggle_sys <= ~dma_wr_toggle_sys;
+        end
+    end
+
+    // Detect toggle on ip2hdm_clk → generate write pulse
+    logic [2:0] dma_wr_sync;
+    always_ff @(posedge ip2hdm_clk or negedge cxl_rst_n_sync) begin
+        if (!cxl_rst_n_sync)
+            dma_wr_sync <= 3'b0;
+        else
+            dma_wr_sync <= {dma_wr_sync[1:0], dma_wr_toggle_sys};
+    end
+    wire dma_wr_from_fw = dma_wr_sync[2] ^ dma_wr_sync[1];
+
+    // Mux: firmware writes (via CDC) OR host reads (existing path)
+    assign dma_mmio_wr_en   = dma_wr_from_fw;
+    assign dma_mmio_wr_data = dma_wr_data_lat;
+
+    // Address mux: firmware write address or host read address
+    // dma_mmio_addr is already assigned above for host reads;
+    // override with firmware address when a firmware write arrives
+    // (host reads and firmware writes don't happen simultaneously)
+    always_comb begin
+        if (dma_wr_from_fw)
+            dma_mmio_addr = dma_wr_addr_lat;
+        else
+            dma_mmio_addr = cafu_avmm_address[5:0];
+    end
+
+    // ========================================================================
+    // AVMM Mailbox CDC (sys_clk ↔ ip2cafu_avmm_clk)
+    // Single-entry producer-consumer with toggle handshake per direction.
+    // ========================================================================
+    logic [31:0] mbox_tx_data;
+    logic        mbox_tx_valid;
+    logic        mbox_tx_ready;
+    logic [31:0] mbox_rx_data;
+    logic        mbox_rx_valid;
+    logic        mbox_rx_ack;
+
+    // --- Rocket → Host (TX) ---
+    // sys_clk: firmware writes mbox_tx_data, pulses mbox_tx_valid
+    logic        tx_toggle_sys;
+    logic [31:0] tx_data_lat;
+    logic        tx_pending_sys;
+
+    always_ff @(posedge sys_clk or negedge sys_rst_n_sync) begin
+        if (!sys_rst_n_sync) begin
+            tx_toggle_sys <= 1'b0;
+            tx_data_lat   <= 32'd0;
+            tx_pending_sys <= 1'b0;
+        end else begin
+            if (mbox_tx_valid) begin
+                tx_data_lat    <= mbox_tx_data;
+                tx_toggle_sys  <= ~tx_toggle_sys;
+                tx_pending_sys <= 1'b1;
+            end
+            if (tx_consumed_sys)
+                tx_pending_sys <= 1'b0;
+        end
+    end
+    assign mbox_tx_ready = ~tx_pending_sys;
+
+    // ip2cafu_avmm_clk: detect toggle, capture data for host reads
+    logic [2:0]  tx_sync_avmm;
+    logic [31:0] tx_data_avmm;
+    logic        tx_avail_avmm;
+    logic        tx_consumed_toggle_avmm;
+
+    always_ff @(posedge ip2cafu_avmm_clk or negedge ip2cafu_avmm_rstn) begin
+        if (!ip2cafu_avmm_rstn) begin
+            tx_sync_avmm <= 3'b0;
+            tx_data_avmm <= 32'd0;
+            tx_avail_avmm <= 1'b0;
+            tx_consumed_toggle_avmm <= 1'b0;
+        end else begin
+            tx_sync_avmm <= {tx_sync_avmm[1:0], tx_toggle_sys};
+            if (tx_sync_avmm[2] ^ tx_sync_avmm[1]) begin
+                tx_data_avmm  <= tx_data_lat;
+                tx_avail_avmm <= 1'b1;
+            end
+            // Host reads TX via ip2cafu_avmm
+            if (cafu_avmm_read && cafu_is_mbox && cafu_avmm_address[3:0] == 4'd0) begin
+                tx_avail_avmm <= 1'b0;
+                tx_consumed_toggle_avmm <= ~tx_consumed_toggle_avmm;
+            end
+        end
+    end
+
+    // Sync tx_consumed back to sys_clk
+    logic [2:0] tx_consumed_sync;
+    wire tx_consumed_sys = tx_consumed_sync[2] ^ tx_consumed_sync[1];
+    always_ff @(posedge sys_clk or negedge sys_rst_n_sync) begin
+        if (!sys_rst_n_sync)
+            tx_consumed_sync <= 3'b0;
+        else
+            tx_consumed_sync <= {tx_consumed_sync[1:0], tx_consumed_toggle_avmm};
+    end
+
+    // --- Host → Rocket (RX) ---
+    // ip2cafu_avmm_clk: host writes RX data
+    logic        rx_toggle_avmm;
+    logic [31:0] rx_data_avmm;
+
+    always_ff @(posedge ip2cafu_avmm_clk or negedge ip2cafu_avmm_rstn) begin
+        if (!ip2cafu_avmm_rstn) begin
+            rx_toggle_avmm <= 1'b0;
+            rx_data_avmm   <= 32'd0;
+        end else begin
+            if (cafu_avmm_write && cafu_is_mbox && cafu_avmm_address[3:0] == 4'd0) begin
+                rx_data_avmm   <= cafu_avmm_writedata[31:0];
+                rx_toggle_avmm <= ~rx_toggle_avmm;
+            end
+        end
+    end
+
+    // sys_clk: detect toggle, present data to Rocket
+    logic [2:0] rx_sync_sys;
+    logic       rx_pending_sys;
+
+    always_ff @(posedge sys_clk or negedge sys_rst_n_sync) begin
+        if (!sys_rst_n_sync) begin
+            rx_sync_sys    <= 3'b0;
+            rx_pending_sys <= 1'b0;
+            mbox_rx_data   <= 32'd0;
+        end else begin
+            rx_sync_sys <= {rx_sync_sys[1:0], rx_toggle_avmm};
+            if (rx_sync_sys[2] ^ rx_sync_sys[1]) begin
+                mbox_rx_data   <= rx_data_avmm;
+                rx_pending_sys <= 1'b1;
+            end
+            if (mbox_rx_ack)
+                rx_pending_sys <= 1'b0;
+        end
+    end
+    assign mbox_rx_valid = rx_pending_sys;
+
+    // Host-side AVMM read data mux (DMA status or mailbox)
+    logic [63:0] cafu_avmm_rddata_mux;
+    logic        cafu_avmm_rdvalid_mux;
+
+    always_ff @(posedge ip2cafu_avmm_clk or negedge ip2cafu_avmm_rstn) begin
+        if (!ip2cafu_avmm_rstn) begin
+            cafu_avmm_rdvalid_mux <= 1'b0;
+            cafu_avmm_rddata_mux  <= 64'd0;
+        end else begin
+            cafu_avmm_rdvalid_mux <= 1'b0;
+            if (cafu_avmm_read) begin
+                if (cafu_is_mbox) begin
+                    cafu_avmm_rdvalid_mux <= 1'b1;
+                    case (cafu_avmm_address[3:0])
+                        4'd0:    cafu_avmm_rddata_mux <= {32'h0, tx_data_avmm};   // Host reads TX
+                        4'd2:    cafu_avmm_rddata_mux <= {62'h0, rx_pending_sys, tx_avail_avmm}; // Status
+                        default: cafu_avmm_rddata_mux <= 64'd0;
+                    endcase
+                end
+            end
+        end
+    end
+
+    // Final read data to CXL IP: mux DMA response vs mailbox response
+    // cafu_rd_data/valid feed cafu2ip_avmm_readdata/readdatavalid on CXL IP
+    logic [63:0] cafu_rd_data;
+    logic        cafu_rd_valid;
+    assign cafu_rd_data  = cafu_is_mbox ? cafu_avmm_rddata_mux  : dma_mmio_rd_data;
+    assign cafu_rd_valid = cafu_is_mbox ? cafu_avmm_rdvalid_mux : dma_mmio_rd_valid;
 
     p2p_dma_engine u_p2p_dma (
         .clk            (ip2hdm_clk),
@@ -635,7 +1290,7 @@ module rv64_cxl_fpga_top (
         .mmio_rd_data   (dma_mmio_rd_data),
         .mmio_rd_valid  (dma_mmio_rd_valid),
 
-        // AXI4 Read (LPDDR5, target_hdm=1)
+        // AXI4 Read (DDR4, target_hdm=1)
         .axi_arvalid    (dma_arvalid),
         .axi_arready    (dma_arready),
         .axi_arid       (dma_arid),
@@ -682,12 +1337,67 @@ module rv64_cxl_fpga_top (
         .axi_bid        (dma_bid),
         .axi_bresp      (dma_bresp),
 
-        // Crypto keys
-        .k1_key         (k1_aes_key),
-        .k2_key         (k2_aes_key),
-        .k1_iv_base     (k1_aes_iv_base),
-        .k2_iv_base     (k2_aes_iv_base),
-        .keys_valid     (keys_valid)
+        // Streaming fast path (hardware mux, software-enabled via MMIO ctrl[2])
+        .str_data       (hdm0_wdata),          // Write data from host CXL.mem
+        .str_valid      (hdm0_wvalid && str_intercept),
+        .str_ready      (dma_str_ready),
+
+        // Crypto keys (synchronized from sys_clk to ip2hdm_clk)
+        .k1_key         (k1_aes_key_cxl),
+        .k2_key         (k2_aes_key_cxl),
+        .k1_iv_base     (k1_aes_iv_base_cxl),
+        .k2_iv_base     (k2_aes_iv_base_cxl),
+        .keys_valid     (keys_valid_cxl)
+    );
+
+    // ========================================================================
+    // Fast Path Mux: intercept ip2hdm_aximm0 writes when DMA can stream
+    // When str_ready=1, host write data goes directly to DMA pipe (no DDR4)
+    // When str_ready=0, host write data goes to DDR4 via normal HDM path
+    // ========================================================================
+    logic dma_str_ready;
+    logic str_intercept;
+
+    // HDM0 write response mux: DDR4 adapter or stream-ack
+    logic hdm0_wready_ddr4, hdm0_bvalid_ddr4;
+    logic [7:0] hdm0_bid_ddr4;
+    logic [1:0] hdm0_bresp_ddr4;
+
+    // When streaming: CXL IP write is consumed by DMA, ack immediately
+    // When not streaming: normal DDR4 adapter response
+    assign hdm0_wready = str_intercept ? 1'b1         : hdm0_wready_ddr4;
+    assign hdm0_bvalid = str_intercept ? (hdm0_wvalid) : hdm0_bvalid_ddr4;
+    assign hdm0_bid    = str_intercept ? hdm0_awid     : hdm0_bid_ddr4;
+    assign hdm0_bresp  = str_intercept ? 2'b00         : hdm0_bresp_ddr4;
+
+    // Hardware mux, software-controlled:
+    // DMA engine's str_ready already gates on reg_ctrl[2] (stream_enable)
+    // set by firmware via MMIO. When str_ready=1, mux intercepts host writes
+    // and feeds them directly to re-encrypt pipe. Otherwise → DDR4.
+    assign str_intercept = dma_str_ready;
+
+    // ========================================================================
+    // Key Synchronizer: sys_clk → ip2hdm_clk for P2P DMA
+    // ========================================================================
+    logic [255:0] k1_aes_key_cxl, k2_aes_key_cxl;
+    logic [95:0]  k1_aes_iv_base_cxl, k2_aes_iv_base_cxl;
+    logic         keys_valid_cxl;
+
+    key_sync u_key_sync (
+        .src_clk        (sys_clk),
+        .src_rst_n      (sys_rst_n_sync),
+        .k1_key_src     (k1_aes_key),
+        .k1_iv_src      (k1_aes_iv_base),
+        .k2_key_src     (k2_aes_key),
+        .k2_iv_src      (k2_aes_iv_base),
+        .keys_valid_src (keys_valid),
+        .dst_clk        (ip2hdm_clk),
+        .dst_rst_n      (cxl_rst_n_sync),
+        .k1_key_dst     (k1_aes_key_cxl),
+        .k1_iv_dst      (k1_aes_iv_base_cxl),
+        .k2_key_dst     (k2_aes_key_cxl),
+        .k2_iv_dst      (k2_aes_iv_base_cxl),
+        .keys_valid_dst (keys_valid_cxl)
     );
 
 endmodule

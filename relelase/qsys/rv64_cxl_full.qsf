@@ -21,6 +21,35 @@ set_global_assignment -name SYSTEMVERILOG_FILE rv64/axi4_width_converter.sv
 # =============================================================================
 set_global_assignment -name SYSTEMVERILOG_FILE rv64/aes_gcm_256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rv64/hkdf_sha256.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/p2p_dma_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/p2p_reencrypt_pipe.sv
+
+# =============================================================================
+# CDC Infrastructure
+# =============================================================================
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/axi4_async_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/reset_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/key_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/axi4_to_avmm.sv
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/fifo2_top.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/alt_pipeline_dcfifo.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_32b_dc_synth.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_32b_dc_synth_ram_2port_171_ih65bxa.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_20b_dc_mlab.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_20b_dc_mlab_ram_2port_171_qhnazfi.v
+
+# =============================================================================
+# DDR4 EMIF IP (IA-780i SODIMM, DDR4-2400, x64)
+# =============================================================================
+set_global_assignment -name IP_FILE emif_ddr4_gen/emif_ddr4.ip
+set_global_assignment -name IP_FILE emif_cal_gen/emif_cal.ip
+
+# =============================================================================
+# SDM Mailbox Client IP (TRNG entropy from Agilex 7 Secure Device Manager)
+# Generate: quartus_ipgenerate -t gen_sdm_mailbox.tcl
+# =============================================================================
+set_global_assignment -name QSYS_FILE sdm_mailbox.qsys
+set_global_assignment -name IP_FILE ip/sdm_mailbox/sdm_mailbox_mbox.ip
 
 # =============================================================================
 # Chipyard-generated RTL (IA780iTEERocketConfig)
@@ -56,7 +85,14 @@ set_global_assignment -name MESSAGE_DISABLE 10230
 # Debug
 set_global_assignment -name ENABLE_SIGNALTAP OFF
 
+# =============================================================================
+# Fitter seed — different seeds change initial placement, potentially giving
+# better routing near R-Tile BBS cache (critical path at 0.007ns slack).
+# =============================================================================
+set_global_assignment -name SEED 3
+
 #============================================================
 # Pin Assignments (from reference ia780i_pinout.tcl, names match RTL ports)
 #============================================================
 source ./constraints/rv64_cxl_pinout.tcl
+set_global_assignment -name DEVICE AGIB023R18A1E1V

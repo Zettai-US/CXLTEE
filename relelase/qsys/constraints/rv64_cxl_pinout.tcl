@@ -128,10 +128,57 @@ set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_
 set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*]
 
 # =============================================================================
+# DDR4 Interface - Bank 2F/2C (IA-780i P0 SODIMM)
+# Address and control pins from board reference. DQ/DQS pins are assigned
+# by the EMIF IP based on I/O bank selection in Platform Designer.
+# =============================================================================
+
+# DDR4 Clock
+set_location_assignment PIN_CL25 -to ddr4_ck_p
+set_location_assignment PIN_CK26 -to ddr4_ck_n
+
+# DDR4 Address
+set_location_assignment PIN_CR29 -to ddr4_a[0]
+set_location_assignment PIN_CT30 -to ddr4_a[1]
+set_location_assignment PIN_CN29 -to ddr4_a[2]
+set_location_assignment PIN_CM30 -to ddr4_a[3]
+set_location_assignment PIN_CR27 -to ddr4_a[4]
+set_location_assignment PIN_CT28 -to ddr4_a[5]
+set_location_assignment PIN_CN27 -to ddr4_a[6]
+set_location_assignment PIN_CM28 -to ddr4_a[7]
+set_location_assignment PIN_CR25 -to ddr4_a[8]
+set_location_assignment PIN_CT26 -to ddr4_a[9]
+set_location_assignment PIN_CN25 -to ddr4_a[10]
+set_location_assignment PIN_CM26 -to ddr4_a[11]
+set_location_assignment PIN_CF24 -to ddr4_a[12]
+set_location_assignment PIN_CE21 -to ddr4_a[13]
+set_location_assignment PIN_CF22 -to ddr4_a[14]
+set_location_assignment PIN_CC21 -to ddr4_a[15]
+set_location_assignment PIN_CB22 -to ddr4_a[16]
+
+# DDR4 Bank Address
+set_location_assignment PIN_CB20 -to ddr4_ba[0]
+set_location_assignment PIN_CE19 -to ddr4_ba[1]
+
+# DDR4 Bank Group
+set_location_assignment PIN_CF20 -to ddr4_bg[0]
+set_location_assignment PIN_CG27 -to ddr4_bg[1]
+
+# DDR4 Control
+set_location_assignment PIN_CG29 -to ddr4_cke
+set_location_assignment PIN_CG25 -to ddr4_cs_n
+set_location_assignment PIN_CL27 -to ddr4_odt
+set_location_assignment PIN_CH28 -to ddr4_reset_n
+set_location_assignment PIN_CH26 -to ddr4_act_n
+
+# NOTE: DDR4 DQ[63:0], DQS[7:0], DM[7:0] pin assignments are generated
+# by the EMIF IP in Platform Designer based on I/O bank 2F/2C selection.
+# Complete DQ pinout requires BittWare HRG or EMIF IP auto-assignment.
+
+# =============================================================================
 # Virtual Pins - ports without board connections
 # =============================================================================
 set_instance_assignment -name VIRTUAL_PIN ON -to sys_resetn
-set_instance_assignment -name VIRTUAL_PIN ON -to mc2ip_*
 set_instance_assignment -name VIRTUAL_PIN ON -to u2ip_*
 set_instance_assignment -name VIRTUAL_PIN ON -to jtag_*
 set_instance_assignment -name VIRTUAL_PIN ON -to uart_*
