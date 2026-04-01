@@ -19,16 +19,29 @@
 //   The host BIOS assigns BARs to both devices.
 //   The host OS provides GPU BAR addresses to the FPGA via DDR4.
 //
+// Encryption model (corrected — TME-MK never reaches CXL devices):
+//
+//   TME-MK (K1) only encrypts local DRAM at the integrated memory
+//   controller. CXL endpoint data is NOT TME-MK encrypted.
+//   [MKTME Spec v1.4 §2,§4; TDX Connect Spec p.13; AIORE MICRO'25]
+//
+//   Instead, the TD guest encrypts with K_app (application-level
+//   session key, negotiated via SPDM) before writing to CXL.mem.
+//   The FPGA stores K_app ciphertext in DDR4, then the DMA engine
+//   decrypts K_app and re-encrypts K_gpu for the GPU. Plaintext
+//   exists only on FPGA internal wires.
+//
 // Data flow:
-//   TD ──(K1-encrypted)──> FPGA CXL.mem (DDR4 / fast path)
-//                                │
-//                           DMA engine: decrypt K1, encrypt K2
-//                                │
-//                          P2P memory write TLP
-//                          (routed by host RC)
-//                                │
-//                                ▼
-//                           GPU VRAM (BAR1)
+//   TD ──(K_app encrypted)──> FPGA CXL.mem (DDR4 as ciphertext)
+//                                    │
+//                             DMA engine: decrypt K_app, verify GCM tag,
+//                                         encrypt K_gpu
+//                                    │
+//                              P2P memory write TLP
+//                              (routed by host RC)
+//                                    │
+//                                    ▼
+//                               GPU VRAM (BAR1, K_gpu ciphertext)
 //
 // Boot protocol:
 //
@@ -37,25 +50,26 @@
 //   Phase 1 — Attestation:
 //     SPDM with GPU via P2P memory writes to GPU BAR0 (GSP mailbox).
 //     SPDM with TD via AVMM mailbox. Both must pass before keys flow.
-//     All P2P traffic occurs BEFORE HKDF trigger — the AES-GCM engine
-//     in rv64_cxl_top.sv has keys_valid=0, so data passes unmodified.
 //
 //   Phase 2 — Key Exchange:
-//     TD sends K1 over AVMM. FPGA sends K1 + TRNG nonce to GPU via P2P.
-//     GPU derives K2 = HKDF(K1, nonce) locally. FPGA triggers HKDF in
-//     hardware — keys_valid goes high, crypto engine activates.
-//     K2 is never transmitted; both sides derive it independently.
+//     TD sends K_app over SPDM secured session (AVMM).
+//     FPGA sends K_app + TRNG nonce to GPU via P2P.
+//     GPU derives K_gpu = HKDF(K_app, nonce) locally. FPGA triggers
+//     HKDF in hardware. K_gpu is never transmitted; both sides derive
+//     it independently.
 //
 //   Phase 3 — Lock:
-//     Program DMA destination = GPU BAR1 (VRAM). Enable streaming.
+//     Program DMA: src, dst (GPU BAR1), tag table base. Enable streaming.
 //     PMP lockdown: deny M-mode access to key regs + DMA config + TRNG.
 //     Signal TD: datapath is open. Halt.
 //
 // Security model — known limitation:
 //   The host OS (untrusted) can access the GPU and provides GPU BAR
 //   addresses. A malicious host could provide a wrong address (DoS)
-//   but cannot extract keys (data is K2-encrypted, only the real GPU
-//   has K2). SPDM authenticates the GPU before K1 is sent.
+//   but cannot extract keys (data is K_gpu-encrypted, only the real
+//   GPU has K_gpu). SPDM authenticates the GPU before K_app is sent.
+//   GCM tag verification on DMA reads detects host tampering with
+//   ciphertext in DDR4.
 //
 // Load via JTAG: openocd + gdb, target 0x80000000
 
@@ -66,8 +80,8 @@
 // =========================================================================
 
 // TEE key/crypto registers — rv64_cxl_top.sv MMIO decoder
-//   0x00-0x1C : key_reg[0..7]  — 256-bit key (write K1 here)
-//   0x20      : KEY_TRIGGER    — write 1 to start HKDF
+//   0x00-0x1C : key_reg[0..7]  — 256-bit key (write K_app here)
+//   0x20      : KEY_TRIGGER    — write 1 to start HKDF (derives K_gpu)
 //   0x24      : KEY_STATUS     — [0]=keys_valid [1]=crypto_error
 //   0x28-0x44 : HKDF_SALT[0..7] — TRNG nonce (RTL: wire to u_hkdf .salt)
 #define TEE_CSR_BASE  0x47FFF0000ULL
@@ -90,10 +104,16 @@
 #define DMA_STATUS_REG    (*(volatile uint32_t *)(DMA_BASE + 0x18))
 #define DMA_IV_BASE       (*(volatile uint32_t *)(DMA_BASE + 0x1C))
 #define DMA_STREAM_DST    (*(volatile uint64_t *)(DMA_BASE + 0x28))
+#define DMA_TAG_BASE      (*(volatile uint64_t *)(DMA_BASE + 0x30))
 
 #define DMA_CTRL_START     (1 << 0)
 #define DMA_CTRL_ABORT     (1 << 1)
 #define DMA_CTRL_STREAM_EN (1 << 2)
+
+// Tag table base address in DDR4 — K_app GCM tags stored here by TD.
+// DMA engine reads tags from (DMA_TAG_BASE + block_counter * 16) and
+// verifies against the K_app decrypt output in the reencrypt pipe.
+#define DDR4_TAG_TABLE_BASE 0x00200000ULL   // 2MB into DDR4
 
 // TRNG — SDM Mailbox Client IP (Avalon-MM register interface)
 #define TRNG_BASE         0x47FFE0000ULL
@@ -511,30 +531,31 @@ static int spdm_authenticate_td(void) {
 // Key Exchange
 // =========================================================================
 
-static uint32_t k1_buf[8];
-static uint32_t nonce[8];
+static uint32_t kapp_buf[8];   // K_app: TD session key (256-bit)
+static uint32_t nonce[8];      // TRNG nonce for HKDF K_gpu derivation
 
-// Receive K1 from TD over SPDM secured session (AVMM)
-static int receive_k1_from_td(void) {
+// Receive K_app from TD over SPDM secured session (AVMM).
+// K_app is a software-level session key — NOT TME-MK (which never
+// leaves the CPU). The TD encrypts data with K_app before CXL.mem writes.
+static int receive_kapp_from_td(void) {
     uint32_t msg[16];
     int rc = avmm_recv(msg, 16);
     if (rc < 8)
         return -1;
     for (int i = 0; i < 8; i++)
-        k1_buf[i] = msg[i];
+        kapp_buf[i] = msg[i];
     return 0;
 }
 
-// Send K1 + TRNG nonce to GPU via P2P so it can derive K2 independently.
-// K2 = HKDF(K1, nonce) — derived on both sides, never transmitted.
-// MUST be called BEFORE derive_k2() triggers HKDF (keys_valid=0 required).
+// Send K_app + TRNG nonce to GPU via P2P so it can derive K_gpu independently.
+// K_gpu = HKDF(K_app, nonce) — derived on both sides, never transmitted.
 static int send_key_material_to_gpu(void) {
     trng_fill(nonce, 8);
 
     uint32_t msg[17];
     msg[0] = gpu_session_id;
     for (int i = 0; i < 8; i++)
-        msg[1 + i] = k1_buf[i];
+        msg[1 + i] = kapp_buf[i];
     for (int i = 0; i < 8; i++)
         msg[9 + i] = nonce[i];
 
@@ -548,12 +569,12 @@ static int send_key_material_to_gpu(void) {
     return 0;
 }
 
-// Trigger hardware HKDF: K2 = HKDF-SHA256(ikm=K1, salt=nonce).
-// After this, keys_valid=1 and the AES-GCM crypto engine activates.
-// No more P2P communication with the GPU after this point.
-static int derive_k2(void) {
+// Trigger hardware HKDF: K_gpu = HKDF-SHA256(ikm=K_app, salt=nonce).
+// After this, keys_valid=1 and the DMA re-encryption engine activates.
+// The host→DDR4 path is bypassed (stores K_app ciphertext as-is).
+static int derive_kgpu(void) {
     for (int i = 0; i < 8; i++)
-        TEE_KEY(i) = k1_buf[i];
+        TEE_KEY(i) = kapp_buf[i];
     for (int i = 0; i < 8; i++)
         TEE_SALT(i) = nonce[i];
 
@@ -679,24 +700,23 @@ void main(void) {
     // Phase 2 — Key Exchange
     // ================================================================
 
-    if (receive_k1_from_td() != 0) {
+    if (receive_kapp_from_td() != 0) {
         set_status(STATUS_ERROR);
         goto halt;
     }
     set_status(STATUS_K1_RECEIVED);
 
-    // Send K1 + nonce to GPU via P2P (still keys_valid=0).
-    // GPU derives K2 = HKDF(K1, nonce) locally.
+    // Send K_app + nonce to GPU via P2P.
+    // GPU derives K_gpu = HKDF(K_app, nonce) locally.
     if (send_key_material_to_gpu() != 0) {
         set_status(STATUS_ERROR);
         goto halt;
     }
     set_status(STATUS_K1_TO_GPU);
 
-    // === POINT OF NO RETURN FOR P2P ===
-    // After this, keys_valid=1 and AES-GCM encrypts all traffic in
-    // [ENCRYPTED_BASE, ENCRYPTED_END). No more P2P to GPU possible.
-    if (derive_k2() != 0) {
+    // Trigger HKDF: K_gpu = HKDF(K_app, nonce). Activates DMA re-encryption.
+    // Host→DDR4 path is bypassed (K_app ciphertext stored as-is).
+    if (derive_kgpu() != 0) {
         set_status(STATUS_ERROR);
         goto halt;
     }
@@ -708,6 +728,7 @@ void main(void) {
 
     // Program DMA before PMP closes access
     DMA_STREAM_DST = gpu_bar1;
+    DMA_TAG_BASE   = DDR4_TAG_TABLE_BASE;
     DMA_CTRL = DMA_CTRL_STREAM_EN;
     set_status(STATUS_DMA_CONFIGURED);
 
@@ -717,7 +738,7 @@ void main(void) {
 
     // Scrub software key copies
     for (int i = 0; i < 8; i++) {
-        k1_buf[i] = 0;
+        kapp_buf[i] = 0;
         nonce[i] = 0;
     }
     gpu_session_id = 0;
