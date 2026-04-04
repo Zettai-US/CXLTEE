@@ -45,6 +45,11 @@ set_global_assignment -name IP_FILE emif_ddr4_gen/emif_ddr4.ip
 set_global_assignment -name IP_FILE emif_cal_gen/emif_cal.ip
 
 # =============================================================================
+# Intel Reset Release IP (required for R-Tile CXL link training)
+# =============================================================================
+set_global_assignment -name IP_FILE ip/intel_reset_release/intel_reset_release.ip
+
+# =============================================================================
 # SDM Mailbox Client IP (TRNG entropy from Agilex 7 Secure Device Manager)
 # Generate: quartus_ipgenerate -t gen_sdm_mailbox.tcl
 # =============================================================================
@@ -95,4 +100,9 @@ set_global_assignment -name SEED 3
 # Pin Assignments (from reference ia780i_pinout.tcl, names match RTL ports)
 #============================================================
 source ./constraints/rv64_cxl_pinout.tcl
+# PIPE PHY virtual pins (required for R-Tile CXL, simulation-only interfaces)
+set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_*
+set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_*
+set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_*
+
 set_global_assignment -name DEVICE AGIB023R18A1E1V

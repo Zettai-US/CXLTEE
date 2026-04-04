@@ -94,6 +94,13 @@
 #define TEE_STATUS_KEYS_VALID  (1 << 0)
 #define TEE_STATUS_CRYPTO_ERR  (1 << 1)
 
+// Memory fence — gates host CXL.mem writes until TD handshake completes.
+//   [0] fence_enable: 1 = block host writes (default on reset)
+//   [1] cfg_window:   1 = allow writes to config page (0x100000) only
+#define TEE_MEM_FENCE (*(volatile uint32_t *)(TEE_CSR_BASE + 0x48))
+#define FENCE_ENABLE   (1 << 0)
+#define FENCE_CFG_WIN  (1 << 1)
+
 // DMA engine registers (p2p_dma_engine.sv at 0x4_7FFD_0000)
 #define DMA_BASE          0x47FFD0000ULL
 #define DMA_END           0x47FFD0040ULL
@@ -653,9 +660,25 @@ static void signal_td_ready(uint64_t fpga_bar_base) {
 void main(void) {
     set_status(STATUS_BOOT);
 
+#ifdef BRINGUP_MODE
+    // ================================================================
+    // BRING-UP MODE — CXL link test only, no security
+    // ================================================================
+    // Drop fence, skip SPDM/keys/PMP. Host can freely read/write DDR4
+    // via CXL.mem. Re-enable production flow (#else) after TDISP work.
+
+    TEE_MEM_FENCE = 0;
+    set_status(STATUS_RUNNING);
+    goto halt;
+
+#else
     // ================================================================
     // Phase 0 — Wait for host OS to provide GPU configuration
     // ================================================================
+    // Open config page window: fence stays up but config page (0x100000)
+    // is writable so host OS can deliver GPU BAR addresses via CXL.mem.
+
+    TEE_MEM_FENCE = FENCE_ENABLE | FENCE_CFG_WIN;
 
     set_status(STATUS_HOST_CFG_WAIT);
     int timeout = 10000000;
@@ -672,6 +695,10 @@ void main(void) {
     gpu_mbox_cmd_off = cfg_read32(CFG_GPU_MBOX_CMD);
     gpu_mbox_bell_off= cfg_read32(CFG_GPU_MBOX_BELL);
     rsp_ddr4_offset  = cfg_read32(CFG_RSP_OFFSET);
+
+    // Config received — close config window, re-arm full fence.
+    // No host CXL.mem writes allowed until keys_valid after TD handshake.
+    TEE_MEM_FENCE = FENCE_ENABLE;
 
     if (gpu_bar0 == 0 || gpu_bar1 == 0) {
         set_status(STATUS_ERROR);
@@ -732,7 +759,18 @@ void main(void) {
     DMA_CTRL = DMA_CTRL_STREAM_EN;
     set_status(STATUS_DMA_CONFIGURED);
 
-    // PMP lockdown: deny access to key regs, DMA config, TRNG
+    // Drop memory fence — keys_valid=1 (from HKDF), DMA configured.
+    // Host/TD can now write K_app-encrypted data to CXL.mem.
+    // Option A (keys_valid) provides a hardware safety net even if firmware
+    // were compromised: without HKDF completion, writes stay blocked.
+    // MUST happen before PMP lockdown (fence CSR is inside TEE_CSR deny range).
+    TEE_MEM_FENCE = 0;
+
+    // PMP lockdown: deny access to key regs, DMA config, TRNG.
+    // After this, MEM_FENCE CSR is also locked (inside TEE_CSR range) —
+    // firmware cannot re-enable the fence, and it cannot be re-opened
+    // to re-fence CXL.mem. This is by design: once the datapath is open
+    // and PMP is locked, the only way to reset is a full device reset.
     pmp_lockdown();
     set_status(STATUS_PMP_LOCKED);
 
@@ -747,6 +785,7 @@ void main(void) {
     signal_td_ready(fpga_cxl_bar);
 
     set_status(STATUS_RUNNING);
+#endif /* BRINGUP_MODE */
 
 halt:
     while (1)

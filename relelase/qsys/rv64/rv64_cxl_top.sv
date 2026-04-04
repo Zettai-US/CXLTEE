@@ -112,7 +112,13 @@ module rv64_cxl_top #(
     input  logic        mbox_tx_ready,
     input  logic [31:0] mbox_rx_data,
     input  logic        mbox_rx_valid,
-    output logic        mbox_rx_ack
+    output logic        mbox_rx_ack,
+
+    // Memory fence — gates host ip2hdm writes (sys_clk domain)
+    //   fence_enable: 1 = block all host CXL.mem writes (default on reset)
+    //   cfg_window:   1 = allow writes to config page only (0x100000-0x101000)
+    output logic        mem_fence_enable,
+    output logic        mem_cfg_window
 );
 
     // =========================================================================
@@ -186,6 +192,7 @@ module rv64_cxl_top #(
     logic [31:0]  mmio_key_reg [0:7];
     logic [31:0]  mmio_salt_reg [0:7];
     logic [31:0]  debug_status_reg;
+    logic [1:0]  mem_fence_reg;  // [0]=fence_enable [1]=cfg_window
     logic [1:0] mmio_region;  // 00=mbox, 01=dma, 10=trng, 11=tee_csr
 
     // Address decode
@@ -257,6 +264,7 @@ module rv64_cxl_top #(
             tee_key_valid <= 1'b0;
             tee_salt_valid <= 1'b0;
             debug_status_reg <= '0;
+            mem_fence_reg <= 2'b01;  // fence_enable=1, cfg_window=0 → block all host writes
             for (int i = 0; i < 8; i++) mmio_key_reg[i] <= '0;
             for (int i = 0; i < 8; i++) mmio_salt_reg[i] <= '0;
             fw_dma_wr_en <= 1'b0;
@@ -326,6 +334,7 @@ module rv64_cxl_top #(
                                         mmio_salt_reg[7] <= rocket_w_data[31:0];
                                         tee_salt_valid <= 1'b1;
                                     end
+                                    5'd18: mem_fence_reg <= rocket_w_data[1:0]; // MEM_FENCE CSR
                                     default: ;
                                 endcase
                             end
@@ -459,6 +468,7 @@ module rv64_cxl_top #(
                         5'd15:   rocket_r_data = {32'h0, mmio_salt_reg[5]};
                         5'd16:   rocket_r_data = {32'h0, mmio_salt_reg[6]};
                         5'd17:   rocket_r_data = {32'h0, mmio_salt_reg[7]};
+                        5'd18:   rocket_r_data = {62'h0, mem_fence_reg}; // MEM_FENCE CSR
                         default: rocket_r_data = 64'h0;
                     endcase
                 end
@@ -764,6 +774,10 @@ module rv64_cxl_top #(
     end
 
     assign crypto_ready = keys_valid;
+
+    // Memory fence outputs (firmware-controlled, gates host ip2hdm writes)
+    assign mem_fence_enable = mem_fence_reg[0];
+    assign mem_cfg_window   = mem_fence_reg[1];
 
     // =========================================================================
     // AES-GCM Encryption Engine (Write Path)
