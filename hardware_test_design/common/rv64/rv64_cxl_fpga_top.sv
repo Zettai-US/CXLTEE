@@ -784,8 +784,10 @@ module rv64_cxl_fpga_top (
     // --- HDM AXI4 bridge nets for the wrapper. R-Tile is bound to vortex's
     // hdm0_*/hdm1_* (emif-facing) — leave that alone. Wrapper sees its own
     // copy of the AXI4 bus on these wrapper_hdm_* nets, which are tied to
-    // safe defaults for inputs and left dangling for outputs. Task 6 will
-    // wire the HDM path through the wrapper.
+    // safe defaults for inputs and left dangling for outputs. Task 6 wired
+    // the HDM path directly from u_cxl_ip (NOT through the wrapper) to
+    // u_emif_0 via in-tree axi4_to_avmm + avmm_cdc_bridge bridges, since
+    // DRAM_DISABLE removes the wrapper's internal DDR hookup.
     logic        wrapper_hdm0_awready, wrapper_hdm0_wready;
     logic        wrapper_hdm0_bvalid;
     logic [7:0]  wrapper_hdm0_bid;
@@ -1238,9 +1240,10 @@ module rv64_cxl_fpga_top (
         .ip2hdm_aximm0_rready              (hdm0_rready),
 
         // HDM AXI4 Channel 1 — IP has NUM_OF_SLICES=2 so slice-1 HDM ports
-        // must be connected. hdm1_* nets are declared but undriven downstream
-        // (emif_1 consumer not present); the IP just needs a clean hookup so
-        // its slice-1 state machine doesn't block link training.
+        // must be connected. Channel 1 is UNUSED in this chunk (mirrors
+        // firesim_qts single-channel HDM pattern). hdm1_* nets are presented
+        // as an idle AXI slave (all *ready=0, response valids=0) further down
+        // in the file (see "HDM channel 1 idle slave" block).
         .ip2hdm_aximm1_awvalid             (hdm1_awvalid),
         .ip2hdm_aximm1_awid                (hdm1_awid),
         .ip2hdm_aximm1_awaddr              (hdm1_awaddr),
@@ -2562,25 +2565,33 @@ module rv64_cxl_fpga_top (
     logic        hdm1_arvalid, hdm1_arready, hdm1_rvalid, hdm1_rready, hdm1_rlast;
 
     // ========================================================================
-    // DDR4 EMIF — 2 channels, each with dedicated AXI adapter
-    // Channel 0: host CXL.mem → EMIF 0 → DDR4 SODIMM 0
-    // Channel 1: DMA / host  → EMIF 1 → DDR4 SODIMM 1
+    // HDM data path: R-Tile  ->  [crypto pipe (Chunk 2)]  ->  EMIF channel 0
+    //
+    // Task 6 (Chunk 1) wires a straight-through plumb of the R-Tile's HDM AXI
+    // slice-0 port to DDR4 channel 0 via an in-tree AXI4-slave -> AVMM-master
+    // bridge (axi4_to_avmm) followed by an AVMM clock-domain-crossing bridge
+    // (avmm_cdc_bridge) into the EMIF's AVMM slave. This is the "Case A" path:
+    // use existing bridge modules in common/rv64/*. No new IP regen needed.
+    //
+    // Chunk 2 will splice an AES re-encryption stage between u_cxl_ip and
+    // u_hdm0_adapter (AXI -> AXI crypto pipe) -- the AVMM segment downstream
+    // stays unchanged.
+    //
+    // Channel 1: UNUSED in this chunk. Mirrors firesim_qts (single-channel HDM
+    // routed through mc_top + mc_emif_avmm). The R-Tile IP has NUM_OF_SLICES=2
+    // so slice-1 HDM ports must still be wired -- we present an idle slave by
+    // tying hdm2ip_aximm1_*ready and response valids to 0 below. EMIF1 stays
+    // instantiated (it owns the DDR4 SODIMM 1 pins) but its AVMM slave port is
+    // held idle (no reads/writes, byteenable=0) so it just sits in cal-success.
     // ========================================================================
 
-    // Adapter-side Avalon-MM (ip2hdm_clk domain)
+    // Adapter-side Avalon-MM (ip2hdm_clk domain) -- channel 0 only
     logic        adp0_amm_ready, adp0_amm_read, adp0_amm_write;
     logic [25:0] adp0_amm_address;
     logic [511:0] adp0_amm_writedata, adp0_amm_readdata;
     logic [63:0] adp0_amm_byteenable;
     logic [6:0]  adp0_amm_burstcount;
     logic        adp0_amm_readdatavalid;
-
-    logic        adp1_amm_ready, adp1_amm_read, adp1_amm_write;
-    logic [25:0] adp1_amm_address;
-    logic [511:0] adp1_amm_writedata, adp1_amm_readdata;
-    logic [63:0] adp1_amm_byteenable;
-    logic [6:0]  adp1_amm_burstcount;
-    logic        adp1_amm_readdatavalid;
 
     // EMIF-side Avalon-MM (emif_usr_clk domains)
     logic        emif0_amm_ready, emif0_amm_read, emif0_amm_write;
@@ -2592,16 +2603,23 @@ module rv64_cxl_fpga_top (
     logic        emif0_usr_clk, emif0_usr_reset_n;
     logic        emif_cal_success, emif_cal_fail;
 
-    logic        emif1_amm_ready, emif1_amm_read, emif1_amm_write;
-    logic [25:0] emif1_amm_address;
-    logic [511:0] emif1_amm_writedata, emif1_amm_readdata;
-    logic [63:0] emif1_amm_byteenable;
-    logic [6:0]  emif1_amm_burstcount;
-    logic        emif1_amm_readdatavalid;
+    logic        emif1_amm_ready, emif1_amm_readdata_valid_unused;
+    logic [511:0] emif1_amm_readdata;
     logic        emif1_usr_clk, emif1_usr_reset_n;
     logic        emif1_cal_success, emif1_cal_fail;
 
-    // AXI4-to-Avalon adapter for HDM channel 0 (ip2hdm_clk domain)
+    // -----------------------------------------------------------------------
+    // HDM channel 0 data path (LIVE)
+    //   u_cxl_ip.ip2hdm_aximm0_*  ->  u_hdm0_adapter (axi4_to_avmm)
+    //                             ->  u_cdc0 (avmm_cdc_bridge)
+    //                             ->  u_emif_0 (DDR4 channel 0)
+    //
+    // <<< CRYPTO INSERTION POINT (Chunk 2) >>>
+    // Chunk 2 will insert an AXI-level AES pipe between u_cxl_ip and
+    // u_hdm0_adapter: replace the hdm0_* nets feeding axi_* below with the
+    // crypto pipe's downstream master port. The AVMM side (adp0_amm_*) stays
+    // unchanged.
+    // -----------------------------------------------------------------------
     axi4_to_avmm u_hdm0_adapter (
         .clk(ip2hdm_clk), .rst_n(cxl_rst_n_sync),
         .axi_awvalid(hdm0_awvalid),
@@ -2625,29 +2643,7 @@ module rv64_cxl_fpga_top (
         .amm_readdata(adp0_amm_readdata), .amm_readdatavalid(adp0_amm_readdatavalid)
     );
 
-    // AXI4-to-Avalon adapter for HDM channel 1 (ip2hdm_clk domain)
-    axi4_to_avmm u_hdm1_adapter (
-        .clk(ip2hdm_clk), .rst_n(cxl_rst_n_sync),
-        .axi_awvalid(hdm1_awvalid), .axi_awready(hdm1_awready),
-        .axi_awid(hdm1_awid), .axi_awaddr(hdm1_awaddr),
-        .axi_awlen(hdm1_awlen), .axi_awsize(hdm1_awsize), .axi_awburst(hdm1_awburst),
-        .axi_wvalid(hdm1_wvalid), .axi_wready(hdm1_wready),
-        .axi_wdata(hdm1_wdata), .axi_wstrb(hdm1_wstrb), .axi_wlast(hdm1_wlast),
-        .axi_bvalid(hdm1_bvalid), .axi_bready(hdm1_bready),
-        .axi_bid(hdm1_bid), .axi_bresp(hdm1_bresp),
-        .axi_arvalid(hdm1_arvalid), .axi_arready(hdm1_arready),
-        .axi_arid(hdm1_arid), .axi_araddr(hdm1_araddr),
-        .axi_arlen(hdm1_arlen), .axi_arsize(hdm1_arsize), .axi_arburst(hdm1_arburst),
-        .axi_rvalid(hdm1_rvalid), .axi_rready(hdm1_rready),
-        .axi_rid(hdm1_rid), .axi_rdata(hdm1_rdata),
-        .axi_rresp(hdm1_rresp), .axi_rlast(hdm1_rlast),
-        .amm_ready(adp1_amm_ready), .amm_read(adp1_amm_read), .amm_write(adp1_amm_write),
-        .amm_address(adp1_amm_address), .amm_writedata(adp1_amm_writedata),
-        .amm_byteenable(adp1_amm_byteenable), .amm_burstcount(adp1_amm_burstcount),
-        .amm_readdata(adp1_amm_readdata), .amm_readdatavalid(adp1_amm_readdatavalid)
-    );
-
-    // CDC bridge: adapter 0 (ip2hdm_clk) → EMIF 0 (emif0_usr_clk)
+    // CDC bridge: adapter 0 (ip2hdm_clk) -> EMIF 0 (emif0_usr_clk)
     avmm_cdc_bridge u_cdc0 (
         .m_clk(ip2hdm_clk), .m_rst_n(cxl_rst_n_sync),
         .m_read(adp0_amm_read), .m_write(adp0_amm_write),
@@ -2663,21 +2659,28 @@ module rv64_cxl_fpga_top (
         .s_readdatavalid(emif0_amm_readdatavalid)
     );
 
-    // CDC bridge: adapter 1 (ip2hdm_clk) → EMIF 1 (emif1_usr_clk)
-    avmm_cdc_bridge u_cdc1 (
-        .m_clk(ip2hdm_clk), .m_rst_n(cxl_rst_n_sync),
-        .m_read(adp1_amm_read), .m_write(adp1_amm_write),
-        .m_address(adp1_amm_address), .m_writedata(adp1_amm_writedata),
-        .m_byteenable(adp1_amm_byteenable), .m_burstcount(adp1_amm_burstcount),
-        .m_ready(adp1_amm_ready), .m_readdata(adp1_amm_readdata),
-        .m_readdatavalid(adp1_amm_readdatavalid),
-        .s_clk(emif1_usr_clk), .s_rst_n(emif1_usr_reset_n),
-        .s_read(emif1_amm_read), .s_write(emif1_amm_write),
-        .s_address(emif1_amm_address), .s_writedata(emif1_amm_writedata),
-        .s_byteenable(emif1_amm_byteenable), .s_burstcount(emif1_amm_burstcount),
-        .s_ready(emif1_amm_ready), .s_readdata(emif1_amm_readdata),
-        .s_readdatavalid(emif1_amm_readdatavalid)
-    );
+    // -----------------------------------------------------------------------
+    // HDM channel 1 idle slave (Chunk 1)
+    //
+    // Channel 1 is unused. The hdm1_* nets are still connected to the R-Tile
+    // (ip2hdm_aximm1_* / hdm2ip_aximm1_* in u_cxl_ip above), so we drive the
+    // *ready inputs and response valids to safe constants here. The R-Tile is
+    // configured for single-channel HDM (interleaving disabled) so it should
+    // never issue slice-1 transactions; if it does they will simply stall in
+    // the AW/AR phase. Mirrors firesim_qts's pattern where slice-1 is passed
+    // into the wrapper but not routed to any EMIF.
+    // -----------------------------------------------------------------------
+    assign hdm1_awready = 1'b0;
+    assign hdm1_wready  = 1'b0;
+    assign hdm1_bvalid  = 1'b0;
+    assign hdm1_bid     = 8'h0;
+    assign hdm1_bresp   = 2'b00;
+    assign hdm1_arready = 1'b0;
+    assign hdm1_rvalid  = 1'b0;
+    assign hdm1_rid     = 8'h0;
+    assign hdm1_rdata   = 512'h0;
+    assign hdm1_rresp   = 2'b00;
+    assign hdm1_rlast   = 1'b0;
 
     // DDR4 EMIF Channel 0
     emif u_emif_0 (
@@ -2753,15 +2756,19 @@ module rv64_cxl_fpga_top (
         .local_cal_fail       (emif1_cal_fail),
         .emif_usr_reset_n     (emif1_usr_reset_n),
         .emif_usr_clk         (emif1_usr_clk),
+        // EMIF1 AVMM slave is idled in Chunk 1 (channel 1 unused). EMIF1 stays
+        // instantiated to own its DDR4 SODIMM 1 pins; the controller just sits
+        // in cal-success with no traffic. amm_ready_0 / amm_readdata_0 /
+        // amm_readdatavalid_0 are outputs and are left dangling.
         .amm_ready_0          (emif1_amm_ready),
-        .amm_read_0           (emif1_amm_read),
-        .amm_write_0          (emif1_amm_write),
-        .amm_address_0        (emif1_amm_address),
+        .amm_read_0           (1'b0),
+        .amm_write_0          (1'b0),
+        .amm_address_0        (27'h0),
         .amm_readdata_0       (emif1_amm_readdata),
-        .amm_writedata_0      (emif1_amm_writedata),
-        .amm_burstcount_0     (emif1_amm_burstcount),
-        .amm_byteenable_0     (emif1_amm_byteenable),
-        .amm_readdatavalid_0  (emif1_amm_readdatavalid),
+        .amm_writedata_0      (512'h0),
+        .amm_burstcount_0     (7'h0),
+        .amm_byteenable_0     (64'h0),
+        .amm_readdatavalid_0  (emif1_amm_readdata_valid_unused),
         .calbus_read          (calbus1_read),
         .calbus_write         (calbus1_write),
         .calbus_address       (calbus1_address),
