@@ -79,6 +79,12 @@ set_instance_assignment -name IO_STANDARD "1.2 V" -to bmc_if_present_n
 #set_global_assignment -name VERILOG_MACRO IA780I
 #set_global_assignment -name VERILOG_MACRO DELAY_BUFFER_EN
 set_global_assignment -name VERILOG_MACRO SYNTHESIS
+# DRAM_DISABLE — wrapper ed_top_wrapper_typ2 contains internal DDR connections
+# behind `ifndef DRAM_DISABLE blocks (ed_top_wrapper_typ2.sv lines ~1503, ~2710).
+# vortex's existing emif u_emif_0/1 instances own the DDR pins, so we must
+# tell the wrapper to skip its DDR hookup; otherwise we get multi-driver
+# errors on mem_dq/mem_dqs/etc. (Task 4 of FPGA bring-up plan.)
+set_global_assignment -name VERILOG_MACRO DRAM_DISABLE
 # RocketChip (no Vortex GPU macros needed)
 #set_global_assignment -name SYSTEMVERILOG_FILE ../../axi_delay/axi_r.sv
 ## 

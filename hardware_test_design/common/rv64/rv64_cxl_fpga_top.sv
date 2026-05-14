@@ -646,6 +646,257 @@ module rv64_cxl_fpga_top (
     logic         usr_rst_n;
 
     // ==========================================================================
+    // Additional R-Tile <-> wrapper bridge nets (Task 4)
+    // These are the canonical net names from firesim_qts. R-Tile drives the
+    // ip2*/ccv_*/pf*_* nets as outputs; wrapper consumes. Wrapper drives the
+    // cafu2ip_*/usr2ip_* nets; R-Tile consumes.
+    // ==========================================================================
+
+    // --- AVMM CSR / CAFU data path (R-Tile outputs, wrapper consumes) ---
+    logic [63:0]  ip2csr_avmm_writedata;
+    logic         ip2csr_avmm_poison;
+    logic [21:0]  ip2csr_avmm_address;
+    logic         ip2csr_avmm_write;
+    logic         ip2csr_avmm_read;
+    logic [7:0]   ip2csr_avmm_byteenable;
+    // CSR AVMM responses (wrapper drives, R-Tile consumes)
+    logic         csr2ip_avmm_waitrequest;
+    logic [63:0]  csr2ip_avmm_readdata;
+    logic         csr2ip_avmm_readdatavalid;
+
+    // CAFU AVMM data path (R-Tile outputs, wrapper consumes)
+    logic [63:0]  ip2cafu_avmm_writedata;
+    logic         ip2cafu_avmm_poison;
+    logic [63:0]  ip2cafu_avmm_address;   // R-Tile gives [63:0]; wrapper port is [21:0]
+    logic         ip2cafu_avmm_write;
+    logic         ip2cafu_avmm_read;
+    logic [7:0]   ip2cafu_avmm_byteenable;
+    // CAFU AVMM responses (wrapper drives, R-Tile consumes)
+    logic         cafu2ip_avmm_waitrequest;
+    logic [63:0]  cafu2ip_avmm_readdata;
+    logic         cafu2ip_avmm_readdatavalid;
+
+    // --- AFU config base address (R-Tile outputs from CCV) ---
+    logic [31:0]  ccv_afu_conf_base_addr_high;
+    logic         ccv_afu_conf_base_addr_high_valid;
+    logic [27:0]  ccv_afu_conf_base_addr_low;
+    logic         ccv_afu_conf_base_addr_low_valid;
+
+    // --- Device serial number (wrapper drives, R-Tile consumes) ---
+    logic [63:0]  dev_serial_num;
+    logic         dev_serial_num_valid;
+
+    // --- PCIe config readbacks (R-Tile outputs, wrapper consumes) ---
+    logic [2:0]   pf0_max_payload_size, pf0_max_read_request_size;
+    logic         pf0_bus_master_en, pf0_memory_access_en;
+    logic [2:0]   pf1_max_payload_size, pf1_max_read_request_size;
+    logic         pf1_bus_master_en, pf1_memory_access_en;
+    logic         pf0_msix_enable, pf0_msix_fn_mask;
+    logic         pf1_msix_enable, pf1_msix_fn_mask;
+
+    // --- CXL reset handshake ---
+    logic         usr2ip_cxlreset_initiate;
+    logic         ip2usr_cxlreset_req;
+    logic         usr2ip_cxlreset_ack;
+    logic         ip2usr_cxlreset_error;
+    logic         ip2usr_cxlreset_complete;
+
+    // --- GPF phase 2 / cache eviction / QoS ---
+    logic         ip2usr_gpf_ph2_req_o;
+    logic         usr2ip_gpf_ph2_ack_i;
+    logic [1:0]   usr2ip_cache_evict_policy;
+    logic [1:0]   usr2ip_qos_devload;
+
+    // --- AXI-ST coherency interface (R-Tile drives data, wrapper sinks via tready) ---
+    logic         ip2cafu_axistd0_tvalid;
+    logic [71:0]  ip2cafu_axistd0_tdata;
+    logic [8:0]   ip2cafu_axistd0_tstrb;
+    logic [2:0]   ip2cafu_axistd0_tdest;
+    logic [8:0]   ip2cafu_axistd0_tkeep;
+    logic         ip2cafu_axistd0_tlast;
+    logic [7:0]   ip2cafu_axistd0_tid;
+    logic [7:0]   ip2cafu_axistd0_tuser;
+    logic         cafu2ip_axistd0_tready;
+    logic         ip2cafu_axisth0_tvalid;
+    logic [71:0]  ip2cafu_axisth0_tdata;
+    logic [8:0]   ip2cafu_axisth0_tstrb;
+    logic [2:0]   ip2cafu_axisth0_tdest;
+    logic [8:0]   ip2cafu_axisth0_tkeep;
+    logic         ip2cafu_axisth0_tlast;
+    logic [7:0]   ip2cafu_axisth0_tid;
+    logic [7:0]   ip2cafu_axisth0_tuser;
+    logic         cafu2ip_axisth0_tready;
+    logic         ip2cafu_axistd1_tvalid;
+    logic [71:0]  ip2cafu_axistd1_tdata;
+    logic [8:0]   ip2cafu_axistd1_tstrb;
+    logic [2:0]   ip2cafu_axistd1_tdest;
+    logic [8:0]   ip2cafu_axistd1_tkeep;
+    logic         ip2cafu_axistd1_tlast;
+    logic [7:0]   ip2cafu_axistd1_tid;
+    logic [7:0]   ip2cafu_axistd1_tuser;
+    logic         cafu2ip_axistd1_tready;
+    logic         ip2cafu_axisth1_tvalid;
+    logic [71:0]  ip2cafu_axisth1_tdata;
+    logic [8:0]   ip2cafu_axisth1_tstrb;
+    logic [2:0]   ip2cafu_axisth1_tdest;
+    logic [8:0]   ip2cafu_axisth1_tkeep;
+    logic         ip2cafu_axisth1_tlast;
+    logic [7:0]   ip2cafu_axisth1_tid;
+    logic [7:0]   ip2cafu_axisth1_tuser;
+    logic         cafu2ip_axisth1_tready;
+
+    // --- App error / AER (wrapper drives usr2ip_*, R-Tile drives ip2usr_*) ---
+    logic         usr2ip_app_err_valid;
+    logic [31:0]  usr2ip_app_err_hdr;
+    logic [13:0]  usr2ip_app_err_info;
+    logic [2:0]   usr2ip_app_err_func_num;
+    logic         ip2usr_app_err_ready;
+    logic         ip2usr_aermsg_correctable_valid;
+    logic         ip2usr_aermsg_uncorrectable_valid;
+    logic         ip2usr_aermsg_res, ip2usr_aermsg_bts, ip2usr_aermsg_bds;
+    logic         ip2usr_aermsg_rrs, ip2usr_aermsg_rtts, ip2usr_aermsg_anes;
+    logic         ip2usr_aermsg_cies, ip2usr_aermsg_hlos;
+    logic [1:0]   ip2usr_aermsg_fmt;
+    logic [4:0]   ip2usr_aermsg_type;
+    logic [2:0]   ip2usr_aermsg_tc;
+    logic         ip2usr_aermsg_ido, ip2usr_aermsg_th, ip2usr_aermsg_td;
+    logic         ip2usr_aermsg_ep, ip2usr_aermsg_ro, ip2usr_aermsg_ns;
+    logic [1:0]   ip2usr_aermsg_at;
+    logic [9:0]   ip2usr_aermsg_length;
+    logic [95:0]  ip2usr_aermsg_header;
+    logic         ip2usr_aermsg_und, ip2usr_aermsg_anf;
+    logic         ip2usr_aermsg_dlpes, ip2usr_aermsg_sdes;
+    logic [4:0]   ip2usr_aermsg_fep;
+    logic         ip2usr_aermsg_pts, ip2usr_aermsg_fcpes;
+    logic         ip2usr_aermsg_cts, ip2usr_aermsg_cas;
+    logic         ip2usr_aermsg_ucs, ip2usr_aermsg_ros, ip2usr_aermsg_mts;
+    logic         ip2usr_aermsg_uies, ip2usr_aermsg_mbts, ip2usr_aermsg_aebs;
+    logic         ip2usr_aermsg_tpbes, ip2usr_aermsg_ees;
+    logic         ip2usr_aermsg_ures, ip2usr_aermsg_avs;
+    logic         ip2usr_serr_out;
+
+    // --- Wrapper-driven mc2ip_* (outputs from wrapper; not routed into R-Tile
+    // in this task — R-Tile still consumes vortex's emif-derived inputs) ---
+    logic [63:0] wrapper_mc2ip_memsize;
+    logic [4:0]  wrapper_mc2ip_0_sr_status;
+    logic [4:0]  wrapper_mc2ip_1_sr_status;
+
+    // --- HDM AXI4 bridge nets for the wrapper. R-Tile is bound to vortex's
+    // hdm0_*/hdm1_* (emif-facing) — leave that alone. Wrapper sees its own
+    // copy of the AXI4 bus on these wrapper_hdm_* nets, which are tied to
+    // safe defaults for inputs and left dangling for outputs. Task 6 will
+    // wire the HDM path through the wrapper.
+    logic        wrapper_hdm0_awready, wrapper_hdm0_wready;
+    logic        wrapper_hdm0_bvalid;
+    logic [7:0]  wrapper_hdm0_bid;
+    logic        wrapper_hdm0_buser;
+    logic [1:0]  wrapper_hdm0_bresp;
+    logic        wrapper_hdm0_arready;
+    logic        wrapper_hdm0_rvalid, wrapper_hdm0_rlast;
+    logic [7:0]  wrapper_hdm0_rid;
+    logic [511:0] wrapper_hdm0_rdata;
+    logic        wrapper_hdm0_ruser;
+    logic [1:0]  wrapper_hdm0_rresp;
+    logic        wrapper_hdm1_awready, wrapper_hdm1_wready;
+    logic        wrapper_hdm1_bvalid;
+    logic [7:0]  wrapper_hdm1_bid;
+    logic        wrapper_hdm1_buser;
+    logic [1:0]  wrapper_hdm1_bresp;
+    logic        wrapper_hdm1_arready;
+    logic        wrapper_hdm1_rvalid, wrapper_hdm1_rlast;
+    logic [7:0]  wrapper_hdm1_rid;
+    logic [511:0] wrapper_hdm1_rdata;
+    logic        wrapper_hdm1_ruser;
+    logic [1:0]  wrapper_hdm1_rresp;
+
+    // --- Debug AVMM ---
+    logic         ip2usr_debug_waitrequest;
+    logic [31:0]  ip2usr_debug_readdata;
+    logic         ip2usr_debug_readdatavalid;
+    logic [31:0]  usr2ip_debug_writedata;
+    logic [31:0]  usr2ip_debug_address;
+    logic         usr2ip_debug_write;
+    logic         usr2ip_debug_read;
+    logic [3:0]   usr2ip_debug_byteenable;
+
+    // --- Wrapper-driven AXI MM master nets (cafu2ip_aximm0/1_*) ---
+    // These are bridge nets driven by the wrapper's internal afu_top. They
+    // are not yet routed into the R-Tile (Task 5 will sever RocketChip's
+    // axi_*/dma_* from the R-Tile and connect cafu2ip_aximm0/1_* instead).
+    // For this task the wrapper's AXI outputs flow into these nets and are
+    // currently unused. R-Tile still takes axi_*/dma_*.
+    logic [11:0]  cafu2ip_aximm0_awid;
+    logic [63:0]  cafu2ip_aximm0_awaddr;
+    logic [9:0]   cafu2ip_aximm0_awlen;
+    logic [2:0]   cafu2ip_aximm0_awsize;
+    logic [1:0]   cafu2ip_aximm0_awburst;
+    logic [2:0]   cafu2ip_aximm0_awprot;
+    logic [3:0]   cafu2ip_aximm0_awqos;
+    logic [6:0]   cafu2ip_aximm0_awuser;
+    logic         cafu2ip_aximm0_awvalid;
+    logic [3:0]   cafu2ip_aximm0_awcache;
+    logic [1:0]   cafu2ip_aximm0_awlock;
+    logic [3:0]   cafu2ip_aximm0_awregion;
+    logic [5:0]   cafu2ip_aximm0_awatop;
+    logic [511:0] cafu2ip_aximm0_wdata;
+    logic [63:0]  cafu2ip_aximm0_wstrb;
+    logic         cafu2ip_aximm0_wlast;
+    logic         cafu2ip_aximm0_wuser;
+    logic         cafu2ip_aximm0_wvalid;
+    logic         cafu2ip_aximm0_bready;
+    logic [11:0]  cafu2ip_aximm0_arid;
+    logic [63:0]  cafu2ip_aximm0_araddr;
+    logic [9:0]   cafu2ip_aximm0_arlen;
+    logic [2:0]   cafu2ip_aximm0_arsize;
+    logic [1:0]   cafu2ip_aximm0_arburst;
+    logic [2:0]   cafu2ip_aximm0_arprot;
+    logic [3:0]   cafu2ip_aximm0_arqos;
+    logic [5:0]   cafu2ip_aximm0_aruser;
+    logic         cafu2ip_aximm0_arvalid;
+    logic [3:0]   cafu2ip_aximm0_arcache;
+    logic [1:0]   cafu2ip_aximm0_arlock;
+    logic [3:0]   cafu2ip_aximm0_arregion;
+    logic         cafu2ip_aximm0_rready;
+    logic [11:0]  cafu2ip_aximm1_awid;
+    logic [63:0]  cafu2ip_aximm1_awaddr;
+    logic [9:0]   cafu2ip_aximm1_awlen;
+    logic [2:0]   cafu2ip_aximm1_awsize;
+    logic [1:0]   cafu2ip_aximm1_awburst;
+    logic [2:0]   cafu2ip_aximm1_awprot;
+    logic [3:0]   cafu2ip_aximm1_awqos;
+    logic [6:0]   cafu2ip_aximm1_awuser;
+    logic         cafu2ip_aximm1_awvalid;
+    logic [3:0]   cafu2ip_aximm1_awcache;
+    logic [1:0]   cafu2ip_aximm1_awlock;
+    logic [3:0]   cafu2ip_aximm1_awregion;
+    logic [5:0]   cafu2ip_aximm1_awatop;
+    logic [511:0] cafu2ip_aximm1_wdata;
+    logic [63:0]  cafu2ip_aximm1_wstrb;
+    logic         cafu2ip_aximm1_wlast;
+    logic         cafu2ip_aximm1_wuser;
+    logic         cafu2ip_aximm1_wvalid;
+    logic         cafu2ip_aximm1_bready;
+    logic [11:0]  cafu2ip_aximm1_arid;
+    logic [63:0]  cafu2ip_aximm1_araddr;
+    logic [9:0]   cafu2ip_aximm1_arlen;
+    logic [2:0]   cafu2ip_aximm1_arsize;
+    logic [1:0]   cafu2ip_aximm1_arburst;
+    logic [2:0]   cafu2ip_aximm1_arprot;
+    logic [3:0]   cafu2ip_aximm1_arqos;
+    logic [5:0]   cafu2ip_aximm1_aruser;
+    logic         cafu2ip_aximm1_arvalid;
+    logic [3:0]   cafu2ip_aximm1_arcache;
+    logic [1:0]   cafu2ip_aximm1_arlock;
+    logic [3:0]   cafu2ip_aximm1_arregion;
+    logic         cafu2ip_aximm1_rready;
+    // R-Tile response ports (ip2cafu_aximm0/1_*) are currently bound to
+    // axi_*/dma_* in the R-Tile instance (RocketChip / P2P DMA consumers).
+    // The wrapper's master input ports (axi0_*/axi1_* response side) are
+    // bound directly to those axi_*/dma_* nets in this transitional state,
+    // so the wrapper observes the same R-Tile responses. Task 5 will sever
+    // RocketChip and route everything through the wrapper.
+
+    // ==========================================================================
     // Intel Reset Release IP — proper FPGA configuration done sequencing.
     // nInit_done is active-low: 0 = fabric ready, 1 = still initializing.
     // The hard macro correctly sequences with the Agilex config controller,
@@ -706,9 +957,8 @@ module rv64_cxl_fpga_top (
     logic         axi_rvalid;
     logic         axi_rready;
 
-    // UIO TLP TX credit init loopback wires
-    logic [2:0]  tx_hcrdt_init;
-    logic [2:0]  tx_dcrdt_init;
+    // (Legacy UIO credit loopback wires removed in Task 4; wrapper drives all
+    // credit signals via the bridge nets declared above.)
 
     // AVMM CSR interface
     logic        ip2cafu_avmm_clk;
@@ -859,137 +1109,135 @@ module rv64_cxl_fpga_top (
         .ip2cafu_aximm1_rvalid             (dma_rvalid),
         .cafu2ip_aximm1_rready             (dma_rready),
 
-        // CSR configuration
+        // CSR configuration — wrapper-driven
         .cafu2ip_csr0_cfg_if               (cafu2ip_csr0_cfg_if),
         .ip2cafu_csr0_cfg_if               (ip2cafu_csr0_cfg_if),
 
-        // CSR AVMM interface — respond to reads with zero data (prevent IP stall)
-        .ip2csr_avmm_clk                   (csr_avmm_clk),
-        .ip2csr_avmm_rstn                  (csr_avmm_rstn),
-        .csr2ip_avmm_waitrequest           (1'b0),
-        .csr2ip_avmm_readdata              (64'h0),
-        .csr2ip_avmm_readdatavalid         (csr_avmm_rdvalid),
-        .ip2csr_avmm_writedata             (),
-        .ip2csr_avmm_poison                (),
-        .ip2csr_avmm_address               (),
-        .ip2csr_avmm_write                 (),
-        .ip2csr_avmm_read                  (csr_avmm_read),
-        .ip2csr_avmm_byteenable            (),
+        // CSR AVMM interface — wrapper provides ex_default_csr_top
+        .ip2csr_avmm_clk                   (ip2csr_avmm_clk),
+        .ip2csr_avmm_rstn                  (ip2csr_avmm_rstn),
+        .csr2ip_avmm_waitrequest           (csr2ip_avmm_waitrequest),
+        .csr2ip_avmm_readdata              (csr2ip_avmm_readdata),
+        .csr2ip_avmm_readdatavalid         (csr2ip_avmm_readdatavalid),
+        .ip2csr_avmm_writedata             (ip2csr_avmm_writedata),
+        .ip2csr_avmm_poison                (ip2csr_avmm_poison),
+        .ip2csr_avmm_address               (ip2csr_avmm_address),
+        .ip2csr_avmm_write                 (ip2csr_avmm_write),
+        .ip2csr_avmm_read                  (ip2csr_avmm_read),
+        .ip2csr_avmm_byteenable            (ip2csr_avmm_byteenable),
 
-        // CAFU AVMM interface → DMA MMIO bridge (host-side control)
+        // CAFU AVMM interface — wrapper provides cafu_csr handler
         .ip2cafu_avmm_clk                  (ip2cafu_avmm_clk),
         .ip2cafu_avmm_rstn                 (ip2cafu_avmm_rstn),
-        .cafu2ip_avmm_waitrequest          (kim_avmm_waitrequest),
-        .cafu2ip_avmm_readdata             (cafu_rd_data),
-        .cafu2ip_avmm_readdatavalid        (cafu_rd_valid),
+        .cafu2ip_avmm_waitrequest          (cafu2ip_avmm_waitrequest),
+        .cafu2ip_avmm_readdata             (cafu2ip_avmm_readdata),
+        .cafu2ip_avmm_readdatavalid        (cafu2ip_avmm_readdatavalid),
         .ip2cafu_avmm_burstcount           (),
-        .ip2cafu_avmm_writedata            (cafu_avmm_writedata),
-        .ip2cafu_avmm_poison               (),
-        .ip2cafu_avmm_address              (cafu_avmm_address),
-        .ip2cafu_avmm_write                (cafu_avmm_write),
-        .ip2cafu_avmm_read                 (cafu_avmm_read),
-        .ip2cafu_avmm_byteenable           (),
+        .ip2cafu_avmm_writedata            (ip2cafu_avmm_writedata),
+        .ip2cafu_avmm_poison               (ip2cafu_avmm_poison),
+        .ip2cafu_avmm_address              (ip2cafu_avmm_address),
+        .ip2cafu_avmm_write                (ip2cafu_avmm_write),
+        .ip2cafu_avmm_read                 (ip2cafu_avmm_read),
+        .ip2cafu_avmm_byteenable           (ip2cafu_avmm_byteenable),
 
-        // GPF Phase 2 — ack immediately (no persistent cache to flush)
-        .ip2usr_gpf_ph2_req_o              (),
-        .usr2ip_gpf_ph2_ack_i              (1'b1),
+        // GPF Phase 2 — wrapper-driven handshake
+        .ip2usr_gpf_ph2_req_o              (ip2usr_gpf_ph2_req_o),
+        .usr2ip_gpf_ph2_ack_i              (usr2ip_gpf_ph2_ack_i),
 
-        // Cache eviction policy (00 = writeback, default)
-        .usr2ip_cache_evict_policy         (2'b00),
+        // Cache eviction policy — wrapper-driven
+        .usr2ip_cache_evict_policy         (usr2ip_cache_evict_policy),
 
-        // QoS device load (no load reporting)
-        .usr2ip_qos_devload                (2'b00),
+        // QoS device load — wrapper-driven
+        .usr2ip_qos_devload                (usr2ip_qos_devload),
 
-        // AXI-ST coherency interface — accept all, no CXL.cache in this design
-        .ip2cafu_axistd0_tvalid            (),
-        .ip2cafu_axistd0_tdata             (),
-        .ip2cafu_axistd0_tstrb             (),
-        .ip2cafu_axistd0_tdest             (),
-        .ip2cafu_axistd0_tkeep             (),
-        .ip2cafu_axistd0_tlast             (),
-        .ip2cafu_axistd0_tid               (),
-        .ip2cafu_axistd0_tuser             (),
-        .cafu2ip_axistd0_tready            (1'b1),
-        .ip2cafu_axisth0_tvalid            (),
-        .ip2cafu_axisth0_tdata             (),
-        .ip2cafu_axisth0_tstrb             (),
-        .ip2cafu_axisth0_tdest             (),
-        .ip2cafu_axisth0_tkeep             (),
-        .ip2cafu_axisth0_tlast             (),
-        .ip2cafu_axisth0_tid               (),
-        .ip2cafu_axisth0_tuser             (),
-        .cafu2ip_axisth0_tready            (1'b1),
+        // AXI-ST coherency interface — wrapper consumes via afu_top
+        .ip2cafu_axistd0_tvalid            (ip2cafu_axistd0_tvalid),
+        .ip2cafu_axistd0_tdata             (ip2cafu_axistd0_tdata),
+        .ip2cafu_axistd0_tstrb             (ip2cafu_axistd0_tstrb),
+        .ip2cafu_axistd0_tdest             (ip2cafu_axistd0_tdest),
+        .ip2cafu_axistd0_tkeep             (ip2cafu_axistd0_tkeep),
+        .ip2cafu_axistd0_tlast             (ip2cafu_axistd0_tlast),
+        .ip2cafu_axistd0_tid               (ip2cafu_axistd0_tid),
+        .ip2cafu_axistd0_tuser             (ip2cafu_axistd0_tuser),
+        .cafu2ip_axistd0_tready            (cafu2ip_axistd0_tready),
+        .ip2cafu_axisth0_tvalid            (ip2cafu_axisth0_tvalid),
+        .ip2cafu_axisth0_tdata             (ip2cafu_axisth0_tdata),
+        .ip2cafu_axisth0_tstrb             (ip2cafu_axisth0_tstrb),
+        .ip2cafu_axisth0_tdest             (ip2cafu_axisth0_tdest),
+        .ip2cafu_axisth0_tkeep             (ip2cafu_axisth0_tkeep),
+        .ip2cafu_axisth0_tlast             (ip2cafu_axisth0_tlast),
+        .ip2cafu_axisth0_tid               (ip2cafu_axisth0_tid),
+        .ip2cafu_axisth0_tuser             (ip2cafu_axisth0_tuser),
+        .cafu2ip_axisth0_tready            (cafu2ip_axisth0_tready),
 
-        // AFU configuration - defaults
-        .ccv_afu_conf_base_addr_high       (),
-        .ccv_afu_conf_base_addr_high_valid (),
-        .ccv_afu_conf_base_addr_low        (),
-        .ccv_afu_conf_base_addr_low_valid  (),
+        // AFU configuration — wrapper consumes
+        .ccv_afu_conf_base_addr_high       (ccv_afu_conf_base_addr_high),
+        .ccv_afu_conf_base_addr_high_valid (ccv_afu_conf_base_addr_high_valid),
+        .ccv_afu_conf_base_addr_low        (ccv_afu_conf_base_addr_low),
+        .ccv_afu_conf_base_addr_low_valid  (ccv_afu_conf_base_addr_low_valid),
 
-        // PCIe Device Serial Number (required for DVSEC population)
-        .dev_serial_num                    (64'h0000_0001_0000_0001),
-        .dev_serial_num_valid              (1'b1),
+        // PCIe Device Serial Number — wrapper drives
+        .dev_serial_num                    (dev_serial_num),
+        .dev_serial_num_valid              (dev_serial_num_valid),
 
-        // CXL Reset handshake — follow req with 1-cycle delay (per ed_top_wrapper)
-        .usr2ip_cxlreset_initiate          (1'b0),
-        .usr2ip_cxlreset_ack               (cxlreset_ack_r),
-        .ip2usr_cxlreset_req               (cxlreset_req),
-        .ip2usr_cxlreset_error             (),
-        .ip2usr_cxlreset_complete          (),
+        // CXL Reset handshake — wrapper-driven
+        .usr2ip_cxlreset_initiate          (usr2ip_cxlreset_initiate),
+        .usr2ip_cxlreset_ack               (usr2ip_cxlreset_ack),
+        .ip2usr_cxlreset_req               (ip2usr_cxlreset_req),
+        .ip2usr_cxlreset_error             (ip2usr_cxlreset_error),
+        .ip2usr_cxlreset_complete          (ip2usr_cxlreset_complete),
 
-        // UIO TLP TX credit init — loopback ack immediately
-        .ip2uio_tx_st_Hcrdt_init           (tx_hcrdt_init),
-        .uio2ip_tx_st_Hcrdt_init_ack       (tx_hcrdt_init),
-        .ip2uio_tx_st_Hcrdt_update         (),
-        .ip2uio_tx_st_Hcrdt_update_cnt     (),
-        .ip2uio_tx_st_Dcrdt_init           (tx_dcrdt_init),
-        .uio2ip_tx_st_Dcrdt_init_ack       (tx_dcrdt_init),
-        .ip2uio_tx_st_Dcrdt_update         (),
-        .ip2uio_tx_st_Dcrdt_update_cnt     (),
+        // UIO TLP TX credits — wrapper drives ack, R-Tile drives update/init
+        .ip2uio_tx_st_Hcrdt_init           (ip2uio_tx_st_Hcrdt_init),
+        .uio2ip_tx_st_Hcrdt_init_ack       (uio2ip_tx_st_Hcrdt_init_ack),
+        .ip2uio_tx_st_Hcrdt_update         (ip2uio_tx_st_Hcrdt_update),
+        .ip2uio_tx_st_Hcrdt_update_cnt     (ip2uio_tx_st_Hcrdt_update_cnt),
+        .ip2uio_tx_st_Dcrdt_init           (ip2uio_tx_st_Dcrdt_init),
+        .uio2ip_tx_st_Dcrdt_init_ack       (uio2ip_tx_st_Dcrdt_init_ack),
+        .ip2uio_tx_st_Dcrdt_update         (ip2uio_tx_st_Dcrdt_update),
+        .ip2uio_tx_st_Dcrdt_update_cnt     (ip2uio_tx_st_Dcrdt_update_cnt),
 
-        // UIO TLP RX credits — advertise infinite (not using UIO path)
-        .uio2ip_rx_st_Hcrdt_init           (3'b0),
-        .uio2ip_rx_st_Hcrdt_update         (3'b0),
-        .uio2ip_rx_st_Hcrdt_update_cnt     (6'b0),
-        .uio2ip_rx_st_Dcrdt_init           (3'b0),
-        .uio2ip_rx_st_Dcrdt_update         (3'b0),
-        .uio2ip_rx_st_Dcrdt_update_cnt     (12'b0),
+        // UIO TLP RX credits — wrapper drives via intel_cxl_pio_ed_top
+        .uio2ip_rx_st_Hcrdt_init           (uio2ip_rx_st_Hcrdt_init),
+        .uio2ip_rx_st_Hcrdt_update         (uio2ip_rx_st_Hcrdt_update),
+        .uio2ip_rx_st_Hcrdt_update_cnt     (uio2ip_rx_st_Hcrdt_update_cnt),
+        .uio2ip_rx_st_Dcrdt_init           (uio2ip_rx_st_Dcrdt_init),
+        .uio2ip_rx_st_Dcrdt_update         (uio2ip_rx_st_Dcrdt_update),
+        .uio2ip_rx_st_Dcrdt_update_cnt     (uio2ip_rx_st_Dcrdt_update_cnt),
 
-        // AXI-ST coherency channel 1 — accept all (no CXL.cache). Mirrors
-        // firesim_qts/rv64_cxl_full; required so NUM_OF_SLICES=2 IP doesn't
-        // float its slice-1 AXIS ports (gating link training).
-        .ip2cafu_axistd1_tvalid            (),
-        .ip2cafu_axistd1_tdata             (),
-        .ip2cafu_axistd1_tstrb             (),
-        .ip2cafu_axistd1_tdest             (),
-        .ip2cafu_axistd1_tkeep             (),
-        .ip2cafu_axistd1_tlast             (),
-        .ip2cafu_axistd1_tid               (),
-        .ip2cafu_axistd1_tuser             (),
-        .cafu2ip_axistd1_tready            (1'b1),
-        .ip2cafu_axisth1_tvalid            (),
-        .ip2cafu_axisth1_tdata             (),
-        .ip2cafu_axisth1_tstrb             (),
-        .ip2cafu_axisth1_tdest             (),
-        .ip2cafu_axisth1_tkeep             (),
-        .ip2cafu_axisth1_tlast             (),
-        .ip2cafu_axisth1_tid               (),
-        .ip2cafu_axisth1_tuser             (),
-        .cafu2ip_axisth1_tready            (1'b1),
+        // AXI-ST coherency channel 1 — wrapper handles
+        .ip2cafu_axistd1_tvalid            (ip2cafu_axistd1_tvalid),
+        .ip2cafu_axistd1_tdata             (ip2cafu_axistd1_tdata),
+        .ip2cafu_axistd1_tstrb             (ip2cafu_axistd1_tstrb),
+        .ip2cafu_axistd1_tdest             (ip2cafu_axistd1_tdest),
+        .ip2cafu_axistd1_tkeep             (ip2cafu_axistd1_tkeep),
+        .ip2cafu_axistd1_tlast             (ip2cafu_axistd1_tlast),
+        .ip2cafu_axistd1_tid               (ip2cafu_axistd1_tid),
+        .ip2cafu_axistd1_tuser             (ip2cafu_axistd1_tuser),
+        .cafu2ip_axistd1_tready            (cafu2ip_axistd1_tready),
+        .ip2cafu_axisth1_tvalid            (ip2cafu_axisth1_tvalid),
+        .ip2cafu_axisth1_tdata             (ip2cafu_axisth1_tdata),
+        .ip2cafu_axisth1_tstrb             (ip2cafu_axisth1_tstrb),
+        .ip2cafu_axisth1_tdest             (ip2cafu_axisth1_tdest),
+        .ip2cafu_axisth1_tkeep             (ip2cafu_axisth1_tkeep),
+        .ip2cafu_axisth1_tlast             (ip2cafu_axisth1_tlast),
+        .ip2cafu_axisth1_tid               (ip2cafu_axisth1_tid),
+        .ip2cafu_axisth1_tuser             (ip2cafu_axisth1_tuser),
+        .cafu2ip_axisth1_tready            (cafu2ip_axisth1_tready),
 
-        // PCIe config
-        .pf0_max_payload_size              (),
-        .pf0_max_read_request_size         (),
-        .pf0_bus_master_en                 (),
-        .pf0_memory_access_en              (),
-        .pf1_max_payload_size              (),
-        .pf1_max_read_request_size         (),
-        .pf1_bus_master_en                 (),
-        .pf1_memory_access_en              (),
-        .pf0_msix_enable                   (),
-        .pf0_msix_fn_mask                  (),
-        .pf1_msix_enable                   (),
-        .pf1_msix_fn_mask                  (),
+        // PCIe config — wrapper consumes
+        .pf0_max_payload_size              (pf0_max_payload_size),
+        .pf0_max_read_request_size         (pf0_max_read_request_size),
+        .pf0_bus_master_en                 (pf0_bus_master_en),
+        .pf0_memory_access_en              (pf0_memory_access_en),
+        .pf1_max_payload_size              (pf1_max_payload_size),
+        .pf1_max_read_request_size         (pf1_max_read_request_size),
+        .pf1_bus_master_en                 (pf1_bus_master_en),
+        .pf1_memory_access_en              (pf1_memory_access_en),
+        .pf0_msix_enable                   (pf0_msix_enable),
+        .pf0_msix_fn_mask                  (pf0_msix_fn_mask),
+        .pf1_msix_enable                   (pf1_msix_enable),
+        .pf1_msix_fn_mask                  (pf1_msix_fn_mask),
 
         // HDM AXI4 Channel 0 (host CXL.mem → DDR4)
         .ip2hdm_aximm0_awvalid             (hdm0_awvalid),
@@ -1571,138 +1819,768 @@ module rv64_cxl_fpga_top (
         .i_phy_15_pipe_RxBitSlip_Ack       (i_phy_15_pipe_RxBitSlip_Ack),
 
         // ====================================================================
-        // UIO TLP Streaming — tied off (not using raw TLP path)
+        // UIO TLP Streaming — wrapper drives via intel_cxl_pio_ed_top.
+        // Bridge nets use ip2uio_*/uio2ip_* convention.
         // ====================================================================
-        .ip2uio_tx_ready                   (),
-        .ip2uio_bus_number                 (),
-        .ip2uio_device_number              (),
+        .ip2uio_tx_ready                   (ip2uio_tx_ready),
+        .ip2uio_bus_number                 (ip2uio_bus_number),
+        .ip2uio_device_number              (ip2uio_device_number),
 
-        // UIO TX streams 0-3 (user→IP): tie all valid/sop/eop to 0
-        .uio2ip_tx_st0_dvalid              (1'b0),
-        .uio2ip_tx_st0_sop                 (1'b0),
-        .uio2ip_tx_st0_eop                 (1'b0),
-        .uio2ip_tx_st0_data                (256'h0),
-        .uio2ip_tx_st0_data_parity         (8'h0),
-        .uio2ip_tx_st0_hdr                 (128'h0),
-        .uio2ip_tx_st0_hdr_parity          (4'h0),
-        .uio2ip_tx_st0_hvalid              (1'b0),
-        .uio2ip_tx_st0_prefix              (32'h0),
-        .uio2ip_tx_st0_prefix_parity       (1'b0),
-        .uio2ip_tx_st0_pvalid              (1'b0),
-        .uio2ip_tx_st0_empty               (3'h0),
-        .uio2ip_tx_st0_misc_parity         (1'b0),
+        // UIO TX streams 0-3 (wrapper -> R-Tile)
+        .uio2ip_tx_st0_dvalid              (uio2ip_tx_st0_dvalid),
+        .uio2ip_tx_st0_sop                 (uio2ip_tx_st0_sop),
+        .uio2ip_tx_st0_eop                 (uio2ip_tx_st0_eop),
+        .uio2ip_tx_st0_data                (uio2ip_tx_st0_data),
+        .uio2ip_tx_st0_data_parity         (uio2ip_tx_st0_data_parity),
+        .uio2ip_tx_st0_hdr                 (uio2ip_tx_st0_hdr),
+        .uio2ip_tx_st0_hdr_parity          (uio2ip_tx_st0_hdr_parity),
+        .uio2ip_tx_st0_hvalid              (uio2ip_tx_st0_hvalid),
+        .uio2ip_tx_st0_prefix              (uio2ip_tx_st0_prefix),
+        .uio2ip_tx_st0_prefix_parity       (uio2ip_tx_st0_prefix_parity),
+        .uio2ip_tx_st0_pvalid              (uio2ip_tx_st0_pvalid),
+        .uio2ip_tx_st0_empty               (uio2ip_tx_st0_empty),
+        .uio2ip_tx_st0_misc_parity         (uio2ip_tx_st0_misc_parity),
 
-        .uio2ip_tx_st1_dvalid              (1'b0),
-        .uio2ip_tx_st1_sop                 (1'b0),
-        .uio2ip_tx_st1_eop                 (1'b0),
-        .uio2ip_tx_st1_data                (256'h0),
-        .uio2ip_tx_st1_data_parity         (8'h0),
-        .uio2ip_tx_st1_hdr                 (128'h0),
-        .uio2ip_tx_st1_hdr_parity          (4'h0),
-        .uio2ip_tx_st1_hvalid              (1'b0),
-        .uio2ip_tx_st1_prefix              (32'h0),
-        .uio2ip_tx_st1_prefix_parity       (1'b0),
-        .uio2ip_tx_st1_pvalid              (1'b0),
-        .uio2ip_tx_st1_empty               (3'h0),
-        .uio2ip_tx_st1_misc_parity         (1'b0),
+        .uio2ip_tx_st1_dvalid              (uio2ip_tx_st1_dvalid),
+        .uio2ip_tx_st1_sop                 (uio2ip_tx_st1_sop),
+        .uio2ip_tx_st1_eop                 (uio2ip_tx_st1_eop),
+        .uio2ip_tx_st1_data                (uio2ip_tx_st1_data),
+        .uio2ip_tx_st1_data_parity         (uio2ip_tx_st1_data_parity),
+        .uio2ip_tx_st1_hdr                 (uio2ip_tx_st1_hdr),
+        .uio2ip_tx_st1_hdr_parity          (uio2ip_tx_st1_hdr_parity),
+        .uio2ip_tx_st1_hvalid              (uio2ip_tx_st1_hvalid),
+        .uio2ip_tx_st1_prefix              (uio2ip_tx_st1_prefix),
+        .uio2ip_tx_st1_prefix_parity       (uio2ip_tx_st1_prefix_parity),
+        .uio2ip_tx_st1_pvalid              (uio2ip_tx_st1_pvalid),
+        .uio2ip_tx_st1_empty               (uio2ip_tx_st1_empty),
+        .uio2ip_tx_st1_misc_parity         (uio2ip_tx_st1_misc_parity),
 
-        .uio2ip_tx_st2_dvalid              (1'b0),
-        .uio2ip_tx_st2_sop                 (1'b0),
-        .uio2ip_tx_st2_eop                 (1'b0),
-        .uio2ip_tx_st2_data                (256'h0),
-        .uio2ip_tx_st2_data_parity         (8'h0),
-        .uio2ip_tx_st2_hdr                 (128'h0),
-        .uio2ip_tx_st2_hdr_parity          (4'h0),
-        .uio2ip_tx_st2_hvalid              (1'b0),
-        .uio2ip_tx_st2_prefix              (32'h0),
-        .uio2ip_tx_st2_prefix_parity       (1'b0),
-        .uio2ip_tx_st2_pvalid              (1'b0),
-        .uio2ip_tx_st2_empty               (3'h0),
-        .uio2ip_tx_st2_misc_parity         (1'b0),
+        .uio2ip_tx_st2_dvalid              (uio2ip_tx_st2_dvalid),
+        .uio2ip_tx_st2_sop                 (uio2ip_tx_st2_sop),
+        .uio2ip_tx_st2_eop                 (uio2ip_tx_st2_eop),
+        .uio2ip_tx_st2_data                (uio2ip_tx_st2_data),
+        .uio2ip_tx_st2_data_parity         (uio2ip_tx_st2_data_parity),
+        .uio2ip_tx_st2_hdr                 (uio2ip_tx_st2_hdr),
+        .uio2ip_tx_st2_hdr_parity          (uio2ip_tx_st2_hdr_parity),
+        .uio2ip_tx_st2_hvalid              (uio2ip_tx_st2_hvalid),
+        .uio2ip_tx_st2_prefix              (uio2ip_tx_st2_prefix),
+        .uio2ip_tx_st2_prefix_parity       (uio2ip_tx_st2_prefix_parity),
+        .uio2ip_tx_st2_pvalid              (uio2ip_tx_st2_pvalid),
+        .uio2ip_tx_st2_empty               (uio2ip_tx_st2_empty),
+        .uio2ip_tx_st2_misc_parity         (uio2ip_tx_st2_misc_parity),
 
-        .uio2ip_tx_st3_dvalid              (1'b0),
-        .uio2ip_tx_st3_sop                 (1'b0),
-        .uio2ip_tx_st3_eop                 (1'b0),
-        .uio2ip_tx_st3_data                (256'h0),
-        .uio2ip_tx_st3_data_parity         (8'h0),
-        .uio2ip_tx_st3_hdr                 (128'h0),
-        .uio2ip_tx_st3_hdr_parity          (4'h0),
-        .uio2ip_tx_st3_hvalid              (1'b0),
-        .uio2ip_tx_st3_prefix              (32'h0),
-        .uio2ip_tx_st3_prefix_parity       (1'b0),
-        .uio2ip_tx_st3_pvalid              (1'b0),
-        .uio2ip_tx_st3_empty               (3'h0),
-        .uio2ip_tx_st3_misc_parity         (1'b0),
+        .uio2ip_tx_st3_dvalid              (uio2ip_tx_st3_dvalid),
+        .uio2ip_tx_st3_sop                 (uio2ip_tx_st3_sop),
+        .uio2ip_tx_st3_eop                 (uio2ip_tx_st3_eop),
+        .uio2ip_tx_st3_data                (uio2ip_tx_st3_data),
+        .uio2ip_tx_st3_data_parity         (uio2ip_tx_st3_data_parity),
+        .uio2ip_tx_st3_hdr                 (uio2ip_tx_st3_hdr),
+        .uio2ip_tx_st3_hdr_parity          (uio2ip_tx_st3_hdr_parity),
+        .uio2ip_tx_st3_hvalid              (uio2ip_tx_st3_hvalid),
+        .uio2ip_tx_st3_prefix              (uio2ip_tx_st3_prefix),
+        .uio2ip_tx_st3_prefix_parity       (uio2ip_tx_st3_prefix_parity),
+        .uio2ip_tx_st3_pvalid              (uio2ip_tx_st3_pvalid),
+        .uio2ip_tx_st3_empty               (uio2ip_tx_st3_empty),
+        .uio2ip_tx_st3_misc_parity         (uio2ip_tx_st3_misc_parity),
 
-        // UIO RX streams 0-3 (IP→user): leave outputs unconnected
-        .ip2uio_rx_st0_dvalid              (), .ip2uio_rx_st0_sop    (), .ip2uio_rx_st0_eop         (),
-        .ip2uio_rx_st0_data                (), .ip2uio_rx_st0_data_parity (), .ip2uio_rx_st0_hdr    (),
-        .ip2uio_rx_st0_hdr_parity          (), .ip2uio_rx_st0_hvalid (), .ip2uio_rx_st0_prefix      (),
-        .ip2uio_rx_st0_prefix_parity       (), .ip2uio_rx_st0_pvalid (), .ip2uio_rx_st0_bar         (),
-        .ip2uio_rx_st0_pfnum               (), .ip2uio_rx_st0_empty  (), .ip2uio_rx_st0_misc_parity (),
-        .ip2uio_rx_st0_passthrough         (),
+        // UIO RX streams 0-3 (R-Tile -> wrapper)
+        .ip2uio_rx_st0_dvalid              (ip2uio_rx_st0_dvalid),
+        .ip2uio_rx_st0_sop                 (ip2uio_rx_st0_sop),
+        .ip2uio_rx_st0_eop                 (ip2uio_rx_st0_eop),
+        .ip2uio_rx_st0_data                (ip2uio_rx_st0_data),
+        .ip2uio_rx_st0_data_parity         (ip2uio_rx_st0_data_parity),
+        .ip2uio_rx_st0_hdr                 (ip2uio_rx_st0_hdr),
+        .ip2uio_rx_st0_hdr_parity          (ip2uio_rx_st0_hdr_parity),
+        .ip2uio_rx_st0_hvalid              (ip2uio_rx_st0_hvalid),
+        .ip2uio_rx_st0_prefix              (ip2uio_rx_st0_prefix),
+        .ip2uio_rx_st0_prefix_parity       (ip2uio_rx_st0_prefix_parity),
+        .ip2uio_rx_st0_pvalid              (ip2uio_rx_st0_pvalid),
+        .ip2uio_rx_st0_bar                 (ip2uio_rx_st0_bar),
+        .ip2uio_rx_st0_pfnum               (ip2uio_rx_st0_pfnum),
+        .ip2uio_rx_st0_misc_parity         (ip2uio_rx_st0_misc_parity),
+        .ip2uio_rx_st0_empty               (ip2uio_rx_st0_empty),
+        .ip2uio_rx_st0_passthrough         (ip2uio_rx_st0_passthrough),
 
-        .ip2uio_rx_st1_dvalid              (), .ip2uio_rx_st1_sop    (), .ip2uio_rx_st1_eop         (),
-        .ip2uio_rx_st1_data                (), .ip2uio_rx_st1_data_parity (), .ip2uio_rx_st1_hdr    (),
-        .ip2uio_rx_st1_hdr_parity          (), .ip2uio_rx_st1_hvalid (), .ip2uio_rx_st1_prefix      (),
-        .ip2uio_rx_st1_prefix_parity       (), .ip2uio_rx_st1_pvalid (), .ip2uio_rx_st1_bar         (),
-        .ip2uio_rx_st1_pfnum               (), .ip2uio_rx_st1_empty  (), .ip2uio_rx_st1_misc_parity (),
-        .ip2uio_rx_st1_passthrough         (),
+        .ip2uio_rx_st1_dvalid              (ip2uio_rx_st1_dvalid),
+        .ip2uio_rx_st1_sop                 (ip2uio_rx_st1_sop),
+        .ip2uio_rx_st1_eop                 (ip2uio_rx_st1_eop),
+        .ip2uio_rx_st1_data                (ip2uio_rx_st1_data),
+        .ip2uio_rx_st1_data_parity         (ip2uio_rx_st1_data_parity),
+        .ip2uio_rx_st1_hdr                 (ip2uio_rx_st1_hdr),
+        .ip2uio_rx_st1_hdr_parity          (ip2uio_rx_st1_hdr_parity),
+        .ip2uio_rx_st1_hvalid              (ip2uio_rx_st1_hvalid),
+        .ip2uio_rx_st1_prefix              (ip2uio_rx_st1_prefix),
+        .ip2uio_rx_st1_prefix_parity       (ip2uio_rx_st1_prefix_parity),
+        .ip2uio_rx_st1_pvalid              (ip2uio_rx_st1_pvalid),
+        .ip2uio_rx_st1_bar                 (ip2uio_rx_st1_bar),
+        .ip2uio_rx_st1_pfnum               (ip2uio_rx_st1_pfnum),
+        .ip2uio_rx_st1_misc_parity         (ip2uio_rx_st1_misc_parity),
+        .ip2uio_rx_st1_empty               (ip2uio_rx_st1_empty),
+        .ip2uio_rx_st1_passthrough         (ip2uio_rx_st1_passthrough),
 
-        .ip2uio_rx_st2_dvalid              (), .ip2uio_rx_st2_sop    (), .ip2uio_rx_st2_eop         (),
-        .ip2uio_rx_st2_data                (), .ip2uio_rx_st2_data_parity (), .ip2uio_rx_st2_hdr    (),
-        .ip2uio_rx_st2_hdr_parity          (), .ip2uio_rx_st2_hvalid (), .ip2uio_rx_st2_prefix      (),
-        .ip2uio_rx_st2_prefix_parity       (), .ip2uio_rx_st2_pvalid (), .ip2uio_rx_st2_bar         (),
-        .ip2uio_rx_st2_pfnum               (), .ip2uio_rx_st2_empty  (), .ip2uio_rx_st2_misc_parity (),
-        .ip2uio_rx_st2_passthrough         (),
+        .ip2uio_rx_st2_dvalid              (ip2uio_rx_st2_dvalid),
+        .ip2uio_rx_st2_sop                 (ip2uio_rx_st2_sop),
+        .ip2uio_rx_st2_eop                 (ip2uio_rx_st2_eop),
+        .ip2uio_rx_st2_data                (ip2uio_rx_st2_data),
+        .ip2uio_rx_st2_data_parity         (ip2uio_rx_st2_data_parity),
+        .ip2uio_rx_st2_hdr                 (ip2uio_rx_st2_hdr),
+        .ip2uio_rx_st2_hdr_parity          (ip2uio_rx_st2_hdr_parity),
+        .ip2uio_rx_st2_hvalid              (ip2uio_rx_st2_hvalid),
+        .ip2uio_rx_st2_prefix              (ip2uio_rx_st2_prefix),
+        .ip2uio_rx_st2_prefix_parity       (ip2uio_rx_st2_prefix_parity),
+        .ip2uio_rx_st2_pvalid              (ip2uio_rx_st2_pvalid),
+        .ip2uio_rx_st2_bar                 (ip2uio_rx_st2_bar),
+        .ip2uio_rx_st2_pfnum               (ip2uio_rx_st2_pfnum),
+        .ip2uio_rx_st2_misc_parity         (ip2uio_rx_st2_misc_parity),
+        .ip2uio_rx_st2_empty               (ip2uio_rx_st2_empty),
+        .ip2uio_rx_st2_passthrough         (ip2uio_rx_st2_passthrough),
 
-        .ip2uio_rx_st3_dvalid              (), .ip2uio_rx_st3_sop    (), .ip2uio_rx_st3_eop         (),
-        .ip2uio_rx_st3_data                (), .ip2uio_rx_st3_data_parity (), .ip2uio_rx_st3_hdr    (),
-        .ip2uio_rx_st3_hdr_parity          (), .ip2uio_rx_st3_hvalid (), .ip2uio_rx_st3_prefix      (),
-        .ip2uio_rx_st3_prefix_parity       (), .ip2uio_rx_st3_pvalid (), .ip2uio_rx_st3_bar         (),
-        .ip2uio_rx_st3_pfnum               (), .ip2uio_rx_st3_empty  (), .ip2uio_rx_st3_misc_parity (),
-        .ip2uio_rx_st3_passthrough         (),
+        .ip2uio_rx_st3_dvalid              (ip2uio_rx_st3_dvalid),
+        .ip2uio_rx_st3_sop                 (ip2uio_rx_st3_sop),
+        .ip2uio_rx_st3_eop                 (ip2uio_rx_st3_eop),
+        .ip2uio_rx_st3_data                (ip2uio_rx_st3_data),
+        .ip2uio_rx_st3_data_parity         (ip2uio_rx_st3_data_parity),
+        .ip2uio_rx_st3_hdr                 (ip2uio_rx_st3_hdr),
+        .ip2uio_rx_st3_hdr_parity          (ip2uio_rx_st3_hdr_parity),
+        .ip2uio_rx_st3_hvalid              (ip2uio_rx_st3_hvalid),
+        .ip2uio_rx_st3_prefix              (ip2uio_rx_st3_prefix),
+        .ip2uio_rx_st3_prefix_parity       (ip2uio_rx_st3_prefix_parity),
+        .ip2uio_rx_st3_pvalid              (ip2uio_rx_st3_pvalid),
+        .ip2uio_rx_st3_bar                 (ip2uio_rx_st3_bar),
+        .ip2uio_rx_st3_pfnum               (ip2uio_rx_st3_pfnum),
+        .ip2uio_rx_st3_misc_parity         (ip2uio_rx_st3_misc_parity),
+        .ip2uio_rx_st3_empty               (ip2uio_rx_st3_empty),
+        .ip2uio_rx_st3_passthrough         (ip2uio_rx_st3_passthrough),
 
-        // UIO RX credit acks (outputs, leave unconnected)
-        .ip2uio_rx_st_Hcrdt_init_ack       (),
-        .ip2uio_rx_st_Dcrdt_init_ack       (),
+        // UIO RX credit acks — wrapper consumes via intel_cxl_pio_ed_top
+        .ip2uio_rx_st_Hcrdt_init_ack       (ip2uio_rx_st_Hcrdt_init_ack),
+        .ip2uio_rx_st_Dcrdt_init_ack       (ip2uio_rx_st_Dcrdt_init_ack),
 
         // ====================================================================
-        // AER Error Reporting — tied off
+        // AER Error Reporting — wrapper drives usr2ip_*, consumes ip2usr_*
         // ====================================================================
-        .usr2ip_app_err_valid              (1'b0),
-        .usr2ip_app_err_hdr                (128'h0),
-        .usr2ip_app_err_info               (16'h0),
-        .usr2ip_app_err_func_num           (16'h0),
-        .ip2usr_app_err_ready              (),
-        .ip2usr_serr_out                   (),
-        .ip2usr_aermsg_correctable_valid   (), .ip2usr_aermsg_uncorrectable_valid (),
-        .ip2usr_aermsg_fmt                 (), .ip2usr_aermsg_type    (), .ip2usr_aermsg_length  (),
-        .ip2usr_aermsg_tc                  (), .ip2usr_aermsg_td      (), .ip2usr_aermsg_ep      (),
-        .ip2usr_aermsg_ro                  (), .ip2usr_aermsg_ns      (), .ip2usr_aermsg_ido     (),
-        .ip2usr_aermsg_th                  (), .ip2usr_aermsg_fep     (),
-        .ip2usr_aermsg_header              (),
-        .ip2usr_aermsg_dlpes               (), .ip2usr_aermsg_sdes    (), .ip2usr_aermsg_tpbes   (),
-        .ip2usr_aermsg_fcpes               (), .ip2usr_aermsg_cts     (), .ip2usr_aermsg_cas     (),
-        .ip2usr_aermsg_ucs                 (), .ip2usr_aermsg_ros     (), .ip2usr_aermsg_mts     (),
-        .ip2usr_aermsg_ees                 (), .ip2usr_aermsg_ures    (), .ip2usr_aermsg_avs     (),
-        .ip2usr_aermsg_uies                (), .ip2usr_aermsg_cies    (), .ip2usr_aermsg_res     (),
-        .ip2usr_aermsg_hlos                (), .ip2usr_aermsg_bds     (), .ip2usr_aermsg_pts     (),
-        .ip2usr_aermsg_anes                (), .ip2usr_aermsg_rtts    (), .ip2usr_aermsg_und     (),
-        .ip2usr_aermsg_bts                 (), .ip2usr_aermsg_at      (), .ip2usr_aermsg_rrs     (),
-        .ip2usr_aermsg_aebs                (), .ip2usr_aermsg_anf     (), .ip2usr_aermsg_mbts    (),
+        .usr2ip_app_err_valid              (usr2ip_app_err_valid),
+        .usr2ip_app_err_hdr                (usr2ip_app_err_hdr),
+        .usr2ip_app_err_info               (usr2ip_app_err_info),
+        .usr2ip_app_err_func_num           (usr2ip_app_err_func_num),
+        .ip2usr_app_err_ready              (ip2usr_app_err_ready),
+        .ip2usr_serr_out                   (ip2usr_serr_out),
+        .ip2usr_aermsg_correctable_valid   (ip2usr_aermsg_correctable_valid),
+        .ip2usr_aermsg_uncorrectable_valid (ip2usr_aermsg_uncorrectable_valid),
+        .ip2usr_aermsg_fmt                 (ip2usr_aermsg_fmt),
+        .ip2usr_aermsg_type                (ip2usr_aermsg_type),
+        .ip2usr_aermsg_length              (ip2usr_aermsg_length),
+        .ip2usr_aermsg_tc                  (ip2usr_aermsg_tc),
+        .ip2usr_aermsg_td                  (ip2usr_aermsg_td),
+        .ip2usr_aermsg_ep                  (ip2usr_aermsg_ep),
+        .ip2usr_aermsg_ro                  (ip2usr_aermsg_ro),
+        .ip2usr_aermsg_ns                  (ip2usr_aermsg_ns),
+        .ip2usr_aermsg_ido                 (ip2usr_aermsg_ido),
+        .ip2usr_aermsg_th                  (ip2usr_aermsg_th),
+        .ip2usr_aermsg_fep                 (ip2usr_aermsg_fep),
+        .ip2usr_aermsg_header              (ip2usr_aermsg_header),
+        .ip2usr_aermsg_dlpes               (ip2usr_aermsg_dlpes),
+        .ip2usr_aermsg_sdes                (ip2usr_aermsg_sdes),
+        .ip2usr_aermsg_tpbes               (ip2usr_aermsg_tpbes),
+        .ip2usr_aermsg_fcpes               (ip2usr_aermsg_fcpes),
+        .ip2usr_aermsg_cts                 (ip2usr_aermsg_cts),
+        .ip2usr_aermsg_cas                 (ip2usr_aermsg_cas),
+        .ip2usr_aermsg_ucs                 (ip2usr_aermsg_ucs),
+        .ip2usr_aermsg_ros                 (ip2usr_aermsg_ros),
+        .ip2usr_aermsg_mts                 (ip2usr_aermsg_mts),
+        .ip2usr_aermsg_ees                 (ip2usr_aermsg_ees),
+        .ip2usr_aermsg_ures                (ip2usr_aermsg_ures),
+        .ip2usr_aermsg_avs                 (ip2usr_aermsg_avs),
+        .ip2usr_aermsg_uies                (ip2usr_aermsg_uies),
+        .ip2usr_aermsg_cies                (ip2usr_aermsg_cies),
+        .ip2usr_aermsg_res                 (ip2usr_aermsg_res),
+        .ip2usr_aermsg_hlos                (ip2usr_aermsg_hlos),
+        .ip2usr_aermsg_bds                 (ip2usr_aermsg_bds),
+        .ip2usr_aermsg_pts                 (ip2usr_aermsg_pts),
+        .ip2usr_aermsg_anes                (ip2usr_aermsg_anes),
+        .ip2usr_aermsg_rtts                (ip2usr_aermsg_rtts),
+        .ip2usr_aermsg_und                 (ip2usr_aermsg_und),
+        .ip2usr_aermsg_bts                 (ip2usr_aermsg_bts),
+        .ip2usr_aermsg_at                  (ip2usr_aermsg_at),
+        .ip2usr_aermsg_rrs                 (ip2usr_aermsg_rrs),
+        .ip2usr_aermsg_aebs                (ip2usr_aermsg_aebs),
+        .ip2usr_aermsg_anf                 (ip2usr_aermsg_anf),
+        .ip2usr_aermsg_mbts                (ip2usr_aermsg_mbts),
 
         // ====================================================================
-        // Debug AVMM — tied off
+        // Debug AVMM — wrapper-driven
         // ====================================================================
-        .usr2ip_debug_address              (20'h0),
-        .usr2ip_debug_write                (1'b0),
-        .usr2ip_debug_read                 (1'b0),
-        .usr2ip_debug_writedata            (32'h0),
-        .usr2ip_debug_byteenable           (4'hF),
-        .ip2usr_debug_readdata             (),
-        .ip2usr_debug_readdatavalid        (),
-        .ip2usr_debug_waitrequest          ()
+        .usr2ip_debug_address              (usr2ip_debug_address),
+        .usr2ip_debug_write                (usr2ip_debug_write),
+        .usr2ip_debug_read                 (usr2ip_debug_read),
+        .usr2ip_debug_writedata            (usr2ip_debug_writedata),
+        .usr2ip_debug_byteenable           (usr2ip_debug_byteenable),
+        .ip2usr_debug_readdata             (ip2usr_debug_readdata),
+        .ip2usr_debug_readdatavalid        (ip2usr_debug_readdatavalid),
+        .ip2usr_debug_waitrequest          (ip2usr_debug_waitrequest)
+    );
+
+    // ========================================================================
+    // Intel CXL Type-2 Example Design Wrapper (Task 4)
+    //
+    // Restores the Intel example-design wrapper between the R-Tile and the
+    // user logic. The wrapper contains afu_top (AXI master 0/1 to the
+    // R-Tile's cafu interface), cafu_csr0_wrapper (DVSEC), ex_default_csr_top
+    // (CSR AVMM), intel_cxl_pio_ed_top (UIO TLP path), and quiesce/reset
+    // glue. Bridge net names match firesim_qts canonical
+    // (ip2uio_*/uio2ip_*/cafu2ip_*/ip2cafu_* convention).
+    //
+    // DRAM_DISABLE is set in the QSF; the wrapper's `ifndef DRAM_DISABLE
+    // DDR blocks are skipped (vortex's emif_0/1 own the DDR pins).
+    //
+    // Multi-driver interim state: wrapper drives cafu2ip_aximm0/1_* bridge
+    // nets that are not yet routed into the R-Tile (R-Tile still binds to
+    // axi_*/dma_* from RocketChip). Task 5 will sever RocketChip and route
+    // wrapper's master ports into the R-Tile.
+    // ========================================================================
+    ed_top_wrapper_typ2 ed_top_wrapper_typ2_inst (
+        // Clocks
+        .ip2hdm_clk                        (ip2hdm_clk),
+        // Resets
+        .ip2hdm_reset_n                    (ip2hdm_reset_n),
+
+        // MSI-X / PF config (R-Tile -> wrapper)
+        .pf0_msix_enable                   (pf0_msix_enable),
+        .pf0_msix_fn_mask                  (pf0_msix_fn_mask),
+        .pf1_msix_enable                   (pf1_msix_enable),
+        .pf1_msix_fn_mask                  (pf1_msix_fn_mask),
+        .dev_serial_num                    (dev_serial_num),
+        .dev_serial_num_valid              (dev_serial_num_valid),
+        .pf0_max_payload_size              (pf0_max_payload_size),
+        .pf0_max_read_request_size         (pf0_max_read_request_size),
+        .pf0_bus_master_en                 (pf0_bus_master_en),
+        .pf0_memory_access_en              (pf0_memory_access_en),
+        .pf1_max_payload_size              (pf1_max_payload_size),
+        .pf1_max_read_request_size         (pf1_max_read_request_size),
+        .pf1_bus_master_en                 (pf1_bus_master_en),
+        .pf1_memory_access_en              (pf1_memory_access_en),
+
+        // CCV AFU configuration (R-Tile -> wrapper)
+        .ccv_afu_conf_base_addr_high       (ccv_afu_conf_base_addr_high),
+        .ccv_afu_conf_base_addr_high_valid (ccv_afu_conf_base_addr_high_valid),
+        .ccv_afu_conf_base_addr_low        (ccv_afu_conf_base_addr_low),
+        .ccv_afu_conf_base_addr_low_valid  (ccv_afu_conf_base_addr_low_valid),
+
+        // ====================================================================
+        // AXI4 Master 0 (wrapper afu_top drives, R-Tile cafu_aximm0 consumes)
+        // Wrapper drives the cafu2ip_aximm0_* bridge nets. R-Tile is still
+        // bound to axi_* (RocketChip) — Task 5 will sever.
+        // Wrapper's response inputs (axi0_*ready / axi0_b*/r*) are bound to
+        // axi_* directly so the wrapper observes the R-Tile responses.
+        // ====================================================================
+        .axi0_awid                         (cafu2ip_aximm0_awid),
+        .axi0_awaddr                       (cafu2ip_aximm0_awaddr),
+        .axi0_awlen                        (cafu2ip_aximm0_awlen),
+        .axi0_awsize                       (cafu2ip_aximm0_awsize),
+        .axi0_awburst                      (cafu2ip_aximm0_awburst),
+        .axi0_awprot                       (cafu2ip_aximm0_awprot),
+        .axi0_awqos                        (cafu2ip_aximm0_awqos),
+        .axi0_awuser                       (cafu2ip_aximm0_awuser),
+        .axi0_awvalid                      (cafu2ip_aximm0_awvalid),
+        .axi0_awcache                      (cafu2ip_aximm0_awcache),
+        .axi0_awlock                       (cafu2ip_aximm0_awlock),
+        .axi0_awregion                     (cafu2ip_aximm0_awregion),
+        .axi0_awatop                       (cafu2ip_aximm0_awatop),
+        .axi0_awready                      (axi_awready),
+
+        .axi0_wdata                        (cafu2ip_aximm0_wdata),
+        .axi0_wstrb                        (cafu2ip_aximm0_wstrb),
+        .axi0_wlast                        (cafu2ip_aximm0_wlast),
+        .axi0_wuser                        (cafu2ip_aximm0_wuser),
+        .axi0_wvalid                       (cafu2ip_aximm0_wvalid),
+        .axi0_wready                       (axi_wready),
+
+        .axi0_bid                          (axi_bid),
+        .axi0_bresp                        (axi_bresp),
+        .axi0_buser                        (axi_buser),
+        .axi0_bvalid                       (axi_bvalid),
+        .axi0_bready                       (cafu2ip_aximm0_bready),
+
+        .axi0_arid                         (cafu2ip_aximm0_arid),
+        .axi0_araddr                       (cafu2ip_aximm0_araddr),
+        .axi0_arlen                        (cafu2ip_aximm0_arlen),
+        .axi0_arsize                       (cafu2ip_aximm0_arsize),
+        .axi0_arburst                      (cafu2ip_aximm0_arburst),
+        .axi0_arprot                       (cafu2ip_aximm0_arprot),
+        .axi0_arqos                        (cafu2ip_aximm0_arqos),
+        .axi0_aruser                       (cafu2ip_aximm0_aruser),
+        .axi0_arvalid                      (cafu2ip_aximm0_arvalid),
+        .axi0_arcache                      (cafu2ip_aximm0_arcache),
+        .axi0_arlock                       (cafu2ip_aximm0_arlock),
+        .axi0_arregion                     (cafu2ip_aximm0_arregion),
+        .axi0_arready                      (axi_arready),
+
+        .axi0_rid                          (axi_rid),
+        .axi0_rdata                        (axi_rdata),
+        .axi0_rresp                        (axi_rresp),
+        .axi0_rlast                        (axi_rlast),
+        .axi0_ruser                        (2'b00),  // R-Tile drives 2'b ruser; vortex axi_ruser is 1-bit. Tie to 0 here (wrapper rresponse path).
+        .axi0_rvalid                       (axi_rvalid),
+        .axi0_rready                       (cafu2ip_aximm0_rready),
+
+        // ====================================================================
+        // AXI4 Master 1 (wrapper afu_top user-AFU port) — bridge nets;
+        // R-Tile still bound to dma_*. Wrapper response inputs read dma_*.
+        // ====================================================================
+        .axi1_awid                         (cafu2ip_aximm1_awid),
+        .axi1_awaddr                       (cafu2ip_aximm1_awaddr),
+        .axi1_awlen                        (cafu2ip_aximm1_awlen),
+        .axi1_awsize                       (cafu2ip_aximm1_awsize),
+        .axi1_awburst                      (cafu2ip_aximm1_awburst),
+        .axi1_awprot                       (cafu2ip_aximm1_awprot),
+        .axi1_awqos                        (cafu2ip_aximm1_awqos),
+        .axi1_awuser                       (cafu2ip_aximm1_awuser),
+        .axi1_awvalid                      (cafu2ip_aximm1_awvalid),
+        .axi1_awcache                      (cafu2ip_aximm1_awcache),
+        .axi1_awlock                       (cafu2ip_aximm1_awlock),
+        .axi1_awregion                     (cafu2ip_aximm1_awregion),
+        .axi1_awatop                       (cafu2ip_aximm1_awatop),
+        .axi1_awready                      (dma_awready),
+
+        .axi1_wdata                        (cafu2ip_aximm1_wdata),
+        .axi1_wstrb                        (cafu2ip_aximm1_wstrb),
+        .axi1_wlast                        (cafu2ip_aximm1_wlast),
+        .axi1_wuser                        (cafu2ip_aximm1_wuser),
+        .axi1_wvalid                       (cafu2ip_aximm1_wvalid),
+        .axi1_wready                       (dma_wready),
+
+        .axi1_bid                          (dma_bid),
+        .axi1_bresp                        (dma_bresp),
+        .axi1_buser                        (4'h0),       // R-Tile ip2cafu_aximm1_buser left open in vortex; tie wrapper response to 0
+        .axi1_bvalid                       (dma_bvalid),
+        .axi1_bready                       (cafu2ip_aximm1_bready),
+
+        .axi1_arid                         (cafu2ip_aximm1_arid),
+        .axi1_araddr                       (cafu2ip_aximm1_araddr),
+        .axi1_arlen                        (cafu2ip_aximm1_arlen),
+        .axi1_arsize                       (cafu2ip_aximm1_arsize),
+        .axi1_arburst                      (cafu2ip_aximm1_arburst),
+        .axi1_arprot                       (cafu2ip_aximm1_arprot),
+        .axi1_arqos                        (cafu2ip_aximm1_arqos),
+        .axi1_aruser                       (cafu2ip_aximm1_aruser),
+        .axi1_arvalid                      (cafu2ip_aximm1_arvalid),
+        .axi1_arcache                      (cafu2ip_aximm1_arcache),
+        .axi1_arlock                       (cafu2ip_aximm1_arlock),
+        .axi1_arregion                     (cafu2ip_aximm1_arregion),
+        .axi1_arready                      (dma_arready),
+
+        .axi1_rid                          (dma_rid),
+        .axi1_rdata                        (dma_rdata),
+        .axi1_rresp                        (dma_rresp),
+        .axi1_rlast                        (dma_rlast),
+        .axi1_ruser                        (2'b00),      // R-Tile ip2cafu_aximm1_ruser unused in vortex; tie to 0
+        .axi1_rvalid                       (dma_rvalid),
+        .axi1_rready                       (cafu2ip_aximm1_rready),
+
+        // ====================================================================
+        // AXI-ST coherency interface (R-Tile -> wrapper)
+        // ====================================================================
+        .ip2cafu_axistd0_tvalid            (ip2cafu_axistd0_tvalid),
+        .ip2cafu_axistd0_tdata             (ip2cafu_axistd0_tdata),
+        .ip2cafu_axistd0_tstrb             (ip2cafu_axistd0_tstrb),
+        .ip2cafu_axistd0_tdest             (ip2cafu_axistd0_tdest),
+        .ip2cafu_axistd0_tkeep             (ip2cafu_axistd0_tkeep),
+        .ip2cafu_axistd0_tlast             (ip2cafu_axistd0_tlast),
+        .ip2cafu_axistd0_tid               (ip2cafu_axistd0_tid),
+        .ip2cafu_axistd0_tuser             (ip2cafu_axistd0_tuser),
+        .cafu2ip_axistd0_tready            (cafu2ip_axistd0_tready),
+        .ip2cafu_axisth0_tvalid            (ip2cafu_axisth0_tvalid),
+        .ip2cafu_axisth0_tdata             (ip2cafu_axisth0_tdata),
+        .ip2cafu_axisth0_tstrb             (ip2cafu_axisth0_tstrb),
+        .ip2cafu_axisth0_tdest             (ip2cafu_axisth0_tdest),
+        .ip2cafu_axisth0_tkeep             (ip2cafu_axisth0_tkeep),
+        .ip2cafu_axisth0_tlast             (ip2cafu_axisth0_tlast),
+        .ip2cafu_axisth0_tid               (ip2cafu_axisth0_tid),
+        .ip2cafu_axisth0_tuser             (ip2cafu_axisth0_tuser),
+        .cafu2ip_axisth0_tready            (cafu2ip_axisth0_tready),
+        .ip2cafu_axistd1_tvalid            (ip2cafu_axistd1_tvalid),
+        .ip2cafu_axistd1_tdata             (ip2cafu_axistd1_tdata),
+        .ip2cafu_axistd1_tstrb             (ip2cafu_axistd1_tstrb),
+        .ip2cafu_axistd1_tdest             (ip2cafu_axistd1_tdest),
+        .ip2cafu_axistd1_tkeep             (ip2cafu_axistd1_tkeep),
+        .ip2cafu_axistd1_tlast             (ip2cafu_axistd1_tlast),
+        .ip2cafu_axistd1_tid               (ip2cafu_axistd1_tid),
+        .ip2cafu_axistd1_tuser             (ip2cafu_axistd1_tuser),
+        .cafu2ip_axistd1_tready            (cafu2ip_axistd1_tready),
+        .ip2cafu_axisth1_tvalid            (ip2cafu_axisth1_tvalid),
+        .ip2cafu_axisth1_tdata             (ip2cafu_axisth1_tdata),
+        .ip2cafu_axisth1_tstrb             (ip2cafu_axisth1_tstrb),
+        .ip2cafu_axisth1_tdest             (ip2cafu_axisth1_tdest),
+        .ip2cafu_axisth1_tkeep             (ip2cafu_axisth1_tkeep),
+        .ip2cafu_axisth1_tlast             (ip2cafu_axisth1_tlast),
+        .ip2cafu_axisth1_tid               (ip2cafu_axisth1_tid),
+        .ip2cafu_axisth1_tuser             (ip2cafu_axisth1_tuser),
+        .cafu2ip_axisth1_tready            (cafu2ip_axisth1_tready),
+
+        // CSR DVSEC config (wrapper drives cafu2ip, R-Tile drives ip2cafu)
+        .cafu2ip_csr0_cfg_if               (cafu2ip_csr0_cfg_if),
+        .ip2cafu_csr0_cfg_if               (ip2cafu_csr0_cfg_if),
+
+        // Quiesce + CXL reset handshake (wrapper-driven)
+        .ip2cafu_quiesce_req               (ip2cafu_quiesce_req),
+        .cafu2ip_quiesce_ack               (cafu2ip_quiesce_ack),
+        .usr2ip_cxlreset_initiate          (usr2ip_cxlreset_initiate),
+        .ip2usr_cxlreset_req               (ip2usr_cxlreset_req),
+        .usr2ip_cxlreset_ack               (usr2ip_cxlreset_ack),
+        .ip2usr_cxlreset_error             (ip2usr_cxlreset_error),
+        .ip2usr_cxlreset_complete          (ip2usr_cxlreset_complete),
+
+        // GPF Phase 2 handshake — wrapper port names use _i / _o
+        .ip2usr_gpf_ph2_req_i              (ip2usr_gpf_ph2_req_o),
+        .usr2ip_gpf_ph2_ack_o              (usr2ip_gpf_ph2_ack_i),
+
+        // Cache eviction policy
+        .usr2ip_cache_evict_policy         (usr2ip_cache_evict_policy),
+
+        // CAFU AVMM — wrapper drives readdata/waitrequest, R-Tile drives addr/data
+        .ip2cafu_avmm_clk                  (ip2cafu_avmm_clk),
+        .ip2cafu_avmm_rstn                 (ip2cafu_avmm_rstn),
+        .cafu2ip_avmm_waitrequest          (cafu2ip_avmm_waitrequest),
+        .cafu2ip_avmm_readdata             (cafu2ip_avmm_readdata),
+        .cafu2ip_avmm_readdatavalid        (cafu2ip_avmm_readdatavalid),
+        .ip2cafu_avmm_writedata            (ip2cafu_avmm_writedata),
+        .ip2cafu_avmm_poison               (ip2cafu_avmm_poison),
+        .ip2cafu_avmm_address              (ip2cafu_avmm_address[21:0]),  // R-Tile gives [63:0]; wrapper port is [21:0]
+        .ip2cafu_avmm_write                (ip2cafu_avmm_write),
+        .ip2cafu_avmm_read                 (ip2cafu_avmm_read),
+        .ip2cafu_avmm_byteenable           (ip2cafu_avmm_byteenable),
+
+        // CSR AVMM (ex_default_csr_top inside wrapper)
+        .ip2csr_avmm_clk                   (ip2csr_avmm_clk),
+        .ip2csr_avmm_rstn                  (ip2csr_avmm_rstn),
+        .csr2ip_avmm_waitrequest           (csr2ip_avmm_waitrequest),
+        .csr2ip_avmm_readdata              (csr2ip_avmm_readdata),
+        .csr2ip_avmm_readdatavalid         (csr2ip_avmm_readdatavalid),
+        .ip2csr_avmm_writedata             (ip2csr_avmm_writedata),
+        .ip2csr_avmm_poison                (ip2csr_avmm_poison),
+        .ip2csr_avmm_address               (ip2csr_avmm_address),
+        .ip2csr_avmm_write                 (ip2csr_avmm_write),
+        .ip2csr_avmm_read                  (ip2csr_avmm_read),
+        .ip2csr_avmm_byteenable            (ip2csr_avmm_byteenable),
+
+        // intel_cxl_pio_ed_top — UIO RX/TX 4-segment AVST
+        // Wrapper input port names (header/payload/tlp_prfx) map to bridge nets
+        // (hdr/data/prefix) declared in Task 3 per the canonical convention.
+        .ed_rx_st0_bar_i                   (ip2uio_rx_st0_bar),
+        .ed_rx_st1_bar_i                   (ip2uio_rx_st1_bar),
+        .ed_rx_st2_bar_i                   (ip2uio_rx_st2_bar),
+        .ed_rx_st3_bar_i                   (ip2uio_rx_st3_bar),
+        .ed_rx_st0_eop_i                   (ip2uio_rx_st0_eop),
+        .ed_rx_st1_eop_i                   (ip2uio_rx_st1_eop),
+        .ed_rx_st2_eop_i                   (ip2uio_rx_st2_eop),
+        .ed_rx_st3_eop_i                   (ip2uio_rx_st3_eop),
+        .ed_rx_st0_header_i                (ip2uio_rx_st0_hdr),
+        .ed_rx_st1_header_i                (ip2uio_rx_st1_hdr),
+        .ed_rx_st2_header_i                (ip2uio_rx_st2_hdr),
+        .ed_rx_st3_header_i                (ip2uio_rx_st3_hdr),
+        .ed_rx_st0_payload_i               (ip2uio_rx_st0_data),
+        .ed_rx_st1_payload_i               (ip2uio_rx_st1_data),
+        .ed_rx_st2_payload_i               (ip2uio_rx_st2_data),
+        .ed_rx_st3_payload_i               (ip2uio_rx_st3_data),
+        .ed_rx_st0_sop_i                   (ip2uio_rx_st0_sop),
+        .ed_rx_st1_sop_i                   (ip2uio_rx_st1_sop),
+        .ed_rx_st2_sop_i                   (ip2uio_rx_st2_sop),
+        .ed_rx_st3_sop_i                   (ip2uio_rx_st3_sop),
+        .ed_rx_st0_hvalid_i                (ip2uio_rx_st0_hvalid),
+        .ed_rx_st1_hvalid_i                (ip2uio_rx_st1_hvalid),
+        .ed_rx_st2_hvalid_i                (ip2uio_rx_st2_hvalid),
+        .ed_rx_st3_hvalid_i                (ip2uio_rx_st3_hvalid),
+        .ed_rx_st0_dvalid_i                (ip2uio_rx_st0_dvalid),
+        .ed_rx_st1_dvalid_i                (ip2uio_rx_st1_dvalid),
+        .ed_rx_st2_dvalid_i                (ip2uio_rx_st2_dvalid),
+        .ed_rx_st3_dvalid_i                (ip2uio_rx_st3_dvalid),
+        .ed_rx_st0_pvalid_i                (ip2uio_rx_st0_pvalid),
+        .ed_rx_st1_pvalid_i                (ip2uio_rx_st1_pvalid),
+        .ed_rx_st2_pvalid_i                (ip2uio_rx_st2_pvalid),
+        .ed_rx_st3_pvalid_i                (ip2uio_rx_st3_pvalid),
+        .ed_rx_st0_empty_i                 (ip2uio_rx_st0_empty),
+        .ed_rx_st1_empty_i                 (ip2uio_rx_st1_empty),
+        .ed_rx_st2_empty_i                 (ip2uio_rx_st2_empty),
+        .ed_rx_st3_empty_i                 (ip2uio_rx_st3_empty),
+        .ed_rx_st0_pfnum_i                 (ip2uio_rx_st0_pfnum),
+        .ed_rx_st1_pfnum_i                 (ip2uio_rx_st1_pfnum),
+        .ed_rx_st2_pfnum_i                 (ip2uio_rx_st2_pfnum),
+        .ed_rx_st3_pfnum_i                 (ip2uio_rx_st3_pfnum),
+        .ed_rx_st0_tlp_prfx_i              (ip2uio_rx_st0_prefix),
+        .ed_rx_st1_tlp_prfx_i              (ip2uio_rx_st1_prefix),
+        .ed_rx_st2_tlp_prfx_i              (ip2uio_rx_st2_prefix),
+        .ed_rx_st3_tlp_prfx_i              (ip2uio_rx_st3_prefix),
+        .ed_rx_st0_data_parity_i           (ip2uio_rx_st0_data_parity),
+        .ed_rx_st0_hdr_parity_i            (ip2uio_rx_st0_hdr_parity),
+        .ed_rx_st0_tlp_prfx_parity_i       (ip2uio_rx_st0_prefix_parity),
+        .ed_rx_st0_misc_parity_i           (ip2uio_rx_st0_misc_parity),
+        .ed_rx_st1_data_parity_i           (ip2uio_rx_st1_data_parity),
+        .ed_rx_st1_hdr_parity_i            (ip2uio_rx_st1_hdr_parity),
+        .ed_rx_st1_tlp_prfx_parity_i       (ip2uio_rx_st1_prefix_parity),
+        .ed_rx_st1_misc_parity_i           (ip2uio_rx_st1_misc_parity),
+        .ed_rx_st2_data_parity_i           (ip2uio_rx_st2_data_parity),
+        .ed_rx_st2_hdr_parity_i            (ip2uio_rx_st2_hdr_parity),
+        .ed_rx_st2_tlp_prfx_parity_i       (ip2uio_rx_st2_prefix_parity),
+        .ed_rx_st2_misc_parity_i           (ip2uio_rx_st2_misc_parity),
+        .ed_rx_st3_data_parity_i           (ip2uio_rx_st3_data_parity),
+        .ed_rx_st3_hdr_parity_i            (ip2uio_rx_st3_hdr_parity),
+        .ed_rx_st3_tlp_prfx_parity_i       (ip2uio_rx_st3_prefix_parity),
+        .ed_rx_st3_misc_parity_i           (ip2uio_rx_st3_misc_parity),
+        .ed_rx_bus_number                  (ip2uio_bus_number),
+        .ed_rx_device_number               (ip2uio_device_number),
+        .ed_rx_function_number             (3'd0),                       // hardcoded per canonical (no R-Tile output)
+
+        .ed_rx_st_ready_o                  (usr_rx_st_ready),
+
+        // Wrapper clock/reset outputs
+        .ed_clk                            (usr_clk),
+        .ed_rst_n                          (usr_rst_n),
+
+        // UIO TX (wrapper -> R-Tile)
+        .ed_tx_st0_eop_o                   (uio2ip_tx_st0_eop),
+        .ed_tx_st1_eop_o                   (uio2ip_tx_st1_eop),
+        .ed_tx_st2_eop_o                   (uio2ip_tx_st2_eop),
+        .ed_tx_st3_eop_o                   (uio2ip_tx_st3_eop),
+        .ed_tx_st0_header_o                (uio2ip_tx_st0_hdr),
+        .ed_tx_st1_header_o                (uio2ip_tx_st1_hdr),
+        .ed_tx_st2_header_o                (uio2ip_tx_st2_hdr),
+        .ed_tx_st3_header_o                (uio2ip_tx_st3_hdr),
+        .ed_tx_st0_prefix_o                (uio2ip_tx_st0_prefix),
+        .ed_tx_st1_prefix_o                (uio2ip_tx_st1_prefix),
+        .ed_tx_st2_prefix_o                (uio2ip_tx_st2_prefix),
+        .ed_tx_st3_prefix_o                (uio2ip_tx_st3_prefix),
+        .ed_tx_st0_payload_o               (uio2ip_tx_st0_data),
+        .ed_tx_st1_payload_o               (uio2ip_tx_st1_data),
+        .ed_tx_st2_payload_o               (uio2ip_tx_st2_data),
+        .ed_tx_st3_payload_o               (uio2ip_tx_st3_data),
+        .ed_tx_st0_sop_o                   (uio2ip_tx_st0_sop),
+        .ed_tx_st1_sop_o                   (uio2ip_tx_st1_sop),
+        .ed_tx_st2_sop_o                   (uio2ip_tx_st2_sop),
+        .ed_tx_st3_sop_o                   (uio2ip_tx_st3_sop),
+        .ed_tx_st0_dvalid_o                (uio2ip_tx_st0_dvalid),
+        .ed_tx_st1_dvalid_o                (uio2ip_tx_st1_dvalid),
+        .ed_tx_st2_dvalid_o                (uio2ip_tx_st2_dvalid),
+        .ed_tx_st3_dvalid_o                (uio2ip_tx_st3_dvalid),
+        .ed_tx_st0_pvalid_o                (uio2ip_tx_st0_pvalid),
+        .ed_tx_st1_pvalid_o                (uio2ip_tx_st1_pvalid),
+        .ed_tx_st2_pvalid_o                (uio2ip_tx_st2_pvalid),
+        .ed_tx_st3_pvalid_o                (uio2ip_tx_st3_pvalid),
+        .ed_tx_st0_hvalid_o                (uio2ip_tx_st0_hvalid),
+        .ed_tx_st1_hvalid_o                (uio2ip_tx_st1_hvalid),
+        .ed_tx_st2_hvalid_o                (uio2ip_tx_st2_hvalid),
+        .ed_tx_st3_hvalid_o                (uio2ip_tx_st3_hvalid),
+        .ed_tx_st0_data_parity             (uio2ip_tx_st0_data_parity),
+        .ed_tx_st0_hdr_parity              (uio2ip_tx_st0_hdr_parity),
+        .ed_tx_st0_prefix_parity           (uio2ip_tx_st0_prefix_parity),
+        .ed_tx_st0_empty                   (uio2ip_tx_st0_empty),
+        .ed_tx_st0_misc_parity             (uio2ip_tx_st0_misc_parity),
+        .ed_tx_st1_data_parity             (uio2ip_tx_st1_data_parity),
+        .ed_tx_st1_hdr_parity              (uio2ip_tx_st1_hdr_parity),
+        .ed_tx_st1_prefix_parity           (uio2ip_tx_st1_prefix_parity),
+        .ed_tx_st1_empty                   (uio2ip_tx_st1_empty),
+        .ed_tx_st1_misc_parity             (uio2ip_tx_st1_misc_parity),
+        .ed_tx_st2_data_parity             (uio2ip_tx_st2_data_parity),
+        .ed_tx_st2_hdr_parity              (uio2ip_tx_st2_hdr_parity),
+        .ed_tx_st2_prefix_parity           (uio2ip_tx_st2_prefix_parity),
+        .ed_tx_st2_empty                   (uio2ip_tx_st2_empty),
+        .ed_tx_st2_misc_parity             (uio2ip_tx_st2_misc_parity),
+        .ed_tx_st3_data_parity             (uio2ip_tx_st3_data_parity),
+        .ed_tx_st3_hdr_parity              (uio2ip_tx_st3_hdr_parity),
+        .ed_tx_st3_prefix_parity           (uio2ip_tx_st3_prefix_parity),
+        .ed_tx_st3_empty                   (uio2ip_tx_st3_empty),
+        .ed_tx_st3_misc_parity             (uio2ip_tx_st3_misc_parity),
+        .ed_tx_st_ready_i                  (ip2uio_tx_ready),
+
+        // RX credit (wrapper drives uio2ip, R-Tile drives ip2uio ack).
+        // Wrapper uses lowercase port names; bridge nets use capital Hcrdt.
+        .rx_st_hcrdt_update_o              (uio2ip_rx_st_Hcrdt_update),
+        .rx_st_hcrdt_update_cnt_o          (uio2ip_rx_st_Hcrdt_update_cnt),
+        .rx_st_hcrdt_init_o                (uio2ip_rx_st_Hcrdt_init),
+        .rx_st_hcrdt_init_ack_i            (ip2uio_rx_st_Hcrdt_init_ack),
+        .rx_st_dcrdt_update_o              (uio2ip_rx_st_Dcrdt_update),
+        .rx_st_dcrdt_update_cnt_o          (uio2ip_rx_st_Dcrdt_update_cnt),
+        .rx_st_dcrdt_init_o                (uio2ip_rx_st_Dcrdt_init),
+        .rx_st_dcrdt_init_ack_i            (ip2uio_rx_st_Dcrdt_init_ack),
+
+        // TX credit (R-Tile drives ip2uio update/init, wrapper drives ack)
+        .tx_st_hcrdt_update_i              (ip2uio_tx_st_Hcrdt_update),
+        .tx_st_hcrdt_update_cnt_i          (ip2uio_tx_st_Hcrdt_update_cnt),
+        .tx_st_hcrdt_init_i                (ip2uio_tx_st_Hcrdt_init),
+        .tx_st_hcrdt_init_ack_o            (uio2ip_tx_st_Hcrdt_init_ack),
+        .tx_st_dcrdt_update_i              (ip2uio_tx_st_Dcrdt_update),
+        .tx_st_dcrdt_update_cnt_i          (ip2uio_tx_st_Dcrdt_update_cnt),
+        .tx_st_dcrdt_init_i                (ip2uio_tx_st_Dcrdt_init),
+        .tx_st_dcrdt_init_ack_o            (uio2ip_tx_st_Dcrdt_init_ack),
+
+        // Passthrough
+        .ed_rx_st0_passthrough_i           (ip2uio_rx_st0_passthrough),
+        .ed_rx_st1_passthrough_i           (ip2uio_rx_st1_passthrough),
+        .ed_rx_st2_passthrough_i           (ip2uio_rx_st2_passthrough),
+        .ed_rx_st3_passthrough_i           (ip2uio_rx_st3_passthrough),
+
+        // App err / AER
+        .usr2ip_app_err_valid              (usr2ip_app_err_valid),
+        .usr2ip_app_err_hdr                (usr2ip_app_err_hdr),
+        .usr2ip_app_err_info               (usr2ip_app_err_info),
+        .usr2ip_app_err_func_num           (usr2ip_app_err_func_num),
+        .ip2usr_app_err_ready              (ip2usr_app_err_ready),
+        .ip2usr_aermsg_correctable_valid   (ip2usr_aermsg_correctable_valid),
+        .ip2usr_aermsg_uncorrectable_valid (ip2usr_aermsg_uncorrectable_valid),
+        .ip2usr_aermsg_res                 (ip2usr_aermsg_res),
+        .ip2usr_aermsg_bts                 (ip2usr_aermsg_bts),
+        .ip2usr_aermsg_bds                 (ip2usr_aermsg_bds),
+        .ip2usr_aermsg_rrs                 (ip2usr_aermsg_rrs),
+        .ip2usr_aermsg_rtts                (ip2usr_aermsg_rtts),
+        .ip2usr_aermsg_anes                (ip2usr_aermsg_anes),
+        .ip2usr_aermsg_cies                (ip2usr_aermsg_cies),
+        .ip2usr_aermsg_hlos                (ip2usr_aermsg_hlos),
+        .ip2usr_aermsg_fmt                 (ip2usr_aermsg_fmt),
+        .ip2usr_aermsg_type                (ip2usr_aermsg_type),
+        .ip2usr_aermsg_tc                  (ip2usr_aermsg_tc),
+        .ip2usr_aermsg_ido                 (ip2usr_aermsg_ido),
+        .ip2usr_aermsg_th                  (ip2usr_aermsg_th),
+        .ip2usr_aermsg_td                  (ip2usr_aermsg_td),
+        .ip2usr_aermsg_ep                  (ip2usr_aermsg_ep),
+        .ip2usr_aermsg_ro                  (ip2usr_aermsg_ro),
+        .ip2usr_aermsg_ns                  (ip2usr_aermsg_ns),
+        .ip2usr_aermsg_at                  (ip2usr_aermsg_at),
+        .ip2usr_aermsg_length              (ip2usr_aermsg_length),
+        .ip2usr_aermsg_header              (ip2usr_aermsg_header),
+        .ip2usr_aermsg_und                 (ip2usr_aermsg_und),
+        .ip2usr_aermsg_anf                 (ip2usr_aermsg_anf),
+        .ip2usr_aermsg_dlpes               (ip2usr_aermsg_dlpes),
+        .ip2usr_aermsg_sdes                (ip2usr_aermsg_sdes),
+        .ip2usr_aermsg_fep                 (ip2usr_aermsg_fep),
+        .ip2usr_aermsg_pts                 (ip2usr_aermsg_pts),
+        .ip2usr_aermsg_fcpes               (ip2usr_aermsg_fcpes),
+        .ip2usr_aermsg_cts                 (ip2usr_aermsg_cts),
+        .ip2usr_aermsg_cas                 (ip2usr_aermsg_cas),
+        .ip2usr_aermsg_ucs                 (ip2usr_aermsg_ucs),
+        .ip2usr_aermsg_ros                 (ip2usr_aermsg_ros),
+        .ip2usr_aermsg_mts                 (ip2usr_aermsg_mts),
+        .ip2usr_aermsg_uies                (ip2usr_aermsg_uies),
+        .ip2usr_aermsg_mbts                (ip2usr_aermsg_mbts),
+        .ip2usr_aermsg_aebs                (ip2usr_aermsg_aebs),
+        .ip2usr_aermsg_tpbes               (ip2usr_aermsg_tpbes),
+        .ip2usr_aermsg_ees                 (ip2usr_aermsg_ees),
+        .ip2usr_aermsg_ures                (ip2usr_aermsg_ures),
+        .ip2usr_aermsg_avs                 (ip2usr_aermsg_avs),
+        .ip2usr_serr_out                   (ip2usr_serr_out),
+
+        // Debug AVMM
+        .ip2usr_debug_waitrequest          (ip2usr_debug_waitrequest),
+        .ip2usr_debug_readdata             (ip2usr_debug_readdata),
+        .ip2usr_debug_readdatavalid        (ip2usr_debug_readdatavalid),
+        .usr2ip_debug_writedata            (usr2ip_debug_writedata),
+        .usr2ip_debug_address              (usr2ip_debug_address),
+        .usr2ip_debug_write                (usr2ip_debug_write),
+        .usr2ip_debug_read                 (usr2ip_debug_read),
+        .usr2ip_debug_byteenable           (usr2ip_debug_byteenable),
+
+        // mc_top — wrapper drives mc2ip_* as outputs. Connect to bridge
+        // nets that are routed into the R-Tile separately; the R-Tile
+        // retains vortex's emif-derived inputs (see u_cxl_ip above).
+        .mc2ip_memsize                     (wrapper_mc2ip_memsize),
+        .usr2ip_qos_devload                (usr2ip_qos_devload),
+        .mc2ip_0_sr_status                 (wrapper_mc2ip_0_sr_status),
+        .mc2ip_1_sr_status                 (wrapper_mc2ip_1_sr_status),
+
+        // HDM AXI4 channel 0 — wrapper's HDM path is unused (R-Tile is wired
+        // separately to vortex's emif via hdm0_*). Tie wrapper inputs to safe
+        // defaults; leave wrapper outputs on dedicated wrapper_hdm0_* nets.
+        // Task 6 will reroute the HDM path through the wrapper.
+        .ip2hdm_aximm0_awvalid             (1'b0),
+        .ip2hdm_aximm0_awid                (8'h0),
+        .ip2hdm_aximm0_awaddr              (52'h0),
+        .ip2hdm_aximm0_awlen               (10'h0),
+        .ip2hdm_aximm0_awregion            (4'h0),
+        .ip2hdm_aximm0_awuser              (1'b0),
+        .ip2hdm_aximm0_awsize              (3'h0),
+        .ip2hdm_aximm0_awburst             (2'b0),
+        .ip2hdm_aximm0_awprot              (3'b0),
+        .ip2hdm_aximm0_awqos               (4'h0),
+        .ip2hdm_aximm0_awcache             (4'h0),
+        .ip2hdm_aximm0_awlock              (2'b0),
+        .hdm2ip_aximm0_awready             (wrapper_hdm0_awready),
+        .ip2hdm_aximm0_wvalid              (1'b0),
+        .ip2hdm_aximm0_wdata               (512'h0),
+        .ip2hdm_aximm0_wstrb               (64'h0),
+        .ip2hdm_aximm0_wlast               (1'b0),
+        .ip2hdm_aximm0_wuser               (1'b0),
+        .hdm2ip_aximm0_wready              (wrapper_hdm0_wready),
+        .hdm2ip_aximm0_bvalid              (wrapper_hdm0_bvalid),
+        .hdm2ip_aximm0_bid                 (wrapper_hdm0_bid),
+        .hdm2ip_aximm0_buser               (wrapper_hdm0_buser),
+        .hdm2ip_aximm0_bresp               (wrapper_hdm0_bresp),
+        .ip2hdm_aximm0_bready              (1'b1),
+        .ip2hdm_aximm0_arvalid             (1'b0),
+        .ip2hdm_aximm0_arid                (8'h0),
+        .ip2hdm_aximm0_araddr              (52'h0),
+        .ip2hdm_aximm0_arlen               (10'h0),
+        .ip2hdm_aximm0_arregion            (4'h0),
+        .ip2hdm_aximm0_aruser              (1'b0),
+        .ip2hdm_aximm0_arsize              (3'h0),
+        .ip2hdm_aximm0_arburst             (2'b0),
+        .ip2hdm_aximm0_arprot              (3'b0),
+        .ip2hdm_aximm0_arqos               (4'h0),
+        .ip2hdm_aximm0_arcache             (4'h0),
+        .ip2hdm_aximm0_arlock              (2'b0),
+        .hdm2ip_aximm0_arready             (wrapper_hdm0_arready),
+        .hdm2ip_aximm0_rvalid              (wrapper_hdm0_rvalid),
+        .hdm2ip_aximm0_rlast               (wrapper_hdm0_rlast),
+        .hdm2ip_aximm0_rid                 (wrapper_hdm0_rid),
+        .hdm2ip_aximm0_rdata               (wrapper_hdm0_rdata),
+        .hdm2ip_aximm0_ruser               (wrapper_hdm0_ruser),
+        .hdm2ip_aximm0_rresp               (wrapper_hdm0_rresp),
+        .ip2hdm_aximm0_rready              (1'b1),
+
+        // HDM AXI4 channel 1 — same treatment
+        .ip2hdm_aximm1_awvalid             (1'b0),
+        .ip2hdm_aximm1_awid                (8'h0),
+        .ip2hdm_aximm1_awaddr              (52'h0),
+        .ip2hdm_aximm1_awlen               (10'h0),
+        .ip2hdm_aximm1_awregion            (4'h0),
+        .ip2hdm_aximm1_awuser              (1'b0),
+        .ip2hdm_aximm1_awsize              (3'h0),
+        .ip2hdm_aximm1_awburst             (2'b0),
+        .ip2hdm_aximm1_awprot              (3'b0),
+        .ip2hdm_aximm1_awqos               (4'h0),
+        .ip2hdm_aximm1_awcache             (4'h0),
+        .ip2hdm_aximm1_awlock              (2'b0),
+        .hdm2ip_aximm1_awready             (wrapper_hdm1_awready),
+        .ip2hdm_aximm1_wvalid              (1'b0),
+        .ip2hdm_aximm1_wdata               (512'h0),
+        .ip2hdm_aximm1_wstrb               (64'h0),
+        .ip2hdm_aximm1_wlast               (1'b0),
+        .ip2hdm_aximm1_wuser               (1'b0),
+        .hdm2ip_aximm1_wready              (wrapper_hdm1_wready),
+        .hdm2ip_aximm1_bvalid              (wrapper_hdm1_bvalid),
+        .hdm2ip_aximm1_bid                 (wrapper_hdm1_bid),
+        .hdm2ip_aximm1_buser               (wrapper_hdm1_buser),
+        .hdm2ip_aximm1_bresp               (wrapper_hdm1_bresp),
+        .ip2hdm_aximm1_bready              (1'b1),
+        .ip2hdm_aximm1_arvalid             (1'b0),
+        .ip2hdm_aximm1_arid                (8'h0),
+        .ip2hdm_aximm1_araddr              (52'h0),
+        .ip2hdm_aximm1_arlen               (10'h0),
+        .ip2hdm_aximm1_arregion            (4'h0),
+        .ip2hdm_aximm1_aruser              (1'b0),
+        .ip2hdm_aximm1_arsize              (3'h0),
+        .ip2hdm_aximm1_arburst             (2'b0),
+        .ip2hdm_aximm1_arprot              (3'b0),
+        .ip2hdm_aximm1_arqos               (4'h0),
+        .ip2hdm_aximm1_arcache             (4'h0),
+        .ip2hdm_aximm1_arlock              (2'b0),
+        .hdm2ip_aximm1_arready             (wrapper_hdm1_arready),
+        .hdm2ip_aximm1_rvalid              (wrapper_hdm1_rvalid),
+        .hdm2ip_aximm1_rlast               (wrapper_hdm1_rlast),
+        .hdm2ip_aximm1_rid                 (wrapper_hdm1_rid),
+        .hdm2ip_aximm1_rdata               (wrapper_hdm1_rdata),
+        .hdm2ip_aximm1_ruser               (wrapper_hdm1_ruser),
+        .hdm2ip_aximm1_rresp               (wrapper_hdm1_rresp),
+        .ip2hdm_aximm1_rready              (1'b1)
+
+        // DDR interface ports inside `ifndef DRAM_DISABLE — omitted via QSF macro
     );
 
     // ========================================================================
@@ -2372,40 +3250,17 @@ module rv64_cxl_fpga_top (
     // Control Signals
     // ========================================================================
 
-    // CSR AVMM read response — return readdatavalid 1 cycle after read
-    // (prevents CXL IP stall if it reads CSRs during init)
-    logic csr_avmm_clk, csr_avmm_rstn;
-    logic csr_avmm_read, csr_avmm_rdvalid;
-    always_ff @(posedge csr_avmm_clk or negedge csr_avmm_rstn)
-        if (!csr_avmm_rstn) csr_avmm_rdvalid <= 1'b0;
-        else                csr_avmm_rdvalid <= csr_avmm_read;
+    // CSR AVMM responses are now driven by ed_top_wrapper_typ2_inst
+    // (via ex_default_csr_top inside). Removed in Task 4.
 
-    // Quiesce handling — ack one cycle after request (matches ed_top_wrapper)
-    logic ip2cafu_quiesce_req_ff;
-    always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n)
-        if (!ip2hdm_reset_n) ip2cafu_quiesce_req_ff <= 1'b0;
-        else                 ip2cafu_quiesce_req_ff <= ip2cafu_quiesce_req;
-    assign cafu2ip_quiesce_ack = ip2cafu_quiesce_req_ff;
-
-    // CXL Reset handshake — follow ip2usr_cxlreset_req with 1-cycle delay
-    // (original ed_top_wrapper_typ2.sv lines 1546-1549)
-    logic cxlreset_req;
-    logic cxlreset_ack_r;
-    always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n)
-        if (!ip2hdm_reset_n) cxlreset_ack_r <= 1'b0;
-        else                 cxlreset_ack_r <= cxlreset_req;
+    // Quiesce handling and CXL reset handshake are now driven inside
+    // ed_top_wrapper_typ2_inst (the example design). Removed in Task 4.
 
     // CSR configuration — DVSEC Flexbus registers fed back to CXL IP.
-    // Must match Intel reference (cafu_csr0_wrapper.sv POR values):
-    //   [95:64] fbcap_hdr2:
-    //     [31] pm_init_comp_capable=1, [30] viral_capable=1,
-    //     [26:24] cxl_reset_timeout=010, [23] cxl_reset_capable=1,
-    //     [22] cache_wb_and_inv_capable=1, [21:20] hdm_count=01 (1 HDM, IP interleaves channels),
-    //     [19] mem_hwInit_mode=1, [18] mem_capable=1,
-    //     [17] io_capable=1, [16] cache_capable=1, [15:0] dvsec_id=0x0000
-    //   [63:32] fbctrl2_status2: all zero
-    //   [31:0]  fbctrl_status: mem_enable=1, io_enable=1, cache_enable=0
-    assign cafu2ip_csr0_cfg_if = 96'hc2df0000_00000000_00000006;
+    // Now driven by ed_top_wrapper_typ2_inst (via cafu_csr0_wrapper inside).
+    // The wrapper's POR value mirrors what we used to drive manually here:
+    //   96'hc2df0000_00000000_00000006
+    // (Task 4: replaced manual assign with wrapper-driven net.)
 
     // Status outputs
     assign heartbeat = transaction_count;
