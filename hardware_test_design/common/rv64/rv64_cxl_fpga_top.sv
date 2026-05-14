@@ -906,57 +906,7 @@ module rv64_cxl_fpga_top (
         .ninit_done (nInit_done)
     );
 
-    // Internal AXI4 signals (512-bit, internal to FPGA)
-    logic        axi_awvalid;
-    logic        axi_awready;
-    logic [11:0] axi_awid;
-    logic [63:0] axi_awaddr;
-    logic [9:0]  axi_awlen;
-    logic [2:0]  axi_awsize;
-    logic [1:0]  axi_awburst;
-    logic [2:0]  axi_awprot;
-    logic [3:0]  axi_awqos;
-    logic [6:0]  axi_awuser;
-    logic [3:0]  axi_awcache;
-    logic [1:0]  axi_awlock;
-    logic [3:0]  axi_awregion;
-    logic [5:0]  axi_awatop;
-
-    logic [511:0] axi_wdata;
-    logic [63:0]  axi_wstrb;
-    logic         axi_wlast;
-    logic         axi_wuser;
-    logic         axi_wvalid;
-    logic         axi_wready;
-
-    logic [11:0] axi_bid;
-    logic [1:0]  axi_bresp;
-    logic [3:0]  axi_buser;
-    logic        axi_bvalid;
-    logic        axi_bready;
-
-    logic [11:0] axi_arid;
-    logic [63:0] axi_araddr;
-    logic [9:0]  axi_arlen;
-    logic [2:0]  axi_arsize;
-    logic [1:0]  axi_arburst;
-    logic [2:0]  axi_arprot;
-    logic [3:0]  axi_arqos;
-    logic [5:0]  axi_aruser;
-    logic        axi_arvalid;
-    logic [3:0]  axi_arcache;
-    logic [1:0]  axi_arlock;
-    logic [3:0]  axi_arregion;
-    logic        axi_arready;
-
-    logic [11:0]  axi_rid;
-    logic [511:0] axi_rdata;
-    logic [1:0]   axi_rresp;
-    logic         axi_rlast;
-    logic         axi_ruser;
-    logic         axi_rvalid;
-    logic         axi_rready;
-
+    // (axi_* wires removed in Task 5: RocketChip AXI master severed from R-Tile)
     // (Legacy UIO credit loopback wires removed in Task 4; wrapper drives all
     // credit signals via the bridge nets declared above.)
 
@@ -1011,56 +961,58 @@ module rv64_cxl_fpga_top (
         .ip2cafu_quiesce_req               (ip2cafu_quiesce_req),
         .cafu2ip_quiesce_ack               (cafu2ip_quiesce_ack),
 
-        // AXI4 Master Channel 0 (from RocketChip)
-        .cafu2ip_aximm0_awid               (axi_awid),
-        .cafu2ip_aximm0_awaddr             (axi_awaddr),
-        .cafu2ip_aximm0_awlen              (axi_awlen),
-        .cafu2ip_aximm0_awsize             (axi_awsize),
-        .cafu2ip_aximm0_awburst            (axi_awburst),
-        .cafu2ip_aximm0_awprot             (axi_awprot),
-        .cafu2ip_aximm0_awqos              (axi_awqos),
-        .cafu2ip_aximm0_awuser             (axi_awuser),
-        .cafu2ip_aximm0_awvalid            (axi_awvalid),
-        .cafu2ip_aximm0_awcache            (axi_awcache),
-        .cafu2ip_aximm0_awlock             (axi_awlock),
-        .cafu2ip_aximm0_awregion           (axi_awregion),
-        .cafu2ip_aximm0_awatop             (axi_awatop),
-        .ip2cafu_aximm0_awready            (axi_awready),
+        // AXI4 Master Channel 0 (from RocketChip) — severed (Task 5)
+        // RocketChip is TEE key authority, not a CXL data master.
+        // R-Tile inputs default to 0 (no traffic); Rocket master outputs unconnected.
+        .cafu2ip_aximm0_awid               (),
+        .cafu2ip_aximm0_awaddr             (),
+        .cafu2ip_aximm0_awlen              (),
+        .cafu2ip_aximm0_awsize             (),
+        .cafu2ip_aximm0_awburst            (),
+        .cafu2ip_aximm0_awprot             (),
+        .cafu2ip_aximm0_awqos              (),
+        .cafu2ip_aximm0_awuser             (),
+        .cafu2ip_aximm0_awvalid            (),
+        .cafu2ip_aximm0_awcache            (),
+        .cafu2ip_aximm0_awlock             (),
+        .cafu2ip_aximm0_awregion           (),
+        .cafu2ip_aximm0_awatop             (),
+        .ip2cafu_aximm0_awready            (),
 
-        .cafu2ip_aximm0_wdata              (axi_wdata),
-        .cafu2ip_aximm0_wstrb              (axi_wstrb),
-        .cafu2ip_aximm0_wlast              (axi_wlast),
-        .cafu2ip_aximm0_wuser              (axi_wuser),
-        .cafu2ip_aximm0_wvalid             (axi_wvalid),
-        .ip2cafu_aximm0_wready             (axi_wready),
+        .cafu2ip_aximm0_wdata              (),
+        .cafu2ip_aximm0_wstrb              (),
+        .cafu2ip_aximm0_wlast              (),
+        .cafu2ip_aximm0_wuser              (),
+        .cafu2ip_aximm0_wvalid             (),
+        .ip2cafu_aximm0_wready             (),
 
-        .ip2cafu_aximm0_bid                (axi_bid),
-        .ip2cafu_aximm0_bresp              (axi_bresp),
-        .ip2cafu_aximm0_buser              (axi_buser),
-        .ip2cafu_aximm0_bvalid             (axi_bvalid),
-        .cafu2ip_aximm0_bready             (axi_bready),
+        .ip2cafu_aximm0_bid                (),
+        .ip2cafu_aximm0_bresp              (),
+        .ip2cafu_aximm0_buser              (),
+        .ip2cafu_aximm0_bvalid             (),
+        .cafu2ip_aximm0_bready             (),
 
-        .cafu2ip_aximm0_arid               (axi_arid),
-        .cafu2ip_aximm0_araddr             (axi_araddr),
-        .cafu2ip_aximm0_arlen              (axi_arlen),
-        .cafu2ip_aximm0_arsize             (axi_arsize),
-        .cafu2ip_aximm0_arburst            (axi_arburst),
-        .cafu2ip_aximm0_arprot             (axi_arprot),
-        .cafu2ip_aximm0_arqos              (axi_arqos),
-        .cafu2ip_aximm0_aruser             (axi_aruser),
-        .cafu2ip_aximm0_arvalid            (axi_arvalid),
-        .cafu2ip_aximm0_arcache            (axi_arcache),
-        .cafu2ip_aximm0_arlock             (axi_arlock),
-        .cafu2ip_aximm0_arregion           (axi_arregion),
-        .ip2cafu_aximm0_arready            (axi_arready),
+        .cafu2ip_aximm0_arid               (),
+        .cafu2ip_aximm0_araddr             (),
+        .cafu2ip_aximm0_arlen              (),
+        .cafu2ip_aximm0_arsize             (),
+        .cafu2ip_aximm0_arburst            (),
+        .cafu2ip_aximm0_arprot             (),
+        .cafu2ip_aximm0_arqos              (),
+        .cafu2ip_aximm0_aruser             (),
+        .cafu2ip_aximm0_arvalid            (),
+        .cafu2ip_aximm0_arcache            (),
+        .cafu2ip_aximm0_arlock             (),
+        .cafu2ip_aximm0_arregion           (),
+        .ip2cafu_aximm0_arready            (),
 
-        .ip2cafu_aximm0_rid                (axi_rid),
-        .ip2cafu_aximm0_rdata              (axi_rdata),
-        .ip2cafu_aximm0_rresp              (axi_rresp),
-        .ip2cafu_aximm0_rlast              (axi_rlast),
-        .ip2cafu_aximm0_ruser              (axi_ruser),
-        .ip2cafu_aximm0_rvalid             (axi_rvalid),
-        .cafu2ip_aximm0_rready             (axi_rready),
+        .ip2cafu_aximm0_rid                (),
+        .ip2cafu_aximm0_rdata              (),
+        .ip2cafu_aximm0_rresp              (),
+        .ip2cafu_aximm0_rlast              (),
+        .ip2cafu_aximm0_ruser              (),
+        .ip2cafu_aximm0_rvalid             (),
+        .cafu2ip_aximm0_rready             (),
 
         // Channel 1 - P2P DMA Engine (read DDR4, write GPU BAR)
         .cafu2ip_aximm1_awid               (dma_awid),
@@ -2068,10 +2020,8 @@ module rv64_cxl_fpga_top (
 
         // ====================================================================
         // AXI4 Master 0 (wrapper afu_top drives, R-Tile cafu_aximm0 consumes)
-        // Wrapper drives the cafu2ip_aximm0_* bridge nets. R-Tile is still
-        // bound to axi_* (RocketChip) — Task 5 will sever.
-        // Wrapper's response inputs (axi0_*ready / axi0_b*/r*) are bound to
-        // axi_* directly so the wrapper observes the R-Tile responses.
+        // Both sides severed in Task 5: Rocket master disconnected.
+        // Wrapper outputs go nowhere; wrapper's response inputs unbound (0).
         // ====================================================================
         .axi0_awid                         (cafu2ip_aximm0_awid),
         .axi0_awaddr                       (cafu2ip_aximm0_awaddr),
@@ -2086,19 +2036,19 @@ module rv64_cxl_fpga_top (
         .axi0_awlock                       (cafu2ip_aximm0_awlock),
         .axi0_awregion                     (cafu2ip_aximm0_awregion),
         .axi0_awatop                       (cafu2ip_aximm0_awatop),
-        .axi0_awready                      (axi_awready),
+        .axi0_awready                      (),
 
         .axi0_wdata                        (cafu2ip_aximm0_wdata),
         .axi0_wstrb                        (cafu2ip_aximm0_wstrb),
         .axi0_wlast                        (cafu2ip_aximm0_wlast),
         .axi0_wuser                        (cafu2ip_aximm0_wuser),
         .axi0_wvalid                       (cafu2ip_aximm0_wvalid),
-        .axi0_wready                       (axi_wready),
+        .axi0_wready                       (),
 
-        .axi0_bid                          (axi_bid),
-        .axi0_bresp                        (axi_bresp),
-        .axi0_buser                        (axi_buser),
-        .axi0_bvalid                       (axi_bvalid),
+        .axi0_bid                          (),
+        .axi0_bresp                        (),
+        .axi0_buser                        (),
+        .axi0_bvalid                       (),
         .axi0_bready                       (cafu2ip_aximm0_bready),
 
         .axi0_arid                         (cafu2ip_aximm0_arid),
@@ -2113,14 +2063,14 @@ module rv64_cxl_fpga_top (
         .axi0_arcache                      (cafu2ip_aximm0_arcache),
         .axi0_arlock                       (cafu2ip_aximm0_arlock),
         .axi0_arregion                     (cafu2ip_aximm0_arregion),
-        .axi0_arready                      (axi_arready),
+        .axi0_arready                      (),
 
-        .axi0_rid                          (axi_rid),
-        .axi0_rdata                        (axi_rdata),
-        .axi0_rresp                        (axi_rresp),
-        .axi0_rlast                        (axi_rlast),
-        .axi0_ruser                        (2'b00),  // R-Tile drives 2'b ruser; vortex axi_ruser is 1-bit. Tie to 0 here (wrapper rresponse path).
-        .axi0_rvalid                       (axi_rvalid),
+        .axi0_rid                          (),
+        .axi0_rdata                        (),
+        .axi0_rresp                        (),
+        .axi0_rlast                        (),
+        .axi0_ruser                        (),
+        .axi0_rvalid                       (),
         .axi0_rready                       (cafu2ip_aximm0_rready),
 
         // ====================================================================
@@ -2914,39 +2864,7 @@ module rv64_cxl_fpga_top (
     logic [63:0] dma_mmio_rd_data;
     logic        dma_mmio_rd_valid;
 
-    // Intermediate signals from rv64_cxl_top (52-bit addr, 512-bit data)
-    logic        m_axi_awvalid, m_axi_awready;
-    logic [11:0] m_axi_awid;
-    logic [51:0] m_axi_awaddr;
-    logic [7:0]  m_axi_awlen;
-    logic [2:0]  m_axi_awsize;
-    logic [1:0]  m_axi_awburst, m_axi_awlock;
-    logic [3:0]  m_axi_awcache, m_axi_awqos, m_axi_awregion;
-    logic [2:0]  m_axi_awprot;
-    logic [31:0] m_axi_awuser;
-
-    logic        m_axi_wvalid, m_axi_wready, m_axi_wlast;
-    logic [511:0] m_axi_wdata;
-    logic [63:0]  m_axi_wstrb;
-
-    logic        m_axi_bvalid, m_axi_bready;
-    logic [11:0] m_axi_bid;
-    logic [1:0]  m_axi_bresp;
-
-    logic        m_axi_arvalid, m_axi_arready;
-    logic [11:0] m_axi_arid;
-    logic [51:0] m_axi_araddr;
-    logic [7:0]  m_axi_arlen;
-    logic [2:0]  m_axi_arsize;
-    logic [1:0]  m_axi_arburst, m_axi_arlock;
-    logic [3:0]  m_axi_arcache, m_axi_arprot_unused, m_axi_arqos, m_axi_arregion;
-    logic [2:0]  m_axi_arprot;
-    logic [31:0] m_axi_aruser;
-
-    logic        m_axi_rvalid, m_axi_rready, m_axi_rlast;
-    logic [11:0] m_axi_rid;
-    logic [511:0] m_axi_rdata;
-    logic [1:0]  m_axi_rresp;
+    // (m_axi_* wires removed in Task 5: RocketChip AXI master severed from R-Tile)
 
     logic [31:0] transaction_count;
     logic [31:0] error_count;
@@ -2997,52 +2915,53 @@ module rv64_cxl_fpga_top (
         .cxl_clk                (sys_clk),
         .cxl_rst_n              (sys_rst_n_sync),
 
-        // AXI4 Master - connects to CXL IP internally
-        .m_axi_awvalid          (m_axi_awvalid),
-        .m_axi_awready          (m_axi_awready),
-        .m_axi_awid             (m_axi_awid),
-        .m_axi_awaddr           (m_axi_awaddr),
-        .m_axi_awlen            (m_axi_awlen),
-        .m_axi_awsize           (m_axi_awsize),
-        .m_axi_awburst          (m_axi_awburst),
-        .m_axi_awlock           (m_axi_awlock),
-        .m_axi_awcache          (m_axi_awcache),
-        .m_axi_awprot           (m_axi_awprot),
-        .m_axi_awqos            (m_axi_awqos),
-        .m_axi_awregion         (m_axi_awregion),
-        .m_axi_awuser           (m_axi_awuser),
+        // AXI4 Master — severed (Task 5)
+        // Rocket is TEE key authority; AXI master path unused in TEE flow.
+        .m_axi_awvalid          (),
+        .m_axi_awready          (),
+        .m_axi_awid             (),
+        .m_axi_awaddr           (),
+        .m_axi_awlen            (),
+        .m_axi_awsize           (),
+        .m_axi_awburst          (),
+        .m_axi_awlock           (),
+        .m_axi_awcache          (),
+        .m_axi_awprot           (),
+        .m_axi_awqos            (),
+        .m_axi_awregion         (),
+        .m_axi_awuser           (),
 
-        .m_axi_wvalid           (m_axi_wvalid),
-        .m_axi_wready           (m_axi_wready),
-        .m_axi_wdata            (m_axi_wdata),
-        .m_axi_wstrb            (m_axi_wstrb),
-        .m_axi_wlast            (m_axi_wlast),
+        .m_axi_wvalid           (),
+        .m_axi_wready           (),
+        .m_axi_wdata            (),
+        .m_axi_wstrb            (),
+        .m_axi_wlast            (),
 
-        .m_axi_bvalid           (m_axi_bvalid),
-        .m_axi_bready           (m_axi_bready),
-        .m_axi_bid              (m_axi_bid),
-        .m_axi_bresp            (m_axi_bresp),
+        .m_axi_bvalid           (),
+        .m_axi_bready           (),
+        .m_axi_bid              (),
+        .m_axi_bresp            (),
 
-        .m_axi_arvalid          (m_axi_arvalid),
-        .m_axi_arready          (m_axi_arready),
-        .m_axi_arid             (m_axi_arid),
-        .m_axi_araddr           (m_axi_araddr),
-        .m_axi_arlen            (m_axi_arlen),
-        .m_axi_arsize           (m_axi_arsize),
-        .m_axi_arburst          (m_axi_arburst),
-        .m_axi_arlock           (m_axi_arlock),
-        .m_axi_arcache          (m_axi_arcache),
-        .m_axi_arprot           (m_axi_arprot),
-        .m_axi_arqos            (m_axi_arqos),
-        .m_axi_arregion         (m_axi_arregion),
-        .m_axi_aruser           (m_axi_aruser),
+        .m_axi_arvalid          (),
+        .m_axi_arready          (),
+        .m_axi_arid             (),
+        .m_axi_araddr           (),
+        .m_axi_arlen            (),
+        .m_axi_arsize           (),
+        .m_axi_arburst          (),
+        .m_axi_arlock           (),
+        .m_axi_arcache          (),
+        .m_axi_arprot           (),
+        .m_axi_arqos            (),
+        .m_axi_arregion         (),
+        .m_axi_aruser           (),
 
-        .m_axi_rvalid           (m_axi_rvalid),
-        .m_axi_rready           (m_axi_rready),
-        .m_axi_rid              (m_axi_rid),
-        .m_axi_rdata            (m_axi_rdata),
-        .m_axi_rresp            (m_axi_rresp),
-        .m_axi_rlast            (m_axi_rlast),
+        .m_axi_rvalid           (),
+        .m_axi_rready           (),
+        .m_axi_rid              (),
+        .m_axi_rdata            (),
+        .m_axi_rresp            (),
+        .m_axi_rlast            (),
 
         // JTAG - directly exposed
         .jtag_tck               (jtag_tck),
@@ -3091,160 +3010,9 @@ module rv64_cxl_fpga_top (
     );
 
     // ========================================================================
-    // AXI4 Async Bridge: sys_clk (rv64_cxl_top) → ip2hdm_clk (CXL IP)
-    // 5x Intel DCFIFO for clock domain crossing
+    // AXI4 Async Bridge (u_axi_cdc) and protocol adapter removed in Task 5.
+    // RocketChip AXI master path is severed; bridge_* / axi_* wires deleted.
     // ========================================================================
-    logic        bridge_awvalid, bridge_awready;
-    logic [11:0] bridge_awid;
-    logic [51:0] bridge_awaddr;
-    logic [7:0]  bridge_awlen;
-    logic [2:0]  bridge_awsize;
-    logic [1:0]  bridge_awburst, bridge_awlock;
-    logic [3:0]  bridge_awcache, bridge_awqos, bridge_awregion;
-    logic [2:0]  bridge_awprot;
-    logic [31:0] bridge_awuser;
-
-    logic        bridge_wvalid, bridge_wready;
-    logic [511:0] bridge_wdata;
-    logic [63:0] bridge_wstrb;
-    logic        bridge_wlast;
-
-    logic        bridge_bvalid, bridge_bready;
-    logic [11:0] bridge_bid;
-    logic [1:0]  bridge_bresp;
-
-    logic        bridge_arvalid, bridge_arready;
-    logic [11:0] bridge_arid;
-    logic [51:0] bridge_araddr;
-    logic [7:0]  bridge_arlen;
-    logic [2:0]  bridge_arsize;
-    logic [1:0]  bridge_arburst, bridge_arlock;
-    logic [3:0]  bridge_arcache, bridge_arqos, bridge_arregion;
-    logic [2:0]  bridge_arprot;
-    logic [31:0] bridge_aruser;
-
-    logic        bridge_rvalid, bridge_rready;
-    logic [11:0] bridge_rid;
-    logic [511:0] bridge_rdata;
-    logic [1:0]  bridge_rresp;
-    logic        bridge_rlast;
-
-    axi4_async_bridge #(
-        .ADDR_WIDTH     (52),
-        .DATA_WIDTH     (512),
-        .ID_WIDTH       (12),
-        .USER_WIDTH     (32),
-        .FIFO_DEPTH_LOG2(4)     // 16 entries
-    ) u_axi_cdc (
-        // Slave side: sys_clk domain (from rv64_cxl_top)
-        .s_clk          (sys_clk),
-        .s_rst_n        (sys_rst_n_sync),
-        .s_axi_awvalid  (m_axi_awvalid),  .s_axi_awready  (m_axi_awready),
-        .s_axi_awid     (m_axi_awid),     .s_axi_awaddr   (m_axi_awaddr),
-        .s_axi_awlen    (m_axi_awlen),    .s_axi_awsize   (m_axi_awsize),
-        .s_axi_awburst  (m_axi_awburst),  .s_axi_awlock   (m_axi_awlock),
-        .s_axi_awcache  (m_axi_awcache),  .s_axi_awprot   (m_axi_awprot),
-        .s_axi_awqos    (m_axi_awqos),    .s_axi_awregion (m_axi_awregion),
-        .s_axi_awuser   (m_axi_awuser),
-        .s_axi_wvalid   (m_axi_wvalid),   .s_axi_wready   (m_axi_wready),
-        .s_axi_wdata    (m_axi_wdata),    .s_axi_wstrb    (m_axi_wstrb),
-        .s_axi_wlast    (m_axi_wlast),
-        .s_axi_bvalid   (m_axi_bvalid),   .s_axi_bready   (m_axi_bready),
-        .s_axi_bid      (m_axi_bid),      .s_axi_bresp    (m_axi_bresp),
-        .s_axi_arvalid  (m_axi_arvalid),  .s_axi_arready  (m_axi_arready),
-        .s_axi_arid     (m_axi_arid),     .s_axi_araddr   (m_axi_araddr),
-        .s_axi_arlen    (m_axi_arlen),    .s_axi_arsize   (m_axi_arsize),
-        .s_axi_arburst  (m_axi_arburst),  .s_axi_arlock   (m_axi_arlock),
-        .s_axi_arcache  (m_axi_arcache),  .s_axi_arprot   (m_axi_arprot),
-        .s_axi_arqos    (m_axi_arqos),    .s_axi_arregion (m_axi_arregion),
-        .s_axi_aruser   (m_axi_aruser),
-        .s_axi_rvalid   (m_axi_rvalid),   .s_axi_rready   (m_axi_rready),
-        .s_axi_rid      (m_axi_rid),      .s_axi_rdata    (m_axi_rdata),
-        .s_axi_rresp    (m_axi_rresp),    .s_axi_rlast    (m_axi_rlast),
-
-        // Master side: ip2hdm_clk domain (to protocol adapter)
-        .m_clk          (ip2hdm_clk),
-        .m_rst_n        (cxl_rst_n_sync),
-        .m_axi_awvalid  (bridge_awvalid),  .m_axi_awready  (bridge_awready),
-        .m_axi_awid     (bridge_awid),     .m_axi_awaddr   (bridge_awaddr),
-        .m_axi_awlen    (bridge_awlen),    .m_axi_awsize   (bridge_awsize),
-        .m_axi_awburst  (bridge_awburst),  .m_axi_awlock   (bridge_awlock),
-        .m_axi_awcache  (bridge_awcache),  .m_axi_awprot   (bridge_awprot),
-        .m_axi_awqos    (bridge_awqos),    .m_axi_awregion (bridge_awregion),
-        .m_axi_awuser   (bridge_awuser),
-        .m_axi_wvalid   (bridge_wvalid),   .m_axi_wready   (bridge_wready),
-        .m_axi_wdata    (bridge_wdata),    .m_axi_wstrb    (bridge_wstrb),
-        .m_axi_wlast    (bridge_wlast),
-        .m_axi_bvalid   (bridge_bvalid),   .m_axi_bready   (bridge_bready),
-        .m_axi_bid      (bridge_bid),      .m_axi_bresp    (bridge_bresp),
-        .m_axi_arvalid  (bridge_arvalid),  .m_axi_arready  (bridge_arready),
-        .m_axi_arid     (bridge_arid),     .m_axi_araddr   (bridge_araddr),
-        .m_axi_arlen    (bridge_arlen),    .m_axi_arsize   (bridge_arsize),
-        .m_axi_arburst  (bridge_arburst),  .m_axi_arlock   (bridge_arlock),
-        .m_axi_arcache  (bridge_arcache),  .m_axi_arprot   (bridge_arprot),
-        .m_axi_arqos    (bridge_arqos),    .m_axi_arregion (bridge_arregion),
-        .m_axi_aruser   (bridge_aruser),
-        .m_axi_rvalid   (bridge_rvalid),   .m_axi_rready   (bridge_rready),
-        .m_axi_rid      (bridge_rid),      .m_axi_rdata    (bridge_rdata),
-        .m_axi_rresp    (bridge_rresp),    .m_axi_rlast    (bridge_rlast)
-    );
-
-    // ========================================================================
-    // AXI4 Protocol Adapter: bridge (52-bit, ip2hdm_clk) -> CXL IP (64-bit)
-    // ========================================================================
-
-    // Write address channel
-    assign axi_awid     = bridge_awid;
-    assign axi_awaddr   = {12'h0, bridge_awaddr};  // Zero-extend 52→64
-    assign axi_awlen    = {2'b00, bridge_awlen};    // Extend 8→10
-    assign axi_awsize   = bridge_awsize;
-    assign axi_awburst  = bridge_awburst;
-    assign axi_awprot   = bridge_awprot;
-    assign axi_awqos    = bridge_awqos;
-    assign axi_awuser   = {1'b0, bridge_awuser[5:0]};
-    assign axi_awvalid  = bridge_awvalid;
-    assign axi_awcache  = bridge_awcache;
-    assign axi_awlock   = bridge_awlock;
-    assign axi_awregion = bridge_awregion;
-    assign axi_awatop   = 6'h0;
-    assign bridge_awready = axi_awready;
-
-    // Write data channel
-    assign axi_wdata  = bridge_wdata;
-    assign axi_wstrb  = bridge_wstrb;
-    assign axi_wlast  = bridge_wlast;
-    assign axi_wuser  = 1'b0;
-    assign axi_wvalid = bridge_wvalid;
-    assign bridge_wready = axi_wready;
-
-    // Write response channel
-    assign bridge_bid   = axi_bid;
-    assign bridge_bresp = axi_bresp;
-    assign bridge_bvalid = axi_bvalid;
-    assign axi_bready  = bridge_bready;
-
-    // Read address channel
-    assign axi_arid     = bridge_arid;
-    assign axi_araddr   = {12'h0, bridge_araddr};
-    assign axi_arlen    = {2'b00, bridge_arlen};
-    assign axi_arsize   = bridge_arsize;
-    assign axi_arburst  = bridge_arburst;
-    assign axi_arprot   = bridge_arprot;
-    assign axi_arqos    = bridge_arqos;
-    assign axi_aruser   = bridge_aruser[5:0];
-    assign axi_arvalid  = bridge_arvalid;
-    assign axi_arcache  = bridge_arcache;
-    assign axi_arlock   = bridge_arlock;
-    assign axi_arregion = bridge_arregion;
-    assign bridge_arready = axi_arready;
-
-    // Read data channel
-    assign bridge_rid   = axi_rid;
-    assign bridge_rdata = axi_rdata;
-    assign bridge_rresp = axi_rresp;
-    assign bridge_rlast = axi_rlast;
-    assign bridge_rvalid = axi_rvalid;
-    assign axi_rready  = bridge_rready;
 
     // ========================================================================
     // Control Signals
@@ -3264,7 +3032,7 @@ module rv64_cxl_fpga_top (
 
     // Status outputs
     assign heartbeat = transaction_count;
-    assign rocket_active = m_axi_awvalid | m_axi_arvalid | m_axi_wvalid;
+    assign rocket_active = 1'b0;  // AXI master severed (Task 5); signal stays low
 
     // ========================================================================
     // P2P DMA Re-Encryption Engine
