@@ -956,8 +956,16 @@ module rv64_cxl_fpga_top (
         // Pass through truthfully: MemHWInit must succeed so Phase 0 config
         // writes can reach DDR4.  Data-path security is handled by the memory
         // MemHWInit status from EMIF calibration.
-        .mc2ip_0_sr_status                 ({3'b0, emif_cal_fail, emif_cal_success}),
-        .mc2ip_1_sr_status                 (5'b0),  // Channel 1 unused (mirrors firesim_qts/rv64_cxl_full)
+        // mc_sr_status encoding per mc_top.sv:46-51 (the R-Tile's expected layout):
+        //   [0]=EMIF_CAL_FAIL [1]=EMIF_CAL_SUCCESS [2]=EMIF_RESET_DONE
+        //   [3]=EMIF_PLL_LOCKED [4]=RAM_INIT_DONE
+        // The earlier {3'b0,cal_fail,cal_success} binding put cal_success in the
+        // CAL_FAIL bit (inverted) and left RESET_DONE/PLL_LOCKED/RAM_INIT_DONE at 0,
+        // so the R-Tile saw "memory cal failed" -> MemHWInit stalled -> host hung
+        // mid-enumeration. cal_success implies PLL-locked + reset-done (cal is the
+        // last step), and RAM_INIT_DONE=1 since ECC is disabled (no RAM zeroing).
+        .mc2ip_0_sr_status                 ({1'b1, emif_cal_success, emif_cal_success, emif_cal_success, emif_cal_fail}),
+        .mc2ip_1_sr_status                 ({1'b1, emif1_cal_success, emif1_cal_success, emif1_cal_success, emif1_cal_fail}),
 
         // Quiesce
         .ip2cafu_quiesce_req               (ip2cafu_quiesce_req),
@@ -2804,8 +2812,10 @@ module rv64_cxl_fpga_top (
         .calbus_clk             (calbus_clk)
     );
 
-    // Drive mc2ip signals from EMIF calibration status
-    // mc2ip_0_sr_status[0] = cal_success, [1] = cal_fail
+    // Drive mc2ip signals from EMIF calibration status.
+    // CORRECT encoding (mc_top.sv:46-51): [0]=CAL_FAIL [1]=CAL_SUCCESS
+    //   [2]=RESET_DONE [3]=PLL_LOCKED [4]=RAM_INIT_DONE. See the .mc2ip_0_sr_status
+    //   binding on u_cxl_ip for the actual wiring.
     // mc2ip_memsize = actual DDR4 capacity in bytes
 
     // ========================================================================
