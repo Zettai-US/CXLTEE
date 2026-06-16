@@ -1,9 +1,0 @@
-# Quartus Prime Project File for Vortex GPU + CXL Type-2 on IA-780i
-# BittWare IA-780i Board with Agilex 7 AGIB023R18A1E1V
-# Generated for Intel FPGA with R-Tile CXL IP
-
-DATE = "00:39:00  December 07, 2025"
-QUARTUS_VERSION = "24.2.0 Pro Edition"
-
-# Revisions
-PROJECT_REVISION = "rv64_cxl_vortex_ia780i"

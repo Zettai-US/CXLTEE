@@ -85,7 +85,7 @@ echo "--------------------------------------------"
 cat > rv64_cxl.qsf << 'EOF'
 # CXL RocketChip Quartus Project
 set_global_assignment -name FAMILY "Agilex"
-set_global_assignment -name DEVICE AGFB014R24A2E2V
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_top
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP "-40"

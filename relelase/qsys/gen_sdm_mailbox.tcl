@@ -7,7 +7,7 @@ package require -exact qsys 16.0
 create_system sdm_mailbox
 
 set_project_property DEVICE_FAMILY {Agilex 7}
-set_project_property DEVICE {AGIB023R18A1E1V}
+set_project_property DEVICE {AGIB023R18A1E2VR0}
 
 # Mailbox Client IP (altera_s10_mailbox_client supports Agilex 7)
 add_instance mbox altera_s10_mailbox_client

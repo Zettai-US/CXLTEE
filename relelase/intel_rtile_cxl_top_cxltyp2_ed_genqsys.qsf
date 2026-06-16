@@ -25,9 +25,9 @@
 set_global_assignment -name TOP_LEVEL_ENTITY intel_rtile_cxl_top_cxltyp2_ed_genqsys
 set_global_assignment -name ORIGINAL_QUARTUS_VERSION 25.1.0
 set_global_assignment -name PROJECT_CREATION_TIME_DATE "17:50:14  APRIL 01, 2026"
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 SP0.36 Pro Edition"
 set_global_assignment -name FAMILY "Agilex 7"
-set_global_assignment -name DEVICE AGIB027R29A1E2VR3
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name IP_FILE intel_rtile_cxl_top_cxltyp2_ed.ip
 set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
 set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-12"

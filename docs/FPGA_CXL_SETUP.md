@@ -5,7 +5,7 @@ This guide walks through setting up the Intel Agilex FPGA with CXL IP for testin
 ## Hardware Requirements
 
 - **FPGA Board**: Intel Agilex 7 I-Series with R-Tile
-  - Device: `AGIB027R29A1E2VR3`
+  - Device: `AGIB023R18A1E2VR0`
 - **Host System**: CXL 2.0+ capable server (Intel Sapphire Rapids, AMD Genoa, etc.)
 - **DDR4**: On-board DDR4 DIMM slots (design supports 2 channels)
 - **Quartus**: Version 24.1+ Pro Edition

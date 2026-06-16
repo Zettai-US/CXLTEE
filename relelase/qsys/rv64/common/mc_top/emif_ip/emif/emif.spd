@@ -164,5 +164,5 @@
    hasInlineConfiguration="true" />
  <topLevel name="emif.emif" />
  <deviceFamily name="agilex7" />
- <device name="AGIB023R18A1E1V" />
+ <device name="AGIB023R18A1E2VR0" />
 </simPackage>

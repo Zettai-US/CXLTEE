@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB027R29A1E2VR3"
+     defaultValue="AGIB023R18A1E2VR0"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -54,7 +54,7 @@
  </perimeter>
  <entity kind="altecc_enc_latency0" version="1.0" name="altecc_enc_latency0">
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_UNIQUE_ID" value="" />

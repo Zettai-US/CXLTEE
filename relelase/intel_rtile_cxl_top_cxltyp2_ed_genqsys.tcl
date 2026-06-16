@@ -8,7 +8,7 @@ set_instance_parameter_value intel_rtile_cxl_top_0 QHIP_PLDCLK_FREQ "400 MHz"
 set_instance_parameter_value intel_rtile_cxl_top_0 CXL_LANE_WIDTH CXLx16
 set_instance_parameter_value intel_rtile_cxl_top_0 NUM_OF_SLICES 2
 set_instance_parameter_value intel_rtile_cxl_top_0 HDM_SIZE 64
-set_instance_parameter_value intel_rtile_cxl_top_0 DEVICE_PART_NO AGIB027R29A1E2VR3
+set_instance_parameter_value intel_rtile_cxl_top_0 DEVICE_PART_NO AGIB023R18A1E2VR0
 set_instance_parameter_value intel_rtile_cxl_top_0 SLICE_BASED_STEERING false
 set_instance_parameter_value intel_rtile_cxl_top_0 PF0_MSIX_CAP_EN false
 set_instance_parameter_value intel_rtile_cxl_top_0 PF0_MSIX_TABLE_SIZE 0
@@ -53,7 +53,7 @@ set_instance_parameter_value intel_rtile_cxl_top_0 PF1_SID 0
 set_instance_parameter_value intel_rtile_cxl_top_0 HDMDECHDR_EN 1
 set_instance_parameter_value intel_rtile_cxl_top_0 HDMDECHDR_EN_GUI true
 set_instance_parameter_value intel_rtile_cxl_top_0 DEVCAP_MPSS  2
-set_instance_parameter_value intel_rtile_cxl_top_0 REF_CLK_MODE   0
+set_instance_parameter_value intel_rtile_cxl_top_0 REF_CLK_MODE   1
 set_instance_parameter_value intel_rtile_cxl_top_0 CXL_FREQ_ENC_VAL   4
 set_instance_parameter_value intel_rtile_cxl_top_0 NUM_DCOH_SLICES_ENC_VAL   1
 set_instance_parameter_value intel_rtile_cxl_top_0 REF_CLK_SOURCE   true
@@ -68,5 +68,5 @@ set_instance_parameter_value intel_rtile_cxl_top_0 PTM_AUTO_UPDATE    false
 set_instance_parameter_value intel_rtile_cxl_top_0 PTMRCSR_RFSHTIME   0
 set_instance_parameter_value intel_rtile_cxl_top_0 PF1_BAR01_SIZE     2
 set_project_property DEVICE_FAMILY "Agilex 7"
-set_project_property DEVICE AGIB027R29A1E2VR3
+set_project_property DEVICE AGIB023R18A1E2VR0
 save_system intel_rtile_cxl_top_cxltyp2_ed.ip

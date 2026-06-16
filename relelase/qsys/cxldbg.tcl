@@ -5,7 +5,7 @@ proc do_create_cxldbg {} {
 	# create the system
 	create_system cxldbg
 	set_project_property BOARD {}
-	set_project_property DEVICE {AGIB027R29A1E2VR3}
+	set_project_property DEVICE {AGIB023R18A1E2VR0}
 	set_project_property DEVICE_FAMILY {Agilex}
 	set_project_property HIDE_FROM_IP_CATALOG {true}
 	set_use_testbench_naming_pattern 0 {}

@@ -140,7 +140,7 @@ https://fpgasoftware.intel.com/eula.-->
 ]]></parameter>
  <parameter name="cpuInfo" value="" />
  <parameter name="designId" value="" />
- <parameter name="device" value="AGIB027R29A1E2VR3" />
+ <parameter name="device" value="AGIB023R18A1E2VR0" />
  <parameter name="deviceFamily" value="Agilex 7" />
  <parameter name="deviceSpeedGrade" value="2" />
  <parameter name="dflBitArray" value="" />

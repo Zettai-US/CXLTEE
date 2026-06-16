@@ -16,7 +16,7 @@ echo ""
 # Create QSF
 cat > rv64_cxl_ultra.qsf << 'EOF'
 set_global_assignment -name FAMILY "Agilex 7"
-set_global_assignment -name DEVICE AGFB014R24A2E2V
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
 set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
 set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_ultra_minimal

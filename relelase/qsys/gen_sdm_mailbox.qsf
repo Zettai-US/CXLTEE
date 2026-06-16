@@ -27,6 +27,6 @@ set_global_assignment -name ORIGINAL_QUARTUS_VERSION 25.1.0
 set_global_assignment -name PROJECT_CREATION_TIME_DATE "10:35:28  MARCH 29, 2026"
 set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 set_global_assignment -name FAMILY "Agilex 7"
-set_global_assignment -name DEVICE AGIB023R18A1E1V
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name IP_FILE ip/sdm_mailbox/sdm_mailbox_mbox.ip
 set_global_assignment -name QSYS_FILE sdm_mailbox.qsys

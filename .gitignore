@@ -90,3 +90,4 @@ relelase/qsys/run_compile.sh
 # =============================================================================
 /rv64_cxl_full.qpf
 /rv64_cxl_full.qsf
+.cache

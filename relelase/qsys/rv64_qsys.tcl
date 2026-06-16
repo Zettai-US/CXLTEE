@@ -5,7 +5,7 @@ proc do_create_rv64_qsys {} {
 	# create the system
 	create_system rv64_qsys
 	set_project_property BOARD {default}
-	set_project_property DEVICE {AGIB027R29A1E2VR3}
+	set_project_property DEVICE {AGIB023R18A1E2VR0}
 	set_project_property DEVICE_FAMILY {Agilex 7}
 	set_project_property HIDE_FROM_IP_CATALOG {false}
 	set_use_testbench_naming_pattern 0 {}

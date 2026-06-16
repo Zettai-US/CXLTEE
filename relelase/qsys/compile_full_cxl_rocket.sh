@@ -1,7 +1,7 @@
 #!/bin/bash
 # Full CXL RocketChip FPGA Compilation for BittWare IA-780i
 # Integrates RocketChip with Intel CXL R-Tile IP
-# Target: Intel Agilex 7 FPGA AGIB023R18A1E1V
+# Target: Intel Agilex 7 FPGA AGIB023R18A1E2VR0
 
 set -e
 
@@ -15,7 +15,7 @@ export DNI_DNI_MODE=disabled
 
 echo "============================================================"
 echo "Full CXL RocketChip with Intel R-Tile IP Integration"
-echo "Target: BittWare IA-780i (Agilex 7 AGIB023R18A1E1V)"
+echo "Target: BittWare IA-780i (Agilex 7 AGIB023R18A1E2VR0)"
 echo "============================================================"
 echo ""
 
@@ -51,7 +51,7 @@ cat > rv64_cxl_full.qsf << 'EOF'
 # Device Settings - IA-780i Agilex 7 with R-Tile for CXL
 #============================================================
 set_global_assignment -name FAMILY "Agilex 7"
-set_global_assignment -name DEVICE AGIB023R18A1E1V
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name BOARD default
 set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
 set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
@@ -82,6 +82,26 @@ set_global_assignment -name SYSTEMVERILOG_FILE rv64/aes_gcm_256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rv64/hkdf_sha256.sv
 
 # =============================================================================
+# Additional custom modules (bringup, P2P DMA, reset/key sync, AXI bridges)
+# =============================================================================
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/p2p_dma_engine.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/p2p_reencrypt_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/axi4_async_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/reset_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/key_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rv64/axi4_to_avmm.sv
+
+# =============================================================================
+# Altera FIFO2 IP (used by axi4_async_bridge)
+# =============================================================================
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/fifo2_top.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/alt_pipeline_dcfifo.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_32b_dc_synth.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_32b_dc_synth_ram_2port_171_ih65bxa.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_20b_dc_mlab.v
+set_global_assignment -name VERILOG_FILE /opt/altera_pro/25.1/ip/altera/fifo2/rtl/ram_2port_20b_dc_mlab_ram_2port_171_qhnazfi.v
+
+# =============================================================================
 # Chipyard-generated RTL (IA780iTEERocketConfig)
 # =============================================================================
 set_global_assignment -name SOURCE_TCL_SCRIPT_FILE chipyard_rtl.tcl
@@ -89,7 +109,16 @@ set_global_assignment -name SOURCE_TCL_SCRIPT_FILE chipyard_rtl.tcl
 # =============================================================================
 # Intel CXL R-Tile IP
 # =============================================================================
-set_global_assignment -name QIP_FILE ../../external/intel_rtile_cxl_top_0_ed/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed_nocheck2.qip
+set_global_assignment -name QIP_FILE ../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
+
+# =============================================================================
+# Additional Intel IPs (DDR4 EMIF, SDM mailbox, reset release)
+# =============================================================================
+set_global_assignment -name QIP_FILE emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
+set_global_assignment -name QIP_FILE emif_cal_gen/emif_cal/emif_cal.qip
+set_global_assignment -name QIP_FILE ip/intel_reset_release/intel_reset_release/intel_reset_release.qip
+set_global_assignment -name QIP_FILE ip/sdm_mailbox/sdm_mailbox_mbox/sdm_mailbox_mbox.qip
+set_global_assignment -name QSYS_FILE sdm_mailbox.qsys
 
 # =============================================================================
 # Synthesis settings
@@ -115,7 +144,7 @@ set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
 set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
 set_global_assignment -name USE_CONF_DONE SDM_IO16
 set_global_assignment -name USE_INIT_DONE SDM_IO5
-# Note: USE_PWRMGT_ALERT SDM_IO9 not supported in Quartus 25.1
+set_global_assignment -name USE_PWRMGT_ALERT SDM_IO9
 set_global_assignment -name USE_HPS_COLD_RESET SDM_IO7
 set_global_assignment -name VID_OPERATION_MODE "PMBUS SLAVE"
 set_global_assignment -name PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01
@@ -291,7 +320,7 @@ if [ -f "output_files/rv64_cxl_full.sof" ]; then
     ls -lh output_files/rv64_cxl_full.sof
     echo ""
     echo "Target Board: BittWare IA-780i"
-    echo "Device: Agilex 7 AGIB023R18A1E1V"
+    echo "Device: Agilex 7 AGIB023R18A1E2VR0"
     echo "============================================================"
 else
     echo ""

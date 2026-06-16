@@ -4,7 +4,7 @@
 # =============================================================================
 # Device Configuration
 # =============================================================================
-set_global_assignment -name DEVICE AGIB023R18A1E1V
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name BOARD default
 set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
 set_global_assignment -name ENABLE_ED_CRC_CHECK ON
@@ -128,14 +128,15 @@ set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_
 set_instance_assignment -name IO_STANDARD "HIGH SPEED DIFFERENTIAL I/O" -to cxl_rx_p[*]
 
 # =============================================================================
-# DDR4 Interface - Bank 2F/2C (IA-780i P0 SODIMM)
-# Address and control pins from board reference. DQ/DQS pins are assigned
-# by the EMIF IP based on I/O bank selection in Platform Designer.
+# DDR4 Interface - Bank 2F/2C (IA-780i P0 SODIMM, CH0 only)
+# Pin assignments from ia780i_type2_vortex reference (mem_*[0][N] → ddr4_*[N])
 # =============================================================================
 
 # DDR4 Clock
 set_location_assignment PIN_CL25 -to ddr4_ck_p
 set_location_assignment PIN_CK26 -to ddr4_ck_n
+set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V SSTL" -to ddr4_ck_p
+set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V SSTL" -to ddr4_ck_n
 
 # DDR4 Address
 set_location_assignment PIN_CR29 -to ddr4_a[0]
@@ -155,14 +156,17 @@ set_location_assignment PIN_CE21 -to ddr4_a[13]
 set_location_assignment PIN_CF22 -to ddr4_a[14]
 set_location_assignment PIN_CC21 -to ddr4_a[15]
 set_location_assignment PIN_CB22 -to ddr4_a[16]
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_a[*]
 
 # DDR4 Bank Address
 set_location_assignment PIN_CB20 -to ddr4_ba[0]
 set_location_assignment PIN_CE19 -to ddr4_ba[1]
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_ba[*]
 
 # DDR4 Bank Group
 set_location_assignment PIN_CF20 -to ddr4_bg[0]
 set_location_assignment PIN_CG27 -to ddr4_bg[1]
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_bg[*]
 
 # DDR4 Control
 set_location_assignment PIN_CG29 -to ddr4_cke
@@ -170,10 +174,122 @@ set_location_assignment PIN_CG25 -to ddr4_cs_n
 set_location_assignment PIN_CL27 -to ddr4_odt
 set_location_assignment PIN_CH28 -to ddr4_reset_n
 set_location_assignment PIN_CH26 -to ddr4_act_n
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_cke
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_cs_n
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_odt
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_act_n
 
-# NOTE: DDR4 DQ[63:0], DQS[7:0], DM[7:0] pin assignments are generated
-# by the EMIF IP in Platform Designer based on I/O bank 2F/2C selection.
-# Complete DQ pinout requires BittWare HRG or EMIF IP auto-assignment.
+# DDR4 Parity & Alert
+set_location_assignment PIN_CK30 -to ddr4_par
+set_location_assignment PIN_CC19 -to ddr4_alert_n
+set_instance_assignment -name IO_STANDARD "SSTL-12" -to ddr4_par
+
+# DDR4 PLL Reference Clock
+set_location_assignment PIN_CC23 -to ddr4_pll_ref_clk
+set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to ddr4_pll_ref_clk
+
+# DDR4 On-Chip Termination Reference
+set_location_assignment PIN_CE23 -to ddr4_oct_rzqin
+
+# DDR4 DBI (Data Bus Inversion) — 8 byte lanes
+set_location_assignment PIN_CU15 -to ddr4_dbi_n[0]
+set_location_assignment PIN_CU27 -to ddr4_dbi_n[1]
+set_location_assignment PIN_CN21 -to ddr4_dbi_n[2]
+set_location_assignment PIN_CU21 -to ddr4_dbi_n[3]
+set_location_assignment PIN_CN1  -to ddr4_dbi_n[4]
+set_location_assignment PIN_CU9  -to ddr4_dbi_n[5]
+set_location_assignment PIN_CN9  -to ddr4_dbi_n[6]
+set_location_assignment PIN_CN15 -to ddr4_dbi_n[7]
+set_instance_assignment -name IO_STANDARD "1.2-V POD" -to ddr4_dbi_n[*]
+
+# DDR4 DQ[63:0] — all 64 data pins explicitly assigned from IA-780i reference
+set_location_assignment PIN_CU17 -to ddr4_dq[0]
+set_location_assignment PIN_DA17 -to ddr4_dq[1]
+set_location_assignment PIN_CU13 -to ddr4_dq[2]
+set_location_assignment PIN_DA13 -to ddr4_dq[3]
+set_location_assignment PIN_CY18 -to ddr4_dq[4]
+set_location_assignment PIN_CV18 -to ddr4_dq[5]
+set_location_assignment PIN_CV14 -to ddr4_dq[6]
+set_location_assignment PIN_CY14 -to ddr4_dq[7]
+set_location_assignment PIN_DA29 -to ddr4_dq[8]
+set_location_assignment PIN_CU29 -to ddr4_dq[9]
+set_location_assignment PIN_CU25 -to ddr4_dq[10]
+set_location_assignment PIN_DA25 -to ddr4_dq[11]
+set_location_assignment PIN_CY30 -to ddr4_dq[12]
+set_location_assignment PIN_CV30 -to ddr4_dq[13]
+set_location_assignment PIN_CY26 -to ddr4_dq[14]
+set_location_assignment PIN_CV26 -to ddr4_dq[15]
+set_location_assignment PIN_CR23 -to ddr4_dq[16]
+set_location_assignment PIN_CN23 -to ddr4_dq[17]
+set_location_assignment PIN_CN19 -to ddr4_dq[18]
+set_location_assignment PIN_CR19 -to ddr4_dq[19]
+set_location_assignment PIN_CT24 -to ddr4_dq[20]
+set_location_assignment PIN_CM24 -to ddr4_dq[21]
+set_location_assignment PIN_CM20 -to ddr4_dq[22]
+set_location_assignment PIN_CT20 -to ddr4_dq[23]
+set_location_assignment PIN_DA23 -to ddr4_dq[24]
+set_location_assignment PIN_CU23 -to ddr4_dq[25]
+set_location_assignment PIN_CU19 -to ddr4_dq[26]
+set_location_assignment PIN_CV20 -to ddr4_dq[27]
+set_location_assignment PIN_CY24 -to ddr4_dq[28]
+set_location_assignment PIN_CV24 -to ddr4_dq[29]
+set_location_assignment PIN_CY20 -to ddr4_dq[30]
+set_location_assignment PIN_DA19 -to ddr4_dq[31]
+set_location_assignment PIN_CT2  -to ddr4_dq[32]
+set_location_assignment PIN_CR5  -to ddr4_dq[33]
+set_location_assignment PIN_CT6  -to ddr4_dq[34]
+set_location_assignment PIN_CM4  -to ddr4_dq[35]
+set_location_assignment PIN_CR1  -to ddr4_dq[36]
+set_location_assignment PIN_CN5  -to ddr4_dq[37]
+set_location_assignment PIN_CM6  -to ddr4_dq[38]
+set_location_assignment PIN_CN3  -to ddr4_dq[39]
+set_location_assignment PIN_CV8  -to ddr4_dq[40]
+set_location_assignment PIN_CV12 -to ddr4_dq[41]
+set_location_assignment PIN_DA7  -to ddr4_dq[42]
+set_location_assignment PIN_CU11 -to ddr4_dq[43]
+set_location_assignment PIN_CY8  -to ddr4_dq[44]
+set_location_assignment PIN_CY12 -to ddr4_dq[45]
+set_location_assignment PIN_CU7  -to ddr4_dq[46]
+set_location_assignment PIN_DA11 -to ddr4_dq[47]
+set_location_assignment PIN_CN7  -to ddr4_dq[48]
+set_location_assignment PIN_CM8  -to ddr4_dq[49]
+set_location_assignment PIN_CT12 -to ddr4_dq[50]
+set_location_assignment PIN_CM12 -to ddr4_dq[51]
+set_location_assignment PIN_CR7  -to ddr4_dq[52]
+set_location_assignment PIN_CT8  -to ddr4_dq[53]
+set_location_assignment PIN_CR11 -to ddr4_dq[54]
+set_location_assignment PIN_CN11 -to ddr4_dq[55]
+set_location_assignment PIN_CT14 -to ddr4_dq[56]
+set_location_assignment PIN_CM14 -to ddr4_dq[57]
+set_location_assignment PIN_CT18 -to ddr4_dq[58]
+set_location_assignment PIN_CM18 -to ddr4_dq[59]
+set_location_assignment PIN_CN13 -to ddr4_dq[60]
+set_location_assignment PIN_CR13 -to ddr4_dq[61]
+set_location_assignment PIN_CR17 -to ddr4_dq[62]
+set_location_assignment PIN_CN17 -to ddr4_dq[63]
+set_instance_assignment -name IO_STANDARD "1.2-V POD" -to ddr4_dq[*]
+
+# DDR4 DQS[7:0] — 8 differential strobe pairs
+set_location_assignment PIN_DA15 -to ddr4_dqs[0]
+set_location_assignment PIN_DA27 -to ddr4_dqs[1]
+set_location_assignment PIN_CR21 -to ddr4_dqs[2]
+set_location_assignment PIN_DA21 -to ddr4_dqs[3]
+set_location_assignment PIN_CR3  -to ddr4_dqs[4]
+set_location_assignment PIN_DA9  -to ddr4_dqs[5]
+set_location_assignment PIN_CR9  -to ddr4_dqs[6]
+set_location_assignment PIN_CR15 -to ddr4_dqs[7]
+set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V POD" -to ddr4_dqs[*]
+
+# DDR4 DQS_n[7:0]
+set_location_assignment PIN_CY16 -to ddr4_dqs_n[0]
+set_location_assignment PIN_CY28 -to ddr4_dqs_n[1]
+set_location_assignment PIN_CT22 -to ddr4_dqs_n[2]
+set_location_assignment PIN_CY22 -to ddr4_dqs_n[3]
+set_location_assignment PIN_CT4  -to ddr4_dqs_n[4]
+set_location_assignment PIN_CY10 -to ddr4_dqs_n[5]
+set_location_assignment PIN_CT10 -to ddr4_dqs_n[6]
+set_location_assignment PIN_CT16 -to ddr4_dqs_n[7]
+set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V POD" -to ddr4_dqs_n[*]
 
 # =============================================================================
 # Virtual Pins - ports without board connections

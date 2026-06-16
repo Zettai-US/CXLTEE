@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB023R18A1E1V"
+     defaultValue="AGIB023R18A1E2VR0"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -158,7 +158,7 @@
   <parameter name="AUTO_CLK_CLOCK_RATE" value="-1" />
   <parameter name="AUTO_AVMM_CPU_INFO_ID" value="" />
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_CLK_RESET_DOMAIN" value="-1" />
@@ -680,7 +680,7 @@
      name="transformParameters"
      value="&lt;transformParameterDescriptorDefinitionList/&gt;" />
   <parameter name="svInterfaceDefinition" value="" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter
      name="hdlParameters"
      value="&lt;hdlParameterDescriptorDefinitionList/&gt;" />

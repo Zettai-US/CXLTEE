@@ -12904,7 +12904,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="REF_CLK_MODE" type="int">
           <ipxact:name>REF_CLK_MODE</ipxact:name>
           <ipxact:displayName>Reference Clock Mode</ipxact:displayName>
-          <ipxact:value>0</ipxact:value>
+          <ipxact:value>1</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="REF_CLK_SOURCE" type="bit">
           <ipxact:name>REF_CLK_SOURCE</ipxact:name>
@@ -12989,12 +12989,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="HDM_SIZE" type="string">
           <ipxact:name>HDM_SIZE</ipxact:name>
           <ipxact:displayName>HDM_SIZE</ipxact:displayName>
-          <ipxact:value>0</ipxact:value>
+          <ipxact:value>64</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DEVICE_PART_NO" type="string">
           <ipxact:name>DEVICE_PART_NO</ipxact:name>
           <ipxact:displayName>DEVICE_PART_NO</ipxact:displayName>
-          <ipxact:value>AGIB027R29A1E2VR3</ipxact:value>
+          <ipxact:value>AGIB023R18A1E2VR0</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DEVICE_FAMILY" type="string">
           <ipxact:name>DEVICE_FAMILY</ipxact:name>
@@ -13009,22 +13009,22 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="DEVICE_HIGHSPEED_TILE" type="string">
           <ipxact:name>DEVICE_HIGHSPEED_TILE</ipxact:name>
           <ipxact:displayName>DEVICE_HIGHSPEED_TILE</ipxact:displayName>
-          <ipxact:value>F-Tile</ipxact:value>
+          <ipxact:value></ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DIE_TYPES" type="string">
           <ipxact:name>DIE_TYPES</ipxact:name>
           <ipxact:displayName>DIE_TYPES</ipxact:displayName>
-          <ipxact:value>HSSI_GDR,HSSI_RNR,MAIN_FM8</ipxact:value>
+          <ipxact:value>HSSI_GDR,HSSI_RNR,MAIN_FM7</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DIE_REVISIONS" type="string">
           <ipxact:name>DIE_REVISIONS</ipxact:name>
           <ipxact:displayName>DIE_REVISIONS</ipxact:displayName>
-          <ipxact:value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</ipxact:value>
+          <ipxact:value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="BASE_DEV" type="string">
           <ipxact:name>BASE_DEV</ipxact:name>
           <ipxact:displayName>BASE_DEV</ipxact:displayName>
-          <ipxact:value>FM8REVA</ipxact:value>
+          <ipxact:value>FM7</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="IO_BANK_REV" type="string">
           <ipxact:name>IO_BANK_REV</ipxact:name>
@@ -13043,7 +13043,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="device" type="string">
           <ipxact:name>device</ipxact:name>
           <ipxact:displayName>Device</ipxact:displayName>
-          <ipxact:value>AGIB027R29A1E2VR3</ipxact:value>
+          <ipxact:value>AGIB023R18A1E2VR0</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="deviceFamily" type="string">
           <ipxact:name>deviceFamily</ipxact:name>
@@ -13711,6 +13711,6 @@ https://fpgasoftware.intel.com/eula.-->
       <altera:interface_mapping altera:name="warm_rstn" altera:internal="intel_rtile_cxl_top_0.warm_rstn"></altera:interface_mapping>
     </altera:altera_interface_boundary>
     <altera:altera_has_warnings>false</altera:altera_has_warnings>
-    <altera:altera_has_errors>true</altera:altera_has_errors>
+    <altera:altera_has_errors>false</altera:altera_has_errors>
   </ipxact:vendorExtensions>
 </ipxact:component>

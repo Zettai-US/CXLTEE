@@ -16,7 +16,7 @@ set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name FAMILY "Agilex 7"
 
 ##############
-#set_global_assignment -name DEVICE AGIB023R18A1E1V
+#set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 #set_global_assignment -name FLOW_DISABLE_ASSEMBLER OFF
 #set_global_assignment -name NUM_PARALLEL_PROCESSORS 16
 #set_global_assignment -name GENERATE_COMPRESSED_SOF ON
@@ -51,10 +51,10 @@ set_global_assignment -name FAMILY "Agilex 7"
 
 # IA780i
 source constraints/ia780i_pinout.tcl
-#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/t2_s2.ip
-#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/dram/dram0_ddr2666_32gb.ip
-#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/dram/dram1_ddr2666_32gb.ip
-#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/pcie/sigtap_512.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E2VR0/t2_s2.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E2VR0/dram/dram0_ddr2666_32gb.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E2VR0/dram/dram1_ddr2666_32gb.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E2VR0/pcie/sigtap_512.ip
 #set_global_assignment -name VERILOG_MACRO IA780I
 #set_global_assignment -name VERILOG_MACRO DELAY_BUFFER_EN
 # Vortex GPU synthesis macros: select DSP FPU mode + Quartus BRAM/latency optimizations

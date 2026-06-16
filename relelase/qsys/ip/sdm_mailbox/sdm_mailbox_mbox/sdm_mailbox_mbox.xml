@@ -24,7 +24,7 @@
   <parameter
      name="AUTO_DEVICE"
      type="String"
-     defaultValue="AGIB023R18A1E1V"
+     defaultValue="AGIB023R18A1E2VR0"
      onHdl="0"
      affectsHdl="1" />
   <parameter
@@ -157,7 +157,7 @@
  <entity kind="sdm_mailbox_mbox" version="1.0" name="sdm_mailbox_mbox">
   <parameter name="AUTO_AVMM_CPU_INFO_ID" value="" />
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_IN_CLK_CLOCK_RATE" value="-1" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
@@ -212,7 +212,7 @@
   <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
   <parameter name="CMD_USE_MEMORY_BLOCKS" value="1" />
   <parameter name="URG_FIFO_DEPTH" value="4" />
-  <parameter name="AUTO_DEVICE" value="AGIB027R29A1E2VR3" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="STREAM_WIDTH" value="32" />
   <parameter name="RSP_FIFO_DEPTH" value="16" />
   <generatedFiles>
