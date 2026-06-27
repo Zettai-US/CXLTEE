@@ -208,7 +208,7 @@ def write_stacked_chart(summary: list[dict], output_prefix: str) -> list[str]:
     ]
 
     fig_width = max(8.0, len(summary) * 1.2)
-    _, ax = plt.subplots(figsize=(fig_width, 5.0))
+    fig, ax = plt.subplots(figsize=(fig_width, 5.0))
     for env, offset in (("baremetal", -width / 2), ("tdx", width / 2)):
         bottoms = [0.0 for _ in summary]
         raw_transfer = []
