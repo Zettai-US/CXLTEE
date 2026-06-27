@@ -211,19 +211,22 @@ def write_stacked_chart(summary: list[dict], output_prefix: str) -> list[str]:
     _, ax = plt.subplots(figsize=(fig_width, 5.0))
     for env, offset in (("baremetal", -width / 2), ("tdx", width / 2)):
         bottoms = [0.0 for _ in summary]
-        stacks = [
-            [row[f"{env}_encrypt_ms"] for row in summary],
-            [row[f"{env}_host_stage_copy_ms"] for row in summary],
-            [
-                row[f"{env}_raw_h2d_ms"] + row[f"{env}_raw_d2h_ms"]
-                for row in summary
-            ],
-            [
+        raw_transfer = []
+        inferred_bounce = []
+        for row in summary:
+            raw_ms = row[f"{env}_raw_h2d_ms"] + row[f"{env}_raw_d2h_ms"]
+            bounce_ms = (
                 row["inferred_h2d_bounce_ms"] + row["inferred_d2h_bounce_ms"]
                 if env == "tdx"
                 else 0.0
-                for row in summary
-            ],
+            )
+            raw_transfer.append(max(0.0, raw_ms - bounce_ms))
+            inferred_bounce.append(bounce_ms)
+        stacks = [
+            [row[f"{env}_encrypt_ms"] for row in summary],
+            [row[f"{env}_host_stage_copy_ms"] for row in summary],
+            raw_transfer,
+            inferred_bounce,
             [row[f"{env}_decrypt_ms"] for row in summary],
         ]
         positions = [x + offset for x in x_positions]
