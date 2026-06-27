@@ -272,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
         os.makedirs(args.out_dir, exist_ok=True)
         summary_path = os.path.join(args.out_dir, "pcie_tee_overhead_summary.csv")
         write_summary_csv(summary, summary_path)
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
