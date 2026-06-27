@@ -69,19 +69,32 @@ def load_rows(path: str) -> list[dict]:
         ]
 
 
-def _index_by_size(rows: Iterable[dict]) -> dict[int, dict]:
-    return {row["size_bytes"]: row for row in rows}
+def _index_by_size(rows: Iterable[dict], path: str) -> dict[int, dict]:
+    indexed = {}
+    for row in rows:
+        size = row["size_bytes"]
+        if size in indexed:
+            raise ValueError(f"duplicate size_bytes={size} in {path}")
+        indexed[size] = row
+    return indexed
 
 
-def _summary_value(row: dict | None, field: str) -> float:
+def _summary_value(row: dict | None, field: str, env: str, path: str) -> float:
     if row is None:
         return 0.0
-    return float(row.get(field, 0.0))
+    value = row.get(field)
+    if value in (None, ""):
+        size = row.get("size_bytes", "unknown")
+        raise ValueError(
+            f"missing required field {field} for size_bytes={size} "
+            f"env={env} path={path}"
+        )
+    return float(value)
 
 
-def _add_prefixed_timings(summary: dict, prefix: str, row: dict | None) -> None:
+def _add_prefixed_timings(summary: dict, prefix: str, row: dict | None, path: str) -> None:
     for field in TIMING_FIELDS:
-        summary[f"{prefix}_{field}"] = _summary_value(row, field)
+        summary[f"{prefix}_{field}"] = _summary_value(row, field, prefix, path)
 
 
 def _metadata_warnings(size: int, bare_row: dict, tdx_row: dict) -> list[str]:
@@ -99,17 +112,24 @@ def _metadata_warnings(size: int, bare_row: dict, tdx_row: dict) -> list[str]:
 
 def build_summary(baremetal_csv: str, tdx_csv: str | None) -> tuple[list[dict], list[str]]:
     """Return paired summary rows and non-fatal validation warnings."""
-    bare_rows = _index_by_size(load_rows(baremetal_csv))
-    tdx_rows = _index_by_size(load_rows(tdx_csv)) if tdx_csv is not None else {}
+    bare_rows = _index_by_size(load_rows(baremetal_csv), baremetal_csv)
+    tdx_rows = _index_by_size(load_rows(tdx_csv), tdx_csv) if tdx_csv is not None else {}
     summary_rows = []
     warnings = []
+    tdx_only_sizes = sorted(set(tdx_rows) - set(bare_rows))
+    if tdx_only_sizes:
+        sizes = ", ".join(str(size) for size in tdx_only_sizes)
+        warnings.append(
+            f"TDX-only sizes not present in baremetal CSV: {sizes} "
+            f"(tdx path={tdx_csv})"
+        )
 
     for size in sorted(bare_rows):
         bare_row = bare_rows[size]
         tdx_row = tdx_rows.get(size)
         summary = {"size_bytes": size}
-        _add_prefixed_timings(summary, "baremetal", bare_row)
-        _add_prefixed_timings(summary, "tdx", tdx_row)
+        _add_prefixed_timings(summary, "baremetal", bare_row, baremetal_csv)
+        _add_prefixed_timings(summary, "tdx", tdx_row, tdx_csv or "<none>")
 
         if tdx_row is None:
             summary.update(
@@ -247,10 +267,14 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(sys.argv[1:] if argv is None else argv)
-    os.makedirs(args.out_dir, exist_ok=True)
-    summary, warnings = build_summary(args.baremetal, args.tdx)
-    summary_path = os.path.join(args.out_dir, "pcie_tee_overhead_summary.csv")
-    write_summary_csv(summary, summary_path)
+    try:
+        summary, warnings = build_summary(args.baremetal, args.tdx)
+        os.makedirs(args.out_dir, exist_ok=True)
+        summary_path = os.path.join(args.out_dir, "pcie_tee_overhead_summary.csv")
+        write_summary_csv(summary, summary_path)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     for warning in warnings:
         print(f"warning: {warning}", file=sys.stderr)

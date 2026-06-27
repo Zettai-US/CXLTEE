@@ -142,6 +142,66 @@ class PlotterSummaryTests(unittest.TestCase):
         self.assertEqual(row["inferred_d2h_bounce_ms"], 0.20)
         self.assertTrue(row["inference_clamped"])
 
+    def test_missing_required_timing_raises_value_error(self):
+        plotter = load_plotter()
+        with tempfile.TemporaryDirectory() as tmp:
+            bare = Path(tmp) / "bare.csv"
+            write_csv(
+                bare,
+                "baremetal",
+                [
+                    {
+                        "size_bytes": "4096",
+                        "encrypt_ms": "",
+                        "raw_h2d_ms": "0.10",
+                        "raw_d2h_ms": "0.20",
+                    }
+                ],
+            )
+            with self.assertRaisesRegex(
+                ValueError,
+                r"missing required field encrypt_ms.*size_bytes=4096.*env=baremetal",
+            ):
+                plotter.build_summary(str(bare), None)
+
+    def test_duplicate_size_raises_value_error(self):
+        plotter = load_plotter()
+        with tempfile.TemporaryDirectory() as tmp:
+            bare = Path(tmp) / "bare.csv"
+            write_csv(
+                bare,
+                "baremetal",
+                [
+                    {"size_bytes": "4096", "raw_h2d_ms": "0.10", "raw_d2h_ms": "0.20"},
+                    {"size_bytes": "4096", "raw_h2d_ms": "0.30", "raw_d2h_ms": "0.40"},
+                ],
+            )
+            with self.assertRaisesRegex(ValueError, r"duplicate size_bytes=4096"):
+                plotter.build_summary(str(bare), None)
+
+    def test_tdx_only_size_is_reported_as_warning(self):
+        plotter = load_plotter()
+        with tempfile.TemporaryDirectory() as tmp:
+            bare = Path(tmp) / "bare.csv"
+            tdx = Path(tmp) / "tdx.csv"
+            write_csv(
+                bare,
+                "baremetal",
+                [{"size_bytes": "4096", "raw_h2d_ms": "0.10", "raw_d2h_ms": "0.20"}],
+            )
+            write_csv(
+                tdx,
+                "tdx_cc",
+                [
+                    {"size_bytes": "4096", "raw_h2d_ms": "0.30", "raw_d2h_ms": "0.40"},
+                    {"size_bytes": "8192", "raw_h2d_ms": "0.50", "raw_d2h_ms": "0.60"},
+                ],
+            )
+            summary, warnings = plotter.build_summary(str(bare), str(tdx))
+
+        self.assertEqual([row["size_bytes"] for row in summary], [4096])
+        self.assertTrue(any("TDX-only sizes" in warning and "8192" in warning for warning in warnings))
+
 
 if __name__ == "__main__":
     unittest.main()
