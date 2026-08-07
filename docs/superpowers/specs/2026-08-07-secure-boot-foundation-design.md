@@ -320,6 +320,42 @@ control plane. The only traffic permitted at this stage is the bounded
 attestation mailbox/DOE courier path. Bulk CXL data and GPU doorbell writes
 remain disabled.
 
+The implemented opaque courier uses two 3,840-byte BRAM banks in one 4 KiB
+page. The names below describe direction relative to the Rocket endpoint:
+
+- D2H: Rocket writes and publishes once; the untrusted host reads and consumes;
+- H2D: the untrusted host writes and publishes once; Rocket reads and consumes.
+
+This supports requester-style `send_recv()` by publishing the SPDM request on
+D2H and accepting the courier's response on H2D. A future responder may use
+the same two banks in the reverse message sequence. Only one bank may be
+published at a time. Policy revocation immediately removes logical ownership,
+masks all reads, and starts a physical BRAM scrub. Byte-valid metadata makes
+unwritten bytes read as zero, so a partially written message cannot expose a
+previous owner's BRAM contents.
+
+The host and Rocket have separate register views over the same page. The
+Rocket-facing view frozen in `sb_attestation_transport.h` is:
+
+| Offset | Rocket operation | Meaning |
+| --- | --- | --- |
+| `0x000..0xeff` | write/read | D2H request bytes / H2D response bytes |
+| `0xf00` | read | H2D response length |
+| `0xf08` | read | H2D pending |
+| `0xf10` | write-one | consume H2D response |
+| `0xf18` | write | stage D2H request length |
+| `0xf20` | write-one | publish D2H request |
+| `0xff0` | read | `[0]=H2D pending`, `[1]=D2H pending`, `[2]=sticky error` |
+
+The host view preserves the complementary contract: `0xf00` stages H2D
+length, `0xf08` publishes H2D, `0xf10` reports D2H length, `0xf18` reports D2H
+pending, and `0xf20` consumes D2H. The mailbox is transport only: it neither
+parses SPDM nor makes an attestation decision. `sb_attestation_send_recv()`
+adds bounded polling, exact-length transfer, final-word zero padding, and
+caller-output zeroization on failure. A timeout leaves the outstanding D2H
+message owned by the courier and therefore requires reset/recovery before a
+retry; it is never silently overwritten.
+
 The attestation decision binds:
 
 - FPGA configuration/security-mode evidence;

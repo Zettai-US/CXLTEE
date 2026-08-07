@@ -72,11 +72,22 @@ stage1/build/test_sb_trust_mmio: stage1/test/test_sb_trust_mmio.c \
 		stage1/include/sb_trust_mmio.h | stage1/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -Istage1/include $< -o $@
 
+stage1/build/test_sb_attestation_transport: \
+		stage1/src/sb_attestation_transport.c \
+		stage1/test/test_sb_attestation_transport.c \
+		stage1/include/sb_attestation_transport.h | stage1/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror \
+		-fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Istage1/include stage1/src/sb_attestation_transport.c \
+		stage1/test/test_sb_attestation_transport.c -o $@
+
 stage1-host-test: stage1/build/test_stage1_verify stage1/build/test_sb_pmp \
-		stage1/build/test_sb_trust_mmio
+		stage1/build/test_sb_trust_mmio \
+		stage1/build/test_sb_attestation_transport
 	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_stage1_verify
 	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_sb_pmp
 	stage1/build/test_sb_trust_mmio
+	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_sb_attestation_transport
 
 stage1/build/sb_sha384.rv64.o: stage1/src/sb_sha384.c \
 		stage1/include/sb_stage1.h | stage1/build
@@ -94,9 +105,15 @@ stage1/build/sb_pmp_riscv.rv64.o: stage1/src/sb_pmp_riscv.c \
 		stage1/include/sb_pmp.h | stage1/build
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
 
+stage1/build/sb_attestation_transport.rv64.o: \
+		stage1/src/sb_attestation_transport.c \
+		stage1/include/sb_attestation_transport.h | stage1/build
+	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
+
 stage1-rv64-check: stage1/build/sb_sha384.rv64.o \
 		stage1/build/sb_stage1.rv64.o stage1/build/sb_pmp.rv64.o \
-		stage1/build/sb_pmp_riscv.rv64.o
+		stage1/build/sb_pmp_riscv.rv64.o \
+		stage1/build/sb_attestation_transport.rv64.o
 
 stage1-pmp-backend-test:
 	bash stage1/test/test_pmp_rv64_backend.sh
