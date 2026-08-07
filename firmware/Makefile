@@ -3,7 +3,7 @@ OBJCOPY := riscv64-linux-gnu-objcopy
 OBJDUMP := riscv64-linux-gnu-objdump
 HOST_CC ?= cc
 
-ARCH_FLAGS := -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany
+ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany
 FREESTANDING_FLAGS := -nostdlib -nostartfiles -ffreestanding -fno-pie \
                       -fno-stack-protector -fno-asynchronous-unwind-tables \
                       -fno-unwind-tables -Os -Wall -Wextra -Werror
@@ -18,7 +18,7 @@ LEGACY_CFLAGS := $(ARCH_FLAGS) -nostdlib -nostartfiles -ffreestanding -O2 -Wall
 LEGACY_LDFLAGS := -T link.ld -nostdlib
 
 .PHONY: all stage0 test-stage0 test-stage1 stage1-host-test \
-	stage1-rv64-check legacy-boot-stub clean
+	stage1-rv64-check stage1-pmp-backend-test legacy-boot-stub clean
 
 all: stage0
 
@@ -61,8 +61,16 @@ stage1/build/test_stage1_verify: stage1/src/sb_sha384.c \
 		-Istage1/include stage1/src/sb_sha384.c stage1/src/sb_stage1.c \
 		stage1/test/test_stage1_verify.c -o $@
 
-stage1-host-test: stage1/build/test_stage1_verify
-	ASAN_OPTIONS=detect_leaks=0 $<
+stage1/build/test_sb_pmp: stage1/src/sb_pmp.c \
+		stage1/test/test_sb_pmp.c stage1/include/sb_pmp.h | stage1/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror \
+		-fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Istage1/include stage1/src/sb_pmp.c \
+		stage1/test/test_sb_pmp.c -o $@
+
+stage1-host-test: stage1/build/test_stage1_verify stage1/build/test_sb_pmp
+	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_stage1_verify
+	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_sb_pmp
 
 stage1/build/sb_sha384.rv64.o: stage1/src/sb_sha384.c \
 		stage1/include/sb_stage1.h | stage1/build
@@ -72,10 +80,22 @@ stage1/build/sb_stage1.rv64.o: stage1/src/sb_stage1.c \
 		stage1/include/sb_stage1.h | stage1/build
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
 
-stage1-rv64-check: stage1/build/sb_sha384.rv64.o \
-		stage1/build/sb_stage1.rv64.o
+stage1/build/sb_pmp.rv64.o: stage1/src/sb_pmp.c \
+		stage1/include/sb_pmp.h | stage1/build
+	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
 
-test-stage1: stage1-host-test stage1-rv64-check
+stage1/build/sb_pmp_riscv.rv64.o: stage1/src/sb_pmp_riscv.c \
+		stage1/include/sb_pmp.h | stage1/build
+	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
+
+stage1-rv64-check: stage1/build/sb_sha384.rv64.o \
+		stage1/build/sb_stage1.rv64.o stage1/build/sb_pmp.rv64.o \
+		stage1/build/sb_pmp_riscv.rv64.o
+
+stage1-pmp-backend-test:
+	bash stage1/test/test_pmp_rv64_backend.sh
+
+test-stage1: stage1-host-test stage1-rv64-check stage1-pmp-backend-test
 
 legacy-boot-stub: boot_stub.elf boot_stub.bin boot_stub.hex boot_stub.dump
 
