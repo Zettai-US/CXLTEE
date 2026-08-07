@@ -222,7 +222,7 @@ and is read from a fixed slot offset. Reserved bytes must be zero.
 
 | Offset | Size | Field | Required value or check |
 | ---: | ---: | --- | --- |
-| `0x00` | 4 | `magic` | `0x43584C54` (`CXLT`) |
+| `0x00` | 4 | `magic` | `0x544C5843` (little-endian bytes `CXLT`) |
 | `0x04` | 2 | `format_version` | `1` |
 | `0x06` | 2 | `header_size` | `256` |
 | `0x08` | 4 | `image_version` | reported measurement metadata |
