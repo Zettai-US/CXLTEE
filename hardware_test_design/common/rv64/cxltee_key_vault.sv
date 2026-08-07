@@ -24,7 +24,8 @@ module cxltee_key_vault (
     input  logic         crypto_direction,
     output logic [255:0] active_key_to_crypto,
     output logic         active_key_valid,
-    output logic         any_key_valid
+    output logic         any_key_valid,
+    output logic         both_active_valid
 );
     logic [255:0] tx_active_key, tx_next_key;
     logic [255:0] rx_active_key, rx_next_key;
@@ -103,6 +104,7 @@ module cxltee_key_vault (
         end
         any_key_valid = tx_active_valid || tx_next_valid ||
                         rx_active_valid || rx_next_valid;
+        both_active_valid = tx_active_valid && rx_active_valid;
     end
 
 `ifndef SYNTHESIS

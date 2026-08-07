@@ -20,6 +20,7 @@ module tb_cxltee_key_vault;
     logic [255:0] active_key_to_crypto;
     logic active_key_valid;
     logic any_key_valid;
+    logic both_active_valid;
 
     localparam logic [255:0] TX_KEY_1 = 256'h1111;
     localparam logic [255:0] TX_KEY_2 = 256'h2222;
@@ -106,6 +107,7 @@ module tb_cxltee_key_vault;
         #1;
         check(active_key_valid && active_key_to_crypto == RX_KEY_1,
               "RX active key installs independently");
+        check(both_active_valid, "both active directions satisfy key gate");
 
         rotate(1);
         #1;
