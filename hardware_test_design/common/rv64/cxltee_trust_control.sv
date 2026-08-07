@@ -24,6 +24,7 @@ module cxltee_trust_control (
     output logic         active_key_valid,
 
     input  logic         req_valid,
+    input  logic         req_write,
     input  logic [3:0]   req_source,
     input  logic [63:0]  req_address,
     input  logic [31:0]  req_length_bytes,
@@ -54,6 +55,7 @@ module cxltee_trust_control (
     logic evidence_error;
 
     logic iopmp_cfg_write, iopmp_cfg_entry_enable, iopmp_cfg_lock;
+    logic iopmp_cfg_allow_read, iopmp_cfg_allow_write;
     logic [1:0] iopmp_cfg_index;
     logic [63:0] iopmp_cfg_base, iopmp_cfg_limit;
     logic [15:0] iopmp_cfg_source_mask;
@@ -75,6 +77,8 @@ module cxltee_trust_control (
         .iopmp_cfg_write(iopmp_cfg_write),
         .iopmp_cfg_index(iopmp_cfg_index),
         .iopmp_cfg_entry_enable(iopmp_cfg_entry_enable),
+        .iopmp_cfg_allow_read(iopmp_cfg_allow_read),
+        .iopmp_cfg_allow_write(iopmp_cfg_allow_write),
         .iopmp_cfg_base(iopmp_cfg_base),
         .iopmp_cfg_limit(iopmp_cfg_limit),
         .iopmp_cfg_source_mask(iopmp_cfg_source_mask),
@@ -130,6 +134,8 @@ module cxltee_trust_control (
         .iopmp_cfg_write(iopmp_cfg_write),
         .iopmp_cfg_index(iopmp_cfg_index),
         .iopmp_cfg_entry_enable(iopmp_cfg_entry_enable),
+        .iopmp_cfg_allow_read(iopmp_cfg_allow_read),
+        .iopmp_cfg_allow_write(iopmp_cfg_allow_write),
         .iopmp_cfg_base(iopmp_cfg_base),
         .iopmp_cfg_limit(iopmp_cfg_limit),
         .iopmp_cfg_source_mask(iopmp_cfg_source_mask),
@@ -145,7 +151,8 @@ module cxltee_trust_control (
         .crypto_direction(crypto_direction),
         .active_key_to_crypto(active_key_to_crypto),
         .active_key_valid(active_key_valid),
-        .req_valid(req_valid), .req_source(req_source),
+        .req_valid(req_valid), .req_write(req_write),
+        .req_source(req_source),
         .req_address(req_address), .req_length_bytes(req_length_bytes),
         .request_grant(request_grant), .request_deny(request_deny),
         .policy_state(policy_state), .policy_error(policy_error),

@@ -15,6 +15,7 @@ module tb_cxltee_trust_control;
     logic [255:0] active_key_to_crypto;
     logic active_key_valid;
     logic req_valid;
+    logic req_write;
     logic [3:0] req_source;
     logic [63:0] req_address;
     logic [31:0] req_length_bytes;
@@ -59,6 +60,7 @@ module tb_cxltee_trust_control;
         session_ready = 0; session_revoke = 0; external_fatal_error = 0;
         crypto_direction = 0;
         req_valid = 0; req_source = 2; req_address = 64'h1000;
+        req_write = 0;
         req_length_bytes = 64;
         repeat (2) @(negedge clk); rst_n = 1;
 
@@ -71,7 +73,7 @@ module tb_cxltee_trust_control;
         trust_write(12'h134, 32'b111);
 
         trust_write(12'h180, 0);
-        trust_write(12'h184, 1);
+        trust_write(12'h184, 7);
         trust_write(12'h188, 32'h00001000);
         trust_write(12'h18c, 0);
         trust_write(12'h190, 32'h00001fff);
@@ -105,6 +107,10 @@ module tb_cxltee_trust_control;
         req_valid = 1; #1;
         check(request_grant && !request_deny,
               "RUN grants the configured source and range");
+        req_write = 1; #1;
+        check(request_grant && !request_deny,
+              "RUN independently grants configured writes");
+        req_write = 0;
         req_source = 3; #1;
         check(!request_grant && request_deny,
               "wrong source remains denied in RUN");
@@ -120,7 +126,7 @@ module tb_cxltee_trust_control;
         check(active_key_valid && active_key_to_crypto[31:0] == 32'hb2000000,
               "RX key is direction-isolated on crypto output");
 
-        session_revoke = 1;
+        @(negedge clk); session_revoke = 1;
         @(negedge clk); session_revoke = 0;
         repeat (2) @(negedge clk);
         check(!bulk_data_enable && !keys_ready && !active_key_valid &&

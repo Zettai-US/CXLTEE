@@ -24,6 +24,8 @@ module cxltee_stage1_mmio (
     output logic         iopmp_cfg_write,
     output logic [1:0]   iopmp_cfg_index,
     output logic         iopmp_cfg_entry_enable,
+    output logic         iopmp_cfg_allow_read,
+    output logic         iopmp_cfg_allow_write,
     output logic [63:0]  iopmp_cfg_base,
     output logic [63:0]  iopmp_cfg_limit,
     output logic [15:0]  iopmp_cfg_source_mask,
@@ -81,6 +83,8 @@ module cxltee_stage1_mmio (
             iopmp_cfg_write <= 1'b0;
             iopmp_cfg_index <= '0;
             iopmp_cfg_entry_enable <= 1'b0;
+            iopmp_cfg_allow_read <= 1'b0;
+            iopmp_cfg_allow_write <= 1'b0;
             iopmp_base_lo <= '0;
             iopmp_base_hi <= '0;
             iopmp_limit_lo <= '0;
@@ -126,7 +130,11 @@ module cxltee_stage1_mmio (
                             attestation_allow <= wdata[1];
                         end
                         12'h180: iopmp_cfg_index <= wdata[1:0];
-                        12'h184: iopmp_cfg_entry_enable <= wdata[0];
+                        12'h184: begin
+                            iopmp_cfg_entry_enable <= wdata[0];
+                            iopmp_cfg_allow_read <= wdata[1];
+                            iopmp_cfg_allow_write <= wdata[2];
+                        end
                         12'h188: iopmp_base_lo <= wdata;
                         12'h18c: iopmp_base_hi <= wdata;
                         12'h190: iopmp_limit_lo <= wdata;

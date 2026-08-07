@@ -12,6 +12,7 @@ module tb_cxltee_stage1_mmio;
     logic attestation_commit, attestation_allow;
     logic [63:0] attested_session_id;
     logic iopmp_cfg_write, iopmp_cfg_entry_enable, iopmp_cfg_lock;
+    logic iopmp_cfg_allow_read, iopmp_cfg_allow_write;
     logic [1:0] iopmp_cfg_index;
     logic [63:0] iopmp_cfg_base, iopmp_cfg_limit;
     logic [15:0] iopmp_cfg_source_mask;
@@ -63,7 +64,7 @@ module tb_cxltee_stage1_mmio;
               "attestation commit binds staged session ID");
 
         write32(12'h180, 2);
-        write32(12'h184, 1);
+        write32(12'h184, 7);
         write32(12'h188, 32'h76543210);
         write32(12'h18c, 32'hfedcba98);
         write32(12'h190, 32'h89abcdef);
@@ -73,6 +74,7 @@ module tb_cxltee_stage1_mmio;
         #1;
         check(iopmp_cfg_write && iopmp_cfg_index == 2 &&
               iopmp_cfg_entry_enable &&
+              iopmp_cfg_allow_read && iopmp_cfg_allow_write &&
               iopmp_cfg_base == 64'hfedcba9876543210 &&
               iopmp_cfg_limit == 64'h0123456789abcdef &&
               iopmp_cfg_source_mask == 16'h0003,

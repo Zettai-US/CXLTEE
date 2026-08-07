@@ -41,7 +41,7 @@ are enabled and tested:
 4. Data-plane admission is an RTL property:
 
    ```text
-   grant = RUN && keyed && session_ready && range_ok && source_ok
+   grant = RUN && keyed && session_ready && range_ok && source_ok && op_ok
    ```
 
 5. Reset, verification failure, attestation failure, session revocation, or a
@@ -284,6 +284,31 @@ IOPMP entries are writable only before `iopmp_lock`. Lock is one-way until
 cold reset. The implementation must deny integer overflow, wraparound ranges,
 partial overlaps, unknown source IDs, and accesses spanning two regions.
 
+Each enabled entry carries independent `allow_read` and `allow_write` bits.
+An entry with neither bit set is malformed and causes lock to enter the sticky
+fail-closed configuration-error state. The HDM AXI path has no execute
+transaction, so execute permission is represented only in the hart PMP; no
+memory read is treated as an implicit execute grant.
+
+The Stage 1 trust-control CSR page uses the following frozen IOPMP layout:
+
+| Offset | Register | Meaning |
+| --- | --- | --- |
+| `0x180` | `IOPMP_INDEX` | Entry number. |
+| `0x184` | `IOPMP_CONTROL` | `[0]=enable`, `[1]=allow_read`, `[2]=allow_write`. |
+| `0x188/0x18c` | `IOPMP_BASE_LO/HI` | Inclusive 64-bit base. |
+| `0x190/0x194` | `IOPMP_LIMIT_LO/HI` | Inclusive 64-bit limit. |
+| `0x198` | `IOPMP_SOURCE_MASK` | Allowed hardware ingress classes. |
+| `0x19c` | `IOPMP_COMMAND` | `[0]=commit entry`, `[1]=lock`; commands are issued separately. |
+
+On the current R-Tile HDM interface, AXI `AWID/ARID` is a transaction ID, not
+authenticated PCIe requester identity. Therefore `source_ok` may distinguish
+only hardware ingress classes that remain structurally separate at the gate
+(for example HDM channel versus a future DMA master). It must not be described
+as distinguishing GPU DMA from malicious-host CXL.mem traffic unless a future
+interface exposes and authenticates that requester identity. Payload secrecy
+against the host continues to rely on authenticated ciphertext, not this tag.
+
 Runtime RAM, Stage 1 BRAM, verification-key storage, measurement registers,
 and raw key slots are structurally unreachable from host, CXL, GPU, and DMA
 initiators even if an IOPMP programming bug occurs.
@@ -387,7 +412,7 @@ The RTL proof suite must establish:
 
 ```text
 !RUN |-> !data_grant
-data_grant |-> keyed && session_ready && range_ok && source_ok
+data_grant |-> keyed && session_ready && range_ok && source_ok && op_ok
 !iopmp_locked |-> !bulk_data_enable
 FAIL_STOP |=> FAIL_STOP until cold_reset
 session_revoke |=> !data_grant

@@ -14,6 +14,7 @@ module tb_cxltee_security_boundary;
     logic iopmp_cfg_write;
     logic [1:0] iopmp_cfg_index;
     logic iopmp_cfg_entry_enable;
+    logic iopmp_cfg_allow_read, iopmp_cfg_allow_write;
     logic [63:0] iopmp_cfg_base, iopmp_cfg_limit;
     logic [15:0] iopmp_cfg_source_mask;
     logic iopmp_cfg_lock;
@@ -25,6 +26,7 @@ module tb_cxltee_security_boundary;
     logic [255:0] active_key_to_crypto;
     logic active_key_valid;
     logic req_valid;
+    logic req_write;
     logic [3:0] req_source;
     logic [63:0] req_address;
     logic [31:0] req_length_bytes;
@@ -69,6 +71,7 @@ module tb_cxltee_security_boundary;
         external_fatal_error = 0;
         iopmp_cfg_write = 0; iopmp_cfg_index = 0;
         iopmp_cfg_entry_enable = 1; iopmp_cfg_base = 64'h1000;
+        iopmp_cfg_allow_read = 1; iopmp_cfg_allow_write = 1;
         iopmp_cfg_limit = 64'h1fff; iopmp_cfg_source_mask = 16'h0004;
         iopmp_cfg_lock = 0;
         key_install_valid = 0; key_install_direction = 0;
@@ -76,6 +79,7 @@ module tb_cxltee_security_boundary;
         key_rotate_valid = 0; key_rotate_direction = 0;
         crypto_direction = 0;
         req_valid = 1; req_source = 2; req_address = 64'h1000;
+        req_write = 0;
         req_length_bytes = 64;
 
         repeat (2) @(negedge clk);
@@ -119,6 +123,10 @@ module tb_cxltee_security_boundary;
               "complete evidence enters RUN");
         check(request_grant && !request_deny,
               "IOPMP grants only after complete trust chain");
+        req_write = 1;
+        #1;
+        check(request_grant && !request_deny,
+              "IOPMP grants configured write operation");
 
         session_revoke = 1;
         #1;
