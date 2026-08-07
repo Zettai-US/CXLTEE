@@ -1,0 +1,22 @@
+#ifndef CXLTEE_STAGE0_PLATFORM_H
+#define CXLTEE_STAGE0_PLATFORM_H
+
+#include <stdint.h>
+
+#define CXLTEE_STAGE1_BASE       UINT64_C(0x80001000)
+#define CXLTEE_STAGE1_LIMIT      UINT64_C(0x80021000)
+#define CXLTEE_STAGE1_ENTRY      CXLTEE_STAGE1_BASE
+
+#define CXLTEE_BOOT_CSR_BASE     UINT64_C(0x47FFF0080)
+#define CXLTEE_BOOT_STATE        \
+    (*(volatile uint32_t *)(CXLTEE_BOOT_CSR_BASE + UINT64_C(0x00)))
+#define CXLTEE_BOOT_COMMAND      \
+    (*(volatile uint32_t *)(CXLTEE_BOOT_CSR_BASE + UINT64_C(0x04)))
+#define CXLTEE_BOOT_STATUS       \
+    (*(volatile uint32_t *)(CXLTEE_BOOT_CSR_BASE + UINT64_C(0x08)))
+
+#define CXLTEE_BOOT_RESET_LOCKED 0u
+#define CXLTEE_BOOT_CMD_ENTER_STAGE1 1u
+#define CXLTEE_BOOT_STATUS_ZEROIZED (1u << 0)
+
+#endif

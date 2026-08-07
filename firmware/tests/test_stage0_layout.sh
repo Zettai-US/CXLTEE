@@ -15,3 +15,42 @@ if "$checker" "$firmware_dir/boot_stub.elf" 0x80000000 0x80001000; then
 fi
 
 echo "PASS: legacy dynamically linked/truncated image is rejected"
+
+make -C "$firmware_dir" stage0
+"$checker" "$firmware_dir/stage0.elf" 0x80000000 0x80001000
+
+test "$(wc -c < "$firmware_dir/stage0.bin")" -eq 4096
+if riscv64-linux-gnu-nm "$firmware_dir/stage0.elf" |
+   grep -Eq 'hmac|sha256|INSTALL_KEY|malloc|printf'; then
+    echo "FAIL: Stage 0 contains a forbidden runtime dependency" >&2
+    exit 1
+fi
+if riscv64-linux-gnu-objdump -d "$firmware_dir/stage0.elf" |
+   grep -Eq '(^|[[:space:],])sp([[:space:],]|$)'; then
+    echo "FAIL: Stage 0 unexpectedly uses a stack" >&2
+    exit 1
+fi
+
+echo "PASS: Stage 0 is bounded, static, stackless, and dependency-minimal"
+
+overflow_elf="${TMPDIR:-/tmp}/cxltee-stage0-overflow.elf"
+overflow_log="${TMPDIR:-/tmp}/cxltee-stage0-overflow.log"
+rm -f "$overflow_elf" "$overflow_log"
+if riscv64-linux-gnu-gcc \
+    -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany \
+    -nostdlib -nostartfiles -ffreestanding -fno-pie -static -no-pie \
+    -Wl,--build-id=none -T "$firmware_dir/stage0/link.ld" \
+    "$firmware_dir/tests/stage0_overflow.S" -o "$overflow_elf" \
+    >"$overflow_log" 2>&1; then
+    echo "FAIL: linker accepted a Stage 0 larger than 4 KiB" >&2
+    rm -f "$overflow_elf" "$overflow_log"
+    exit 1
+fi
+if ! grep -Eq 'will not fit|exceeds 4 KiB|overflowed' "$overflow_log"; then
+    echo "FAIL: overflow build failed for an unexpected reason" >&2
+    cat "$overflow_log" >&2
+    rm -f "$overflow_elf" "$overflow_log"
+    exit 1
+fi
+rm -f "$overflow_elf" "$overflow_log"
+echo "PASS: a Stage 0 larger than 4 KiB fails before image generation"
