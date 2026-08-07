@@ -153,7 +153,7 @@ granted.
 Stage 0 must fit in the 4 KiB ROM without truncation. It performs only:
 
 1. disable interrupts and install a fail-stop trap vector;
-2. establish a bounded Stage 0 stack;
+2. execute stacklessly because the reset-visible 4 KiB region is read-only;
 3. confirm that the hardware boot-policy state is `RESET_LOCKED`;
 4. request zeroization of volatile secure workspace and key state;
 5. validate the fixed Stage 1 base, limit, and entry constants;
@@ -164,7 +164,8 @@ Stage 0 contains no host mailbox parser, HMAC install key, runtime signing
 algorithm, SPDM code, X.509 parser, dynamic allocation, logging library, or
 bring-up bypass.
 
-The ROM build must fail if any allocated loadable ROM section crosses
+The ROM build must fail if the disassembly references the stack pointer or any
+allocated loadable ROM section crosses
 `0x8000_1000`. It must also fail if the ELF contains an interpreter, dynamic
 section, unresolved relocation, writable loadable section, or executable stack.
 Padding to exactly 4096 bytes happens only after these checks pass.
