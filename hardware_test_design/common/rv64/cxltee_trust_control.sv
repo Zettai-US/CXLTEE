@@ -15,6 +15,27 @@ module cxltee_trust_control (
     input  logic [31:0]  trust_wdata,
     output logic [31:0]  trust_rdata,
 
+    // Attestation courier host BAR view. Place avmm_cdc_bridge before this
+    // port when the BAR clock differs from clk.
+    input  logic [11:0]  attest_host_address,
+    input  logic         attest_host_write,
+    input  logic         attest_host_read,
+    input  logic [63:0]  attest_host_writedata,
+    input  logic [7:0]   attest_host_byteenable,
+    output logic         attest_host_waitrequest,
+    output logic [63:0]  attest_host_readdata,
+    output logic         attest_host_readdatavalid,
+
+    // Rocket-local 64-bit MMIO view used by sb_attestation_send_recv().
+    input  logic [11:0]  attest_fw_address,
+    input  logic         attest_fw_write,
+    input  logic         attest_fw_read,
+    input  logic [63:0]  attest_fw_writedata,
+    input  logic [7:0]   attest_fw_byteenable,
+    output logic         attest_fw_waitrequest,
+    output logic [63:0]  attest_fw_readdata,
+    output logic         attest_fw_readdatavalid,
+
     input  logic [63:0]  current_session_id,
     input  logic         session_ready,
     input  logic         session_revoke,
@@ -62,6 +83,14 @@ module cxltee_trust_control (
     logic key_install_valid, key_install_direction, key_install_next;
     logic [255:0] key_install_data;
     logic key_rotate_valid, key_rotate_direction;
+    logic attest_req_pending, attest_req_consume;
+    logic [11:0] attest_req_length, attest_req_read_address;
+    logic [63:0] attest_req_read_data;
+    logic attest_resp_write, attest_resp_publish, attest_resp_pending;
+    logic [11:0] attest_resp_write_address, attest_resp_publish_length;
+    logic [63:0] attest_resp_write_data;
+    logic [7:0] attest_resp_write_byteenable;
+    logic attest_mailbox_error;
 
     cxltee_stage1_mmio u_stage1_mmio (
         .clk(clk), .rst_n(rst_n),
@@ -115,6 +144,54 @@ module cxltee_trust_control (
         .attestation_authorized(attestation_authorized),
         .authorized_session_id(authorized_session_id),
         .evidence_error(evidence_error)
+    );
+
+    cxltee_attestation_fw_mmio u_attest_fw_mmio (
+        .clk(clk), .rst_n(rst_n),
+        .fw_address(attest_fw_address),
+        .fw_write(attest_fw_write), .fw_read(attest_fw_read),
+        .fw_writedata(attest_fw_writedata),
+        .fw_byteenable(attest_fw_byteenable),
+        .fw_waitrequest(attest_fw_waitrequest),
+        .fw_readdata(attest_fw_readdata),
+        .fw_readdatavalid(attest_fw_readdatavalid),
+        .req_pending(attest_req_pending), .req_length(attest_req_length),
+        .req_read_address(attest_req_read_address),
+        .req_read_data(attest_req_read_data),
+        .req_consume(attest_req_consume),
+        .resp_write(attest_resp_write),
+        .resp_write_address(attest_resp_write_address),
+        .resp_write_data(attest_resp_write_data),
+        .resp_write_byteenable(attest_resp_write_byteenable),
+        .resp_publish(attest_resp_publish),
+        .resp_publish_length(attest_resp_publish_length),
+        .resp_pending(attest_resp_pending),
+        .mailbox_error(attest_mailbox_error)
+    );
+
+    cxltee_attestation_mailbox u_attest_mailbox (
+        .clk(clk), .rst_n(rst_n),
+        .control_plane_enable(control_plane_enable),
+        .security_clear(security_zeroize || session_revoke),
+        .avmm_address(attest_host_address),
+        .avmm_write(attest_host_write), .avmm_read(attest_host_read),
+        .avmm_writedata(attest_host_writedata),
+        .avmm_byteenable(attest_host_byteenable),
+        .avmm_waitrequest(attest_host_waitrequest),
+        .avmm_readdata(attest_host_readdata),
+        .avmm_readdatavalid(attest_host_readdatavalid),
+        .req_pending(attest_req_pending), .req_length(attest_req_length),
+        .req_read_address(attest_req_read_address),
+        .req_read_data(attest_req_read_data),
+        .req_consume(attest_req_consume),
+        .resp_write(attest_resp_write),
+        .resp_write_address(attest_resp_write_address),
+        .resp_write_data(attest_resp_write_data),
+        .resp_write_byteenable(attest_resp_write_byteenable),
+        .resp_publish(attest_resp_publish),
+        .resp_publish_length(attest_resp_publish_length),
+        .resp_pending(attest_resp_pending),
+        .mailbox_error(attest_mailbox_error)
     );
 
     cxltee_security_boundary #(

@@ -333,6 +333,10 @@ published at a time. Policy revocation immediately removes logical ownership,
 masks all reads, and starts a physical BRAM scrub. Byte-valid metadata makes
 unwritten bytes read as zero, so a partially written message cannot expose a
 previous owner's BRAM contents.
+Session revocation drives a separate `security_clear` input because the boot
+policy intentionally keeps `control_plane_enable` asserted in
+`POLICY_LOCKED` so a new peer can be attested. Thus revocation purges the old
+message immediately without disabling the control plane needed for recovery.
 
 The host and Rocket have separate register views over the same page. The
 Rocket-facing view frozen in `sb_attestation_transport.h` is:

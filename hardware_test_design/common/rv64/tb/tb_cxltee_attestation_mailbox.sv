@@ -3,7 +3,7 @@
 module tb_cxltee_attestation_mailbox;
     logic clk = 0, rst_n = 0;
     always #5 clk <= ~clk;
-    logic control_plane_enable;
+    logic control_plane_enable, security_clear;
     logic [11:0] avmm_address;
     logic avmm_write, avmm_read;
     logic [63:0] avmm_writedata;
@@ -47,7 +47,7 @@ module tb_cxltee_attestation_mailbox;
     endtask
 
     initial begin
-        control_plane_enable = 0;
+        control_plane_enable = 0; security_clear = 0;
         avmm_address = 0; avmm_write = 0; avmm_read = 0;
         avmm_writedata = 0; avmm_byteenable = 8'hff;
         req_read_address = 0; req_consume = 0;
@@ -131,6 +131,18 @@ module tb_cxltee_attestation_mailbox;
         #1;
         check(mailbox_error && !req_pending,
               "oversized request fails without changing ownership");
+
+        repeat (482) @(posedge clk);
+        host_write(12'h000, 64'h0123456789abcdef, 8'hff);
+        host_write(12'hf00, 8, 8'h0f);
+        host_write(12'hf08, 1, 8'h01);
+        #1;
+        check(req_pending, "request is pending before security clear");
+        security_clear = 1;
+        @(posedge clk); #1;
+        check(!req_pending && !resp_pending,
+              "security clear purges ownership while policy remains enabled");
+        security_clear = 0;
 
         control_plane_enable = 0;
         @(posedge clk); #1;

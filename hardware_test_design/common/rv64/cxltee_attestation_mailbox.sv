@@ -10,6 +10,7 @@ module cxltee_attestation_mailbox #(
     input  logic         clk,
     input  logic         rst_n,
     input  logic         control_plane_enable,
+    input  logic         security_clear,
     input  logic [11:0]  avmm_address,
     input  logic         avmm_write,
     input  logic         avmm_read,
@@ -52,7 +53,7 @@ module cxltee_attestation_mailbox #(
     logic [11:0] response_length;
     logic req_scrub_busy, resp_scrub_busy;
     logic [$clog2(WORD_COUNT)-1:0] req_scrub_index, resp_scrub_index;
-    logic policy_was_enabled, initial_scrub_done;
+    logic policy_was_enabled, clear_was_asserted, initial_scrub_done;
 
     wire host_data_access = avmm_address < MESSAGE_LIMIT;
     wire host_req_write_blocked = req_pending || resp_pending || req_scrub_busy;
@@ -87,9 +88,11 @@ module cxltee_attestation_mailbox #(
             req_scrub_index <= '0;
             resp_scrub_index <= '0;
             policy_was_enabled <= 1'b0;
+            clear_was_asserted <= 1'b0;
             initial_scrub_done <= 1'b0;
         end else begin
             policy_was_enabled <= control_plane_enable;
+            clear_was_asserted <= security_clear;
             if (req_scrub_busy) begin
                 request_ram[req_scrub_index] <= 64'h0;
                 request_valid[req_scrub_index] <= 8'h0;
@@ -111,13 +114,14 @@ module cxltee_attestation_mailbox #(
                 end
             end
 
-            if (!control_plane_enable) begin
+            if (!control_plane_enable || security_clear) begin
                 req_pending <= 1'b0;
                 req_length <= '0;
                 staged_req_length <= '0;
                 resp_pending <= 1'b0;
                 response_length <= '0;
-                if (policy_was_enabled || !initial_scrub_done) begin
+                if (policy_was_enabled || !initial_scrub_done ||
+                    (security_clear && !clear_was_asserted)) begin
                     req_scrub_busy <= 1'b1;
                     resp_scrub_busy <= 1'b1;
                     req_scrub_index <= '0;
