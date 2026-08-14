@@ -3,7 +3,7 @@
 module tb_ghash_gf128_mul_pipe;
 
     logic clk = 1'b0;
-    always #2 clk = ~clk;
+    always #2 clk <= ~clk;
 
     logic rst_n;
     logic zeroize;
@@ -82,6 +82,7 @@ module tb_ghash_gf128_mul_pipe;
         @(posedge clk);
         @(negedge clk);
         check($sformatf("%s completes at cycle six", name), done);
+        check($sformatf("%s is ready during completion", name), ready);
         check($sformatf("%s result matches the NIST reference", name),
               result == expected);
 
