@@ -18,12 +18,15 @@ module tb_ghash_gf128_mul_pipe;
 
     int errors = 0;
 
-    function automatic [127:0] gf_ref(input logic [127:0] x, y);
+    function automatic [127:0] gf_ref(
+        input logic [127:0] x_in,
+        input logic [127:0] y_in
+    );
         logic [127:0] z, v;
         z = '0;
-        v = y;
+        v = y_in;
         for (int i = 0; i < 128; i++) begin
-            if (x[127-i]) z ^= v;
+            if (x_in[127-i]) z ^= v;
             v = v[0] ? ((v >> 1) ^ 128'he1000000000000000000000000000000)
                      : (v >> 1);
         end
@@ -34,8 +37,6 @@ module tb_ghash_gf128_mul_pipe;
         if (!condition) begin
             $display("FAIL: %s", name);
             errors++;
-        end else begin
-            $display("PASS: %s", name);
         end
     endtask
 
@@ -51,7 +52,7 @@ module tb_ghash_gf128_mul_pipe;
             $fatal(1, "multiplier did not become ready");
     endtask
 
-    task automatic run_case(
+    task automatic run_case_from_negedge(
         input string name,
         input logic [127:0] x_value,
         input logic [127:0] y_value
@@ -59,8 +60,7 @@ module tb_ghash_gf128_mul_pipe;
         logic [127:0] expected;
         expected = gf_ref(x_value, y_value);
 
-        wait_until_ready($sformatf("%s starts from ready", name));
-        @(negedge clk);
+        check($sformatf("%s starts from ready", name), ready);
         x = x_value;
         y = y_value;
         start = 1'b1;
@@ -73,6 +73,8 @@ module tb_ghash_gf128_mul_pipe;
         for (int cycle = 1; cycle < 6; cycle++) begin
             @(posedge clk);
             @(negedge clk);
+            check($sformatf("%s remains busy at cycle %0d", name, cycle),
+                  !ready);
             check($sformatf("%s has no completion at cycle %0d", name,
                             cycle), !done);
         end
@@ -87,6 +89,16 @@ module tb_ghash_gf128_mul_pipe;
         @(negedge clk);
         check($sformatf("%s done is a one-cycle pulse", name), !done);
         check($sformatf("%s returns to ready", name), ready);
+    endtask
+
+    task automatic run_case(
+        input string name,
+        input logic [127:0] x_value,
+        input logic [127:0] y_value
+    );
+        wait_until_ready($sformatf("%s becomes ready before launch", name));
+        @(negedge clk);
+        run_case_from_negedge(name, x_value, y_value);
     endtask
 
     task automatic cancel_at_offset(input int offset);
@@ -119,17 +131,13 @@ module tb_ghash_gf128_mul_pipe;
         check($sformatf("zeroize offset %0d cancels done", offset), !done);
         check($sformatf("zeroize offset %0d clears result", offset),
               result == '0);
+        check($sformatf("zeroize offset %0d immediately restores ready",
+                        offset), ready);
         zeroize = 1'b0;
 
-        repeat (8) begin
-            @(posedge clk);
-            @(negedge clk);
-            check($sformatf("zeroize offset %0d emits no stale done", offset),
-                  !done);
-        end
-
-        run_case($sformatf("fresh request after zeroize offset %0d", offset),
-                 cancel_y, cancel_x);
+        run_case_from_negedge(
+            $sformatf("fresh request after zeroize offset %0d", offset),
+            cancel_y, cancel_x);
     endtask
 
     logic [127:0] lfsr_x;
