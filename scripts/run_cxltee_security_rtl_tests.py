@@ -20,6 +20,10 @@ TESTS = {
     "tb_ghash4_lookahead": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
     ],
+    "tb_aes_gcm_256_nist": [
+        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "aes_gcm_256.sv",
+    ],
     "tb_secure_boot_policy": ["secure_boot_policy.sv"],
     "tb_secure_boot_control": [
         "secure_boot_policy.sv", "secure_boot_mmio.sv",
@@ -54,6 +58,7 @@ TESTS = {
         "cxltee_trust_control.sv",
     ],
     "tb_cxltee_hdm_record_axi_writer_cacheline": [
+        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
         "aes_gcm_256.sv", "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
         "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",

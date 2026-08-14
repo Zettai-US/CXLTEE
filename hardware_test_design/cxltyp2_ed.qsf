@@ -293,6 +293,8 @@ set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_fpga_top.s
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_top.sv
 
 # TEE encryption modules
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/ghash_gf128_mul_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/ghash4_lookahead.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/aes_gcm_256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hkdf_sha256.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/key_sync.sv
