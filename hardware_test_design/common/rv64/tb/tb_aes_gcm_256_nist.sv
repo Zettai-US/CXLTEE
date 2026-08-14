@@ -134,6 +134,14 @@ module tb_aes_gcm_256_nist;
         end
     endtask
 
+    task automatic report_pass(
+        input string name,
+        input int error_count_at_entry
+    );
+        if (errors == error_count_at_entry)
+            $display("PASS: %s", name);
+    endtask
+
     task automatic wait_cycles(input int count);
         repeat (count) @(posedge clk);
         @(negedge clk);
@@ -385,11 +393,13 @@ module tb_aes_gcm_256_nist;
     endtask
 
     task automatic run_nist_encrypt(input string ctx);
+        int error_count_at_entry;
         int unsigned data_base;
         int unsigned tag_base;
         int unsigned done_base;
         int unsigned auth_base;
 
+        error_count_at_entry = errors;
         data_base = data_event_count;
         tag_base = tag_event_count;
         done_base = done_event_count;
@@ -412,7 +422,7 @@ module tb_aes_gcm_256_nist;
               auth_event_count == auth_base);
         check({ctx, ": exact final lengths"},
               dut.aad_len == 64'd128 && dut.cipher_len == 64'd256);
-        $display("PASS: %s", ctx);
+        report_pass(ctx, error_count_at_entry);
     endtask
 
     task automatic recover_and_rerun_nist(input string ctx);
@@ -425,11 +435,13 @@ module tb_aes_gcm_256_nist;
         input logic [127:0] expected_tag,
         input logic expected_fail
     );
+        int error_count_at_entry;
         int unsigned data_base;
         int unsigned tag_base;
         int unsigned done_base;
         int unsigned auth_base;
 
+        error_count_at_entry = errors;
         data_base = data_event_count;
         tag_base = tag_event_count;
         done_base = done_event_count;
@@ -450,7 +462,7 @@ module tb_aes_gcm_256_nist;
               auth_event_count == auth_base + 1);
         check({ctx, ": expected authentication verdict"},
               captured_auth_fail[auth_base] == expected_fail);
-        $display("PASS: %s", ctx);
+        report_pass(ctx, error_count_at_entry);
     endtask
 
     task automatic run_matrix_case(
@@ -458,6 +470,7 @@ module tb_aes_gcm_256_nist;
         input int aad_words,
         input int total_blocks
     );
+        int error_count_at_entry;
         int unsigned data_base;
         int unsigned tag_base;
         int unsigned done_base;
@@ -465,6 +478,7 @@ module tb_aes_gcm_256_nist;
         int expected_beats;
         string ctx;
 
+        error_count_at_entry = errors;
         ctx = $sformatf("matrix aad_words=%0d data_blocks=%0d",
                         aad_words, total_blocks);
         data_base = data_event_count;
@@ -511,7 +525,106 @@ module tb_aes_gcm_256_nist;
         check({ctx, ": exact CTR progression"},
               dut.counter == ({MATRIX_IV, 32'h00000001} +
                               128'(total_blocks)));
-        $display("PASS: %s", ctx);
+        report_pass(ctx, error_count_at_entry);
+    endtask
+
+    task automatic test_zeroize_simultaneous_priority;
+        int error_count_at_entry;
+        int unsigned data_before;
+        int unsigned tag_before;
+        int unsigned done_before;
+        int unsigned auth_before;
+        logic expansion_clear_held;
+        logic round_keys_clear_held;
+        logic powers_invalid_held;
+        logic public_quiet_held;
+
+        error_count_at_entry = errors;
+        data_before = data_event_count;
+        tag_before = tag_event_count;
+        done_before = done_event_count;
+        auth_before = auth_event_count;
+        expansion_clear_held = 1'b1;
+        round_keys_clear_held = 1'b1;
+        powers_invalid_held = 1'b1;
+        public_quiet_held = 1'b1;
+
+        // Exercise the highest-priority contract with every competing public
+        // request asserted across the same active edge.  Use a non-KAT key so
+        // an accidental key_valid win leaves immediately observable state.
+        @(negedge clk);
+        key = ~KAT_KEY;
+        iv = MATRIX_IV;
+        data_in = {MATRIX_PT_BLOCKS[3], MATRIX_PT_BLOCKS[2],
+                   MATRIX_PT_BLOCKS[1], MATRIX_PT_BLOCKS[0]};
+        data_blocks = 3'd4;
+        data_last = 1'b1;
+        aad = MATRIX_AAD_WORDS[0];
+        aad_last = 1'b1;
+        zeroize = 1'b1;
+        key_valid = 1'b1;
+        start = 1'b1;
+        data_valid = 1'b1;
+        aad_valid = 1'b1;
+        #1;
+        check("simultaneous zeroize closes AAD ready pre-edge", !aad_ready);
+        check("simultaneous zeroize closes data ready pre-edge", !data_ready);
+
+        @(posedge clk);
+        #1;
+        check("simultaneous zeroize wins immediate key priority",
+              !dut.key_expanded && !dut.key_expand_active && !ready);
+        check("simultaneous zeroize clears representative round keys",
+              dut.round_keys[0] == '0 && dut.round_keys[14] == '0);
+        check("simultaneous zeroize invalidates H powers",
+              !dut.u_ghash4.powers_valid);
+        check("simultaneous zeroize hides every public result",
+              !data_out_valid && !tag_valid && !done && !auth_valid);
+
+        @(negedge clk);
+        zeroize = 1'b0;
+        key_valid = 1'b0;
+        start = 1'b0;
+        data_valid = 1'b0;
+        data_last = 1'b0;
+        aad_valid = 1'b0;
+        aad_last = 1'b0;
+
+        // This window exceeds the seven-cycle AES-256 expansion.  If
+        // key_valid ever outranks zeroize, key expansion and ready become
+        // visible here without a second key_valid request.
+        repeat (32) begin
+            @(posedge clk);
+            #1;
+            expansion_clear_held &=
+                !dut.key_expanded && !dut.key_expand_active && !ready;
+            round_keys_clear_held &=
+                dut.round_keys[0] == '0 && dut.round_keys[14] == '0;
+            powers_invalid_held &= !dut.u_ghash4.powers_valid;
+            public_quiet_held &=
+                !data_out_valid && !tag_valid && !done && !auth_valid;
+        end
+        @(negedge clk);
+        check("simultaneous zeroize prevents 32-cycle latent expansion",
+              expansion_clear_held);
+        check("simultaneous zeroize keeps round keys clear for 32 cycles",
+              round_keys_clear_held);
+        check("simultaneous zeroize keeps H powers invalid for 32 cycles",
+              powers_invalid_held);
+        check("simultaneous zeroize keeps public results quiet for 32 cycles",
+              public_quiet_held);
+        check("simultaneous zeroize emits no data event",
+              data_event_count == data_before);
+        check("simultaneous zeroize emits no tag event",
+              tag_event_count == tag_before);
+        check("simultaneous zeroize emits no done event",
+              done_event_count == done_before);
+        check("simultaneous zeroize emits no auth event",
+              auth_event_count == auth_before);
+        report_pass("simultaneous zeroize priority", error_count_at_entry);
+
+        load_key(KAT_KEY);
+        run_nist_encrypt("simultaneous zeroize priority: recovery NIST");
     endtask
 
     task automatic test_zeroize_h_powers;
@@ -576,6 +689,7 @@ module tb_aes_gcm_256_nist;
     endtask
 
     task automatic test_response_backpressure;
+        int error_count_at_entry;
         int unsigned data_base;
         int unsigned tag_base;
         int unsigned done_base;
@@ -583,6 +697,7 @@ module tb_aes_gcm_256_nist;
         logic [127:0] state_before;
         logic [127:0] stalled_result;
 
+        error_count_at_entry = errors;
         data_base = data_event_count;
         tag_base = tag_event_count;
         done_base = done_event_count;
@@ -631,7 +746,7 @@ module tb_aes_gcm_256_nist;
         check("stalled operation preserves exact NIST output/tag",
               captured_data[data_base][255:0] == KAT_CT &&
               captured_tags[tag_base] == KAT_TAG);
-        $display("PASS: eight-cycle AAD response stall");
+        report_pass("eight-cycle AAD response stall", error_count_at_entry);
     endtask
 
     task automatic test_zeroize_stalled_response;
@@ -675,6 +790,7 @@ module tb_aes_gcm_256_nist;
               !dut.key_expanded && !ready && !dut.key_expand_active);
         load_key(KAT_KEY);
 
+        test_zeroize_simultaneous_priority();
         test_zeroize_h_powers();
         test_zeroize_aad_hash();
         test_zeroize_decrypt_data_hash();
