@@ -1,0 +1,245 @@
+// Complete K1-to-K2 secure record translation pipeline with explicit session
+// lifecycle control. A session update aborts and scrubs any old record before
+// loading the new atomic CDC snapshot; revoke leaves the datapath fail-closed.
+
+`timescale 1ns/1ps
+
+module hdm_secure_record_translator #(
+    parameter int MAX_RECORD_BYTES = 4096
+) (
+    input  logic         clk,
+    input  logic         rst_n,
+    input  logic         clear_error,
+    input  logic         keys_valid,
+    input  logic [255:0] k1_key,
+    input  logic [255:0] k2_key,
+    input  logic         session_valid,
+    input  logic         session_update,
+    input  logic         session_revoke,
+    output logic         session_ready,
+    input  logic [63:0]  session_id,
+    input  logic [31:0]  epoch,
+    input  logic         direction,
+    input  logic [15:0]  stream_id,
+    input  logic [63:0]  initial_sequence,
+    input  logic         in_valid,
+    output logic         in_ready,
+    input  logic [63:0]  in_data,
+    output logic         out_valid,
+    input  logic         out_ready,
+    output logic [63:0]  out_data,
+    output logic         record_done,
+    output logic         record_rejected,
+    output logic         fatal_error,
+    output logic [23:0]  error_status
+);
+
+    typedef enum logic [2:0] {
+        LC_REVOKED,
+        LC_ZEROIZE,
+        LC_REKEY,
+        LC_CONFIGURE,
+        LC_ACTIVE
+    } lifecycle_state_t;
+
+    lifecycle_state_t lifecycle_state;
+
+    logic [255:0] active_k1_key, active_k2_key;
+    logic [63:0]  active_session_id;
+    logic [31:0]  active_epoch;
+    logic         active_direction;
+    logic [15:0]  active_stream_id;
+    logic [63:0]  active_initial_sequence;
+
+    logic engine_zeroize;
+    logic engine_keys_valid;
+    logic session_config_valid;
+    logic decrypt_session_ready;
+    logic decrypt_zeroize_done;
+    logic encrypt_zeroize_done;
+
+    logic plain_valid, plain_ready, plain_last;
+    logic [63:0] plain_data;
+    logic record_accepted;
+    logic record_rejected_raw;
+    logic fatal_error_raw;
+    logic [511:0] verified_aad;
+    logic [95:0] verified_nonce;
+    logic [15:0] verified_length;
+    logic [15:0] decrypt_errors;
+    logic decrypt_in_ready;
+    logic encrypt_record_ready;
+    logic encrypt_record_pending;
+    logic encrypt_data_ready;
+    logic encrypt_out_valid;
+    logic [63:0] encrypt_out_data;
+    logic encrypt_record_done;
+    logic [7:0] encrypt_errors;
+    logic record_in_flight;
+    logic lifecycle_abort_error;
+
+    wire lifecycle_event = session_update || session_revoke;
+    wire snapshot_usable = session_valid && keys_valid;
+
+    // Event signals gate the external stream in the same cycle. The child
+    // zeroize inputs then synchronously erase all buffered and expanded state.
+    assign engine_zeroize = lifecycle_state == LC_REVOKED ||
+                            lifecycle_state == LC_ZEROIZE ||
+                            lifecycle_event || !snapshot_usable;
+    assign engine_keys_valid = snapshot_usable &&
+                               (lifecycle_state == LC_REKEY ||
+                                lifecycle_state == LC_CONFIGURE ||
+                                lifecycle_state == LC_ACTIVE);
+    assign session_config_valid = lifecycle_state == LC_CONFIGURE &&
+                                  decrypt_session_ready;
+
+    // LC_ACTIVE is reached only after both key schedules are ready and the
+    // authenticated-record gate has consumed the session configuration.
+    // Keep this lifecycle status asserted while a record is busy; per-record
+    // flow control belongs exclusively to in_ready/out_valid.
+    assign session_ready = lifecycle_state == LC_ACTIVE && snapshot_usable &&
+                           !lifecycle_event;
+    assign in_ready = session_ready && decrypt_in_ready;
+    assign out_valid = session_ready && encrypt_out_valid;
+    assign out_data = out_valid ? encrypt_out_data : 64'h0;
+    assign record_done = session_ready && encrypt_record_done;
+    assign record_rejected = session_ready && record_rejected_raw;
+    assign fatal_error = fatal_error_raw;
+    assign plain_ready = session_ready && encrypt_data_ready;
+    assign error_status = {
+        encrypt_errors | {lifecycle_abort_error, 7'h00}, decrypt_errors
+    };
+
+    // record_accepted is a pulse, while the K2 engine uses ready/valid. Hold
+    // the event and stall plaintext release until the metadata handshake has
+    // completed, so relative key-expansion latency cannot lose a record.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            encrypt_record_pending <= 1'b0;
+        end else if (engine_zeroize) begin
+            encrypt_record_pending <= 1'b0;
+        end else begin
+            if (record_accepted)
+                encrypt_record_pending <= 1'b1;
+            if (encrypt_record_pending && encrypt_record_ready)
+                encrypt_record_pending <= 1'b0;
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            lifecycle_state <= LC_REVOKED;
+            active_session_id <= '0;
+            active_epoch <= '0;
+            active_direction <= 1'b0;
+            active_stream_id <= '0;
+            active_initial_sequence <= '0;
+            record_in_flight <= 1'b0;
+            lifecycle_abort_error <= 1'b0;
+        end else begin
+            if (clear_error)
+                lifecycle_abort_error <= 1'b0;
+
+            // Revoke wins if the CDC ever presents both lifecycle pulses.
+            if (session_revoke || !snapshot_usable) begin
+                lifecycle_state <= LC_REVOKED;
+                active_k1_key <= '0;
+                active_k2_key <= '0;
+                active_session_id <= '0;
+                active_epoch <= '0;
+                active_direction <= 1'b0;
+                active_stream_id <= '0;
+                active_initial_sequence <= '0;
+                record_in_flight <= 1'b0;
+            end else if (session_update) begin
+                if (lifecycle_state == LC_ACTIVE &&
+                    (record_in_flight || encrypt_record_pending ||
+                     encrypt_out_valid))
+                    lifecycle_abort_error <= 1'b1;
+                active_k1_key <= k1_key;
+                active_k2_key <= k2_key;
+                active_session_id <= session_id;
+                active_epoch <= epoch;
+                active_direction <= direction;
+                active_stream_id <= stream_id;
+                active_initial_sequence <= initial_sequence;
+                record_in_flight <= 1'b0;
+                lifecycle_state <= LC_ZEROIZE;
+            end else begin
+                case (lifecycle_state)
+                    LC_REVOKED: lifecycle_state <= LC_REVOKED;
+                    LC_ZEROIZE: begin
+                        if (decrypt_zeroize_done && encrypt_zeroize_done)
+                            lifecycle_state <= LC_REKEY;
+                    end
+                    LC_REKEY: begin
+                        if (decrypt_session_ready && encrypt_record_ready)
+                            lifecycle_state <= LC_CONFIGURE;
+                    end
+                    LC_CONFIGURE: begin
+                        if (decrypt_session_ready)
+                            lifecycle_state <= LC_ACTIVE;
+                    end
+                    LC_ACTIVE: begin
+                        if (in_valid && in_ready)
+                            record_in_flight <= 1'b1;
+                        if (encrypt_record_done || record_rejected_raw)
+                            record_in_flight <= 1'b0;
+                    end
+                    default: lifecycle_state <= LC_REVOKED;
+                endcase
+            end
+        end
+    end
+
+    hdm_authenticated_decrypt #(
+        .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
+    ) u_decrypt (
+        .clk(clk), .rst_n(rst_n), .zeroize(engine_zeroize),
+        .zeroize_done(decrypt_zeroize_done),
+        .clear_error(clear_error),
+        .keys_valid(engine_keys_valid), .k1_key(active_k1_key),
+        .session_valid(session_config_valid),
+        .session_ready(decrypt_session_ready),
+        .session_id(active_session_id), .epoch(active_epoch),
+        .direction(active_direction), .stream_id(active_stream_id),
+        .initial_sequence(active_initial_sequence),
+        .in_valid(in_valid && session_ready), .in_ready(decrypt_in_ready),
+        .in_data(in_data),
+        .out_valid(plain_valid), .out_ready(plain_ready),
+        .out_data(plain_data), .out_last(plain_last),
+        .record_accepted(record_accepted),
+        .record_rejected(record_rejected_raw),
+        .verified_record_aad(verified_aad),
+        .verified_record_nonce(verified_nonce),
+        .verified_record_length(verified_length),
+        .fatal_error(fatal_error_raw), .error_status(decrypt_errors)
+    );
+
+    hdm_record_encrypt #(
+        .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
+    ) u_encrypt (
+        .clk(clk), .rst_n(rst_n), .zeroize(engine_zeroize),
+        .zeroize_done(encrypt_zeroize_done),
+        .clear_error(clear_error),
+        .keys_valid(engine_keys_valid), .k2_key(active_k2_key),
+        .record_valid(encrypt_record_pending),
+        .record_ready(encrypt_record_ready),
+        .record_aad(verified_aad), .record_nonce(verified_nonce),
+        .record_length(verified_length),
+        .data_valid(plain_valid && session_ready),
+        .data_ready(encrypt_data_ready),
+        .data(plain_data), .data_last(plain_last),
+        .out_valid(encrypt_out_valid),
+        .out_ready(out_ready && session_ready),
+        .out_data(encrypt_out_data),
+        .record_done(encrypt_record_done), .error_status(encrypt_errors)
+    );
+
+`ifndef SYNTHESIS
+    assert property (@(posedge clk) !session_ready |-> !in_ready && !out_valid);
+    assert property (@(posedge clk) (session_update || session_revoke) |=>
+        !session_ready && !in_ready && !out_valid);
+`endif
+
+endmodule

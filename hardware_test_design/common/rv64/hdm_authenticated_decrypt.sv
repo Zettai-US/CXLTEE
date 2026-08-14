@@ -1,0 +1,501 @@
+// Secure CXL.mem record receiver: parse, AES-256-GCM decrypt, and release only
+// after authentication and replay/session checks have succeeded.
+//
+// The 64-bit ingress is the serialized v1 record format.  Ciphertext is packed
+// into the AES engine's 512-bit datapath. Candidate plaintext is never exposed
+// directly: it is serialized into hdm_authenticated_record, which buffers and
+// scrubs a complete record before producing any downstream beat.
+
+`timescale 1ns/1ps
+
+module hdm_authenticated_decrypt #(
+    parameter int MAX_RECORD_BYTES = 4096
+) (
+    input  logic         clk,
+    input  logic         rst_n,
+    input  logic         zeroize,
+    output logic         zeroize_done,
+    input  logic         clear_error,
+
+    input  logic         keys_valid,
+    input  logic [255:0] k1_key,
+
+    input  logic         session_valid,
+    output logic         session_ready,
+    input  logic [63:0]  session_id,
+    input  logic [31:0]  epoch,
+    input  logic         direction,
+    input  logic [15:0]  stream_id,
+    input  logic [63:0]  initial_sequence,
+
+    input  logic         in_valid,
+    output logic         in_ready,
+    input  logic [63:0]  in_data,
+
+    output logic         out_valid,
+    input  logic         out_ready,
+    output logic [63:0]  out_data,
+    output logic         out_last,
+
+    output logic         record_accepted,
+    output logic         record_rejected,
+    output logic [511:0] verified_record_aad,
+    output logic [95:0]  verified_record_nonce,
+    output logic [15:0]  verified_record_length,
+    output logic         fatal_error,
+    output logic [15:0]  error_status
+);
+
+    localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
+    localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
+    localparam int CHUNK_W = MAX_CHUNKS <= 1 ? 1 : $clog2(MAX_CHUNKS);
+    localparam int WORD_W = MAX_WORDS <= 1 ? 1 : $clog2(MAX_WORDS);
+
+    initial begin
+        if (MAX_RECORD_BYTES < 64 || MAX_RECORD_BYTES > 65535)
+            $error("MAX_RECORD_BYTES must be in [64, 65535]");
+        if ((MAX_RECORD_BYTES % 64) != 0)
+            $error("MAX_RECORD_BYTES must be 64-byte aligned");
+    end
+
+    typedef enum logic [3:0] {
+        ST_WAIT_KEY,
+        ST_KEY_EXPAND,
+        ST_READY,
+        ST_COLLECT,
+        ST_START_DECRYPT,
+        ST_SEND_AAD,
+        ST_LOAD_CIPHER,
+        ST_SEND_CIPHER,
+        ST_WAIT_PLAINTEXT,
+        ST_SERIALIZE,
+        ST_WAIT_AUTH,
+        ST_SCRUB_CIPHER
+    } state_t;
+
+    state_t state;
+
+    (* ramstyle = "M20K" *) logic [63:0] cipher_words [0:MAX_WORDS-1];
+    logic [511:0] cipher_chunk_reg;
+    logic [511:0] plaintext_chunk;
+    logic [511:0] record_aad_latched;
+    logic [127:0] record_tag_latched;
+    logic [95:0]  record_nonce_latched;
+    logic [15:0]  cipher_word_index;
+    logic [15:0]  record_chunks;
+    logic [CHUNK_W-1:0] decrypt_chunk_index;
+    logic [2:0] aad_index;
+    logic [2:0] plaintext_word_index;
+    logic [2:0] cipher_load_index;
+    logic [WORD_W-1:0] cipher_scrub_index;
+    logic [15:0] cipher_scrub_limit;
+    logic cipher_scrub_active;
+    logic cipher_scrub_done;
+    logic zeroize_seen;
+
+    // Parser interface.
+    logic parser_in_valid;
+    logic parser_in_ready;
+    logic parser_record_valid;
+    logic parser_record_ready;
+    logic [63:0] parser_session_id;
+    logic [31:0] parser_epoch;
+    logic parser_direction;
+    logic [15:0] parser_stream_id;
+    logic [63:0] parser_sequence;
+    logic [15:0] parser_length;
+    logic [95:0] parser_nonce;
+    logic [511:0] parser_aad;
+    logic parser_cipher_valid;
+    logic parser_cipher_ready;
+    logic [63:0] parser_cipher_data;
+    logic parser_tag_valid;
+    logic parser_tag_ready;
+    logic [127:0] parser_tag;
+    logic [7:0] parser_errors;
+
+    // AES engine interface.
+    logic aes_start;
+    logic aes_ready;
+    logic aes_auth_fail;
+    logic aes_auth_valid;
+    logic aes_key_valid;
+    logic [511:0] aes_data_in;
+    logic aes_data_valid;
+    logic aes_data_ready;
+    logic aes_data_last;
+    logic [2:0] aes_data_blocks;
+    logic [511:0] aes_data_out;
+    logic aes_data_out_valid;
+    logic [127:0] aes_aad;
+    logic aes_aad_valid;
+    logic aes_aad_ready;
+    logic aes_aad_last;
+
+    // Auth-before-release gate interface.
+    logic gate_session_ready;
+    logic gate_record_ready;
+    logic gate_record_rejected;
+    logic rejection_pending;
+    logic gate_data_valid;
+    logic gate_data_ready;
+    logic [63:0] gate_data;
+    logic gate_data_last;
+    logic gate_auth_ready;
+    logic [7:0] gate_errors;
+    logic [63:0] expected_sequence_unused;
+    logic [7:0] out_keep_unused;
+    logic gate_zeroize_done;
+
+    wire key_ready = state != ST_WAIT_KEY && state != ST_KEY_EXPAND;
+    wire parser_record_fire = parser_record_valid && parser_record_ready;
+    wire parser_cipher_fire = parser_cipher_valid && parser_cipher_ready;
+    wire parser_tag_fire = parser_tag_valid && parser_tag_ready;
+    wire aes_data_fire = aes_data_valid && aes_data_ready;
+    wire aes_aad_fire = aes_aad_valid && aes_aad_ready;
+    wire gate_data_fire = gate_data_valid && gate_data_ready;
+
+    // Once a complete input record has arrived, hold the untrusted ingress at
+    // a record boundary until authentication and release complete.  In
+    // particular, do not allow a following header to overwrite live metadata.
+    wire interface_open = rst_n && !zeroize && !cipher_scrub_active &&
+                          cipher_scrub_done && gate_zeroize_done;
+
+    assign zeroize_done = cipher_scrub_done && gate_zeroize_done;
+    assign parser_in_valid = in_valid && interface_open && key_ready &&
+                             (state == ST_READY || state == ST_COLLECT);
+    assign in_ready = interface_open && key_ready &&
+                      (state == ST_READY || state == ST_COLLECT) &&
+                      parser_in_ready;
+
+    assign parser_record_ready = interface_open && state == ST_READY &&
+                                 gate_record_ready;
+    assign parser_cipher_ready = interface_open && state == ST_COLLECT;
+    assign parser_tag_ready = interface_open && state == ST_COLLECT;
+
+    assign session_ready = interface_open && key_ready && state == ST_READY &&
+                           gate_session_ready;
+
+    assign aes_key_valid = state == ST_WAIT_KEY && keys_valid;
+    assign aes_start = state == ST_START_DECRYPT;
+    assign aes_aad_valid = state == ST_SEND_AAD;
+    assign aes_aad = record_aad_latched[aad_index*128 +: 128];
+    assign aes_aad_last = aad_index == 3'd3;
+    assign aes_data_valid = state == ST_SEND_CIPHER;
+    assign aes_data_in = cipher_chunk_reg;
+    assign aes_data_last = decrypt_chunk_index == CHUNK_W'(record_chunks - 16'd1);
+    assign aes_data_blocks = 3'd4;
+
+    assign gate_data_valid = interface_open && state == ST_SERIALIZE;
+    assign gate_data = plaintext_chunk[plaintext_word_index*64 +: 64];
+    assign gate_data_last =
+        decrypt_chunk_index == CHUNK_W'(record_chunks - 16'd1) &&
+        plaintext_word_index == 3'd7;
+
+    assign error_status = {gate_errors, parser_errors};
+    assign verified_record_aad = record_aad_latched;
+    assign verified_record_nonce = record_nonce_latched;
+    assign verified_record_length = record_chunks << 6;
+
+    hdm_secure_record_parser #(
+        .MAX_PAYLOAD_BYTES(MAX_RECORD_BYTES)
+    ) u_parser (
+        .clk                    (clk),
+        .rst_n                  (rst_n),
+        .zeroize               (zeroize),
+        .clear_error            (clear_error),
+        .in_valid               (parser_in_valid),
+        .in_ready               (parser_in_ready),
+        .in_data                (in_data),
+        .record_valid           (parser_record_valid),
+        .record_ready           (parser_record_ready),
+        .record_session_id      (parser_session_id),
+        .record_epoch           (parser_epoch),
+        .record_direction       (parser_direction),
+        .record_stream_id       (parser_stream_id),
+        .record_sequence        (parser_sequence),
+        .record_length          (parser_length),
+        .record_nonce           (parser_nonce),
+        .record_aad             (parser_aad),
+        .cipher_valid           (parser_cipher_valid),
+        .cipher_ready           (parser_cipher_ready),
+        .cipher_data            (parser_cipher_data),
+        .cipher_last            (),
+        .tag_valid              (parser_tag_valid),
+        .tag_ready              (parser_tag_ready),
+        .tag                    (parser_tag),
+        .fatal_error            (fatal_error),
+        .error_status           (parser_errors)
+    );
+
+    aes_gcm_256 u_k1_decrypt (
+        .clk                    (clk),
+        .rst_n                  (rst_n),
+        .zeroize               (zeroize),
+        .start                  (aes_start),
+        .encrypt                (1'b0),
+        .ready                  (aes_ready),
+        .done                   (),
+        .auth_fail              (aes_auth_fail),
+        .auth_valid             (aes_auth_valid),
+        .key                    (k1_key),
+        .key_valid              (aes_key_valid),
+        .iv                     (record_nonce_latched),
+        .data_in                (aes_data_in),
+        .data_valid             (aes_data_valid),
+        .data_ready             (aes_data_ready),
+        .data_last              (aes_data_last),
+        .data_blocks            (aes_data_blocks),
+        .data_out               (aes_data_out),
+        .data_out_valid         (aes_data_out_valid),
+        .aad                    (aes_aad),
+        .aad_valid              (aes_aad_valid),
+        .aad_ready              (aes_aad_ready),
+        .aad_last               (aes_aad_last),
+        .tag_out                (),
+        .tag_in                 (record_tag_latched),
+        .tag_valid              ()
+    );
+
+    hdm_authenticated_record #(
+        .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
+    ) u_release_gate (
+        .clk                    (clk),
+        .rst_n                  (rst_n),
+        .zeroize               (zeroize),
+        .zeroize_done          (gate_zeroize_done),
+        .session_valid          (session_valid && session_ready),
+        .session_ready          (gate_session_ready),
+        .session_id_in          (session_id),
+        .epoch_in               (epoch),
+        .direction_in           (direction),
+        .stream_id_in           (stream_id),
+        .initial_sequence_in    (initial_sequence),
+        .record_valid           (parser_record_valid && state == ST_READY),
+        .record_ready           (gate_record_ready),
+        .record_session_id      (parser_session_id),
+        .record_epoch           (parser_epoch),
+        .record_direction       (parser_direction),
+        .record_stream_id       (parser_stream_id),
+        .record_sequence        (parser_sequence),
+        .record_length          (parser_length),
+        .record_nonce           (parser_nonce),
+        .data_valid             (gate_data_valid),
+        .data_ready             (gate_data_ready),
+        .data                    (gate_data),
+        .data_keep              (8'hff),
+        .data_last              (gate_data_last),
+        .auth_valid             (aes_auth_valid && state == ST_WAIT_AUTH),
+        .auth_ready             (gate_auth_ready),
+        .auth_pass              (!aes_auth_fail),
+        .out_valid              (out_valid),
+        .out_ready              (out_ready),
+        .out_data               (out_data),
+        .out_keep               (out_keep_unused),
+        .out_last               (out_last),
+        .clear_errors           (clear_error),
+        .record_accepted        (record_accepted),
+        .record_rejected        (gate_record_rejected),
+        .error_status           (gate_errors),
+        .expected_sequence      (expected_sequence_unused)
+    );
+
+    // The release gate can reject metadata as soon as the header is seen, but
+    // the surrounding stream still has ciphertext and a tag to drain.  Export
+    // a single rejection completion only after both machines are back at a
+    // clean record boundary.  This prevents an AXI/stream adapter from losing
+    // an early one-cycle pulse and makes record_rejected a true completion
+    // event rather than a speculative header verdict.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            rejection_pending <= 1'b0;
+            record_rejected <= 1'b0;
+        end else if (zeroize) begin
+            rejection_pending <= 1'b0;
+            record_rejected <= 1'b0;
+        end else begin
+            record_rejected <= 1'b0;
+            if (gate_record_rejected)
+                rejection_pending <= 1'b1;
+            if (rejection_pending && state == ST_READY &&
+                gate_session_ready) begin
+                record_rejected <= 1'b1;
+                rejection_pending <= 1'b0;
+            end
+            if (clear_error && state == ST_READY && gate_session_ready)
+                rejection_pending <= 1'b0;
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            state <= ST_SCRUB_CIPHER;
+            cipher_word_index <= '0;
+            record_chunks <= '0;
+            decrypt_chunk_index <= '0;
+            aad_index <= '0;
+            plaintext_word_index <= '0;
+            cipher_load_index <= '0;
+            cipher_scrub_index <= '0;
+            cipher_scrub_limit <= 16'(MAX_WORDS);
+            cipher_scrub_active <= 1'b1;
+            cipher_scrub_done <= 1'b0;
+            zeroize_seen <= 1'b0;
+        end else begin
+            if (!zeroize)
+                zeroize_seen <= 1'b0;
+
+            if (zeroize && !zeroize_seen) begin
+                zeroize_seen <= 1'b1;
+                cipher_scrub_done <= 1'b0;
+                plaintext_chunk <= '0;
+                cipher_chunk_reg <= '0;
+                record_aad_latched <= '0;
+                record_tag_latched <= '0;
+                record_nonce_latched <= '0;
+                record_chunks <= '0;
+                decrypt_chunk_index <= '0;
+                aad_index <= '0;
+                plaintext_word_index <= '0;
+                cipher_load_index <= '0;
+                cipher_scrub_index <= '0;
+                cipher_scrub_limit <= cipher_word_index;
+                if (cipher_word_index == 16'h0) begin
+                    cipher_scrub_active <= 1'b0;
+                    cipher_scrub_done <= 1'b1;
+                    state <= ST_WAIT_KEY;
+                end else begin
+                    cipher_scrub_active <= 1'b1;
+                    state <= ST_SCRUB_CIPHER;
+                end
+                cipher_word_index <= '0;
+            end else case (state)
+                ST_SCRUB_CIPHER: begin
+                    cipher_words[cipher_scrub_index] <= '0;
+                    if (16'(cipher_scrub_index) + 16'd1 >=
+                        cipher_scrub_limit) begin
+                        cipher_scrub_active <= 1'b0;
+                        cipher_scrub_done <= 1'b1;
+                        cipher_scrub_index <= '0;
+                        cipher_scrub_limit <= '0;
+                        state <= ST_WAIT_KEY;
+                    end else begin
+                        cipher_scrub_index <= cipher_scrub_index + 1'b1;
+                    end
+                end
+
+                ST_WAIT_KEY: begin
+                    if (keys_valid)
+                        state <= ST_KEY_EXPAND;
+                end
+
+                ST_KEY_EXPAND: begin
+                    if (aes_ready)
+                        state <= ST_READY;
+                end
+
+                ST_READY: begin
+                    cipher_word_index <= 16'd0;
+                    decrypt_chunk_index <= '0;
+                    aad_index <= 3'd0;
+                    plaintext_word_index <= 3'd0;
+                    if (parser_record_fire) begin
+                        record_aad_latched <= parser_aad;
+                        record_nonce_latched <= parser_nonce;
+                        record_chunks <= parser_length >> 6;
+                        state <= ST_COLLECT;
+                    end
+                end
+
+                ST_COLLECT: begin
+                    if (parser_cipher_fire) begin
+                        cipher_words[WORD_W'(cipher_word_index)] <=
+                            parser_cipher_data;
+                        cipher_word_index <= cipher_word_index + 16'd1;
+                    end
+                    if (parser_tag_fire) begin
+                        record_tag_latched <= parser_tag;
+                        state <= ST_START_DECRYPT;
+                    end
+                end
+
+                ST_START_DECRYPT: begin
+                    if (aes_ready) begin
+                        aad_index <= 3'd0;
+                        state <= ST_SEND_AAD;
+                    end
+                end
+
+                ST_SEND_AAD: begin
+                    if (aes_aad_fire) begin
+                        if (aad_index == 3'd3) begin
+                            decrypt_chunk_index <= '0;
+                            cipher_load_index <= '0;
+                            state <= ST_LOAD_CIPHER;
+                        end else begin
+                            aad_index <= aad_index + 3'd1;
+                        end
+                    end
+                end
+
+                ST_LOAD_CIPHER: begin
+                    cipher_chunk_reg[cipher_load_index*64 +: 64] <=
+                        cipher_words[WORD_W'(
+                            (16'(decrypt_chunk_index) << 3) +
+                            16'(cipher_load_index))];
+                    cipher_words[WORD_W'(
+                        (16'(decrypt_chunk_index) << 3) +
+                        16'(cipher_load_index))] <= '0;
+                    if (cipher_load_index == 3'd7) begin
+                        cipher_load_index <= '0;
+                        state <= ST_SEND_CIPHER;
+                    end else begin
+                        cipher_load_index <= cipher_load_index + 3'd1;
+                    end
+                end
+
+                ST_SEND_CIPHER: begin
+                    if (aes_data_fire)
+                        state <= ST_WAIT_PLAINTEXT;
+                end
+
+                ST_WAIT_PLAINTEXT: begin
+                    if (aes_data_out_valid) begin
+                        plaintext_chunk <= aes_data_out;
+                        plaintext_word_index <= 3'd0;
+                        state <= ST_SERIALIZE;
+                    end
+                end
+
+                ST_SERIALIZE: begin
+                    if (gate_data_fire) begin
+                        if (plaintext_word_index == 3'd7) begin
+                            plaintext_chunk <= '0;
+                            plaintext_word_index <= 3'd0;
+                            if (decrypt_chunk_index ==
+                                CHUNK_W'(record_chunks - 16'd1)) begin
+                                state <= ST_WAIT_AUTH;
+                            end else begin
+                                decrypt_chunk_index <= decrypt_chunk_index + 1'b1;
+                                cipher_load_index <= '0;
+                                state <= ST_LOAD_CIPHER;
+                            end
+                        end else begin
+                            plaintext_word_index <= plaintext_word_index + 3'd1;
+                        end
+                    end
+                end
+
+                ST_WAIT_AUTH: begin
+                    if (aes_auth_valid && gate_auth_ready) begin
+                        record_tag_latched <= '0;
+                        state <= ST_READY;
+                    end
+                end
+
+                default: state <= ST_WAIT_KEY;
+            endcase
+        end
+    end
+
+endmodule
