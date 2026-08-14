@@ -39,6 +39,10 @@ module ghash4_lookahead (
     logic [127:0] h3_reg;
     logic [127:0] h4_reg;
 
+    logic         powers_valid_reg;
+    logic         rsp_valid_reg;
+    logic         fault_reg;
+
     logic         h_accept;
     logic         req_accept;
     logic         legal_count;
@@ -54,6 +58,10 @@ module ghash4_lookahead (
 
     logic [127:0] reduction01;
     logic [127:0] reduction23;
+
+    assign powers_valid = rst_n && !zeroize && powers_valid_reg;
+    assign rsp_valid = rst_n && !zeroize && rsp_valid_reg;
+    assign fault = rst_n && !zeroize && fault_reg;
 
     assign h_ready = rst_n && !zeroize &&
                      (state != DATA_WAIT) && (state != RESPONSE);
@@ -156,20 +164,20 @@ module ghash4_lookahead (
     /* verilator lint_off SYNCASYNCNET */
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state        <= EMPTY;
-            powers_valid <= 1'b0;
-            rsp_valid    <= 1'b0;
-            fault        <= 1'b0;
+            state            <= EMPTY;
+            powers_valid_reg <= 1'b0;
+            rsp_valid_reg    <= 1'b0;
+            fault_reg        <= 1'b0;
         end else if (zeroize) begin
-            state        <= EMPTY;
-            powers_valid <= 1'b0;
-            rsp_valid    <= 1'b0;
-            fault        <= 1'b0;
+            state            <= EMPTY;
+            powers_valid_reg <= 1'b0;
+            rsp_valid_reg    <= 1'b0;
+            fault_reg        <= 1'b0;
         end else begin
             if (h_accept) begin
-                state        <= H2_START;
-                powers_valid <= 1'b0;
-                rsp_valid    <= 1'b0;
+                state            <= H2_START;
+                powers_valid_reg <= 1'b0;
+                rsp_valid_reg    <= 1'b0;
             end else begin
                 unique case (state)
                     EMPTY: begin
@@ -196,8 +204,8 @@ module ghash4_lookahead (
                     end
                     H4_WAIT: begin
                         if (lane_done[0]) begin
-                            state        <= READY;
-                            powers_valid <= 1'b1;
+                            state            <= READY;
+                            powers_valid_reg <= 1'b1;
                         end
                     end
                     READY: begin
@@ -206,26 +214,26 @@ module ghash4_lookahead (
                     end
                     DATA_WAIT: begin
                         if (lane_done[0]) begin
-                            state     <= RESPONSE;
-                            rsp_valid <= 1'b1;
+                            state         <= RESPONSE;
+                            rsp_valid_reg <= 1'b1;
                         end
                     end
                     RESPONSE: begin
-                        if (rsp_valid && rsp_ready) begin
-                            state     <= READY;
-                            rsp_valid <= 1'b0;
+                        if (rsp_valid_reg && rsp_ready) begin
+                            state         <= READY;
+                            rsp_valid_reg <= 1'b0;
                         end
                     end
                     default: begin
-                        state        <= EMPTY;
-                        powers_valid <= 1'b0;
-                        rsp_valid    <= 1'b0;
+                        state            <= EMPTY;
+                        powers_valid_reg <= 1'b0;
+                        rsp_valid_reg    <= 1'b0;
                     end
                 endcase
             end
 
             if (req_accept && !legal_count)
-                fault <= 1'b1;
+                fault_reg <= 1'b1;
         end
     end
 
@@ -298,6 +306,15 @@ module ghash4_lookahead (
     endproperty
     assert property (p_enabled_lanes_complete_together)
         else $error("ghash4_lookahead enabled lanes completed out of step");
+
+    property p_zeroize_hides_public_state;
+        @(posedge clk) disable iff (!rst_n)
+            zeroize |->
+                (!powers_valid && !rsp_valid && !req_ready && !h_ready &&
+                 !fault);
+    endproperty
+    assert property (p_zeroize_hides_public_state)
+        else $error("ghash4_lookahead exposed state during zeroize");
 `endif
 
 endmodule

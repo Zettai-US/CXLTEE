@@ -218,6 +218,116 @@ module tb_ghash4_lookahead;
                         illegal_count), fault);
     endtask
 
+    task automatic zeroize_stalled_response(
+        input logic [127:0] h_value,
+        input logic [511:0] block_values
+    );
+        int timeout;
+        int before_responses;
+
+        while (!req_ready)
+            @(negedge clk);
+        y_in = 128'h6a09e667f3bcc908bb67ae8584caa73b;
+        blocks = block_values;
+        block_count = 3'd4;
+        req_valid = 1'b1;
+        rsp_ready = 1'b0;
+        before_responses = responses_consumed;
+        @(posedge clk);
+        @(negedge clk);
+        req_valid = 1'b0;
+
+        timeout = 0;
+        while (!rsp_valid && timeout < 30) begin
+            @(posedge clk);
+            @(negedge clk);
+            timeout++;
+        end
+        check("stalled response exists before zeroize", rsp_valid);
+        check("powers are visible before response zeroize", powers_valid);
+        check("sticky fault is visible before response zeroize", fault);
+        check("response state blocks request and H ready",
+              !req_ready && !h_ready);
+
+        // Assert in the middle of the low clock phase and sample before the
+        // next rising edge. Admission/valid visibility must fail closed
+        // combinationally even though H-derived data clears synchronously.
+        zeroize = 1'b1;
+        #1;
+        check("zeroize immediately hides stalled response", !rsp_valid);
+        check("zeroize immediately hides powers", !powers_valid);
+        check("zeroize immediately blocks request ready", !req_ready);
+        check("zeroize immediately blocks H ready", !h_ready);
+        check("zeroize immediately hides fault", !fault);
+
+        @(posedge clk);
+        @(negedge clk);
+        check("response zeroize clears output at the clock edge", y_out == '0);
+        check("response zeroize consumes no response",
+              responses_consumed == before_responses);
+        zeroize = 1'b0;
+
+        load_h(h_value);
+        wait_for_powers();
+        run_request("fresh request after stalled-response zeroize",
+                    128'h510e527fade682d19b05688c2b3e6c1f,
+                    block_values, 4, 0, h_value);
+    endtask
+
+    task automatic reload_power_stage(
+        input string stage_name,
+        input int cycles_to_stage_start,
+        input int offset,
+        input logic [127:0] old_h
+    );
+        logic [127:0] replacement_h;
+        logic [511:0] reload_blocks;
+        logic [127:0] initial_y;
+
+        replacement_h = old_h ^
+            ((128'(cycles_to_stage_start) << 64) +
+             (128'(offset) + 128'd1));
+        reload_blocks = {
+            128'hcafebabedeadbeef0011223344556677,
+            128'h89abcdef0123456776543210fedcba98,
+            128'h0123456789abcdeffedcba9876543210,
+            128'h0388dace60b6a392f328c2b971b2fe78
+        };
+        initial_y = 128'h3c6ef372fe94f82ba54ff53a5f1d36f1;
+
+        apply_zeroize($sformatf("%s offset %0d reload setup",
+                                stage_name, offset));
+        load_h(old_h);
+        repeat (cycles_to_stage_start + offset) begin
+            @(posedge clk);
+            @(negedge clk);
+        end
+        check($sformatf("%s offset %0d permits H reload",
+                        stage_name, offset), h_ready);
+        check($sformatf("%s offset %0d has no premature powers",
+                        stage_name, offset), !powers_valid);
+        load_h(replacement_h);
+
+        // If the old multiply was not cancelled, H4 offset cases would make
+        // the old powers visible during this replacement-generation window.
+        repeat (12) begin
+            @(posedge clk);
+            @(negedge clk);
+            check($sformatf("%s offset %0d hides cancelled old powers",
+                            stage_name, offset), !powers_valid);
+            check($sformatf("%s offset %0d blocks request after reload",
+                            stage_name, offset), !req_ready);
+        end
+        wait_for_powers();
+        check($sformatf("%s offset %0d old/new results are distinguishable",
+                        stage_name, offset),
+              sequential_ref(initial_y, old_h, reload_blocks, 4) !=
+              sequential_ref(initial_y, replacement_h, reload_blocks, 4));
+        run_request($sformatf("%s offset %0d replacement-H request",
+                              stage_name, offset),
+                    initial_y, reload_blocks, 4, 0, replacement_h);
+    endtask
+
     task automatic cancel_power_stage(
         input string stage_name,
         input int cycles_to_stage_start,
@@ -411,7 +521,12 @@ module tb_ghash4_lookahead;
         run_request("request after H reload", y_in, directed_blocks, 4, 0,
                     active_h);
 
+        zeroize_stalled_response(active_h, directed_blocks);
+
         for (int offset = 0; offset < 6; offset++) begin
+            reload_power_stage("H2", 1, offset, active_h);
+            reload_power_stage("H3", 9, offset, active_h);
+            reload_power_stage("H4", 17, offset, active_h);
             cancel_power_stage("H2", 1, offset, active_h);
             cancel_power_stage("H3", 9, offset, active_h);
             cancel_power_stage("H4", 17, offset, active_h);
