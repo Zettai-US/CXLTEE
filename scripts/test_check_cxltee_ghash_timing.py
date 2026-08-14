@@ -377,6 +377,9 @@ class FakeQuartusBuildTest(unittest.TestCase):
             "touch \"${FAKE_ASM_MARKER:?}\"\n"
             "if [ \"${FAKE_ASM_WRITE_SOF:-0}\" = 1 ]; then\n"
             "  date +%s%N > output_files/cxltyp2_ed.sof\n"
+            "fi\n"
+            "if [ \"${FAKE_ASM_TOUCH_SOF:-0}\" = 1 ]; then\n"
+            "  touch output_files/cxltyp2_ed.sof\n"
             "fi\n",
         )
 
@@ -388,7 +391,9 @@ class FakeQuartusBuildTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         path.chmod(0o755)
 
-    def run_build(self, *, asm_writes_sof: bool = False) -> subprocess.CompletedProcess[str]:
+    def run_build(
+        self, *, asm_writes_sof: bool = False, asm_touches_sof: bool = False
+    ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env.update(
             {
@@ -397,6 +402,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
                 "TMPDIR": str(Path(self.tempdir.name) / "tmp"),
                 "FAKE_ASM_MARKER": str(self.asm_marker),
                 "FAKE_ASM_WRITE_SOF": "1" if asm_writes_sof else "0",
+                "FAKE_ASM_TOUCH_SOF": "1" if asm_touches_sof else "0",
             }
         )
         Path(env["TMPDIR"]).mkdir()
@@ -433,6 +439,16 @@ class FakeQuartusBuildTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(self.asm_marker.exists())
         self.assertIn("CXLTEE_SOF_PREEXISTED=0", result.stdout)
+
+    def test_touched_preexisting_sof_with_identical_hash_is_rejected(self) -> None:
+        sof = self.output / f"{PREFIX}.sof"
+        sof.write_bytes(b"identical-sof")
+        old_time = time.time() - 60
+        os.utime(sof, (old_time, old_time))
+        result = self.run_build(asm_touches_sof=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.asm_marker.exists())
+        self.assertIn("unchanged pre-existing SOF content", result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

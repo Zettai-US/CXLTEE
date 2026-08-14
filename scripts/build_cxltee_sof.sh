@@ -146,12 +146,10 @@ if [[ ! -s "${sof}" ]]; then
 fi
 
 sof_hash_after="$(sha256sum "${sof}" | cut -d' ' -f1)"
-sof_mtime_after="$(stat -c '%y' "${sof}")"
 artifact_status=0
 if [[ ${sof_existed_before} -eq 1 \
-      && "${sof_hash_after}" == "${sof_hash_before}" \
-      && "${sof_mtime_after}" == "${sof_mtime_before}" ]]; then
-    echo "ERROR: assembler left an unchanged pre-existing SOF: ${sof}" >&2
+      && "${sof_hash_after}" == "${sof_hash_before}" ]]; then
+    echo "ERROR: assembler left unchanged pre-existing SOF content: ${sof}" >&2
     artifact_status=66
 fi
 if [[ ! "${sof}" -nt "${sta_report}" ]]; then
