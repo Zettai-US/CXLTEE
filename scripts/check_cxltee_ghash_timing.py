@@ -13,6 +13,15 @@ import sys
 TIMING_CLASSES = ("setup", "hold", "recovery", "removal")
 ALM_LIMIT_PERCENT = 85.0
 REPORT_SUFFIXES = ("sta.summary", "sta.rpt", "fit.summary", "fit.rpt")
+PROJECT_INPUT_SUFFIXES = {
+    ".hex", ".ip", ".mif", ".qip", ".qsf", ".qsys", ".sdc", ".sv",
+    ".svh", ".tcl", ".v", ".vh", ".vhd", ".vhdl",
+}
+EXCLUDED_INPUT_DIRS = {"db", "incremental_db", "output_files", "sim", "simulation", "tb"}
+QSF_INPUT_ASSIGNMENTS = (
+    "HEX_FILE|IP_FILE|MIF_FILE|QIP_FILE|QSYS_FILE|SDC_FILE|SYSTEMVERILOG_FILE|"
+    "TCL_SCRIPT_FILE|VERILOG_FILE|VHDL_FILE"
+)
 
 
 class ReportError(ValueError):
@@ -65,16 +74,65 @@ def parse_alm_usage(*texts: str) -> tuple[int, int, float]:
     return max(candidates, key=lambda value: value[2])
 
 
-def validate_sta_report(text: str) -> None:
-    """Require the Quartus setup-path table used by recurrence analysis."""
-    setup_command = re.search(
-        r"^\s*Report Timing:\s*Found\s+\d+\s+setup paths\b", text, re.I | re.M
+def parse_setup_path_tables(text: str) -> list[tuple[int, list[tuple[str, str]]]]:
+    """Parse each Quartus setup Summary-of-Paths table."""
+    header_re = re.compile(
+        r"^\s*Report Timing:\s*Found\s+(\d+)\s+setup paths\b", re.I
     )
-    path_columns = re.search(
-        r";\s*Slack\s*;\s*From Node\s*;\s*To Node\s*;", text, re.I
-    )
-    if setup_command is None or path_columns is None:
+    columns_re = re.compile(r";\s*Slack\s*;\s*From Node\s*;\s*To Node\s*;", re.I)
+    numeric = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
+    tables: list[tuple[int, list[tuple[str, str]]]] = []
+    claimed: int | None = None
+    rows: list[tuple[str, str]] = []
+    in_table = False
+
+    def finish_table() -> None:
+        nonlocal claimed, rows, in_table
+        if claimed is not None:
+            tables.append((claimed, rows))
+        claimed = None
+        rows = []
+        in_table = False
+
+    for line in text.splitlines():
+        if line.lstrip().startswith("Report Timing:"):
+            finish_table()
+            match = header_re.match(line)
+            if match:
+                claimed = int(match.group(1))
+            continue
+        if claimed is None:
+            continue
+        if columns_re.search(line):
+            in_table = True
+            continue
+        if not in_table:
+            continue
+        fields = [field.strip() for field in line.strip().strip(";").split(";")]
+        if len(fields) >= 3 and numeric.fullmatch(fields[0]):
+            rows.append((fields[1], fields[2]))
+        elif rows:
+            in_table = False
+    finish_table()
+    return tables
+
+
+def validate_sta_report(text: str) -> list[tuple[int, list[tuple[str, str]]]]:
+    """Require complete Quartus setup tables with a ten-path production sample."""
+    tables = parse_setup_path_tables(text)
+    if not tables:
         raise ReportError("unrecognized Quartus STA report structure")
+    for claimed, rows in tables:
+        if claimed == 0:
+            raise ReportError("Quartus STA report contains zero setup paths")
+        if len(rows) < claimed:
+            raise ReportError(
+                f"Quartus STA report claims {claimed} setup paths "
+                f"but contains {len(rows)} parseable rows"
+            )
+    if max(len(rows) for _, rows in tables) < 10:
+        raise ReportError("Quartus STA report has fewer than 10 parsed worst setup rows")
+    return tables
 
 
 def validate_fitter_report(text: str) -> tuple[int, int, float]:
@@ -87,44 +145,65 @@ def validate_fitter_report(text: str) -> tuple[int, int, float]:
         raise ReportError("unrecognized Quartus Fitter report resource content") from error
 
 
-def count_setup_ghash_recurrences(text: str) -> int:
+def count_setup_ghash_recurrences(
+    tables: Iterable[tuple[int, list[tuple[str, str]]]],
+) -> int:
     """Count reported setup paths whose source and target are GHASH state."""
-    setup_header = re.compile(r"Report Timing:.*\bsetup paths\b", re.I)
-    numeric = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
-    active_setup_section = False
-    path_count = 0
-
-    for line in text.splitlines():
-        if line.lstrip().startswith("Report Timing:"):
-            active_setup_section = bool(setup_header.search(line))
-            continue
-        if not active_setup_section or ";" not in line:
-            continue
-        fields = [field.strip() for field in line.strip().strip(";").split(";")]
-        if len(fields) < 3 or not numeric.fullmatch(fields[0]):
-            continue
-        source, target = fields[1], fields[2]
-        if "ghash_state" in source.lower() and "ghash_state" in target.lower():
-            path_count += 1
-    return path_count
+    return sum(
+        1
+        for _, rows in tables
+        for source, target in rows
+        if "ghash_state" in source.lower() and "ghash_state" in target.lower()
+    )
 
 
-def default_security_sources(repo_root: Path) -> list[Path]:
-    rtl_dir = repo_root / "hardware_test_design" / "common" / "rv64"
-    sources = [
-        path
-        for pattern in ("*.sv", "*.v", "*.hex", "*.qsys", "*.ip", "*.tcl")
-        for path in rtl_dir.rglob(pattern)
-        if path.is_file()
-    ]
-    sources.extend(
+def effective_design_inputs(repo_root: Path) -> list[Path]:
+    """Inventory source-like hardware inputs while excluding generated results."""
+    design_dir = repo_root / "hardware_test_design"
+    sources: set[Path] = set()
+    input_roots = [design_dir]
+    qsf = design_dir / "cxltyp2_ed.qsf"
+    if qsf.is_file():
+        assignment_re = re.compile(
+            rf"^\s*set_global_assignment\s+-name\s+(?:{QSF_INPUT_ASSIGNMENTS})\s+"
+            r"(?:\{([^}]+)\}|\"([^\"]+)\"|(\S+))",
+            re.I,
+        )
+        for line in qsf.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            match = assignment_re.match(line)
+            if match is None:
+                continue
+            value = next(group for group in match.groups() if group is not None)
+            if "$" in value:
+                continue
+            referenced = (design_dir / value).resolve()
+            if referenced.is_file():
+                sources.add(referenced)
+                try:
+                    referenced.relative_to(design_dir.resolve())
+                except ValueError:
+                    input_roots.append(referenced.parent)
+
+    for input_root in input_roots:
+        if not input_root.is_dir():
+            continue
+        for path in input_root.rglob("*"):
+            relative_parts = path.relative_to(input_root).parts[:-1]
+            excluded = any(
+                part in EXCLUDED_INPUT_DIRS or part.startswith("obj_dir")
+                for part in relative_parts
+            )
+            if path.is_file() and not excluded and path.suffix.lower() in PROJECT_INPUT_SUFFIXES:
+                sources.add(path.resolve())
+    sources.update(
         (
-            repo_root / "hardware_test_design" / "cxltyp2_ed.qsf",
-            repo_root / "firmware" / "stage0.hex",
-            repo_root / "firmware" / "stage1.hex",
+            (repo_root / "firmware" / "stage0.hex").resolve(),
+            (repo_root / "firmware" / "stage1.hex").resolve(),
         )
     )
-    return sources
+    return sorted(path for path in sources if path.is_file())
 
 
 def stale_reports(reports: Iterable[Path], sources: Iterable[Path]) -> list[tuple[Path, Path]]:
@@ -141,12 +220,13 @@ def stale_reports(reports: Iterable[Path], sources: Iterable[Path]) -> list[tupl
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    repo_root = Path(__file__).resolve().parent.parent
+    default_repo_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo-root", type=Path, default=default_repo_root)
     parser.add_argument(
         "--report-dir",
         type=Path,
-        default=repo_root / "hardware_test_design" / "output_files",
+        default=None,
         help="directory containing the four final Quartus reports",
     )
     parser.add_argument("--prefix", default="cxltyp2_ed", help="Quartus revision prefix")
@@ -154,16 +234,33 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--source",
         action="append",
         type=Path,
-        help="security input for freshness checking (repeatable; defaults to RV64 RTL and QSF)",
+        help=(
+            "security input for freshness checking (repeatable; defaults to the "
+            "effective hardware-project inventory)"
+        ),
+    )
+    parser.add_argument(
+        "--list-inputs",
+        action="store_true",
+        help="print the effective design-input inventory and exit",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    repo_root = Path(__file__).resolve().parent.parent
+    repo_root = args.repo_root.resolve()
+    if args.list_inputs:
+        for source in effective_design_inputs(repo_root):
+            print(source)
+        return 0
+    report_dir = (
+        args.report_dir
+        if args.report_dir is not None
+        else repo_root / "hardware_test_design" / "output_files"
+    )
     reports = {
-        suffix: args.report_dir / f"{args.prefix}.{suffix}" for suffix in REPORT_SUFFIXES
+        suffix: report_dir / f"{args.prefix}.{suffix}" for suffix in REPORT_SUFFIXES
     }
     missing = [str(path) for path in reports.values() if not path.is_file()]
     if missing:
@@ -175,14 +272,14 @@ def main(argv: list[str] | None = None) -> int:
         texts = {suffix: path.read_text(encoding="utf-8", errors="replace")
                  for suffix, path in reports.items()}
         slacks = parse_worst_slacks(texts["sta.summary"])
-        validate_sta_report(texts["sta.rpt"])
+        setup_tables = validate_sta_report(texts["sta.rpt"])
         fit_summary_usage = validate_fitter_report(texts["fit.summary"])
         fit_report_usage = validate_fitter_report(texts["fit.rpt"])
         alm_used, alm_total, alm_percent = max(
             (fit_summary_usage, fit_report_usage), key=lambda value: value[2]
         )
-        recurrence_count = count_setup_ghash_recurrences(texts["sta.rpt"])
-        sources = args.source if args.source else default_security_sources(repo_root)
+        recurrence_count = count_setup_ghash_recurrences(setup_tables)
+        sources = args.source if args.source else effective_design_inputs(repo_root)
         stale = stale_reports(reports.values(), sources)
     except (OSError, ReportError) as error:
         print(f"ERROR: cannot validate Quartus reports: {error}", file=sys.stderr)

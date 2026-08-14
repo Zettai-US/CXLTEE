@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -31,18 +34,29 @@ def timing_summary(*, setup: float = 0.125, hold: float = 0.050,
     )
 
 
-def timing_report(*, recurrence: bool = False) -> str:
-    source = "top|u_aes|ghash_state[33]" if recurrence else "top|source_reg[0]"
-    target = "top|u_aes|ghash_state[13]" if recurrence else "top|target_reg[0]"
-    return f"""\
-Report Timing: Found 1 setup paths (0 violated).  Worst case slack is 0.125
-
-; Summary of Paths ;
-; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;
-; 0.125 ; {source} ; {target} ; coreclk ; coreclk ;
-
-Path #1: Setup slack is 0.125
-"""
+def timing_report(
+    *, recurrence: bool = False, found: int = 10, row_count: int | None = None
+) -> str:
+    if row_count is None:
+        row_count = found
+    rows = []
+    for index in range(row_count):
+        if recurrence and index == 0:
+            source = "top|u_aes|ghash_state[33]"
+            target = "top|u_aes|ghash_state[13]"
+        else:
+            source = f"top|source_reg[{index}]"
+            target = f"top|target_reg[{index}]"
+        rows.append(f"; 0.125 ; {source} ; {target} ; coreclk ; coreclk ;")
+    return (
+        f"Report Timing: Found {found} setup paths (0 violated).  "
+        "Worst case slack is 0.125\n\n"
+        "; Summary of Paths ;\n"
+        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+        "+-------+-----------+---------+--------------+-------------+\n"
+        + "\n".join(rows)
+        + "\n\nPath #1: Setup slack is 0.125\n"
+    )
 
 
 def fit_summary(*, used: int = 840, total: int = 1000) -> str:
@@ -89,16 +103,18 @@ class TimingGateTest(unittest.TestCase):
             os.utime(path, (200, 200))
         os.utime(self.source, (100, 100))
 
-    def run_checker(self) -> subprocess.CompletedProcess[str]:
+    def run_checker(self, *extra_args: str, use_source: bool = True) -> subprocess.CompletedProcess[str]:
+        command = [
+            sys.executable,
+            str(CHECKER),
+            "--report-dir",
+            str(self.report_dir),
+        ]
+        if use_source:
+            command.extend(("--source", str(self.source)))
+        command.extend(extra_args)
         return subprocess.run(
-            [
-                sys.executable,
-                str(CHECKER),
-                "--report-dir",
-                str(self.report_dir),
-                "--source",
-                str(self.source),
-            ],
+            command,
             text=True,
             capture_output=True,
             check=False,
@@ -147,20 +163,106 @@ class TimingGateTest(unittest.TestCase):
 
     def test_counts_each_reported_ghash_recurrence_path(self) -> None:
         report = self.report_dir / f"{PREFIX}.sta.rpt"
-        row = "; 0.125 ; top|ghash_state[33] ; top|ghash_state[13] ; coreclk ; coreclk ;\n"
+        recurrent_row = (
+            "; 0.125 ; top|ghash_state[33] ; top|ghash_state[13] ; "
+            "coreclk ; coreclk ;\n"
+        )
+        ordinary_rows = "".join(
+            f"; 0.125 ; top|source_reg[{index}] ; top|target_reg[{index}] ; "
+            "coreclk ; coreclk ;\n"
+            for index in range(8)
+        )
         report.write_text(
-            "Report Timing: Found 2 setup paths (0 violated).  Worst case slack is 0.125\n"
+            "Report Timing: Found 10 setup paths (0 violated).  Worst case slack is 0.125\n"
             "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
-            + row
-            + row,
+            + recurrent_row
+            + recurrent_row
+            + ordinary_rows,
             encoding="utf-8",
         )
         os.utime(report, (200, 200))
         self.assert_rejected("residual GHASH recurrence paths: 2")
 
+    def test_rejects_zero_setup_paths(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(timing_report(found=0), encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("zero setup paths")
+
+    def test_rejects_truncated_setup_path_table(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(timing_report(found=10, row_count=9), encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("claims 10 setup paths but contains 9 parseable rows")
+
+    def test_rejects_complete_report_with_fewer_than_ten_worst_paths(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(timing_report(found=9), encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("fewer than 10 parsed worst setup rows")
+
     def test_rejects_reports_older_than_security_input(self) -> None:
         os.utime(self.source, (300, 300))
         self.assert_rejected("stale report")
+
+    def test_rejects_reports_older_than_project_sdc(self) -> None:
+        repo_root = self.report_dir / "project"
+        design_dir = repo_root / "hardware_test_design"
+        (design_dir / "constraints").mkdir(parents=True)
+        qsf = design_dir / "cxltyp2_ed.qsf"
+        sdc = design_dir / "constraints" / "cxltyp2_ed.sdc"
+        qsf.write_text(
+            "set_global_assignment -name SDC_FILE ./constraints/cxltyp2_ed.sdc\n"
+        )
+        sdc.write_text("create_clock -period 2.5 [get_ports clk]\n")
+        os.utime(qsf, (100, 100))
+        os.utime(sdc, (300, 300))
+        result = self.run_checker(
+            "--repo-root", str(repo_root), use_source=False
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("cxltyp2_ed.sdc", result.stdout + result.stderr)
+
+    def test_effective_input_inventory_covers_constraints_and_non_rv64_sources(self) -> None:
+        repo_root = self.report_dir / "inventory"
+        external_qip = repo_root / "external_ip" / "cxl.qip"
+        external_rtl = repo_root / "external_ip" / "core.sv"
+        odd_include = repo_root / "hardware_test_design" / "common" / "ed.vh.iv"
+        expected = (
+            repo_root / "hardware_test_design" / "constraints" / "cxltyp2_ed.sdc",
+            repo_root / "hardware_test_design" / "common" / "mc_top" / "cdc.sdc",
+            repo_root / "hardware_test_design" / "common" / "afu" / "afu_top.sv",
+            repo_root / "hardware_test_design" / "common" / "ip" / "device.qsys",
+            repo_root / "hardware_test_design" / "common" / "timing" / "generated.tcl",
+            external_qip,
+            external_rtl,
+            odd_include,
+        )
+        for path in expected:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("input\n", encoding="utf-8")
+        (repo_root / "hardware_test_design" / "cxltyp2_ed.qsf").write_text(
+            "set_global_assignment -name SDC_FILE ./constraints/cxltyp2_ed.sdc\n"
+            "set_global_assignment -name QIP_FILE ./../external_ip/cxl.qip\n"
+            "set_global_assignment -name SYSTEMVERILOG_FILE ./common/ed.vh.iv\n",
+            encoding="utf-8",
+        )
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(CHECKER),
+                "--repo-root",
+                str(repo_root),
+                "--list-inputs",
+            ],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        listed = set(result.stdout.splitlines())
+        for path in expected:
+            self.assertIn(str(path.resolve()), listed)
 
     def test_rejects_empty_sta_report_instead_of_assuming_zero_recurrence(self) -> None:
         report = self.report_dir / f"{PREFIX}.sta.rpt"
@@ -181,10 +283,156 @@ class TimingGateTest(unittest.TestCase):
     def test_build_invokes_gate_after_sta_before_assembly(self) -> None:
         text = BUILD_SCRIPT.read_text(encoding="utf-8")
         sta = text.index('run_stage timing')
-        gate = text.index('python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py"')
+        gate = text.rindex('python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py"')
         assembler = text.index('run_stage assembler')
+        freshness = text.index("unchanged pre-existing SOF")
+        artifact_check = text.index("check_one_slice_pin_contract.py --artifact")
         self.assertLess(sta, gate)
         self.assertLess(gate, assembler)
+        self.assertLess(assembler, freshness)
+        self.assertLess(freshness, artifact_check)
+        self.assertIn("check_cxltee_ghash_timing.py\" --list-inputs", text)
+
+
+class FakeQuartusBuildTest(unittest.TestCase):
+    build_check_scripts = (
+        "check_secure_boot_wiring.py",
+        "check_stage1_tcm.py",
+        "check_secure_local_memory.py",
+        "check_secure_ram_inference.py",
+        "run_cxltee_security_rtl_tests.py",
+        "check_secure_session_control.py",
+        "check_cxltee_rocket_mmio.py",
+        "check_cxltee_fitted_security_hierarchy.py",
+        "update_cxltee_rocket_qsf.py",
+        "check_one_slice_pin_contract.py",
+    )
+
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name) / "repo"
+        self.scripts = self.root / "scripts"
+        self.design = self.root / "hardware_test_design"
+        self.output = self.design / "output_files"
+        self.firmware = self.root / "firmware"
+        self.fake_bin = Path(self.tempdir.name) / "bin"
+        self.fake_quartus = Path(self.tempdir.name) / "quartus"
+        for directory in (
+            self.scripts,
+            self.output,
+            self.firmware,
+            self.fake_bin,
+            self.fake_quartus,
+            self.design / "common" / "afu",
+        ):
+            directory.mkdir(parents=True, exist_ok=True)
+
+        shutil.copy2(BUILD_SCRIPT, self.scripts / BUILD_SCRIPT.name)
+        shutil.copy2(CHECKER, self.scripts / CHECKER.name)
+        for script in self.build_check_scripts:
+            (self.scripts / script).write_text("# fake prebuild input\n", encoding="utf-8")
+        (self.design / "cxltyp2_ed.qsf").write_text("# fake project\n", encoding="utf-8")
+        (self.design / "common" / "afu" / "afu_top.sv").write_text(
+            "module afu_top; endmodule\n", encoding="utf-8"
+        )
+        (self.firmware / "stage0.hex").write_text("00\n", encoding="utf-8")
+        (self.firmware / "stage1.hex").write_text("00\n", encoding="utf-8")
+
+        (self.output / f"{PREFIX}.sta.summary").write_text(
+            timing_summary(), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.sta.rpt").write_text(
+            timing_report(), encoding="utf-8"
+        )
+        fit = fit_summary()
+        (self.output / f"{PREFIX}.fit.summary").write_text(fit, encoding="utf-8")
+        (self.output / f"{PREFIX}.fit.rpt").write_text(fit, encoding="utf-8")
+
+        self.write_executable(self.fake_bin / "make", "#!/bin/sh\nexit 0\n")
+        real_python = shlex.quote(sys.executable)
+        self.write_executable(
+            self.fake_bin / "python3",
+            "#!/bin/sh\n"
+            "case \"$1\" in\n"
+            f"  */{CHECKER.name}) exec {real_python} \"$@\" ;;\n"
+            "  *) exit 0 ;;\n"
+            "esac\n",
+        )
+        for tool in ("quartus_ipgenerate", "quartus_syn"):
+            self.write_executable(self.fake_quartus / tool, "#!/bin/sh\nexit 0\n")
+        self.write_executable(
+            self.fake_quartus / "quartus_fit",
+            "#!/bin/sh\ntouch output_files/cxltyp2_ed.fit.summary "
+            "output_files/cxltyp2_ed.fit.rpt\n",
+        )
+        self.write_executable(
+            self.fake_quartus / "quartus_sta",
+            "#!/bin/sh\ntouch output_files/cxltyp2_ed.sta.summary "
+            "output_files/cxltyp2_ed.sta.rpt\n",
+        )
+        self.asm_marker = Path(self.tempdir.name) / "asm-ran"
+        self.write_executable(
+            self.fake_quartus / "quartus_asm",
+            "#!/bin/sh\n"
+            "touch \"${FAKE_ASM_MARKER:?}\"\n"
+            "if [ \"${FAKE_ASM_WRITE_SOF:-0}\" = 1 ]; then\n"
+            "  date +%s%N > output_files/cxltyp2_ed.sof\n"
+            "fi\n",
+        )
+
+    def tearDown(self) -> None:
+        self.tempdir.cleanup()
+
+    @staticmethod
+    def write_executable(path: Path, text: str) -> None:
+        path.write_text(text, encoding="utf-8")
+        path.chmod(0o755)
+
+    def run_build(self, *, asm_writes_sof: bool = False) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env.update(
+            {
+                "PATH": f"{self.fake_bin}:{env['PATH']}",
+                "QUARTUS_BIN_DIR": str(self.fake_quartus),
+                "TMPDIR": str(Path(self.tempdir.name) / "tmp"),
+                "FAKE_ASM_MARKER": str(self.asm_marker),
+                "FAKE_ASM_WRITE_SOF": "1" if asm_writes_sof else "0",
+            }
+        )
+        Path(env["TMPDIR"]).mkdir()
+        return subprocess.run(
+            [str(self.scripts / BUILD_SCRIPT.name)],
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_failing_timing_gate_prevents_assembler_execution(self) -> None:
+        (self.output / f"{PREFIX}.sta.summary").write_text(
+            timing_summary(setup=-0.100), encoding="utf-8"
+        )
+        result = self.run_build()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("setup slack -0.100 ns", result.stdout + result.stderr)
+        self.assertFalse(self.asm_marker.exists())
+
+    def test_unchanged_preexisting_sof_is_rejected_after_assembler(self) -> None:
+        sof = self.output / f"{PREFIX}.sof"
+        sof.write_bytes(b"stale-sof")
+        old_time = time.time() - 60
+        os.utime(sof, (old_time, old_time))
+        result = self.run_build()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.asm_marker.exists())
+        self.assertIn("unchanged pre-existing SOF", result.stdout + result.stderr)
+
+    def test_fresh_sof_from_assembler_passes(self) -> None:
+        result = self.run_build(asm_writes_sof=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(self.asm_marker.exists())
+        self.assertIn("CXLTEE_SOF_PREEXISTED=0", result.stdout)
 
 
 if __name__ == "__main__":

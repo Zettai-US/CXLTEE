@@ -10,17 +10,15 @@ quartus_bin_dir="${QUARTUS_BIN_DIR:-/opt/altera_pro/25.1/quartus/bin}"
 lock_file="${TMPDIR:-/tmp}/cxltee-${project}.lock"
 qsf="${design_dir}/${revision}.qsf"
 sof="${design_dir}/output_files/${revision}.sof"
+sta_report="${design_dir}/output_files/${revision}.sta.rpt"
 
 security_input_hash() {
     (
         cd "${repo_root}"
         {
-            rg --files hardware_test_design/common/rv64 \
-                -g '*.sv' -g '*.v' -g '*.hex' -g '*.qsys' -g '*.ip' -g '*.tcl'
+            python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py" --list-inputs \
+                --repo-root "${repo_root}"
             printf '%s\n' \
-                hardware_test_design/cxltyp2_ed.qsf \
-                firmware/stage0.hex \
-                firmware/stage1.hex \
                 scripts/build_cxltee_sof.sh \
                 scripts/check_secure_boot_wiring.py \
                 scripts/check_stage1_tcm.py \
@@ -50,6 +48,21 @@ for tool in quartus_ipgenerate quartus_syn quartus_fit quartus_sta quartus_asm; 
     fi
 done
 
+build_start_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+build_start_marker="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-start.XXXXXX")"
+cleanup_build_marker() {
+    rm -f -- "${build_start_marker}"
+}
+trap cleanup_build_marker EXIT
+sof_existed_before=0
+sof_hash_before=""
+sof_mtime_before=""
+if [[ -e "${sof}" ]]; then
+    sof_existed_before=1
+    sof_hash_before="$(sha256sum "${sof}" | cut -d' ' -f1)"
+    sof_mtime_before="$(stat -c '%y' "${sof}")"
+fi
+
 cd "${repo_root}"
 make -C "${repo_root}/firmware" all
 make -C "${repo_root}/firmware" stage1-host-test runtime-host-test \
@@ -65,7 +78,7 @@ python3 scripts/update_cxltee_rocket_qsf.py --check
 python3 scripts/check_one_slice_pin_contract.py
 
 qsf_hash_before="$(sha256sum "${qsf}" | cut -d' ' -f1)"
-security_hash_before="$(security_input_hash)"
+security_hash_before=""
 preserve_qsf() {
     local status=$?
     local qsf_hash_after
@@ -73,19 +86,23 @@ preserve_qsf() {
 
     trap - EXIT
     qsf_hash_after="$(sha256sum "${qsf}" | cut -d' ' -f1)"
-    security_hash_after="$(security_input_hash)"
+    security_hash_after=""
     if [[ "${qsf_hash_after}" != "${qsf_hash_before}" ]]; then
         echo "ERROR: Quartus modified ${qsf}; refusing to trust the build" >&2
         if [[ ${status} -eq 0 ]]; then
             status=78
         fi
     fi
-    if [[ "${security_hash_after}" != "${security_hash_before}" ]]; then
+    if [[ -n "${security_hash_before}" ]]; then
+        security_hash_after="$(security_input_hash)"
+    fi
+    if [[ -n "${security_hash_before}" && "${security_hash_after}" != "${security_hash_before}" ]]; then
         echo "ERROR: CXLTEE security inputs changed during the build; refusing to trust the artifact" >&2
         if [[ ${status} -eq 0 ]]; then
             status=78
         fi
     fi
+    cleanup_build_marker
     exit "${status}"
 }
 trap preserve_qsf EXIT
@@ -102,6 +119,7 @@ cd "${design_dir}"
 run_stage ipgenerate \
     "${quartus_bin_dir}/quartus_ipgenerate" \
     "${project}" -c "${revision}" --run_default_mode_op
+security_hash_before="$(security_input_hash)"
 run_stage synthesis \
     "${quartus_bin_dir}/quartus_syn" \
     --read_settings_files=on --write_settings_files=off \
@@ -122,13 +140,36 @@ run_stage assembler \
     --read_settings_files=on --write_settings_files=off \
     "${project}" -c "${revision}"
 
-cd "${repo_root}"
-python3 scripts/check_one_slice_pin_contract.py --artifact
-
 if [[ ! -s "${sof}" ]]; then
     echo "ERROR: assembler did not produce ${sof}" >&2
     exit 66
 fi
 
+sof_hash_after="$(sha256sum "${sof}" | cut -d' ' -f1)"
+sof_mtime_after="$(stat -c '%y' "${sof}")"
+artifact_status=0
+if [[ ${sof_existed_before} -eq 1 \
+      && "${sof_hash_after}" == "${sof_hash_before}" \
+      && "${sof_mtime_after}" == "${sof_mtime_before}" ]]; then
+    echo "ERROR: assembler left an unchanged pre-existing SOF: ${sof}" >&2
+    artifact_status=66
+fi
+if [[ ! "${sof}" -nt "${sta_report}" ]]; then
+    echo "ERROR: SOF is not newer than final STA report: ${sta_report}" >&2
+    artifact_status=66
+fi
+if [[ ! "${sof}" -nt "${build_start_marker}" ]]; then
+    echo "ERROR: SOF is not newer than build start ${build_start_utc}" >&2
+    artifact_status=66
+fi
+if [[ ${artifact_status} -ne 0 ]]; then
+    exit "${artifact_status}"
+fi
+
+cd "${repo_root}"
+python3 scripts/check_one_slice_pin_contract.py --artifact
+
+printf 'CXLTEE_SOF_PREEXISTED=%s OLD_HASH=%s OLD_MTIME=%s\n' \
+    "${sof_existed_before}" "${sof_hash_before:-none}" "${sof_mtime_before:-none}"
 sha256sum "${sof}"
 stat -c 'CXLTEE_SOF=%n SIZE=%s MTIME=%y' "${sof}"
