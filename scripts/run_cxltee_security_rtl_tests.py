@@ -17,6 +17,9 @@ VERILATOR = shutil.which("verilator") or \
 
 TESTS = {
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
+    "tb_ghash4_lookahead": [
+        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+    ],
     "tb_secure_boot_policy": ["secure_boot_policy.sv"],
     "tb_secure_boot_control": [
         "secure_boot_policy.sv", "secure_boot_mmio.sv",
