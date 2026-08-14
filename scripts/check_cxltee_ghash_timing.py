@@ -65,6 +65,28 @@ def parse_alm_usage(*texts: str) -> tuple[int, int, float]:
     return max(candidates, key=lambda value: value[2])
 
 
+def validate_sta_report(text: str) -> None:
+    """Require the Quartus setup-path table used by recurrence analysis."""
+    setup_command = re.search(
+        r"^\s*Report Timing:\s*Found\s+\d+\s+setup paths\b", text, re.I | re.M
+    )
+    path_columns = re.search(
+        r";\s*Slack\s*;\s*From Node\s*;\s*To Node\s*;", text, re.I
+    )
+    if setup_command is None or path_columns is None:
+        raise ReportError("unrecognized Quartus STA report structure")
+
+
+def validate_fitter_report(text: str) -> tuple[int, int, float]:
+    """Require a successful Quartus Fitter report with resource content."""
+    if re.search(r"Fitter Status\s*(?::|;)\s*Successful\b", text, re.I) is None:
+        raise ReportError("unrecognized Quartus Fitter report structure")
+    try:
+        return parse_alm_usage(text)
+    except ReportError as error:
+        raise ReportError("unrecognized Quartus Fitter report resource content") from error
+
+
 def count_setup_ghash_recurrences(text: str) -> int:
     """Count reported setup paths whose source and target are GHASH state."""
     setup_header = re.compile(r"Report Timing:.*\bsetup paths\b", re.I)
@@ -153,8 +175,11 @@ def main(argv: list[str] | None = None) -> int:
         texts = {suffix: path.read_text(encoding="utf-8", errors="replace")
                  for suffix, path in reports.items()}
         slacks = parse_worst_slacks(texts["sta.summary"])
-        alm_used, alm_total, alm_percent = parse_alm_usage(
-            texts["fit.summary"], texts["fit.rpt"]
+        validate_sta_report(texts["sta.rpt"])
+        fit_summary_usage = validate_fitter_report(texts["fit.summary"])
+        fit_report_usage = validate_fitter_report(texts["fit.rpt"])
+        alm_used, alm_total, alm_percent = max(
+            (fit_summary_usage, fit_report_usage), key=lambda value: value[2]
         )
         recurrence_count = count_setup_ghash_recurrences(texts["sta.rpt"])
         sources = args.source if args.source else default_security_sources(repo_root)

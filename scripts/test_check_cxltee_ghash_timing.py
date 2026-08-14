@@ -162,6 +162,18 @@ class TimingGateTest(unittest.TestCase):
         os.utime(self.source, (300, 300))
         self.assert_rejected("stale report")
 
+    def test_rejects_empty_sta_report_instead_of_assuming_zero_recurrence(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text("", encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("unrecognized Quartus STA report")
+
+    def test_rejects_empty_fit_report_despite_valid_fit_summary(self) -> None:
+        report = self.report_dir / f"{PREFIX}.fit.rpt"
+        report.write_text("", encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("unrecognized Quartus Fitter report")
+
     def test_rejects_alm_at_threshold(self) -> None:
         self.write_reports(alm_used=850, alm_total=1000)
         self.assert_rejected("ALM utilization 85.00%")
