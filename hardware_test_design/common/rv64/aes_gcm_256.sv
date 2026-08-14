@@ -162,6 +162,7 @@ module aes_gcm_256 #(
     logic [127:0] round_keys [0:14];
     logic [3:0]   key_round;
     logic         key_expanded;
+    logic         key_expand_active;
 
     // Counter for CTR mode
     logic [127:0] counter;
@@ -340,18 +341,22 @@ module aes_gcm_256 #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             key_expanded <= 1'b0;
+            key_expand_active <= 1'b0;
             key_round <= 4'd0;
             for (int i = 0; i < 15; i++) round_keys[i] <= '0;
         end else if (zeroize) begin
             key_expanded <= 1'b0;
+            key_expand_active <= 1'b0;
             key_round <= 4'd0;
             for (int i = 0; i < 15; i++) round_keys[i] <= '0;
         end else if (key_valid) begin
             round_keys[0] <= key[255:128];
             round_keys[1] <= key[127:0];
+            for (int i = 2; i < 15; i++) round_keys[i] <= '0;
             key_round <= 4'd2;
             key_expanded <= 1'b0;
-        end else if (!key_expanded && key_round < 4'd15) begin
+            key_expand_active <= 1'b1;
+        end else if (key_expand_active) begin
             logic [31:0] w0, w1, w2, w3, w4, w5, w6, w7;
             logic [31:0] new_w0, new_w1, new_w2, new_w3, temp_word;
 
@@ -384,6 +389,7 @@ module aes_gcm_256 #(
             end else begin
                 key_round <= key_round + 4'd1;
                 key_expanded <= 1'b1;
+                key_expand_active <= 1'b0;
             end
         end
     end
@@ -771,7 +777,8 @@ module aes_gcm_256 #(
 
 `ifndef SYNTHESIS
     assert property (@(posedge clk) zeroize |=>
-        !key_expanded && !ready && round_keys[0] == '0 &&
+        !key_expanded && !key_expand_active && !ready &&
+        round_keys[0] == '0 &&
         round_keys[14] == '0 && data_out == '0 && tag_out == '0);
 `endif
 

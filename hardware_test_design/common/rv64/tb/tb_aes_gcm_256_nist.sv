@@ -18,7 +18,9 @@ module tb_aes_gcm_256_nist;
         128'h1fbf49cc46f458bf6e88f6370975e6d4;
 
     logic clk = 1'b0;
+    /* verilator lint_off BLKSEQ */
     always #2 clk = ~clk;
+    /* verilator lint_on BLKSEQ */
 
     logic rst_n = 1'b0;
     logic zeroize;
@@ -51,11 +53,11 @@ module tb_aes_gcm_256_nist;
     int errors = 0;
     int data_output_count = 0;
     int auth_result_count = 0;
-    logic [511:0] captured_output;
+    logic [255:0] captured_output;
     logic [127:0] captured_tag;
     logic captured_auth_fail;
 
-    always_ff @(posedge clk) begin
+    always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             data_output_count <= 0;
             auth_result_count <= 0;
@@ -64,7 +66,7 @@ module tb_aes_gcm_256_nist;
             captured_auth_fail <= 1'b0;
         end else begin
             if (data_out_valid) begin
-                captured_output <= data_out;
+                captured_output <= data_out[255:0];
                 data_output_count <= data_output_count + 1;
             end
             if (tag_valid)
@@ -164,7 +166,9 @@ module tb_aes_gcm_256_nist;
 
         wait_cycles(5);
         rst_n = 1'b1;
-        wait_cycles(2);
+        wait_cycles(32);
+        check("reset does not expand an unrequested key",
+              !dut.key_expanded && !ready && !dut.key_expand_active);
 
         @(negedge clk);
         key_valid = 1'b1;
@@ -198,6 +202,9 @@ module tb_aes_gcm_256_nist;
               data_out == '0 && tag_out == '0 && !data_out_valid &&
               !tag_valid && !done && !auth_valid);
         check("zeroize requires a new key expansion", !ready);
+        wait_cycles(32);
+        check("zeroize does not expand an unrequested key",
+              !dut.key_expanded && !ready && !dut.key_expand_active);
 
         @(negedge clk);
         key_valid = 1'b1;
@@ -217,7 +224,7 @@ module tb_aes_gcm_256_nist;
                  captured_output[255:0]);
         $display("KAT tag        expected=%032h actual=%032h", KAT_TAG,
                  captured_tag);
-        check("NIST ciphertext matches", captured_output[255:0] == KAT_CT);
+        check("NIST ciphertext matches", captured_output == KAT_CT);
         check("NIST tag matches", captured_tag == KAT_TAG);
 
         // NIST authenticated decryption.
@@ -229,7 +236,7 @@ module tb_aes_gcm_256_nist;
         wait_for_done();
         wait_cycles(1);
         check("decryption emits one data block", data_output_count == 1);
-        check("NIST plaintext matches", captured_output[255:0] == KAT_PT);
+        check("NIST plaintext matches", captured_output == KAT_PT);
         check("valid tag produces one auth result", auth_result_count == 1);
         check("valid tag is accepted", captured_auth_fail == 1'b0);
 
@@ -244,17 +251,17 @@ module tb_aes_gcm_256_nist;
         check("bad tag still produces one verdict", auth_result_count == 1);
         check("bad tag is rejected", captured_auth_fail == 1'b1);
 
-        if (errors == 0)
+        if (errors == 0) begin
             $display("ALL aes_gcm_256 NIST TESTS PASSED");
-        else
-            $display("%0d aes_gcm_256 NIST TESTS FAILED", errors);
-        $finish;
+            $finish;
+        end else begin
+            $fatal(1, "%0d aes_gcm_256 NIST TESTS FAILED", errors);
+        end
     end
 
     initial begin
         #200000;
-        $display("TIMEOUT");
-        $finish;
+        $fatal(1, "TIMEOUT");
     end
 
 endmodule
