@@ -420,10 +420,11 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         check("fresh session commits after partial-record revoke",
               downstream_aw_count == 6 && downstream_w_count == 6);
 
-        // Accumulate a complete translated record in writer-owned storage,
-        // but do not allow its first downstream AW to commit. A lifecycle
-        // update must abort that output and scrub all 18 occupied words before
-        // the replacement session becomes publicly ready.
+        // Accumulate a complete translated record in writer-owned storage and
+        // expose its first downstream AW while AWREADY is stalled. Once VALID
+        // is visible, a lifecycle update must preserve the AW and its payload,
+        // finish that line's AW/W/B obligation, suppress later lines, then
+        // scrub all occupied words before the replacement session is ready.
         pulse_session_update();
         send_first_line(2'b00);
         send_second_line_at(1, 2'b00);
@@ -443,14 +444,53 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         check("stalled translated output has not committed",
               downstream_aw_count == 6 && downstream_w_count == 6);
 
-        @(negedge clk); session_update = 1;
-        #1;
-        check("output-buffer update immediately withdraws readiness",
-              !crypto_session_ready && !s_awready);
-        check("pre-commit downstream AW is withdrawn", !m_awvalid);
-        @(posedge clk); @(negedge clk); session_update = 0;
-        check("aborted filled output returns SLVERR",
-              s_bvalid && s_bresp == 2'b10);
+        begin
+            logic [92:0] stalled_aw_payload;
+            int timeout;
+
+            stalled_aw_payload = {
+                m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                m_awuser
+            };
+            s_bready = 0;
+            @(negedge clk); session_update = 1;
+            #1;
+            check("output-buffer update immediately withdraws readiness",
+                  !crypto_session_ready && !s_awready);
+            check("stalled downstream AW remains valid across lifecycle",
+                  m_awvalid);
+            check("stalled downstream AW payload is stable across lifecycle",
+                  {m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                   m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                   m_awuser} == stalled_aw_payload);
+            @(posedge clk); @(negedge clk); session_update = 0;
+            repeat (3) begin
+                check("stalled downstream AW remains valid until accepted",
+                      m_awvalid);
+                check("stalled downstream AW payload remains stable",
+                      {m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                       m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                       m_awuser} == stalled_aw_payload);
+                @(negedge clk);
+            end
+
+            m_awready = 1;
+            timeout = 0;
+            while (!s_bvalid && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!s_bvalid)
+                $fatal(1, "stalled-AW lifecycle host response timeout");
+            check("stalled-AW lifecycle returns host SLVERR",
+                  s_bresp == 2'b10);
+            check("stalled-AW lifecycle completes exactly one output line",
+                  downstream_aw_count == 7 && downstream_w_count == 7);
+            s_bready = 1;
+            @(posedge clk);
+            @(negedge clk);
+        end
         begin
             int scrub_cycles;
             int timeout;
@@ -475,14 +515,13 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             if (!crypto_session_ready)
                 $fatal(1, "post-output-scrub session readiness timeout");
         end
-        check("aborted filled output adds no downstream write",
-              downstream_aw_count == 6 && downstream_w_count == 6);
-        m_awready = 1;
+        check("stalled-AW lifecycle emits no later output lines",
+              downstream_aw_count == 7 && downstream_w_count == 7);
 
         send_record(0);
         repeat (5) @(posedge clk);
         check("fresh session commits after writer-owned scrub",
-              downstream_aw_count == 9 && downstream_w_count == 9);
+              downstream_aw_count == 10 && downstream_w_count == 10);
         for (int i = 0; i < 18; i++)
             check($sformatf("post-writer-scrub K2 word %0d matches", i),
                   captured_record[i] == expected_record[i]);
@@ -506,7 +545,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
                 $fatal(1, "committed downstream W stall timeout");
         end
         check("committed cancel has exactly one downstream AW",
-              downstream_aw_count == 10 && downstream_w_count == 9);
+              downstream_aw_count == 11 && downstream_w_count == 10);
         @(negedge clk); session_update = 1;
         #1;
         check("committed lifecycle keeps required W valid", m_wvalid);
@@ -536,12 +575,12 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
                 $fatal(1, "committed lifecycle scrub readiness timeout");
         end
         check("committed lifecycle finishes only one downstream line",
-              downstream_aw_count == 10 && downstream_w_count == 10);
+              downstream_aw_count == 11 && downstream_w_count == 11);
 
         send_record(0);
         repeat (5) @(posedge clk);
         check("fresh session commits after committed-write scrub",
-              downstream_aw_count == 13 && downstream_w_count == 13);
+              downstream_aw_count == 14 && downstream_w_count == 14);
         for (int i = 0; i < 18; i++)
             check($sformatf("post-commit-scrub K2 word %0d matches", i),
                   captured_record[i] == expected_record[i]);
@@ -619,10 +658,11 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         end
 
         // The intermediate B may be backpressured after its line has entered
-        // the translator. A lifecycle update must convert that outstanding B
-        // to SLVERR, discard the partial record, and prevent its continuation
-        // under the replacement session.
+        // the translator. Once BVALID is visible, a lifecycle update must keep
+        // BID/BRESP/BUSER stable while aborting the partial record and prevent
+        // its continuation under the replacement session.
         begin
+            logic [10:0] stalled_b_payload;
             int feed_after_line;
             int aw_before;
             int w_before;
@@ -635,6 +675,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             send_first_line(2'b00);
             feed_after_line = translator_feed_count;
             check("intermediate B is held before lifecycle update", s_bvalid);
+            stalled_b_payload = {s_bid, s_bresp, s_buser};
 
             @(negedge clk);
             session_update = 1;
@@ -645,8 +686,17 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             @(negedge clk);
             session_update = 0;
             check("stalled intermediate B remains present", s_bvalid);
-            check("stalled intermediate B is converted to SLVERR",
-                  s_bresp == 2'b10);
+            check("stalled intermediate B payload remains stable",
+                  {s_bid, s_bresp, s_buser} == stalled_b_payload);
+            check("already-present intermediate B remains OKAY",
+                  s_bresp == 2'b00);
+            repeat (3) begin
+                check("stalled intermediate B remains valid until accepted",
+                      s_bvalid);
+                check("stalled intermediate B payload stays stable",
+                      {s_bid, s_bresp, s_buser} == stalled_b_payload);
+                @(negedge clk);
+            end
             check("stalled-B lifecycle adds no translator feed",
                   translator_feed_count == feed_after_line);
             check("stalled-B lifecycle produces no downstream DDR traffic",

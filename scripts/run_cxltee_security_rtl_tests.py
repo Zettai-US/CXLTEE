@@ -57,6 +57,20 @@ TESTS = {
         "cxltee_cc_fabric_kdf.sv", "cxltee_security_boundary.sv",
         "cxltee_trust_control.sv",
     ],
+    "tb_hdm_authenticated_record": [
+        "hdm_authenticated_record.sv",
+    ],
+    "tb_hdm_authenticated_decrypt": [
+        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "aes_gcm_256.sv", "hdm_secure_record_parser.sv",
+        "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
+    ],
+    "tb_hdm_secure_record_translator": [
+        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "aes_gcm_256.sv", "hdm_secure_record_parser.sv",
+        "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
+        "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",
+    ],
     "tb_cxltee_hdm_record_axi_writer_cacheline": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
         "aes_gcm_256.sv", "hdm_secure_record_parser.sv",

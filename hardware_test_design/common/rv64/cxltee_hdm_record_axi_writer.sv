@@ -201,9 +201,7 @@ module cxltee_hdm_record_axi_writer #(
     assign s_wready = state == WR_INPUT_W;
     assign s_bvalid = state == WR_INPUT_B || state == WR_FINAL_B;
     assign s_bid = response_id;
-    assign s_bresp = state == WR_INPUT_B &&
-                     (precommit_abort_pending || lifecycle_event) ?
-                     AXI_SLVERR : response_code;
+    assign s_bresp = response_code;
     assign s_buser = response_user;
 
     assign translator_in_valid = state == WR_FEED_LINE && beat_valid;
@@ -214,8 +212,7 @@ module cxltee_hdm_record_axi_writer #(
                                   WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS);
 
     // Device-memory commits preserve the R-Tile/mc_top single-line contract.
-    assign m_awvalid = state == WR_EMIT_AW && writer_scrub_done &&
-                       !lifecycle_event;
+    assign m_awvalid = state == WR_EMIT_AW;
     assign m_awid = record_awid;
     assign m_awaddr = record_base_addr + (ADDR_WIDTH'(emit_line_index) << 6);
     assign m_awlen = '0;
@@ -328,7 +325,12 @@ module cxltee_hdm_record_axi_writer #(
             if (lifecycle_event &&
                 (state == WR_INPUT_W || state == WR_INPUT_B)) begin
                 precommit_abort_pending <= 1'b1;
-                response_code <= AXI_SLVERR;
+                // Before BVALID is presented, the aborted transaction may be
+                // converted to SLVERR. Once WR_INPUT_B has exposed BVALID, the
+                // visible BID/BRESP/BUSER payload is an AXI obligation and
+                // must remain unchanged until accepted.
+                if (state == WR_INPUT_W)
+                    response_code <= AXI_SLVERR;
                 line_format_error <= 1'b1;
                 record_active <= 1'b0;
                 record_line_index <= '0;
@@ -348,8 +350,8 @@ module cxltee_hdm_record_axi_writer #(
                     record_wuser <= s_wuser;
                     state <= WR_INPUT_B;
                 end else if (state == WR_INPUT_B && s_bready) begin
-                    // s_bresp is combinationally overridden to SLVERR in this
-                    // event cycle, so the outstanding response retires safely.
+                    // Retire the already-present response with its original
+                    // stable payload while discarding the old record context.
                     precommit_abort_pending <= 1'b0;
                     line_format_error <= 1'b0;
                     response_code <= AXI_OKAY;
@@ -385,8 +387,7 @@ module cxltee_hdm_record_axi_writer #(
                 writer_scrub_active <= output_word_count != 0;
                 writer_scrub_done <= output_word_count == 0;
                 state <= WR_INPUT_B;
-            end else if (lifecycle_event &&
-                         (state == WR_WAIT_RESULT || state == WR_EMIT_AW)) begin
+            end else if (lifecycle_event && state == WR_WAIT_RESULT) begin
                 response_code <= AXI_SLVERR;
                 record_active <= 1'b0;
                 output_word_count <= '0;
@@ -398,7 +399,11 @@ module cxltee_hdm_record_axi_writer #(
                 state <= WR_FINAL_B;
             end else begin
                 if (lifecycle_event &&
-                    (state == WR_EMIT_W || state == WR_WAIT_B)) begin
+                    (state == WR_EMIT_AW || state == WR_EMIT_W ||
+                     state == WR_WAIT_B)) begin
+                    // AWVALID has become an irrevocable downstream
+                    // obligation. Finish this AW/W/B, fail the operation, and
+                    // suppress all later output lines before scrubbing.
                     lifecycle_error_after_commit <= 1'b1;
                     writer_scrub_pending <= 1'b1;
                     writer_scrub_done <= 1'b0;
@@ -716,6 +721,14 @@ module cxltee_hdm_record_axi_writer #(
         !m_awvalid && !m_wvalid);
     assert property (@(posedge clk) translator_record_rejected |->
         !m_awvalid);
+    assert property (@(posedge clk) disable iff (!rst_n)
+        m_awvalid && !m_awready |=>
+        m_awvalid && $stable({m_awid, m_awaddr, m_awlen, m_awsize,
+                             m_awburst, m_awprot, m_awqos, m_awcache,
+                             m_awlock, m_awregion, m_awuser}));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        s_bvalid && !s_bready |=>
+        s_bvalid && $stable({s_bid, s_bresp, s_buser}));
 `endif
 
 endmodule
