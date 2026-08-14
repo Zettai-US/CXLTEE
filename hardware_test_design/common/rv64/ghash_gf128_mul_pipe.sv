@@ -60,6 +60,9 @@ module ghash_gf128_mul_pipe (
 
     assign ready = !(|valid_pipe);
 
+    // rst_n intentionally resets valid/done asynchronously but arithmetic
+    // pipeline data synchronously, avoiding async clears that inhibit retiming.
+    /* verilator lint_off SYNCASYNCNET */
     // Only completion/control state has asynchronous reset assertion.
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -209,6 +212,7 @@ module ghash_gf128_mul_pipe (
             end
         end
     end
+    /* verilator lint_on SYNCASYNCNET */
 
 `ifndef SYNTHESIS
     property p_start_only_when_ready;
