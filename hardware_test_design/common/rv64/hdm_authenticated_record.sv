@@ -204,11 +204,6 @@ module hdm_authenticated_record #(
 
             if (zeroize && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
-                zeroize_done <= 1'b0;
-                zeroize_active <= 1'b1;
-                scrub_is_zeroize <= 1'b1;
-                scrub_index <= 16'h0;
-                scrub_count <= captured_beats;
                 session_active <= 1'b0;
                 active_session_id <= 64'h0;
                 active_epoch <= 32'h0;
@@ -219,12 +214,23 @@ module hdm_authenticated_record #(
                 release_index <= 16'h0;
                 expected_final_keep <= '0;
                 error_status <= 8'h0;
-                if (captured_beats == 16'h0) begin
-                    zeroize_active <= 1'b0;
-                    zeroize_done <= 1'b1;
-                    state <= ST_IDLE;
-                end else begin
-                    state <= ST_SCRUB;
+                // Reset installs a stronger full-depth scrub before zeroize
+                // can be observed. A held translator zeroize acknowledges
+                // that request here but must not replace the reset limit or
+                // restart its index with the occupied-record count.
+                if (!zeroize_active) begin
+                    zeroize_done <= 1'b0;
+                    zeroize_active <= 1'b1;
+                    scrub_is_zeroize <= 1'b1;
+                    scrub_index <= 16'h0;
+                    scrub_count <= captured_beats;
+                    if (captured_beats == 16'h0) begin
+                        zeroize_active <= 1'b0;
+                        zeroize_done <= 1'b1;
+                        state <= ST_IDLE;
+                    end else begin
+                        state <= ST_SCRUB;
+                    end
                 end
             end else if (session_fire) begin
                 session_active <= 1'b1;
@@ -235,7 +241,7 @@ module hdm_authenticated_record #(
                 expected_sequence <= initial_sequence_in;
             end
 
-            if (!(zeroize && !zeroize_seen)) case (state)
+            if (!(zeroize && !zeroize_seen && !zeroize_active)) case (state)
                 ST_IDLE: begin
                     captured_beats <= 16'h0;
                     release_index <= 16'h0;

@@ -157,7 +157,6 @@ module hdm_record_encrypt #(
 
             if (zeroize && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
-                zeroize_done <= 1'b0;
                 aad_latched <= '0;
                 nonce_latched <= '0;
                 tag_latched <= '0;
@@ -170,19 +169,26 @@ module hdm_record_encrypt #(
                 output_word_index <= '0;
                 load_word_index <= '0;
                 store_word_index <= '0;
-                scrub_index <= '0;
-                scrub_limit <= input_word_index;
                 error_status <= '0;
-                if (input_word_index == 16'h0) begin
-                    scrub_active <= 1'b0;
-                    zeroize_done <= 1'b1;
-                    state <= ST_WAIT_KEY;
-                end else begin
-                    scrub_active <= 1'b1;
-                    state <= ST_SCRUB;
+                // Reset's full-depth scrub has priority over the first held
+                // translator zeroize. Do not narrow its limit or restart it.
+                if (!scrub_active) begin
+                    zeroize_done <= 1'b0;
+                    scrub_index <= '0;
+                    scrub_limit <= input_word_index;
+                    if (input_word_index == 16'h0) begin
+                        scrub_active <= 1'b0;
+                        zeroize_done <= 1'b1;
+                        state <= ST_WAIT_KEY;
+                    end else begin
+                        scrub_active <= 1'b1;
+                        state <= ST_SCRUB;
+                    end
                 end
                 input_word_index <= '0;
-            end else case (state)
+            end
+
+            if (!(zeroize && !zeroize_seen && !scrub_active)) case (state)
                 ST_SCRUB: begin
                     plaintext_words[scrub_index] <= '0;
                     ciphertext_words[scrub_index] <= '0;

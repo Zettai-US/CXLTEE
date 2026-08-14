@@ -74,7 +74,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
     logic [63:0] expected_record [0:17];
     logic [63:0] captured_record [0:23];
     logic [51:0] downstream_address;
-    int downstream_aw_count, downstream_w_count;
+    int downstream_aw_count, downstream_w_count, translator_feed_count;
     int errors;
 
     task automatic check(input string name, input logic condition);
@@ -141,6 +141,53 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         check($sformatf("cache line %0d response", line),
               s_bresp == expected_resp);
         @(posedge clk);
+    endtask
+
+    task automatic accept_aw_only(input int line);
+        int timeout;
+        begin
+            @(negedge clk);
+            s_awaddr = RECORD_BASE + (line * 64);
+            s_awlen = 0;
+            s_awsize = 6;
+            s_awburst = 0;
+            s_awlock = 0;
+            s_awvalid = 1;
+            timeout = 0;
+            while (!s_awready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!s_awready)
+                $fatal(1, "AW-only readiness timeout on line %0d", line);
+            @(posedge clk);
+            @(negedge clk);
+            s_awvalid = 0;
+        end
+    endtask
+
+    task automatic send_w_only(
+        input logic [511:0] data,
+        input logic [63:0] strb
+    );
+        int timeout;
+        begin
+            @(negedge clk);
+            s_wdata = data;
+            s_wstrb = strb;
+            s_wlast = 1;
+            s_wvalid = 1;
+            timeout = 0;
+            while (!s_wready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!s_wready)
+                $fatal(1, "owed W drain timeout");
+            @(posedge clk);
+            @(negedge clk);
+            s_wvalid = 0;
+        end
     endtask
 
     task automatic send_max_partial_record;
@@ -245,12 +292,15 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             downstream_address <= '0;
             downstream_aw_count <= 0;
             downstream_w_count <= 0;
+            translator_feed_count <= 0;
             m_bvalid <= 0;
             m_bid <= 0;
             m_bresp <= 0;
             m_buser <= 0;
             for (int i = 0; i < 24; i++) captured_record[i] <= '0;
         end else begin
+            if (dut.translator_in_valid && dut.translator_in_ready)
+                translator_feed_count <= translator_feed_count + 1;
             if (m_awvalid && m_awready) begin
                 check("downstream AW is one cache line",
                       m_awlen == 0 && m_awsize == 6 && m_awburst == 0);
@@ -495,6 +545,138 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         for (int i = 0; i < 18; i++)
             check($sformatf("post-commit-scrub K2 word %0d matches", i),
                   captured_record[i] == expected_record[i]);
+
+        // An accepted AW creates an upstream W/B obligation even if a
+        // lifecycle update arrives before W. Drain the owed W, but never feed
+        // it into the replacement translator session; return SLVERR and reopen
+        // only after the old protocol/context obligation has retired.
+        begin
+            logic [511:0] first_line;
+            int feed_before;
+            int aw_before;
+            int w_before;
+            int timeout;
+
+            first_line = '0;
+            for (int lane = 0; lane < 8; lane++)
+                first_line[lane*64 +: 64] = input_record[lane];
+
+            pulse_session_update();
+            feed_before = translator_feed_count;
+            aw_before = downstream_aw_count;
+            w_before = downstream_w_count;
+            accept_aw_only(0);
+
+            @(negedge clk);
+            session_update = 1;
+            #1;
+            check("delayed-W update closes public session readiness",
+                  !crypto_session_ready && !s_awready);
+            check("delayed-W update retains owed W drain readiness", s_wready);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 0;
+
+            s_bready = 0;
+            send_w_only(first_line, 64'hffff_ffff_ffff_ffff);
+            timeout = 0;
+            while (!s_bvalid && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!s_bvalid)
+                $fatal(1, "delayed-W lifecycle response timeout");
+            check("delayed-W lifecycle returns SLVERR", s_bresp == 2'b10);
+            check("delayed-W lifecycle never feeds replacement translator",
+                  translator_feed_count == feed_before);
+            check("delayed-W lifecycle produces no downstream DDR traffic",
+                  downstream_aw_count == aw_before &&
+                  downstream_w_count == w_before);
+            s_bready = 1;
+            @(posedge clk);
+            @(negedge clk);
+
+            timeout = 0;
+            while (!crypto_session_ready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!crypto_session_ready)
+                $fatal(1, "delayed-W lifecycle recovery timeout");
+            check("delayed-W lifecycle discards old writer context",
+                  !dut.record_active);
+
+            aw_before = downstream_aw_count;
+            w_before = downstream_w_count;
+            send_record(0);
+            repeat (5) @(posedge clk);
+            check("fresh record commits after delayed-W lifecycle abort",
+                  downstream_aw_count == aw_before + 3 &&
+                  downstream_w_count == w_before + 3);
+            for (int i = 0; i < 18; i++)
+                check($sformatf("post-delayed-W K2 word %0d matches", i),
+                      captured_record[i] == expected_record[i]);
+        end
+
+        // The intermediate B may be backpressured after its line has entered
+        // the translator. A lifecycle update must convert that outstanding B
+        // to SLVERR, discard the partial record, and prevent its continuation
+        // under the replacement session.
+        begin
+            int feed_after_line;
+            int aw_before;
+            int w_before;
+            int timeout;
+
+            pulse_session_update();
+            aw_before = downstream_aw_count;
+            w_before = downstream_w_count;
+            s_bready = 0;
+            send_first_line(2'b00);
+            feed_after_line = translator_feed_count;
+            check("intermediate B is held before lifecycle update", s_bvalid);
+
+            @(negedge clk);
+            session_update = 1;
+            #1;
+            check("stalled-B update closes public session readiness",
+                  !crypto_session_ready && !s_awready);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 0;
+            check("stalled intermediate B remains present", s_bvalid);
+            check("stalled intermediate B is converted to SLVERR",
+                  s_bresp == 2'b10);
+            check("stalled-B lifecycle adds no translator feed",
+                  translator_feed_count == feed_after_line);
+            check("stalled-B lifecycle produces no downstream DDR traffic",
+                  downstream_aw_count == aw_before &&
+                  downstream_w_count == w_before);
+
+            s_bready = 1;
+            @(posedge clk);
+            @(negedge clk);
+            timeout = 0;
+            while (!crypto_session_ready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!crypto_session_ready)
+                $fatal(1, "stalled-B lifecycle recovery timeout");
+            check("stalled-B lifecycle discards old writer context",
+                  !dut.record_active);
+
+            aw_before = downstream_aw_count;
+            w_before = downstream_w_count;
+            send_record(0);
+            repeat (5) @(posedge clk);
+            check("fresh record commits after stalled-B lifecycle abort",
+                  downstream_aw_count == aw_before + 3 &&
+                  downstream_w_count == w_before + 3);
+            for (int i = 0; i < 18; i++)
+                check($sformatf("post-stalled-B K2 word %0d matches", i),
+                      captured_record[i] == expected_record[i]);
+        end
 
         if (errors == 0) begin
             $display("ALL cache-line secure writer TESTS PASSED");

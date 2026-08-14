@@ -347,7 +347,6 @@ module hdm_authenticated_decrypt #(
 
             if (zeroize && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
-                cipher_scrub_done <= 1'b0;
                 plaintext_chunk <= '0;
                 cipher_chunk_reg <= '0;
                 record_aad_latched <= '0;
@@ -358,18 +357,26 @@ module hdm_authenticated_decrypt #(
                 aad_index <= '0;
                 plaintext_word_index <= '0;
                 cipher_load_index <= '0;
-                cipher_scrub_index <= '0;
-                cipher_scrub_limit <= cipher_word_index;
-                if (cipher_word_index == 16'h0) begin
-                    cipher_scrub_active <= 1'b0;
-                    cipher_scrub_done <= 1'b1;
-                    state <= ST_WAIT_KEY;
-                end else begin
-                    cipher_scrub_active <= 1'b1;
-                    state <= ST_SCRUB_CIPHER;
+                // Preserve an in-progress full-depth reset scrub. The held
+                // translator zeroize is acknowledged without replacing its
+                // limit or restarting its index.
+                if (!cipher_scrub_active) begin
+                    cipher_scrub_done <= 1'b0;
+                    cipher_scrub_index <= '0;
+                    cipher_scrub_limit <= cipher_word_index;
+                    if (cipher_word_index == 16'h0) begin
+                        cipher_scrub_active <= 1'b0;
+                        cipher_scrub_done <= 1'b1;
+                        state <= ST_WAIT_KEY;
+                    end else begin
+                        cipher_scrub_active <= 1'b1;
+                        state <= ST_SCRUB_CIPHER;
+                    end
                 end
                 cipher_word_index <= '0;
-            end else case (state)
+            end
+
+            if (!(zeroize && !zeroize_seen && !cipher_scrub_active)) case (state)
                 ST_SCRUB_CIPHER: begin
                     cipher_words[cipher_scrub_index] <= '0;
                     if (16'(cipher_scrub_index) + 16'd1 >=
