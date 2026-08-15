@@ -11,6 +11,8 @@ module tb_hdm_record_encrypt;
     localparam int TIMEOUT_CYCLES = 600000;
 
     localparam logic [4:0] ST_WAIT_KEY = 5'd0;
+    localparam logic [4:0] ST_COLLECT = 5'd3;
+    localparam logic [4:0] ST_START = 5'd4;
     localparam logic [4:0] ST_READ_PLAIN = 5'd6;
     localparam logic [4:0] ST_LATCH_PLAIN = 5'd7;
     localparam logic [4:0] ST_READ_CIPHER = 5'd12;
@@ -66,6 +68,7 @@ module tb_hdm_record_encrypt;
     logic [63:0] received [0:MAX_OUTPUT_WORDS*20-1];
     int received_count;
     int done_count;
+    int aes_start_count;
     int errors;
     logic held_pending;
     logic [63:0] held_data;
@@ -74,6 +77,7 @@ module tb_hdm_record_encrypt;
         if (!rst_n) begin
             received_count <= 0;
             done_count <= 0;
+            aes_start_count <= 0;
             held_pending <= 1'b0;
             held_data <= '0;
         end else begin
@@ -105,6 +109,8 @@ module tb_hdm_record_encrypt;
             end
             if (record_done)
                 done_count <= done_count + 1;
+            if (dut.state == ST_START)
+                aes_start_count <= aes_start_count + 1;
         end
     end
 
@@ -113,6 +119,89 @@ module tb_hdm_record_encrypt;
             $display("FAIL: %s", name);
             errors++;
         end
+    endtask
+
+    task automatic clear_encrypt_error;
+        @(negedge clk);
+        clear_error = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        clear_error = 1'b0;
+        check("clear_error clears malformed-record status",
+              error_status == '0);
+    endtask
+
+    task automatic check_malformed_recovery(
+        input string ctx,
+        input int attempted_late_words
+    );
+        int output_base;
+        int done_base;
+        int aes_start_base;
+        int timeout;
+        logic fail_closed;
+        output_base = received_count;
+        done_base = done_count;
+        aes_start_base = aes_start_count;
+        fail_closed = 1'b1;
+
+        check({ctx, ": malformed record latches length error"},
+              error_status[1]);
+        check({ctx, ": terminal rejection closes collection"},
+              dut.state != ST_COLLECT && !data_ready);
+        check({ctx, ": scrub high-water is clamped"},
+              dut.scrub_limit <= 7'(MAX_CHUNKS));
+        check({ctx, ": partial assembler is cleared"},
+              dut.plaintext_assemble == '0);
+
+        // Keep presenting extra words after the declared terminal boundary.
+        // None may handshake or cause a wrapped normal RAM write.
+        @(negedge clk);
+        data_valid = attempted_late_words != 0;
+        data_last = 1'b1;
+        data = 64'hfeed_face_dead_beef;
+        repeat (attempted_late_words) begin
+            #1;
+            check({ctx, ": attempted late word is not accepted"},
+                  !data_ready);
+            check({ctx, ": no collection write after terminal failure"},
+                  !(dut.state == ST_COLLECT && dut.plain_ram_wr_en));
+            check({ctx, ": occupied count never exceeds RAM depth"},
+                  dut.plaintext_occupied_count <= 7'(MAX_CHUNKS));
+            fail_closed &= !out_valid && !record_done &&
+                           done_count == done_base &&
+                           received_count == output_base;
+            @(posedge clk);
+            @(negedge clk);
+        end
+        data_valid = 1'b0;
+        data_last = 1'b0;
+
+        // Automatic cancellation must finish in a depth-bounded interval.
+        timeout = 0;
+        while ((!zeroize_done || dut.scrub_active) &&
+               timeout < MAX_CHUNKS + 8) begin
+            check({ctx, ": active scrub limit remains clamped"},
+                  dut.scrub_limit <= 7'(MAX_CHUNKS));
+            fail_closed &= !data_ready && !out_valid && !record_done &&
+                           done_count == done_base &&
+                           received_count == output_base;
+            @(posedge clk);
+            @(negedge clk);
+            timeout++;
+        end
+        check({ctx, ": malformed cancellation completes within bound"},
+              zeroize_done && !dut.scrub_active);
+        check({ctx, ": malformed record never launches AES"},
+              aes_start_count == aes_start_base);
+        check({ctx, ": malformed record emits no output or completion"},
+              fail_closed && done_count == done_base &&
+              received_count == output_base && !out_valid && !record_done);
+        check_all_ram_zero({ctx, ": cancellation contents"});
+        wait_record_ready({ctx, ": ready after cancellation"});
+        check({ctx, ": error remains latched after cancellation"},
+              error_status[1]);
+        clear_encrypt_error();
     endtask
 
     function automatic logic [63:0] record_header_word(
@@ -496,6 +585,33 @@ module tb_hdm_record_encrypt;
         check_all_ram_zero("reset scrub");
 
         run_vector("64-byte baseline", 64, 1'b0);
+
+        // An early terminal marker must discard the partial local assembly,
+        // latch an error, and never launch AES.
+        send_metadata(64);
+        for (int i = 0; i < 4; i++)
+            send_plain_word(short_plaintext_word(i), i == 3);
+        check_malformed_recovery("early data_last", 0);
+        run_vector("clean 64-byte rerun after early data_last", 64, 1'b0);
+
+        // Missing the declared terminal marker closes data_ready on the eighth
+        // word. A later ninth word with data_last must remain unaccepted.
+        send_metadata(64);
+        for (int i = 0; i < 8; i++)
+            send_plain_word(short_plaintext_word(i), 1'b0);
+        check_malformed_recovery("late data_last", 1);
+        run_vector("clean 64-byte rerun after late data_last", 64, 1'b0);
+
+        // Reproduce the original wrap hazard at maximum length: omit the
+        // terminal marker on word 512 and attempt another complete chunk.
+        // No attempted word 513..520 may be accepted or address chunk 64/0.
+        send_metadata(MAX_RECORD_BYTES);
+        for (int i = 0; i < MAX_WORDS; i++)
+            send_plain_word(max_plaintext_word(i), 1'b0);
+        check_malformed_recovery(
+            "missing max data_last with attempted words beyond max", 8);
+        run_vector("clean 4096-byte rerun after missing max data_last",
+                   MAX_RECORD_BYTES, 1'b0);
 
         // Held zeroize with no occupied chunk must never accept keys_valid or
         // escape WAIT_KEY until zeroize is released.

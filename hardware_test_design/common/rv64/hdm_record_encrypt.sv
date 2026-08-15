@@ -33,8 +33,18 @@ module hdm_record_encrypt #(
 );
 
     localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
+    localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
     localparam int CHUNK_W = MAX_CHUNKS <= 1 ? 1 : $clog2(MAX_CHUNKS);
     localparam int CHUNK_COUNT_W = $clog2(MAX_CHUNKS + 1);
+
+    function automatic logic [CHUNK_COUNT_W-1:0] clamp_chunk_count(
+        input logic [CHUNK_COUNT_W-1:0] count
+    );
+        if (count > CHUNK_COUNT_W'(MAX_CHUNKS))
+            clamp_chunk_count = CHUNK_COUNT_W'(MAX_CHUNKS);
+        else
+            clamp_chunk_count = count;
+    endfunction
 
     initial begin
         if (MAX_RECORD_BYTES < 64 || MAX_RECORD_BYTES > 65535)
@@ -84,6 +94,7 @@ module hdm_record_encrypt #(
     logic [CHUNK_W-1:0] scrub_index;
     logic [CHUNK_COUNT_W-1:0] scrub_limit;
     logic scrub_active;
+    logic scrub_return_ready;
     logic zeroize_seen;
 
     logic plain_ram_wr_en;
@@ -118,11 +129,16 @@ module hdm_record_encrypt #(
     wire aes_aad_fire = state == ST_AAD && aes_aad_ready;
     wire out_fire = out_valid && out_ready;
     wire interface_open = rst_n && !zeroize && !scrub_active && zeroize_done;
+    wire [15:0] expected_word_count = chunks << 3;
+    wire accepting_expected_word =
+        input_word_count < expected_word_count &&
+        input_word_count < 16'(MAX_WORDS);
 
     assign aes_key_valid = !zeroize && zeroize_done && !scrub_active &&
                            state == ST_WAIT_KEY && keys_valid;
     assign record_ready = interface_open && state == ST_READY;
-    assign data_ready = interface_open && state == ST_COLLECT;
+    assign data_ready = interface_open && state == ST_COLLECT &&
+                        accepting_expected_word;
     assign out_valid = interface_open &&
                        (state == ST_OUT_HEADER ||
                         state == ST_OUT_CIPHER_WORDS ||
@@ -279,6 +295,7 @@ module hdm_record_encrypt #(
             scrub_index <= '0;
             scrub_limit <= CHUNK_COUNT_W'(MAX_CHUNKS);
             scrub_active <= 1'b1;
+            scrub_return_ready <= 1'b0;
             zeroize_seen <= 1'b0;
             zeroize_done <= 1'b0;
             record_done <= 1'b0;
@@ -292,6 +309,7 @@ module hdm_record_encrypt #(
 
             if (zeroize && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
+                scrub_return_ready <= 1'b0;
                 plaintext_assemble <= '0;
                 plaintext_chunk_reg <= '0;
                 ciphertext_output_chunk <= '0;
@@ -311,11 +329,13 @@ module hdm_record_encrypt #(
                 // translator zeroize. Never narrow or restart that scrub.
                 if (!scrub_active) begin
                     scrub_index <= '0;
-                    if (plaintext_occupied_count >=
-                        ciphertext_occupied_count)
-                        scrub_limit <= plaintext_occupied_count;
+                    if (clamp_chunk_count(plaintext_occupied_count) >=
+                        clamp_chunk_count(ciphertext_occupied_count))
+                        scrub_limit <=
+                            clamp_chunk_count(plaintext_occupied_count);
                     else
-                        scrub_limit <= ciphertext_occupied_count;
+                        scrub_limit <=
+                            clamp_chunk_count(ciphertext_occupied_count);
                     if (plaintext_occupied_count == '0 &&
                         ciphertext_occupied_count == '0) begin
                         scrub_active <= 1'b0;
@@ -340,7 +360,11 @@ module hdm_record_encrypt #(
                     zeroize_done <= 1'b1;
                     plaintext_occupied_count <= '0;
                     ciphertext_occupied_count <= '0;
-                    state <= ST_WAIT_KEY;
+                    if (scrub_return_ready && !zeroize)
+                        state <= ST_READY;
+                    else
+                        state <= ST_WAIT_KEY;
+                    scrub_return_ready <= 1'b0;
                 end else begin
                     scrub_index <= scrub_index + 1'b1;
                 end
@@ -378,24 +402,74 @@ module hdm_record_encrypt #(
 
                     ST_COLLECT: begin
                         if (data_fire) begin
-                            plaintext_assemble[
-                                input_word_in_chunk*64 +: 64] <= data;
-                            input_word_count <= input_word_count + 16'd1;
-                            if (input_word_in_chunk == 3'd7) begin
-                                input_word_in_chunk <= '0;
+                            // The only legal terminal is the declared final
+                            // word. Early data_last and a missing data_last at
+                            // that boundary both cancel before AES can start.
+                            if (data_last !=
+                                (input_word_count + 16'd1 ==
+                                 expected_word_count)) begin
+                                error_status[1] <= 1'b1;
                                 plaintext_assemble <= '0;
-                                plaintext_occupied_count <=
-                                    plaintext_occupied_count + 1'b1;
-                            end else begin
-                                input_word_in_chunk <=
-                                    input_word_in_chunk + 3'd1;
-                            end
-                            if (data_last) begin
-                                if (input_word_count + 16'd1 !=
-                                    (chunks << 3))
-                                    error_status[1] <= 1'b1;
+                                plaintext_chunk_reg <= '0;
+                                ciphertext_output_chunk <= '0;
+                                aad_latched <= '0;
+                                nonce_latched <= '0;
+                                tag_latched <= '0;
+                                chunks <= '0;
+                                input_word_count <= '0;
+                                input_word_in_chunk <= '0;
                                 crypto_chunk_index <= '0;
-                                state <= ST_START;
+                                output_chunk_index <= '0;
+                                aad_index <= '0;
+                                output_word_index <= '0;
+                                ciphertext_occupied_count <= '0;
+
+                                // A lane-7 transfer commits this cycle in the
+                                // RAM write process, so include it in the
+                                // scrub high-water. A partial local chunk has
+                                // no RAM footprint and only needs register
+                                // clearing.
+                                if (plaintext_occupied_count != '0 ||
+                                    input_word_in_chunk == 3'd7) begin
+                                    scrub_index <= '0;
+                                    if (input_word_in_chunk == 3'd7)
+                                        scrub_limit <= clamp_chunk_count(
+                                            plaintext_occupied_count + 1'b1);
+                                    else
+                                        scrub_limit <= clamp_chunk_count(
+                                            plaintext_occupied_count);
+                                    scrub_active <= 1'b1;
+                                    scrub_return_ready <= 1'b1;
+                                    zeroize_done <= 1'b0;
+                                    state <= ST_SCRUB;
+                                end else begin
+                                    scrub_index <= '0;
+                                    scrub_limit <= '0;
+                                    scrub_active <= 1'b0;
+                                    scrub_return_ready <= 1'b0;
+                                    zeroize_done <= 1'b1;
+                                    state <= ST_READY;
+                                end
+                                plaintext_occupied_count <= '0;
+                            end else begin
+                                plaintext_assemble[
+                                    input_word_in_chunk*64 +: 64] <= data;
+                                input_word_count <=
+                                    input_word_count + 16'd1;
+                                if (input_word_in_chunk == 3'd7) begin
+                                    input_word_in_chunk <= '0;
+                                    plaintext_assemble <= '0;
+                                    plaintext_occupied_count <=
+                                        clamp_chunk_count(
+                                            plaintext_occupied_count + 1'b1);
+                                end else begin
+                                    input_word_in_chunk <=
+                                        input_word_in_chunk + 3'd1;
+                                end
+                                if (data_last) begin
+                                    crypto_chunk_index <= '0;
+                                    state <= ST_START;
+                                end
                             end
                         end
                     end
@@ -435,7 +509,8 @@ module hdm_record_encrypt #(
                     ST_WAIT_DATA: begin
                         if (aes_data_out_valid) begin
                             ciphertext_occupied_count <=
-                                ciphertext_occupied_count + 1'b1;
+                                clamp_chunk_count(
+                                    ciphertext_occupied_count + 1'b1);
                             plaintext_chunk_reg <= '0;
                             if (crypto_chunk_index ==
                                 CHUNK_W'(chunks - 16'd1)) begin
