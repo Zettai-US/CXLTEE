@@ -12,9 +12,10 @@ EXPECTED_BITS = {
     "|u_stage1_tcm|": 128 * 1024 * 8,
     "|u_workspace_ram|": 64 * 1024 * 8,
 }
+ALIGNED_V1_RELEASE_RAM_BITS = 512 * 64
 EXPECTED_SECURE_RAM_BITS = {
     "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 72,
+    "u_decrypt|u_release_gate|u_record_word_ram": ALIGNED_V1_RELEASE_RAM_BITS,
     "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
     "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
     "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
