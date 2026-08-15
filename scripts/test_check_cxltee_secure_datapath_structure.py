@@ -21,6 +21,13 @@ EXPECTED_SECURE_RAMS = {
     "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
     "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
 }
+PHYSICAL_RAM_SUFFIX = (
+    "memory_rtl_0|auto_generated|altera_syncram_impl1|ALTERA_SYNCRAM"
+)
+SECURE_RAM_WRITE_ENDPOINT = (
+    "top|u_hdm0_secure_writer|u_output_line_ram|memory_rtl_0|"
+    "auto_generated|altera_syncram_impl1|ram_block2a30~reg0"
+)
 
 
 def fitted_hierarchy(hierarchy: str) -> str:
@@ -42,7 +49,8 @@ def synthesis_report(rams: dict[str, int]) -> str:
     for hierarchy, block_bits in rams.items():
         depth, width = ram_geometry(block_bits)
         rows.append(
-            f"; {fitted_hierarchy(hierarchy)}|ram_block1a0 ; M20K block ; "
+            f"; {fitted_hierarchy(hierarchy)}|{PHYSICAL_RAM_SUFFIX} ; "
+            "M20K block ; "
             f"Simple Dual Port ; {depth} ; {width} ; {depth} ; {width} ; "
             f"{block_bits} ; {depth} ; {width} ; {depth} ; {width} ; "
             f"{block_bits} ; None ;"
@@ -63,7 +71,7 @@ def fitter_ram_summary(rams: dict[str, int]) -> str:
     for hierarchy, block_bits in rams.items():
         depth, width = ram_geometry(block_bits)
         rows.append(
-            f"; {fitted_hierarchy(hierarchy)}|ram_block1a0 ; M20K ; "
+            f"; {fitted_hierarchy(hierarchy)}|{PHYSICAL_RAM_SUFFIX} ; M20K ; "
             f"Simple Dual Port ; Single Clock ; {depth} ; {width} ; {depth} ; "
             f"{width} ; yes ; no ; yes ; no ; {block_bits} ; {depth} ; "
             f"{width} ; {depth} ; {width} ; {block_bits} ; 2.000 ; 0.000 ; "
@@ -108,26 +116,43 @@ def fitter_resource_summary() -> str:
 
 
 def fitted_forbidden_node_tables(forbidden_node: str | None = None) -> str:
-    if forbidden_node is None:
-        return ""
+    control_rows = [
+        "; u_mc_top|u_safe_control|enable_pipe ; Unassigned ; 4 ; "
+        "Clock enable ;"
+    ]
+    critical_rows = [
+        "; Long Path ; ALM Register ; #1 ; "
+        "u_mc_top|u_safe_control|payload_pipe[0] ;"
+    ]
 
-    full_node = fitted_hierarchy(forbidden_node)
-    if "output_words[" in forbidden_node or "Decoder_2~" in forbidden_node:
+    if forbidden_node is not None:
+        full_node = fitted_hierarchy(forbidden_node)
+    else:
+        full_node = None
+    if full_node is not None and (
+        "output_words[" in forbidden_node or "Decoder_2~" in forbidden_node
+    ):
         fan_out, usage = (
             ("65", "Sync. clear")
             if "Decoder_2~" in forbidden_node
             else ("64", "Clock enable")
         )
-        return (
-            "; Control Signals ;\n"
-            "; Name ; Location ; Fan-Out ; Usage ;\n"
-            f"; {full_node} ; Unassigned ; {fan_out} ; {usage} ;\n"
+        control_rows.append(
+            f"; {full_node} ; Unassigned ; {fan_out} ; {usage} ;"
         )
-
+    elif full_node is not None:
+        critical_rows.append(
+            f"; Retiming Restriction ; ALM Register ; #2 ; {full_node} ;"
+        )
     return (
+        "; Control Signals ;\n"
+        "; Name ; Location ; Fan-Out ; Usage ;\n"
+        + "\n".join(control_rows)
+        + "\n"
         "; Critical Chain Details ;\n"
         "; Path Info ; Register ; Register ID ; Element ;\n"
-        f"; Retiming Restriction ; ALM Register ; #1 ; {full_node} ;\n"
+        + "\n".join(critical_rows)
+        + "\n"
     )
 
 
@@ -147,17 +172,15 @@ def timing_report(*, lifecycle_source: str | None = None) -> str:
     for index in range(10):
         if lifecycle_source is not None and index == 0:
             source = f"top|{lifecycle_source}"
-            target = (
-                "top|u_hdm0_secure_writer|u_output_line_ram|"
-                "ram_block1a0|port_a_data_in[0]"
-            )
+            target = SECURE_RAM_WRITE_ENDPOINT
         else:
             source = f"top|ordinary_source[{index}]"
             target = f"top|ordinary_target[{index}]"
         rows.append(f"; 0.250 ; {source} ; {target} ; coreclk ; coreclk ;")
     return (
         "Report Timing: Found 10 setup paths (0 violated).  "
-        "Worst case slack is 0.250\n"
+        "Worst case slack is 0.250\n\n"
+        "; Summary of Paths ;\n"
         "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
         + "\n".join(rows)
         + "\n"
@@ -255,17 +278,17 @@ class SecureDatapathStructureTest(unittest.TestCase):
                     )
 
     def test_rejects_zero_block_bits_in_each_report(self) -> None:
-        hierarchy = "u_hdm0_secure_writer|u_output_line_ram"
         for report_kind in ("synthesis", "fitter"):
-            with self.subTest(report=report_kind):
-                rams = dict(EXPECTED_SECURE_RAMS)
-                rams[hierarchy] = 0
-                arguments = {f"{report_kind}_rams": rams}
-                self.write_reports(**arguments)
-                self.assert_rejected(
-                    f"{report_kind} secure RAM {hierarchy} has 0 bits; "
-                    f"expected {EXPECTED_SECURE_RAMS[hierarchy]}"
-                )
+            for hierarchy, expected_bits in EXPECTED_SECURE_RAMS.items():
+                with self.subTest(report=report_kind, hierarchy=hierarchy):
+                    rams = dict(EXPECTED_SECURE_RAMS)
+                    rams[hierarchy] = 0
+                    arguments = {f"{report_kind}_rams": rams}
+                    self.write_reports(**arguments)
+                    self.assert_rejected(
+                        f"{report_kind} secure RAM {hierarchy} has 0 bits; "
+                        f"expected {expected_bits}"
+                    )
 
     def test_rejects_old_register_and_decoder_nodes(self) -> None:
         forbidden_nodes = (

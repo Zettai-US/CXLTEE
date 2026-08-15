@@ -34,6 +34,16 @@ DEFAULT_ROUTE_DEMANDS = {
     ("long high speed", "up"): 93,
     ("long high speed", "down"): 95,
 }
+PROTECTED_HIERARCHIES = (
+    "u_hdm0_secure_writer",
+    "u_translator",
+    "u_encrypt",
+    "u_decrypt",
+    "u_k1_decrypt",
+    "u_k2_encrypt",
+)
+EXCEPTION_COMMANDS = ("set_false_path", "set_multicycle_path 2")
+EXCEPTION_SELECTORS = ("-from", "-through", "-to")
 
 
 def timing_summary(*, setup: float = 0.250, hold: float = 0.050,
@@ -160,20 +170,39 @@ def fit_report(
 
 
 def unconstrained_paths_report(endpoint: str | None = None) -> str:
+    """Model the detailed TimeQuest report_ucp artifact used by the gate.
+
+    The intended post-STA Tcl contract is:
+      report_ucp -panel_name {CXLTEE Unconstrained Paths} \
+          -file cxltyp2_ed.sta.unconstrained.rpt
+
+    Omitting ``-summary`` makes TimeQuest include detailed path panels.  Their
+    endpoint rows use the same ``Summary of Paths`` schema captured in the
+    current cxltyp2_ed.sta.rpt, rather than an invented From/To/Path Count
+    table.
+    """
     count = 1 if endpoint is not None else 0
-    row = (
-        f"; top|unconstrained_source ; top|{endpoint} ;\n"
-        if endpoint is not None
-        else ""
+    report = (
+        "; Unconstrained Paths Summary ;\n"
+        "; Property ; Setup ; Hold ;\n"
+        "; Illegal Clocks ; 0 ; 0 ;\n"
+        "; Unconstrained Clocks ; 0 ; 0 ;\n"
+        "; Unconstrained Input Ports ; 0 ; 0 ;\n"
+        "; Paths from Unconstrained Input Ports (Pairs-Only) ; "
+        f"{count} ; {count} ;\n"
+        "; Unconstrained Output Ports ; 0 ; 0 ;\n"
+        "; Paths to Unconstrained Output Ports (Pairs-Only) ; 0 ; 0 ;\n"
     )
-    return (
-        "; Paths from Unconstrained Input Ports (Pairs-Only) ;\n"
-        "+--------------------------+--------------------------+\n"
-        "; From                     ; To                       ;\n"
-        "+--------------------------+--------------------------+\n"
-        + row
-        + "+--------------------------+--------------------------+\n"
-        f"; Path Count ; {count} ;\n"
+    if endpoint is None:
+        return report
+    return report + (
+        "Report Timing: Found 1 setup paths (0 violated).  "
+        "Worst case slack is 0.000\n\n"
+        "; Summary of Paths ;\n"
+        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ; "
+        "Relationship ; Clock Skew ; Data Delay ;\n"
+        f"; 0.000 ; top|unconstrained_source ; top|{endpoint} ; "
+        "<none> ; coreclk ; 0.000 ; 0.000 ; 0.000 ;\n"
     )
 
 
@@ -211,18 +240,21 @@ class TimingGateTest(unittest.TestCase):
         alm_used: int = 840,
         alm_total: int = 1000,
         unconstrained: str | None = None,
+        unconstrained_summary_count: int | None = None,
         route_demands: dict[tuple[str, str], int] | None = None,
         route_summary_demands: dict[tuple[str, str], int] | None = None,
         extra_route_samples: tuple[tuple[str, str, int], ...] = (),
         malformed_route: bool = False,
     ) -> None:
+        if unconstrained_summary_count is None:
+            unconstrained_summary_count = 1 if unconstrained is not None else 0
         contents = {
             f"{PREFIX}.sta.summary": timing_summary(
                 setup=setup, hold=hold, recovery=recovery, removal=removal
             ),
             f"{PREFIX}.sta.rpt": timing_report(
                 recurrence=recurrence,
-                unconstrained_count=1 if unconstrained is not None else 0,
+                unconstrained_count=unconstrained_summary_count,
             ),
             f"{PREFIX}.{UNCONSTRAINED_SUFFIX}": unconstrained_paths_report(
                 unconstrained
@@ -299,6 +331,22 @@ class TimingGateTest(unittest.TestCase):
         self.write_reports(unconstrained="u_hdm0_secure_writer|line_hold")
         self.assert_rejected("unconstrained secure datapath")
 
+    def test_rejects_nonzero_unconstrained_summary_with_zero_endpoint_rows(self) -> None:
+        self.write_reports(unconstrained_summary_count=1)
+        self.assert_rejected("unconstrained-path evidence count mismatch")
+
+    def test_rejects_zero_unconstrained_summary_with_named_secure_endpoint(self) -> None:
+        self.write_reports(
+            unconstrained="u_hdm0_secure_writer|line_hold",
+            unconstrained_summary_count=0,
+        )
+        self.assert_rejected("unconstrained-path evidence count mismatch")
+
+    def test_rejects_stale_unconstrained_endpoint_artifact(self) -> None:
+        endpoint_report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        os.utime(endpoint_report, (50, 50))
+        self.assert_rejected("stale unconstrained-path endpoint report")
+
     def test_rejects_missing_unconstrained_endpoint_report(self) -> None:
         (self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").unlink()
         self.assert_rejected("missing unconstrained-path endpoint report")
@@ -314,22 +362,40 @@ class TimingGateTest(unittest.TestCase):
         self.assert_rejected("truncated unconstrained-path endpoint report")
 
     def test_rejects_secure_false_or_multicycle_exception(self) -> None:
-        endpoints = {
-            "-from": "*u_translator*",
-            "-through": "*u_encrypt*",
-            "-to": "*u_hdm0_secure_writer*",
-        }
-        for command in ("set_false_path", "set_multicycle_path 2"):
-            for selector, endpoint in endpoints.items():
-                with self.subTest(command=command, selector=selector):
-                    self.sdc.write_text(
-                        f"{command} {selector} [get_cells {{{endpoint}}}]\n",
-                        encoding="utf-8",
-                    )
-                    os.utime(self.sdc, (100, 100))
-                    self.assert_rejected(
-                        "timing exception targets secure datapath"
-                    )
+        for hierarchy in PROTECTED_HIERARCHIES:
+            for command in EXCEPTION_COMMANDS:
+                for selector in EXCEPTION_SELECTORS:
+                    with self.subTest(
+                        hierarchy=hierarchy,
+                        command=command,
+                        selector=selector,
+                    ):
+                        endpoint = f"*{hierarchy}*"
+                        self.sdc.write_text(
+                            f"{command} {selector} [get_cells {{{endpoint}}}]\n",
+                            encoding="utf-8",
+                        )
+                        os.utime(self.sdc, (100, 100))
+                        self.assert_rejected(
+                            "timing exception targets secure datapath"
+                        )
+
+    def test_accepts_representative_nonsecure_timing_exceptions(self) -> None:
+        benign_commands = (
+            "set_false_path -from [get_ports {pcie_perst_n}]\n",
+            "set_multicycle_path 2 -to [get_cells {*u_mc_top*}]\n",
+        )
+        for command in benign_commands:
+            with self.subTest(command=command.strip()):
+                self.sdc.write_text(
+                    command,
+                    encoding="utf-8",
+                )
+                os.utime(self.sdc, (100, 100))
+                result = self.run_checker()
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
 
     def test_accepts_exact_routing_limit_in_every_category_and_direction(self) -> None:
         self.write_reports(route_demands={key: 100 for key in ROUTING_KEYS})
