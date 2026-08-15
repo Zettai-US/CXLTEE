@@ -267,10 +267,15 @@ module tb_hdm_authenticated_record;
         int word_index;
         int scrub_cycle;
         int scrub_writes;
+        int completion_edges;
         int output_before_zeroize;
         int accepts_before_zeroize;
         int fresh_output_base;
         string label_text;
+        logic saw_scrub;
+        logic saw_done_low;
+        logic previous_done;
+        logic [15:0] previous_scrub_index;
         begin
             label_text = $sformatf("zeroize prefetch word %0d", target_word);
             configure_session(seq);
@@ -313,12 +318,35 @@ module tb_hdm_authenticated_record;
                   !zeroize_done);
             scrub_cycle = 0;
             scrub_writes = 0;
+            completion_edges = 0;
+            saw_scrub = 1'b0;
+            saw_done_low = !zeroize_done;
+            previous_done = zeroize_done;
+            previous_scrub_index = '0;
             while (!zeroize_done &&
                    scrub_cycle < MAX_RECORD_BEATS + 4) begin
+                if (dut.zeroize_active) begin
+                    if (saw_scrub)
+                        check($sformatf("%s scrub index advances monotonically",
+                                        label_text),
+                              dut.scrub_index ==
+                                  previous_scrub_index + 16'd1);
+                    else
+                        check($sformatf("%s scrub starts at index zero",
+                                        label_text),
+                              dut.scrub_index == 16'h0);
+                    previous_scrub_index = dut.scrub_index;
+                    saw_scrub = 1'b1;
+                end
                 if (dut.record_ram_wr_en)
                     scrub_writes++;
                 @(posedge clk);
                 #1;
+                if (!zeroize_done)
+                    saw_done_low = 1'b1;
+                if (saw_done_low && !previous_done && zeroize_done)
+                    completion_edges++;
+                previous_done = zeroize_done;
                 if (out_valid) begin
                     $display("FAIL: %s exposed output during scrub cycle %0d",
                              label_text, scrub_cycle + 1);
@@ -329,6 +357,9 @@ module tb_hdm_authenticated_record;
             check($sformatf("%s scrubs full occupied high-water count",
                             label_text),
                   zeroize_done && scrub_writes == MAX_RECORD_BEATS);
+            check($sformatf("%s acknowledges zeroize exactly once",
+                            label_text),
+                  completion_edges == 1);
             check($sformatf("%s emits no aborted output after zeroize",
                             label_text),
                   output_beats == output_before_zeroize);
@@ -351,6 +382,9 @@ module tb_hdm_authenticated_record;
                                 label_text),
                       zeroize_done && !dut.zeroize_active &&
                       dut.scrub_index == 16'h0 && !dut.record_ram_wr_en);
+                check($sformatf("%s held level keeps one acknowledgement",
+                                label_text),
+                      completion_edges == 1);
                 check($sformatf("%s held level emits no stale result",
                                 label_text),
                       !out_valid && !record_accepted && !record_rejected);

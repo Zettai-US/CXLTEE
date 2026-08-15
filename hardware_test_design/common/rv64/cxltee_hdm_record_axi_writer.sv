@@ -184,6 +184,11 @@ module cxltee_hdm_record_axi_writer #(
 
     wire lifecycle_event_raw = session_update || session_revoke ||
                                !session_valid || !keys_valid;
+    wire lifecycle_update_capture = session_update && !session_update_seen;
+    wire lifecycle_level_capture = lifecycle_event_raw &&
+                                   !lifecycle_event_level;
+    wire lifecycle_event_capture = lifecycle_update_capture ||
+                                   lifecycle_level_capture;
     wire translator_session_update = restart_translator ||
         (lifecycle_dispatch_pending && !lifecycle_event_is_revoke);
     wire translator_session_revoke = lifecycle_dispatch_pending &&
@@ -403,29 +408,29 @@ module cxltee_hdm_record_axi_writer #(
             // one event and cannot reload a scrub counter.
             if (!session_update)
                 session_update_seen <= 1'b0;
-            if (session_update && !session_update_seen) begin
+            // Capture has priority over dispatch retirement and lifecycle
+            // rearm. An event on the exact cycle an older event becomes clear
+            // therefore cannot be overwritten by the clear.
+            if (lifecycle_event_capture) begin
                 lifecycle_event_pending <= 1'b1;
                 lifecycle_dispatch_pending <= 1'b1;
-                lifecycle_event_is_revoke <= session_revoke ||
-                                             !session_valid || !keys_valid;
-                session_update_seen <= 1'b1;
-                if (!lifecycle_event_pending)
+                lifecycle_event_is_revoke <= lifecycle_update_capture ?
+                    (session_revoke || !session_valid || !keys_valid) : 1'b1;
+                if (lifecycle_update_capture)
+                    session_update_seen <= 1'b1;
+                // A completed cleanup belongs to the old event. Re-arm a
+                // fresh acknowledgement without restarting an active scrub.
+                if (writer_scrub_done && !writer_scrub_active &&
+                    !writer_scrub_pending && !writer_flush_active)
                     lifecycle_cleanup_started <= 1'b0;
-            end else if (lifecycle_event_raw &&
-                         !lifecycle_event_pending) begin
-                lifecycle_event_pending <= 1'b1;
-                lifecycle_dispatch_pending <= 1'b1;
-                lifecycle_event_is_revoke <= 1'b1;
-                lifecycle_cleanup_started <= 1'b0;
             end else if (lifecycle_dispatch_pending) begin
                 lifecycle_dispatch_pending <= 1'b0;
-            end
-
-            if (lifecycle_event_pending && !lifecycle_event_level &&
+            end else if (lifecycle_event_pending && !lifecycle_event_raw &&
                 state == WR_IDLE && !record_active &&
                 !precommit_abort_pending && !writer_scrub_active &&
                 !writer_scrub_pending && !writer_flush_active &&
-                writer_scrub_done && !lifecycle_dispatch_pending) begin
+                lifecycle_cleanup_started && writer_scrub_done &&
+                translator_session_ready) begin
                 lifecycle_event_pending <= 1'b0;
                 lifecycle_event_is_revoke <= 1'b0;
                 lifecycle_cleanup_started <= 1'b0;
@@ -520,6 +525,21 @@ module cxltee_hdm_record_axi_writer #(
                     state <= WR_IDLE;
                 end
 
+            // Idle events still own a writer-side cleanup operation. A
+            // zero-depth scrub flushes the synchronous RAM read register and
+            // produces exactly one local completion acknowledgement.
+            end else if (lifecycle_event_pending &&
+                         !lifecycle_cleanup_started &&
+                         state == WR_IDLE && !record_active &&
+                         !writer_scrub_active && !writer_scrub_pending &&
+                         !writer_flush_active) begin
+                lifecycle_cleanup_started <= 1'b1;
+                writer_scrub_index <= '0;
+                writer_scrub_limit <= '0;
+                writer_scrub_active <= 1'b0;
+                writer_flush_active <= 1'b1;
+                writer_flush_wait <= 1'b0;
+                writer_scrub_done <= 1'b0;
             // No upstream transaction is outstanding between cache lines, so
             // a lifecycle change can discard a partial record immediately.
             end else if (lifecycle_event_pending &&

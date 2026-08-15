@@ -203,20 +203,47 @@ module tb_hdm_authenticated_decrypt;
         int ready_wait_cycles;
         int output_base;
         logic held_fail_closed;
+        logic saw_scrub;
+        logic parser_record_ready_before;
+        logic parser_cipher_ready_before;
+        logic parser_tag_ready_before;
+        logic gate_data_valid_before;
+        chunk_index_t previous_scrub_index;
 
-        if (!zeroize_already_asserted)
+        // Let controls driven by the preceding configuration/stream edge
+        // settle before taking the pre-assertion reference sample.
+        #1;
+        parser_record_ready_before = dut.parser_record_ready;
+        parser_cipher_ready_before = dut.parser_cipher_ready;
+        parser_tag_ready_before = dut.parser_tag_ready;
+        gate_data_valid_before = dut.gate_data_valid;
+        if (!zeroize_already_asserted) begin
+            in_valid = 1'b1;
             zeroize = 1'b1;
+        end
         #1;
         check({ctx, ": held zeroize closes ingress"}, !in_ready);
         check({ctx, ": held zeroize suppresses output"}, !out_valid);
         check({ctx, ": held zeroize emits no acceptance"},
               accepted_count == accepted_base && !record_accepted);
-        check({ctx, ": raw zeroize does not directly drive AES"},
-              !dut.u_k1_decrypt.zeroize);
-        check({ctx, ": raw zeroize does not directly drive parser"},
-              !dut.u_parser.zeroize);
-        check({ctx, ": raw zeroize does not directly drive release gate"},
-              !dut.u_release_gate.zeroize);
+        if (!zeroize_already_asserted) begin
+            check({ctx, ": raw zeroize does not directly drive AES"},
+                  !dut.u_k1_decrypt.zeroize);
+            check({ctx, ": raw zeroize does not directly drive parser"},
+                  !dut.u_parser.zeroize);
+            check({ctx, ": raw zeroize does not directly drive release gate"},
+                  !dut.u_release_gate.zeroize);
+            check({ctx, ": raw zeroize creates no unacknowledged parser fire"},
+                  !in_ready && !dut.parser_in_valid);
+            check({ctx, ": parser record control waits for local capture"},
+                  dut.parser_record_ready == parser_record_ready_before);
+            check({ctx, ": parser cipher control waits for local capture"},
+                  dut.parser_cipher_ready == parser_cipher_ready_before);
+            check({ctx, ": parser tag control waits for local capture"},
+                  dut.parser_tag_ready == parser_tag_ready_before);
+            check({ctx, ": release data control waits for local capture"},
+                  dut.gate_data_valid == gate_data_valid_before);
+        end
 
         // Move beyond the assertion edge so all nonblocking scrub-state
         // updates are visible before sampling zeroize_done.
@@ -228,9 +255,28 @@ module tb_hdm_authenticated_decrypt;
               dut.u_parser.zeroize);
         check({ctx, ": registered zeroize reaches release gate after capture"},
               dut.u_release_gate.zeroize);
+        check({ctx, ": registered request closes parser child controls"},
+              !dut.parser_in_valid && !dut.parser_record_ready &&
+              !dut.parser_cipher_ready && !dut.parser_tag_ready);
+        check({ctx, ": registered request closes release child controls"},
+              !dut.gate_data_valid);
+        in_valid = 1'b0;
         scrub_cycles = 0;
         held_fail_closed = 1'b1;
+        saw_scrub = 1'b0;
+        previous_scrub_index = '0;
         while (!zeroize_done && scrub_cycles < MAX_CHUNKS + 16) begin
+            if (dut.cipher_scrub_active) begin
+                if (saw_scrub)
+                    check({ctx, ": ciphertext scrub index advances monotonically"},
+                          dut.cipher_scrub_index ==
+                              previous_scrub_index + 1'b1);
+                else
+                    check({ctx, ": ciphertext scrub starts at index zero"},
+                          dut.cipher_scrub_index == '0);
+                previous_scrub_index = dut.cipher_scrub_index;
+                saw_scrub = 1'b1;
+            end
             if (dut.cipher_ram_wr_en)
                 scrub_cycles++;
             held_fail_closed &= !in_ready && !out_valid &&

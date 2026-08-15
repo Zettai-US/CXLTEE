@@ -198,16 +198,35 @@ module tb_hdm_secure_record_translator;
         input string ctx
     );
         int hold_cycle;
+        int decrypt_done_edges;
+        int encrypt_done_edges;
+        int gate_done_edges;
+        logic previous_decrypt_done;
+        logic previous_encrypt_done;
+        logic previous_gate_done;
+        logic saw_decrypt_done_low;
+        logic saw_encrypt_done_low;
+        logic saw_gate_done_low;
+        logic saw_decrypt_scrub;
+        chunk_index_t previous_decrypt_scrub_index;
         begin
             while (!session_ready)
                 @(negedge clk);
+            // Leave one complete ciphertext chunk occupied so the decrypt
+            // scrub counter has observable progress under every event kind.
+            for (int word = 0; word < 16; word++)
+                send_word(input_record[word]);
             @(negedge clk);
             case (event_kind)
-                0: session_update = 1'b1;
+                0: ;
                 1: session_revoke = 1'b1;
                 2: session_valid = 1'b0;
-                default: keys_valid = 1'b0;
+                3: keys_valid = 1'b0;
+                default: $fatal(1, "unsupported lifecycle event kind");
             endcase
+            // Continuously attempt replacement-session admission while the
+            // selected lifecycle cause is held. Revoke/invalid inputs win.
+            session_update = 1'b1;
             in_valid = 1'b1;
             #1;
             check({ctx, ": raw event immediately closes session_ready"},
@@ -223,13 +242,65 @@ module tb_hdm_secure_record_translator;
             @(negedge clk);
             check({ctx, ": registered lifecycle state drives zeroize"},
                   dut.engine_zeroize);
+            decrypt_done_edges = 0;
+            encrypt_done_edges = 0;
+            gate_done_edges = 0;
+            previous_decrypt_done = dut.decrypt_zeroize_done;
+            previous_encrypt_done = dut.encrypt_zeroize_done;
+            previous_gate_done = dut.u_decrypt.gate_zeroize_done;
+            saw_decrypt_done_low = !dut.decrypt_zeroize_done;
+            saw_encrypt_done_low = !dut.encrypt_zeroize_done;
+            saw_gate_done_low = !dut.u_decrypt.gate_zeroize_done;
+            saw_decrypt_scrub = 1'b0;
+            previous_decrypt_scrub_index = '0;
             for (hold_cycle = 1; hold_cycle < 32; hold_cycle++) begin
                 check({ctx, ": held lifecycle remains fail closed"},
                       !session_ready && !in_ready && !out_valid &&
-                      dut.engine_zeroize);
+                      dut.engine_zeroize && session_update);
+                if (dut.u_decrypt.cipher_scrub_active) begin
+                    if (saw_decrypt_scrub)
+                        check({ctx, ": decrypt scrub index is monotonic"},
+                              dut.u_decrypt.cipher_scrub_index ==
+                                  previous_decrypt_scrub_index + 1'b1);
+                    else
+                        check({ctx, ": decrypt scrub starts at zero"},
+                              dut.u_decrypt.cipher_scrub_index == '0);
+                    previous_decrypt_scrub_index =
+                        dut.u_decrypt.cipher_scrub_index;
+                    saw_decrypt_scrub = 1'b1;
+                end
                 @(posedge clk);
                 @(negedge clk);
+                if (!dut.decrypt_zeroize_done)
+                    saw_decrypt_done_low = 1'b1;
+                if (!dut.encrypt_zeroize_done)
+                    saw_encrypt_done_low = 1'b1;
+                if (!dut.u_decrypt.gate_zeroize_done)
+                    saw_gate_done_low = 1'b1;
+                if (saw_decrypt_done_low && !previous_decrypt_done &&
+                    dut.decrypt_zeroize_done)
+                    decrypt_done_edges++;
+                if (saw_encrypt_done_low && !previous_encrypt_done &&
+                    dut.encrypt_zeroize_done)
+                    encrypt_done_edges++;
+                if (saw_gate_done_low && !previous_gate_done &&
+                    dut.u_decrypt.gate_zeroize_done)
+                    gate_done_edges++;
+                previous_decrypt_done = dut.decrypt_zeroize_done;
+                previous_encrypt_done = dut.encrypt_zeroize_done;
+                previous_gate_done = dut.u_decrypt.gate_zeroize_done;
             end
+            check({ctx, ": decrypt scrub completes exactly once"},
+                  saw_decrypt_scrub && decrypt_done_edges == 1);
+            check({ctx, ": encrypt cleanup acknowledges exactly once"},
+                  encrypt_done_edges == 1);
+            check({ctx, ": release cleanup acknowledges exactly once"},
+                  gate_done_edges == 1);
+            check({ctx, ": completed held event does not reload child counters"},
+                  !dut.u_decrypt.cipher_scrub_active &&
+                  dut.u_decrypt.cipher_scrub_index == '0 &&
+                  !dut.u_encrypt.scrub_active &&
+                  dut.u_encrypt.scrub_index == '0);
 
             session_update = 1'b0;
             session_revoke = 1'b0;
@@ -437,6 +508,10 @@ module tb_hdm_secure_record_translator;
         check_lifecycle_level(2, "held !session_valid");
         check_lifecycle_level(3, "held !keys_valid");
 
+        // The lifecycle cases deliberately abort partial records and leave
+        // their sticky audit bit set. Start the functional vector from a
+        // clean owner state so its legacy no-error expectation stays local.
+        reset_configure();
         send_input(0);
         wait (done_count == 1);
         repeat (3) @(posedge clk);

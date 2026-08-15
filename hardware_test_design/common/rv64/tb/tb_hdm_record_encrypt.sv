@@ -427,7 +427,12 @@ module tb_hdm_record_encrypt;
         int done_base;
         int scrub_writes;
         int timeout;
+        int completion_edges;
         logic fail_closed;
+        logic saw_scrub;
+        logic saw_done_low;
+        logic previous_done;
+        logic [$clog2(MAX_CHUNKS)-1:0] previous_scrub_index;
         output_base = received_count;
         done_base = done_count;
         @(negedge clk);
@@ -446,8 +451,23 @@ module tb_hdm_record_encrypt;
               dut.u_k2_encrypt.zeroize);
         scrub_writes = 0;
         timeout = 0;
+        completion_edges = 0;
         fail_closed = 1'b1;
+        saw_scrub = 1'b0;
+        saw_done_low = !zeroize_done;
+        previous_done = zeroize_done;
+        previous_scrub_index = '0;
         while (!zeroize_done && timeout < MAX_CHUNKS + 16) begin
+            if (dut.scrub_active) begin
+                if (saw_scrub)
+                    check({ctx, ": scrub index advances monotonically"},
+                          dut.scrub_index == previous_scrub_index + 1'b1);
+                else
+                    check({ctx, ": scrub starts at index zero"},
+                          dut.scrub_index == '0);
+                previous_scrub_index = dut.scrub_index;
+                saw_scrub = 1'b1;
+            end
             if (dut.plain_ram_wr_en && dut.cipher_ram_wr_en)
                 scrub_writes++;
             fail_closed &= !record_ready && !data_ready && !out_valid &&
@@ -455,6 +475,11 @@ module tb_hdm_record_encrypt;
                            received_count == output_base;
             @(posedge clk);
             @(negedge clk);
+            if (!zeroize_done)
+                saw_done_low = 1'b1;
+            if (saw_done_low && !previous_done && zeroize_done)
+                completion_edges++;
+            previous_done = zeroize_done;
             timeout++;
         end
         check({ctx, ": scrub completes"}, zeroize_done);
@@ -462,6 +487,8 @@ module tb_hdm_record_encrypt;
                         ctx, expected_scrub_chunks),
               scrub_writes == expected_scrub_chunks);
         check({ctx, ": cancellation remains fail closed"}, fail_closed);
+        check({ctx, ": zeroize acknowledges exactly once"},
+              completion_edges == 1);
         repeat (32) begin
             @(posedge clk);
             @(negedge clk);
@@ -476,6 +503,8 @@ module tb_hdm_record_encrypt;
                   received_count == output_base);
             check({ctx, ": held level does not restart completed scrub"},
                   !dut.scrub_active && dut.scrub_index == '0);
+            check({ctx, ": held level does not repeat acknowledgement"},
+                  completion_edges == 1);
         end
         check_all_ram_zero({ctx, ": scrub contents"});
         zeroize = 1'b0;

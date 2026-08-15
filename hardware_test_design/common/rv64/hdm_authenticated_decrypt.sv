@@ -158,6 +158,11 @@ module hdm_authenticated_decrypt #(
     logic [63:0] expected_sequence_unused;
     logic [7:0] out_keep_unused;
     logic gate_zeroize_done;
+    logic gate_out_valid;
+    logic [63:0] gate_out_data;
+    logic gate_out_last;
+    logic gate_record_accepted;
+    logic record_rejected_raw;
 
     wire key_ready = state != ST_WAIT_KEY && state != ST_KEY_EXPAND;
     wire parser_record_fire = parser_record_valid && parser_record_ready;
@@ -172,19 +177,26 @@ module hdm_authenticated_decrypt #(
     // particular, do not allow a following header to overwrite live metadata.
     wire interface_open = rst_n && !zeroize && !cipher_scrub_active &&
                           cipher_scrub_done && gate_zeroize_done;
+    // Raw zeroize is intentionally confined to the public interface.  The
+    // parser, crypto engine, release gate, and storage controls change only
+    // after the request has been captured into zeroize_request.
+    wire engine_open = rst_n && !zeroize_request && !cipher_scrub_active &&
+                       cipher_scrub_done && gate_zeroize_done;
 
     assign zeroize_done = cipher_scrub_done && gate_zeroize_done &&
                            !zeroize_work_pending;
-    assign parser_in_valid = in_valid && interface_open && key_ready &&
-                             (state == ST_READY || state == ST_COLLECT);
     assign in_ready = interface_open && key_ready &&
                       (state == ST_READY || state == ST_COLLECT) &&
                       parser_in_ready;
+    // The parser sees only an ingress transfer already accepted at the public
+    // boundary.  A raw lifecycle level can close that boundary immediately,
+    // without becoming an asynchronous internal engine control.
+    assign parser_in_valid = in_valid && in_ready;
 
-    assign parser_record_ready = interface_open && state == ST_READY &&
+    assign parser_record_ready = engine_open && state == ST_READY &&
                                  gate_record_ready;
-    assign parser_cipher_ready = interface_open && state == ST_COLLECT;
-    assign parser_tag_ready = interface_open && state == ST_COLLECT;
+    assign parser_cipher_ready = engine_open && state == ST_COLLECT;
+    assign parser_tag_ready = engine_open && state == ST_COLLECT;
 
     assign session_ready = interface_open && key_ready && state == ST_READY &&
                            gate_session_ready;
@@ -200,7 +212,7 @@ module hdm_authenticated_decrypt #(
     assign aes_data_last = decrypt_chunk_index == CHUNK_W'(record_chunks - 16'd1);
     assign aes_data_blocks = 3'd4;
 
-    assign gate_data_valid = interface_open && state == ST_SERIALIZE;
+    assign gate_data_valid = engine_open && state == ST_SERIALIZE;
     assign gate_data = plaintext_chunk[plaintext_word_index*64 +: 64];
     assign gate_data_last =
         decrypt_chunk_index == CHUNK_W'(record_chunks - 16'd1) &&
@@ -210,6 +222,11 @@ module hdm_authenticated_decrypt #(
     assign verified_record_aad = record_aad_latched;
     assign verified_record_nonce = record_nonce_latched;
     assign verified_record_length = record_chunks << 6;
+    assign out_valid = interface_open && gate_out_valid;
+    assign out_data = out_valid ? gate_out_data : 64'h0;
+    assign out_last = out_valid && gate_out_last;
+    assign record_accepted = interface_open && gate_record_accepted;
+    assign record_rejected = interface_open && record_rejected_raw;
 
     always_comb begin
         cipher_ram_wr_en = 1'b0;
@@ -352,13 +369,13 @@ module hdm_authenticated_decrypt #(
         .auth_valid             (aes_auth_valid && state == ST_WAIT_AUTH),
         .auth_ready             (gate_auth_ready),
         .auth_pass              (!aes_auth_fail),
-        .out_valid              (out_valid),
-        .out_ready              (out_ready),
-        .out_data               (out_data),
+        .out_valid              (gate_out_valid),
+        .out_ready              (out_ready && interface_open),
+        .out_data               (gate_out_data),
         .out_keep               (out_keep_unused),
-        .out_last               (out_last),
+        .out_last               (gate_out_last),
         .clear_errors           (clear_error),
-        .record_accepted        (record_accepted),
+        .record_accepted        (gate_record_accepted),
         .record_rejected        (gate_record_rejected),
         .error_status           (gate_errors),
         .expected_sequence      (expected_sequence_unused)
@@ -373,17 +390,17 @@ module hdm_authenticated_decrypt #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             rejection_pending <= 1'b0;
-            record_rejected <= 1'b0;
+            record_rejected_raw <= 1'b0;
         end else if (zeroize_request) begin
             rejection_pending <= 1'b0;
-            record_rejected <= 1'b0;
+            record_rejected_raw <= 1'b0;
         end else begin
-            record_rejected <= 1'b0;
+            record_rejected_raw <= 1'b0;
             if (gate_record_rejected)
                 rejection_pending <= 1'b1;
             if (rejection_pending && state == ST_READY &&
                 gate_session_ready) begin
-                record_rejected <= 1'b1;
+                record_rejected_raw <= 1'b1;
                 rejection_pending <= 1'b0;
             end
             if (clear_error && state == ST_READY && gate_session_ready)

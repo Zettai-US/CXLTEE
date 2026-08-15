@@ -9,6 +9,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
     parameter int MAX_RECORD_BYTES = 4096
 );
     localparam int MAX_OUTPUT_LINES = MAX_RECORD_BYTES / 64 + 2;
+    localparam logic [3:0] WR_IDLE = 4'd0;
     localparam logic [3:0] WR_FETCH_LINE = 4'd5;
     localparam logic [3:0] WR_HAVE_LINE = 4'd6;
     localparam logic [3:0] WR_WAIT_B = 4'd9;
@@ -463,6 +464,235 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             check($sformatf("%s: replacement word %0d is bit-exact",
                             ctx, word),
                   captured_record[word] == expected_record[word]);
+    endtask
+
+    task automatic drive_lifecycle_level(
+        input int event_kind,
+        input logic asserted
+    );
+        case (event_kind)
+            0: session_update = asserted;
+            1: session_revoke = asserted;
+            2: session_valid = !asserted;
+            default: keys_valid = !asserted;
+        endcase
+    endtask
+
+    task automatic idle_lifecycle_cleanup_and_clear_race;
+        int timeout;
+        begin
+            while (!crypto_session_ready)
+                @(negedge clk);
+            @(negedge clk);
+            session_update = 1'b1;
+            #1;
+            check("idle event immediately closes public admission",
+                  !crypto_session_ready && !s_awready);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 1'b0;
+            @(posedge clk);
+            @(negedge clk);
+            check("idle event explicitly acknowledges writer cleanup",
+                  dut.lifecycle_cleanup_started &&
+                  !dut.writer_scrub_done && dut.writer_flush_active);
+            timeout = 0;
+            while (!crypto_session_ready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            check("idle event completes bounded writer and translator cleanup",
+                  crypto_session_ready && dut.writer_scrub_done &&
+                  dut.translator_session_ready);
+
+            // Reassert exactly on the edge where the released first event is
+            // otherwise eligible to clear. Capture must win over clear.
+            @(negedge clk);
+            session_update = 1'b1;
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 1'b0;
+            timeout = 0;
+            while (!(dut.lifecycle_event_pending &&
+                     dut.writer_scrub_done &&
+                     dut.translator_session_ready &&
+                     !dut.lifecycle_event_level && dut.state == WR_IDLE) &&
+                   timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            check("first idle event reaches its clear edge", timeout < 2000);
+            session_update = 1'b1;
+            #1;
+            check("clear-edge reassertion closes admission immediately",
+                  !crypto_session_ready && !s_awready);
+            @(posedge clk);
+            @(negedge clk);
+            check("clear-edge event capture has priority over pending clear",
+                  dut.lifecycle_event_pending &&
+                  dut.lifecycle_dispatch_pending);
+            session_update = 1'b0;
+            @(posedge clk);
+            @(negedge clk);
+            check("clear-edge event dispatch pulses exactly once",
+                  !dut.lifecycle_dispatch_pending);
+            @(posedge clk);
+            @(negedge clk);
+            check("clear-edge event arms a fresh zero-depth cleanup",
+                  dut.lifecycle_cleanup_started &&
+                  (!dut.writer_scrub_done || dut.writer_flush_active));
+            timeout = 0;
+            while (!crypto_session_ready && timeout < 2000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            check("clear-edge event completes once and rearms admission",
+                  crypto_session_ready && timeout < 2000);
+        end
+    endtask
+
+    task automatic held_lifecycle_with_output_cleanup(
+        input int event_kind,
+        input string ctx
+    );
+        int aw_base;
+        int w_base;
+        int hold_cycle;
+        int timeout;
+        int scrub_starts;
+        int done_edges;
+        int admission_fires;
+        int ready_edges;
+        logic [$clog2(MAX_OUTPUT_LINES)-1:0] previous_scrub_index;
+        logic previous_scrub_active;
+        logic previous_scrub_done;
+        logic previous_ready;
+        logic saw_scrub;
+        begin
+            pulse_session_update();
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            send_first_line(2'b00);
+            send_second_line_at(1, 2'b00);
+            @(negedge clk);
+            s_bready = 1'b0;
+            send_final_tag_without_waiting_for_b();
+            timeout = 0;
+            while (dut.state != WR_FETCH_LINE && timeout < 200000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (dut.state != WR_FETCH_LINE)
+                $fatal(1, "%s output cleanup target timeout", ctx);
+            check({ctx, ": has actual buffered output lines"},
+                  dut.output_line_count != 0);
+
+            s_awaddr = RECORD_BASE;
+            s_awvalid = 1'b1;
+            drive_lifecycle_level(event_kind, 1'b1);
+            #1;
+            check({ctx, ": raw event immediately suppresses admission"},
+                  !crypto_session_ready && !s_awready);
+            check({ctx, ": raw event emits no pre-AW output"},
+                  !m_awvalid && !m_wvalid);
+
+            scrub_starts = 0;
+            done_edges = 0;
+            admission_fires = 0;
+            ready_edges = 0;
+            previous_scrub_index = 0;
+            previous_scrub_active = dut.writer_scrub_active;
+            previous_scrub_done = dut.writer_scrub_done;
+            previous_ready = crypto_session_ready;
+            saw_scrub = 1'b0;
+            for (hold_cycle = 0; hold_cycle < 32; hold_cycle++) begin
+                @(posedge clk);
+                if (s_awvalid && s_awready)
+                    admission_fires++;
+                @(negedge clk);
+                check({ctx, ": held event keeps admission closed"},
+                      !crypto_session_ready && !s_awready &&
+                      dut.lifecycle_event_pending);
+                if (!previous_scrub_active && dut.writer_scrub_active)
+                    scrub_starts++;
+                if (dut.writer_scrub_active) begin
+                    if (saw_scrub)
+                        check({ctx, ": writer scrub index is monotonic"},
+                              dut.writer_scrub_index ==
+                                  previous_scrub_index + 1);
+                    else
+                        check({ctx, ": writer scrub starts at index zero"},
+                              dut.writer_scrub_index == 0);
+                    previous_scrub_index = dut.writer_scrub_index;
+                    saw_scrub = 1'b1;
+                end
+                if (!previous_scrub_done && dut.writer_scrub_done)
+                    done_edges++;
+                if (!previous_ready && crypto_session_ready)
+                    ready_edges++;
+                previous_scrub_active = dut.writer_scrub_active;
+                previous_scrub_done = dut.writer_scrub_done;
+                previous_ready = crypto_session_ready;
+            end
+            check({ctx, ": held event starts writer scrub exactly once"},
+                  scrub_starts == 1);
+            check({ctx, ": held event acknowledges writer cleanup exactly once"},
+                  done_edges == 1);
+            check({ctx, ": held event never admits a replacement AW"},
+                  admission_fires == 0 && ready_edges == 0);
+            check({ctx, ": held event cannot reload completed counters"},
+                  dut.writer_scrub_done && !dut.writer_scrub_active &&
+                  dut.writer_scrub_index == 0);
+            check({ctx, ": old transaction returns SLVERR without DDR output"},
+                  s_bvalid && s_bresp == 2'b10 &&
+                  downstream_aw_count == aw_base &&
+                  downstream_w_count == w_base);
+
+            drive_lifecycle_level(event_kind, 1'b0);
+            @(posedge clk);
+            @(negedge clk);
+            if (event_kind != 0) begin
+                session_update = 1'b1;
+                @(posedge clk);
+                @(negedge clk);
+                session_update = 1'b0;
+            end
+            s_bready = 1'b1;
+            @(posedge clk);
+            @(negedge clk);
+            timeout = 0;
+            while (!crypto_session_ready && timeout < 200000) begin
+                check({ctx, ": attempted AW waits for both cleanup owners"},
+                      !s_awready &&
+                      (!dut.writer_scrub_done ||
+                       !dut.translator_session_ready ||
+                       dut.lifecycle_event_pending ||
+                       dut.state != WR_IDLE));
+                @(posedge clk);
+                if (s_awvalid && s_awready)
+                    admission_fires++;
+                @(negedge clk);
+                timeout++;
+            end
+            check({ctx, ": readiness rises only after complete cleanup"},
+                  crypto_session_ready && dut.writer_scrub_done &&
+                  dut.translator_session_ready &&
+                  !dut.lifecycle_event_pending && dut.state == WR_IDLE);
+            check({ctx, ": replacement attempt had no early handshake"},
+                  admission_fires == 0);
+            s_awvalid = 1'b0;
+            check_writer_ram_zero({ctx, ": held cleanup"});
+
+            send_record(1'b0);
+            repeat (5) @(posedge clk);
+            check({ctx, ": clean replacement record commits bit-exact lines"},
+                  downstream_aw_count == aw_base + 3 &&
+                  downstream_w_count == w_base + 3);
+            for (int word = 0; word < 18; word++)
+                check($sformatf("%s: recovery word %0d is bit-exact",
+                                ctx, word),
+                      captured_record[word] == expected_record[word]);
+        end
     endtask
 
     task automatic send_final_tag_without_waiting_for_b;
@@ -1451,6 +1681,16 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                                "session_revoke during downstream W stall");
         revoke_in_output_phase(REVOKE_AT_B_STALL,
                                "session_revoke during downstream B stall");
+
+        idle_lifecycle_cleanup_and_clear_race();
+        held_lifecycle_with_output_cleanup(0,
+            "32-cycle session_update with buffered output");
+        held_lifecycle_with_output_cleanup(1,
+            "32-cycle session_revoke with buffered output");
+        held_lifecycle_with_output_cleanup(2,
+            "32-cycle !session_valid with buffered output");
+        held_lifecycle_with_output_cleanup(3,
+            "32-cycle !keys_valid with buffered output");
 
         // Fault-inject a translator contract violation by reducing the
         // declared output length after the valid input header was accepted.
