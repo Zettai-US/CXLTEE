@@ -22,6 +22,17 @@ EXPECTED_SECURE_RAMS = {
 }
 
 
+def secure_ram_row(
+    hierarchy: str, logical_bits: int, ram_type: str = "M20K block"
+) -> str:
+    return (
+        f"; top|{hierarchy}|memory_rtl_0|auto_generated|ALTERA_SYNCRAM ; "
+        f"{ram_type} ; Simple Dual Port ; 512 ; "
+        f"{logical_bits // 512} ; 512 ; {logical_bits // 512} ; "
+        f"{logical_bits} ;"
+    )
+
+
 def synthesis_report(secure_rams: dict[str, int]) -> str:
     private_resource_rows = (
         "; |u_runtime_ram| ; 64 ; 128 ; 2097152 ;\n"
@@ -30,12 +41,7 @@ def synthesis_report(secure_rams: dict[str, int]) -> str:
     )
     secure_ram_rows = []
     for hierarchy, logical_bits in secure_rams.items():
-        secure_ram_rows.append(
-            f"; top|{hierarchy}|memory_rtl_0|auto_generated|ALTERA_SYNCRAM ; "
-            f"M20K block ; Simple Dual Port ; 512 ; "
-            f"{logical_bits // 512} ; 512 ; {logical_bits // 512} ; "
-            f"{logical_bits} ;"
-        )
+        secure_ram_rows.append(secure_ram_row(hierarchy, logical_bits))
     return (
         "; Resource Utilization by Entity ;\n"
         "; Compilation Hierarchy Node ; Combinational ALUTs ; "
@@ -50,18 +56,21 @@ def synthesis_report(secure_rams: dict[str, int]) -> str:
 
 
 class SecureRamInferenceTest(unittest.TestCase):
-    def run_checker(
-        self, secure_rams: dict[str, int]
-    ) -> subprocess.CompletedProcess[str]:
+    def run_report_checker(self, report_text: str) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as tempdir:
             report = Path(tempdir) / "cxltyp2_ed.syn.rpt"
-            report.write_text(synthesis_report(secure_rams), encoding="utf-8")
+            report.write_text(report_text, encoding="utf-8")
             return subprocess.run(
                 [sys.executable, str(CHECKER), str(report)],
                 text=True,
                 capture_output=True,
                 check=False,
             )
+
+    def run_checker(
+        self, secure_rams: dict[str, int]
+    ) -> subprocess.CompletedProcess[str]:
+        return self.run_report_checker(synthesis_report(secure_rams))
 
     def test_accepts_aligned_v1_release_ram_geometry(self) -> None:
         result = self.run_checker(dict(EXPECTED_SECURE_RAMS))
@@ -78,6 +87,34 @@ class SecureRamInferenceTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(
             "logical bits 36864, expected 32768",
+            result.stdout + result.stderr,
+        )
+
+    def test_rejects_non_m20k_release_ram_row(self) -> None:
+        hierarchy = "u_decrypt|u_release_gate|u_record_word_ram"
+        report = synthesis_report(dict(EXPECTED_SECURE_RAMS)).replace(
+            secure_ram_row(hierarchy, ALIGNED_V1_RELEASE_RAM_BITS),
+            secure_ram_row(
+                hierarchy,
+                ALIGNED_V1_RELEASE_RAM_BITS,
+                ram_type="MLAB/register_bank",
+            ),
+        )
+        result = self.run_report_checker(report)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(
+            f"{hierarchy} is not physical M20K",
+            result.stdout + result.stderr,
+        )
+
+    def test_rejects_duplicate_release_ram_rows(self) -> None:
+        hierarchy = "u_decrypt|u_release_gate|u_record_word_ram"
+        report = synthesis_report(dict(EXPECTED_SECURE_RAMS))
+        report += secure_ram_row(hierarchy, 512 * 72) + "\n"
+        result = self.run_report_checker(report)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(
+            f"{hierarchy} has multiple RAM summary rows",
             result.stdout + result.stderr,
         )
 

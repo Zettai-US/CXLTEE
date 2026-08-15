@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 
 
 EXPECTED_BITS = {
@@ -39,23 +40,38 @@ def resource_rows(report: str) -> dict[str, tuple[int, int, int]]:
     return rows
 
 
-def secure_ram_rows(report: str) -> dict[str, list[int]]:
+def secure_ram_rows(
+    report: str,
+) -> dict[str, list[tuple[str, str, int | None]]]:
     rows = {hierarchy: [] for hierarchy in EXPECTED_SECURE_RAM_BITS}
+    name_index: int | None = None
+    type_index: int | None = None
     logical_size_index: int | None = None
     for line in report.splitlines():
         fields = [field.strip() for field in line.strip().strip(";").split(";")]
         lowered = [field.lower() for field in fields]
-        if "name" in lowered and "logical size" in lowered:
+        if all(column in lowered for column in ("name", "type", "logical size")):
+            name_index = lowered.index("name")
+            type_index = lowered.index("type")
             logical_size_index = lowered.index("logical size")
             continue
-        if logical_size_index is None or len(fields) <= logical_size_index:
+        indexes = (name_index, type_index, logical_size_index)
+        if any(index is None for index in indexes):
             continue
+        assert name_index is not None
+        assert type_index is not None
+        assert logical_size_index is not None
+        if len(fields) <= max(name_index, type_index, logical_size_index):
+            continue
+        full_name = fields[name_index]
         for hierarchy in EXPECTED_SECURE_RAM_BITS:
-            if hierarchy not in fields[0]:
+            if hierarchy not in full_name:
                 continue
             value = fields[logical_size_index].replace(",", "")
-            if value.isdigit():
-                rows[hierarchy].append(int(value))
+            logical_bits = int(value) if value.isdigit() else None
+            rows[hierarchy].append(
+                (full_name, fields[type_index], logical_bits)
+            )
     return rows
 
 
@@ -95,16 +111,27 @@ def main() -> int:
             f"regs={registers} block_bits={block_bits}"
         )
     for hierarchy, expected_bits in EXPECTED_SECURE_RAM_BITS.items():
-        logical_sizes = secure_rows[hierarchy]
-        if not logical_sizes:
+        entries = secure_rows[hierarchy]
+        if not entries:
             errors.append(f"missing secure RAM row for {hierarchy}")
             continue
-        if expected_bits not in logical_sizes:
+        if len(entries) != 1:
             errors.append(
-                f"{hierarchy} logical bits {logical_sizes[0]}, expected {expected_bits}"
+                f"{hierarchy} has multiple RAM summary rows ({len(entries)})"
+            )
+            continue
+        full_name, ram_type, logical_bits = entries[0]
+        if re.search(r"\bM20K\b", ram_type, re.IGNORECASE) is None:
+            errors.append(
+                f"{hierarchy} is not physical M20K: {full_name} has "
+                f"Type {ram_type!r}"
+            )
+        if logical_bits != expected_bits:
+            errors.append(
+                f"{hierarchy} logical bits {logical_bits}, expected {expected_bits}"
             )
         print(
-            f"secure-ram-inference: {hierarchy} logical_bits={logical_sizes[0]}"
+            f"secure-ram-inference: {hierarchy} logical_bits={logical_bits}"
         )
 
     if errors:
