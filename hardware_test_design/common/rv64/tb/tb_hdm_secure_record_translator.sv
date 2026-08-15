@@ -57,6 +57,22 @@ module tb_hdm_secure_record_translator;
         else begin $display("FAIL: %s", name); errors++; end
     endtask
 
+    task automatic seed_release_gate_word(
+        input int word_index,
+        input logic [63:0] word_data,
+        input logic [7:0] word_keep
+    );
+        dut.u_decrypt.u_release_gate.u_record_word_ram.mem[word_index] =
+            {word_keep, word_data};
+    endtask
+
+    function automatic logic [71:0] read_release_gate_word(
+        input int word_index
+    );
+        read_release_gate_word =
+            dut.u_decrypt.u_release_gate.u_record_word_ram.mem[word_index];
+    endfunction
+
     task automatic send_word(input logic [63:0] word);
         int timeout;
         @(negedge clk); in_data = word; in_valid = 1'b1;
@@ -144,15 +160,11 @@ module tb_hdm_secure_record_translator;
                 64'hc1a0_0000_0000_0100;
             dut.u_encrypt.ciphertext_words[MAX_WORDS-1] =
                 64'hc1a0_0000_0000_01ff;
-            dut.u_decrypt.u_release_gate.record_data[0] =
-                64'h6a7e_0000_0000_0001;
-            dut.u_decrypt.u_release_gate.record_data[MAX_WORDS/2] =
-                64'h6a7e_0000_0000_0100;
-            dut.u_decrypt.u_release_gate.record_data[MAX_WORDS-1] =
-                64'h6a7e_0000_0000_01ff;
-            dut.u_decrypt.u_release_gate.record_keep[0] = 8'hff;
-            dut.u_decrypt.u_release_gate.record_keep[MAX_WORDS/2] = 8'hff;
-            dut.u_decrypt.u_release_gate.record_keep[MAX_WORDS-1] = 8'hff;
+            seed_release_gate_word(0, 64'h6a7e_0000_0000_0001, 8'hff);
+            seed_release_gate_word(MAX_WORDS/2,
+                                   64'h6a7e_0000_0000_0100, 8'hff);
+            seed_release_gate_word(MAX_WORDS-1,
+                                   64'h6a7e_0000_0000_01ff, 8'hff);
 
             session_valid = 1'b1;
             session_update = 1'b1;
@@ -190,12 +202,9 @@ module tb_hdm_secure_record_translator;
                   dut.u_encrypt.ciphertext_words[MAX_WORDS/2] == '0 &&
                   dut.u_encrypt.ciphertext_words[MAX_WORDS-1] == '0);
             check("reset scrub clears release-gate first/middle/last beats",
-                  dut.u_decrypt.u_release_gate.record_data[0] == '0 &&
-                  dut.u_decrypt.u_release_gate.record_data[MAX_WORDS/2] == '0 &&
-                  dut.u_decrypt.u_release_gate.record_data[MAX_WORDS-1] == '0 &&
-                  dut.u_decrypt.u_release_gate.record_keep[0] == '0 &&
-                  dut.u_decrypt.u_release_gate.record_keep[MAX_WORDS/2] == '0 &&
-                  dut.u_decrypt.u_release_gate.record_keep[MAX_WORDS-1] == '0);
+                  read_release_gate_word(0) == 72'h0 &&
+                  read_release_gate_word(MAX_WORDS/2) == 72'h0 &&
+                  read_release_gate_word(MAX_WORDS-1) == 72'h0);
 
             ready_wait_cycles = 0;
             while (!session_ready && ready_wait_cycles < 200) begin

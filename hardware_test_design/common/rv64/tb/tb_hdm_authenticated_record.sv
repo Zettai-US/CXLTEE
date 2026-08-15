@@ -6,6 +6,7 @@ module tb_hdm_authenticated_record;
     localparam logic [31:0] EPOCH      = 32'h0000_0007;
     localparam logic        DIRECTION  = 1'b0;
     localparam logic [15:0] STREAM_ID  = 16'h0042;
+    localparam int          MAX_RECORD_BEATS = 512;
 
     logic clk = 1'b0;
     always #2 clk = ~clk;
@@ -55,24 +56,28 @@ module tb_hdm_authenticated_record;
     logic [63:0] expected_sequence;
 
     hdm_authenticated_record #(
-        .MAX_RECORD_BYTES(64)
+        .MAX_RECORD_BYTES(4096)
     ) dut (.*);
 
     int errors = 0;
     int output_beats = 0;
-    logic [63:0] captured_data [0:7];
-    logic [7:0]  captured_keep [0:7];
-    logic        captured_last [0:7];
+    int accepted_pulses = 0;
+    logic [63:0] captured_data [0:4095];
+    logic [7:0]  captured_keep [0:4095];
+    logic        captured_last [0:4095];
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
             output_beats <= 0;
+            accepted_pulses <= 0;
         end else if (out_valid && out_ready) begin
             captured_data[output_beats] <= out_data;
             captured_keep[output_beats] <= out_keep;
             captured_last[output_beats] <= out_last;
             output_beats <= output_beats + 1;
         end
+        if (rst_n && record_accepted)
+            accepted_pulses <= accepted_pulses + 1;
     end
 
     task automatic check(input string name, input logic condition);
@@ -86,6 +91,22 @@ module tb_hdm_authenticated_record;
 
     task automatic wait_cycles(input int count);
         repeat (count) @(posedge clk);
+    endtask
+
+    task automatic wait_for_output_count(
+        input int target_count,
+        input int timeout_cycles
+    );
+        int cycle_count;
+        begin
+            cycle_count = 0;
+            while (output_beats < target_count &&
+                   cycle_count < timeout_cycles) begin
+                @(posedge clk);
+                #1;
+                cycle_count++;
+            end
+        end
     endtask
 
     task automatic configure_session(input logic [63:0] initial_sequence);
@@ -153,6 +174,177 @@ module tb_hdm_authenticated_record;
         clear_errors = 1'b0;
     endtask
 
+    function automatic logic [63:0] max_record_word(input int word_index);
+        max_record_word = 64'hcafe_5a5a_0000_0000 ^ 64'(word_index);
+    endfunction
+
+    task automatic check_max_output_word(
+        input int word_index,
+        input string label_text
+    );
+        logic expected_last;
+        begin
+            expected_last = word_index == MAX_RECORD_BEATS - 1;
+            if (!out_valid || out_data != max_record_word(word_index) ||
+                out_keep != 8'hff || out_last != expected_last) begin
+                $display("FAIL: %s word %0d valid=%0b data=%016x keep=%02x last=%0b",
+                         label_text, word_index, out_valid, out_data, out_keep,
+                         out_last);
+                errors++;
+            end
+        end
+    endtask
+
+    task automatic capture_max_record(input logic [63:0] seq);
+        int word_index;
+        begin
+            begin_record(seq, 16'd4096, {EPOCH, seq});
+            for (word_index = 0; word_index < MAX_RECORD_BEATS;
+                 word_index++) begin
+                send_beat(max_record_word(word_index), 8'hff,
+                          word_index == MAX_RECORD_BEATS - 1);
+            end
+        end
+    endtask
+
+    task automatic release_max_record(
+        input bit exercise_stalls,
+        input string label_text
+    );
+        int word_index;
+        int stall_cycle;
+        bit stall_word;
+        begin
+            for (word_index = 0; word_index < MAX_RECORD_BEATS;
+                 word_index++) begin
+                while (!out_valid)
+                    @(negedge clk);
+                stall_word = exercise_stalls &&
+                             (word_index == 0 || word_index == 255 ||
+                              word_index == 511);
+                if (stall_word) begin
+                    out_ready = 1'b0;
+                    for (stall_cycle = 0; stall_cycle < 8;
+                         stall_cycle++) begin
+                        @(posedge clk);
+                        #1;
+                        check_max_output_word(word_index, label_text);
+                    end
+                end
+                @(negedge clk);
+                check_max_output_word(word_index, label_text);
+                out_ready = 1'b1;
+                @(posedge clk);
+                #1;
+                if (word_index == 0 || word_index == 254 ||
+                    word_index == 510) begin
+                    if (out_valid) begin
+                        $display("FAIL: %s word %0d bypassed synchronous prefetch",
+                                 label_text, word_index + 1);
+                        errors++;
+                    end
+                end
+                @(negedge clk);
+                out_ready = 1'b0;
+            end
+        end
+    endtask
+
+    task automatic zeroize_at_max_prefetch(
+        input int target_word,
+        input logic [63:0] seq
+    );
+        int word_index;
+        int scrub_cycle;
+        int output_before_zeroize;
+        int accepts_before_zeroize;
+        int fresh_output_base;
+        string label_text;
+        begin
+            label_text = $sformatf("zeroize prefetch word %0d", target_word);
+            configure_session(seq);
+            out_ready = 1'b0;
+            capture_max_record(seq);
+            send_auth(1'b1);
+
+            // For word zero, send_auth returns during the first prefetch.
+            // For later targets, stop immediately after accepting the prior
+            // word, when the public output is suppressed for the next read.
+            for (word_index = 0; word_index < target_word; word_index++) begin
+                while (!out_valid)
+                    @(negedge clk);
+                check_max_output_word(word_index, label_text);
+                out_ready = 1'b1;
+                @(posedge clk);
+                #1;
+                @(negedge clk);
+                out_ready = 1'b0;
+            end
+
+            output_before_zeroize = output_beats;
+            // Include an auth-time pulse already visible in this half-cycle;
+            // the clocked monitor accounts for it at the following edge.
+            accepts_before_zeroize = accepted_pulses + int'(record_accepted);
+            zeroize = 1'b1;
+            #1;
+            check($sformatf("%s suppresses output immediately", label_text),
+                  !out_valid);
+
+            // The auth-time acceptance pulse may already have armed the K2
+            // engine. Once zeroize is visible it must never be repeated.
+            @(posedge clk);
+            #1;
+            check($sformatf("%s does not acknowledge early", label_text),
+                  !zeroize_done);
+            for (scrub_cycle = 0; scrub_cycle < MAX_RECORD_BEATS - 1;
+                 scrub_cycle++) begin
+                @(posedge clk);
+                #1;
+                if (zeroize_done) begin
+                    $display("FAIL: %s scrub completed at cycle %0d of %0d",
+                             label_text, scrub_cycle + 1, MAX_RECORD_BEATS);
+                    errors++;
+                end
+                if (out_valid) begin
+                    $display("FAIL: %s exposed output during scrub cycle %0d",
+                             label_text, scrub_cycle + 1);
+                    errors++;
+                end
+            end
+            @(posedge clk);
+            #1;
+            check($sformatf("%s scrubs full occupied high-water count",
+                            label_text),
+                  zeroize_done);
+            check($sformatf("%s emits no aborted output after zeroize",
+                            label_text),
+                  output_beats == output_before_zeroize);
+            check($sformatf("%s emits no acceptance pulse after zeroize",
+                            label_text),
+                  accepted_pulses == accepts_before_zeroize);
+
+            @(negedge clk);
+            zeroize = 1'b0;
+            configure_session(seq);
+            fresh_output_base = output_beats;
+            capture_max_record(seq);
+            out_ready = 1'b0;
+            send_auth(1'b1);
+            check($sformatf("%s fresh record waits for synchronous prefetch",
+                            label_text),
+                  !out_valid);
+            release_max_record(1'b0,
+                               $sformatf("%s fresh session", label_text));
+            wait_cycles(2);
+            check($sformatf("%s fresh session releases all 512 words",
+                            label_text),
+                  output_beats == fresh_output_base + MAX_RECORD_BEATS);
+            check($sformatf("%s fresh session advances sequence exactly once",
+                            label_text),
+                  expected_sequence == seq + 64'd1);
+        end
+    endtask
+
     initial begin
         session_valid       = 1'b0;
         session_id_in       = '0;
@@ -196,7 +388,7 @@ module tb_hdm_authenticated_record;
         check("accepted record respects downstream backpressure", output_beats == 0);
         check("authenticated record is eligible for release", record_accepted == 1'b0);
         out_ready = 1'b1;
-        wait_cycles(4);
+        wait_for_output_count(2, 20);
         check("valid record releases two beats", output_beats == 2);
         check("valid record preserves first data", captured_data[0] == 64'h1111_2222_3333_4444);
         check("valid record preserves second data", captured_data[1] == 64'haaaa_bbbb_cccc_dddd);
@@ -237,7 +429,7 @@ module tb_hdm_authenticated_record;
         begin_record(64'd1, 16'd5, {EPOCH, 64'd1});
         send_beat(64'h0000_00ee_ddcc_bbaa, 8'h1f, 1'b1);
         send_auth(1'b1);
-        wait_cycles(3);
+        wait_for_output_count(3, 10);
         check("partial final beat releases once", output_beats == 3);
         check("partial final keep preserved", captured_keep[2] == 8'h1f);
         check("second valid record advances sequence", expected_sequence == 64'd2);
@@ -249,6 +441,35 @@ module tb_hdm_authenticated_record;
         check("replay releases zero beats", output_beats == 3);
         check("replay sets sequence error", error_status[1] == 1'b1);
         check("replay leaves sequence unchanged", expected_sequence == 64'd2);
+
+        // A maximum-sized record proves the 512-entry addressing boundary.
+        // The public output must expose a real synchronous-prefetch bubble,
+        // then remain bit-exact and stable through long backpressure at the
+        // first, middle-boundary, and final words.
+        clear_sticky_errors();
+        configure_session(64'd100);
+        out_ready = 1'b0;
+        capture_max_record(64'd100);
+        send_auth(1'b1);
+        check("maximum record has no asynchronous first-word release",
+              !out_valid);
+        @(posedge clk);
+        #1;
+        check("maximum record waits for synchronous RAM result", !out_valid);
+        release_max_record(1'b1, "maximum record backpressure");
+        wait_cycles(2);
+        check("maximum record releases exactly 512 words",
+              output_beats == 3 + MAX_RECORD_BEATS);
+        check("maximum record marks only word 511 last",
+              !captured_last[3] && !captured_last[3 + 255] &&
+              captured_last[3 + 511]);
+        check("maximum record advances sequence", expected_sequence == 64'd101);
+
+        // Abort each synchronous-prefetch boundary, demand the full 512-word
+        // high-water scrub, and then reuse the gate with the identical record.
+        zeroize_at_max_prefetch(0,   64'd200);
+        zeroize_at_max_prefetch(255, 64'd300);
+        zeroize_at_max_prefetch(511, 64'd400);
 
         if (errors == 0) begin
             $display("ALL hdm_authenticated_record TESTS PASSED");

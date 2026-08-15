@@ -88,6 +88,7 @@ module hdm_authenticated_record #(
         ST_IDLE,
         ST_CAPTURE,
         ST_WAIT_AUTH,
+        ST_PREFETCH,
         ST_RELEASE,
         ST_DROP_DATA,
         ST_DROP_AUTH,
@@ -102,8 +103,17 @@ module hdm_authenticated_record #(
     logic        active_direction;
     logic [15:0] active_stream_id;
 
-    logic [DATA_W-1:0] record_data [0:MAX_RECORD_BEATS-1];
-    logic [BYTES_PER_BEAT-1:0] record_keep [0:MAX_RECORD_BEATS-1];
+    logic                 record_ram_wr_en;
+    logic [INDEX_W-1:0]   record_ram_wr_addr;
+    logic [71:0]          record_ram_wr_data;
+    logic                 record_ram_rd_en;
+    logic [INDEX_W-1:0]   record_ram_rd_addr;
+    logic [71:0]          record_ram_rd_data;
+
+    logic [71:0] output_word;
+    logic [15:0] output_word_index;
+    logic output_word_valid;
+    logic prefetch_pending;
 
     logic [15:0] expected_beats;
     logic [15:0] captured_beats;
@@ -114,6 +124,16 @@ module hdm_authenticated_record #(
     logic zeroize_seen;
     logic scrub_is_zeroize;
     logic [BYTES_PER_BEAT-1:0] expected_final_keep;
+
+    cxltee_secure_sync_ram #(
+        .WIDTH(72), .DEPTH(MAX_RECORD_BEATS)
+    ) u_record_word_ram (
+        .clk(clk),
+        .wr_en(record_ram_wr_en), .wr_addr(record_ram_wr_addr),
+        .wr_data(record_ram_wr_data),
+        .rd_en(record_ram_rd_en), .rd_addr(record_ram_rd_addr),
+        .rd_data(record_ram_rd_data)
+    );
 
     wire session_fire = session_valid && session_ready;
     wire record_fire  = record_valid && record_ready;
@@ -164,11 +184,41 @@ module hdm_authenticated_record #(
     assign auth_ready = interface_open &&
                         (state == ST_WAIT_AUTH || state == ST_DROP_AUTH);
 
-    assign out_valid = interface_open && state == ST_RELEASE;
-    assign out_data = out_valid ? record_data[INDEX_W'(release_index)] : '0;
-    assign out_keep = out_valid ? record_keep[INDEX_W'(release_index)] : '0;
+    assign out_valid = interface_open && state == ST_RELEASE &&
+                       output_word_valid;
+    assign out_data = out_valid ? output_word[63:0] : '0;
+    assign out_keep = out_valid ? output_word[71:64] : '0;
     assign out_last = out_valid &&
-                      release_index == expected_beats - 16'd1;
+                      output_word_index == captured_beats - 16'd1;
+
+    always_comb begin
+        record_ram_wr_en = 1'b0;
+        record_ram_wr_addr = '0;
+        record_ram_wr_data = 72'h0;
+        record_ram_rd_en = 1'b0;
+        record_ram_rd_addr = INDEX_W'(release_index);
+
+        if (interface_open && state == ST_CAPTURE && data_fire &&
+            data_last == (captured_beats == expected_beats - 16'd1) &&
+            data_keep == ((captured_beats == expected_beats - 16'd1) ?
+                          expected_final_keep : 8'hff)) begin
+            record_ram_wr_en = 1'b1;
+            record_ram_wr_addr = INDEX_W'(captured_beats);
+            record_ram_wr_data = {data_keep, data};
+        end else if (interface_open && state == ST_PREFETCH &&
+                     !prefetch_pending) begin
+            record_ram_rd_en = 1'b1;
+            record_ram_rd_addr = INDEX_W'(release_index);
+        end else if (interface_open && state == ST_RELEASE && out_fire) begin
+            record_ram_wr_en = 1'b1;
+            record_ram_wr_addr = INDEX_W'(output_word_index);
+            record_ram_wr_data = 72'h0;
+        end else if (rst_n && state == ST_SCRUB && scrub_count != 16'h0) begin
+            record_ram_wr_en = 1'b1;
+            record_ram_wr_addr = INDEX_W'(scrub_index);
+            record_ram_wr_data = 72'h0;
+        end
+    end
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -182,6 +232,10 @@ module hdm_authenticated_record #(
             expected_beats <= 16'h0;
             captured_beats <= 16'h0;
             release_index <= 16'h0;
+            output_word <= 72'h0;
+            output_word_index <= 16'h0;
+            output_word_valid <= 1'b0;
+            prefetch_pending <= 1'b0;
             scrub_index <= 16'h0;
             scrub_count <= 16'(MAX_RECORD_BEATS);
             zeroize_active <= 1'b1;
@@ -212,6 +266,10 @@ module hdm_authenticated_record #(
                 expected_sequence <= 64'h0;
                 expected_beats <= 16'h0;
                 release_index <= 16'h0;
+                output_word <= 72'h0;
+                output_word_index <= 16'h0;
+                output_word_valid <= 1'b0;
+                prefetch_pending <= 1'b0;
                 expected_final_keep <= '0;
                 error_status <= 8'h0;
                 // Reset installs a stronger full-depth scrub before zeroize
@@ -245,6 +303,8 @@ module hdm_authenticated_record #(
                 ST_IDLE: begin
                     captured_beats <= 16'h0;
                     release_index <= 16'h0;
+                    output_word_valid <= 1'b0;
+                    prefetch_pending <= 1'b0;
                     scrub_index <= 16'h0;
                     scrub_count <= 16'h0;
 
@@ -281,8 +341,6 @@ module hdm_authenticated_record #(
                             else
                                 state <= ST_DROP_DATA;
                         end else begin
-                            record_data[INDEX_W'(captured_beats)] <= data;
-                            record_keep[INDEX_W'(captured_beats)] <= data_keep;
                             captured_beats <= captured_beats + 16'd1;
                             if (data_last)
                                 state <= ST_WAIT_AUTH;
@@ -295,7 +353,9 @@ module hdm_authenticated_record #(
                         if (auth_pass) begin
                             release_index <= 16'h0;
                             record_accepted <= 1'b1;
-                            state <= ST_RELEASE;
+                            output_word_valid <= 1'b0;
+                            prefetch_pending <= 1'b0;
+                            state <= ST_PREFETCH;
                         end else begin
                             error_status[0] <= 1'b1;
                             record_rejected <= 1'b1;
@@ -307,15 +367,29 @@ module hdm_authenticated_record #(
                     end
                 end
 
+                ST_PREFETCH: begin
+                    output_word_valid <= 1'b0;
+                    if (!prefetch_pending) begin
+                        prefetch_pending <= 1'b1;
+                    end else begin
+                        output_word <= record_ram_rd_data;
+                        output_word_index <= release_index;
+                        output_word_valid <= 1'b1;
+                        prefetch_pending <= 1'b0;
+                        state <= ST_RELEASE;
+                    end
+                end
+
                 ST_RELEASE: begin
                     if (out_fire) begin
-                        record_data[INDEX_W'(release_index)] <= '0;
-                        record_keep[INDEX_W'(release_index)] <= '0;
-                        if (release_index == expected_beats - 16'd1) begin
+                        output_word_valid <= 1'b0;
+                        if (output_word_index == captured_beats - 16'd1) begin
                             expected_sequence <= expected_sequence + 64'd1;
                             state <= ST_IDLE;
                         end else begin
                             release_index <= release_index + 16'd1;
+                            prefetch_pending <= 1'b0;
+                            state <= ST_PREFETCH;
                         end
                     end
                 end
@@ -338,11 +412,11 @@ module hdm_authenticated_record #(
                 end
 
                 ST_SCRUB: begin
-                    record_data[INDEX_W'(scrub_index)] <= '0;
-                    record_keep[INDEX_W'(scrub_index)] <= '0;
                     if (scrub_index + 16'd1 >= scrub_count) begin
                         state <= ST_IDLE;
                         captured_beats <= 16'h0;
+                        output_word_valid <= 1'b0;
+                        prefetch_pending <= 1'b0;
                         scrub_index <= 16'h0;
                         scrub_count <= 16'h0;
                         if (scrub_is_zeroize) begin
