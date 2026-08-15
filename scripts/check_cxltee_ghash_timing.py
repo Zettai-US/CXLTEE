@@ -183,8 +183,8 @@ def count_setup_ghash_recurrences(
     )
 
 
-def parse_unconstrained_summary_count(text: str) -> int:
-    """Return the largest setup/hold pair count from an UCP summary."""
+def parse_unconstrained_summary_counts(text: str) -> tuple[int, int]:
+    """Return summed setup and hold pair counts from an UCP summary."""
     pattern = re.compile(
         r";\s*(?:Paths from Unconstrained Input Ports \(Pairs-Only\)|"
         r"Paths to Unconstrained Output Ports \(Pairs-Only\))\s*;\s*"
@@ -194,20 +194,29 @@ def parse_unconstrained_summary_count(text: str) -> int:
     matches = pattern.findall(text)
     if not matches:
         raise ReportError("truncated unconstrained-path endpoint report")
-    return max(int(value) for pair in matches for value in pair)
+    return (
+        sum(int(setup) for setup, _ in matches),
+        sum(int(hold) for _, hold in matches),
+    )
 
 
 def validate_unconstrained_evidence(
     sta_text: str, endpoint_text: str
 ) -> list[tuple[str, str]]:
-    sta_count = parse_unconstrained_summary_count(sta_text)
-    endpoint_count = parse_unconstrained_summary_count(endpoint_text)
+    sta_setup, sta_hold = parse_unconstrained_summary_counts(sta_text)
+    endpoint_setup, endpoint_hold = parse_unconstrained_summary_counts(endpoint_text)
     tables = parse_setup_path_tables(endpoint_text)
     rows = [row for _, table_rows in tables for row in table_rows]
-    if endpoint_count != len(rows) or sta_count != endpoint_count:
+    if (
+        endpoint_setup != len(rows)
+        or sta_setup != endpoint_setup
+        or sta_hold != endpoint_hold
+    ):
         raise ReportError(
             "unconstrained-path evidence count mismatch: "
-            f"STA={sta_count}, endpoint-summary={endpoint_count}, rows={len(rows)}"
+            f"STA-setup={sta_setup}, STA-hold={sta_hold}, "
+            f"endpoint-setup={endpoint_setup}, endpoint-hold={endpoint_hold}, "
+            f"rows={len(rows)}"
         )
     return rows
 
@@ -265,6 +274,11 @@ def parse_tcl_commands(text: str) -> list[tuple[int, str]]:
                 raise ReportError(
                     f"numeric Tcl escape sequence \\{character} is forbidden"
                 )
+            elif character in "[]":
+                # Preserve literal brackets so the indirection gate does not
+                # mistake escaped selector text for command substitution.
+                append("\\")
+                append(character)
             else:
                 append(character)
             continue
@@ -354,15 +368,100 @@ def parse_tcl_commands(text: str) -> list[tuple[int, str]]:
     return commands
 
 
+def project_owned_sdc_inputs(repo_root: Path) -> list[Path]:
+    """Return only explicit project SDC inputs, excluding generated-IP collateral."""
+    design_dir = repo_root / "hardware_test_design"
+    qsf = design_dir / "cxltyp2_ed.qsf"
+    if not qsf.is_file():
+        return []
+    assignment_re = re.compile(
+        r"^\s*set_global_assignment\s+-name\s+SDC_FILE\s+"
+        r"(?:\{([^}]+)\}|\"([^\"]+)\"|(\S+))",
+        re.I,
+    )
+    sources: set[Path] = set()
+    for line in qsf.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        match = assignment_re.match(line)
+        if match is None:
+            continue
+        value = next(group for group in match.groups() if group is not None)
+        if "$" in value:
+            continue
+        referenced = (design_dir / value).resolve()
+        if referenced.is_file():
+            sources.add(referenced)
+    return sorted(sources)
+
+
+def dynamic_timing_exception_reason(command: str) -> str | None:
+    """Reject Tcl substitutions that can hide a protected endpoint."""
+    if "$" in command:
+        return "variable substitution"
+    allowed_queries = {
+        "get_cells", "get_clocks", "get_keepers", "get_nets", "get_pins",
+        "get_ports", "get_registers",
+    }
+    for match in re.finditer(
+        r"(?<!\\)\[\s*([A-Za-z_][A-Za-z0-9_:]*)", command
+    ):
+        command_name = match.group(1).rsplit("::", 1)[-1].lower()
+        if command_name not in allowed_queries:
+            return f"non-whitelisted command substitution [{match.group(1)}]"
+    return None
+
+
+def timing_exception_commands(command: str) -> list[str]:
+    """Extract set_false/multicycle invocations from a parsed Tcl command/body."""
+    starts = list(
+        re.finditer(r"\bset_(?:false|multicycle)_path\b", command, re.I)
+    )
+    extracted: list[str] = []
+    for start in starts:
+        fragment: list[str] = []
+        brace_depth = 0
+        bracket_depth = 0
+        quoted = False
+        escaped = False
+        for character in command[start.start():]:
+            if escaped:
+                fragment.extend(("\\", character))
+                escaped = False
+                continue
+            if character == "\\":
+                escaped = True
+                continue
+            if character == '"':
+                quoted = not quoted
+            elif not quoted:
+                if character == "{":
+                    brace_depth += 1
+                elif character == "}" and brace_depth:
+                    brace_depth -= 1
+                elif character == "[":
+                    bracket_depth += 1
+                elif character == "]" and bracket_depth:
+                    bracket_depth -= 1
+                elif (
+                    character in ";\n"
+                    and brace_depth == 0
+                    and bracket_depth == 0
+                ):
+                    break
+            fragment.append(character)
+        if escaped:
+            fragment.append("\\")
+        extracted.append("".join(fragment).strip())
+    return extracted
+
+
 def timing_exception_violations(repo_root: Path) -> list[str]:
     violations: list[str] = []
     design_dir = repo_root / "hardware_test_design"
     if not design_dir.is_dir():
         return violations
-    sdc_files = [
-        path for path in effective_design_inputs(repo_root)
-        if path.suffix.lower() == ".sdc"
-    ]
+    sdc_files = project_owned_sdc_inputs(repo_root)
     for sdc in sdc_files:
         try:
             commands = parse_tcl_commands(
@@ -375,13 +474,22 @@ def timing_exception_violations(repo_root: Path) -> list[str]:
             continue
 
         for line_number, active in commands:
-            if re.search(r"\bset_(?:false|multicycle)_path\b", active, re.I) is None:
-                continue
-            if any(name.lower() in active.lower() for name in PROTECTED_HIERARCHIES):
-                violations.append(
-                    f"timing exception targets secure datapath: {sdc}:{line_number}: "
-                    f"{active.strip()}"
-                )
+            for exception in timing_exception_commands(active):
+                dynamic_reason = dynamic_timing_exception_reason(exception)
+                if dynamic_reason is not None:
+                    violations.append(
+                        f"dynamic timing exception is not allowed: "
+                        f"{sdc}:{line_number}: {dynamic_reason}: {exception}"
+                    )
+                    continue
+                if any(
+                    name.lower() in exception.lower()
+                    for name in PROTECTED_HIERARCHIES
+                ):
+                    violations.append(
+                        f"timing exception targets secure datapath: "
+                        f"{sdc}:{line_number}: {exception}"
+                    )
     return violations
 
 

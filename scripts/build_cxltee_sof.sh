@@ -12,6 +12,12 @@ qsf="${design_dir}/${revision}.qsf"
 sof="${design_dir}/output_files/${revision}.sof"
 sta_report="${design_dir}/output_files/${revision}.sta.rpt"
 fitter_seed="${CXLTEE_FITTER_SEED:-1}"
+signoff_staging_dir="${CXLTEE_SIGNOFF_STAGING_DIR:?CXLTEE_SIGNOFF_STAGING_DIR is required}"
+
+if [[ ! -d "${signoff_staging_dir}" ]]; then
+    echo "ERROR: sign-off staging directory does not exist: ${signoff_staging_dir}" >&2
+    exit 66
+fi
 
 security_input_hash() {
     (
@@ -177,6 +183,24 @@ fi
 
 cd "${repo_root}"
 python3 scripts/check_one_slice_pin_contract.py --artifact
+
+gated_artifacts=(
+    "${revision}.syn.rpt"
+    "${revision}.fit.rpt"
+    "${revision}.fit.summary"
+    "${revision}.sta.rpt"
+    "${revision}.sta.summary"
+    "${revision}.sta.unconstrained.rpt"
+    "${revision}.sof"
+)
+for artifact in "${gated_artifacts[@]}"; do
+    source_path="${design_dir}/output_files/${artifact}"
+    if [[ ! -s "${source_path}" ]]; then
+        echo "ERROR: gated build omitted ${source_path}" >&2
+        exit 66
+    fi
+    cp -- "${source_path}" "${signoff_staging_dir}/${artifact}"
+done
 
 printf 'CXLTEE_SOF_PREEXISTED=%s OLD_HASH=%s OLD_MTIME=%s\n' \
     "${sof_existed_before}" "${sof_hash_before:-none}" "${sof_mtime_before:-none}"

@@ -215,6 +215,27 @@ def unconstrained_paths_report(endpoint: str | None = None) -> str:
     )
 
 
+def unconstrained_two_category_report() -> str:
+    """Nonzero input/output unconstrained paths, with hold tracked separately."""
+    return (
+        "; Unconstrained Paths Summary ;\n"
+        "; Property ; Setup ; Hold ;\n"
+        "; Illegal Clocks ; 0 ; 0 ;\n"
+        "; Unconstrained Clocks ; 0 ; 0 ;\n"
+        "; Unconstrained Input Ports ; 0 ; 0 ;\n"
+        "; Paths from Unconstrained Input Ports (Pairs-Only) ; 1 ; 2 ;\n"
+        "; Unconstrained Output Ports ; 0 ; 0 ;\n"
+        "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 2 ;\n"
+        "Report Timing: Found 3 setup paths (0 violated).  "
+        "Worst case slack is 0.000\n\n"
+        "; Summary of Paths ;\n"
+        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+        "; 0.000 ; top|input_source ; top|ordinary_sink0 ; <none> ; coreclk ;\n"
+        "; 0.000 ; top|ordinary_source ; top|output_sink1 ; coreclk ; <none> ;\n"
+        "; 0.000 ; top|ordinary_source ; top|output_sink2 ; coreclk ; <none> ;\n"
+    )
+
+
 def secure_ram_table(*, fitted: bool) -> str:
     header = (
         "; Name ; Type ; Mode ; Clock Mode ; Port A Depth ; Port A Width ; "
@@ -379,6 +400,35 @@ class TimingGateTest(unittest.TestCase):
         )
         self.assert_rejected("unconstrained-path evidence count mismatch")
 
+    def test_sums_input_and_output_unconstrained_counts_and_checks_hold(self) -> None:
+        report = unconstrained_two_category_report()
+        for suffix in ("sta.rpt", UNCONSTRAINED_SUFFIX):
+            path = self.report_dir / f"{PREFIX}.{suffix}"
+            path.write_text(report if suffix == UNCONSTRAINED_SUFFIX else (
+                timing_report().split("; Unconstrained Paths Summary", 1)[0]
+                + report
+            ), encoding="utf-8")
+            os.utime(path, (200, 200))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_hold_count_mismatch_even_when_setup_totals_match(self) -> None:
+        endpoint = unconstrained_two_category_report()
+        sta = endpoint.replace(
+            "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 2 ;",
+            "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 1 ;",
+        )
+        (self.report_dir / f"{PREFIX}.sta.rpt").write_text(
+            timing_report().split("; Unconstrained Paths Summary", 1)[0] + sta,
+            encoding="utf-8",
+        )
+        (self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").write_text(
+            endpoint, encoding="utf-8"
+        )
+        for suffix in ("sta.rpt", UNCONSTRAINED_SUFFIX):
+            os.utime(self.report_dir / f"{PREFIX}.{suffix}", (200, 200))
+        self.assert_rejected("unconstrained-path evidence count mismatch")
+
     def test_rejects_stale_unconstrained_endpoint_artifact(self) -> None:
         endpoint_report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
         os.utime(endpoint_report, (50, 50))
@@ -433,6 +483,46 @@ class TimingGateTest(unittest.TestCase):
                 self.assertEqual(
                     result.returncode, 0, result.stdout + result.stderr
                 )
+
+    def test_rejects_dynamic_timing_exception_indirection(self) -> None:
+        commands = {
+            "variable": "set_false_path -to [get_cells $target]\n",
+            "format": "set_false_path -to [get_cells [format {%s} ordinary_sink]]\n",
+            "concat": "set_false_path -to [get_cells [concat ordinary sink]]\n",
+            "alias_proc": "set_false_path -to [secure_endpoint_alias ordinary_sink]\n",
+        }
+        for kind, command in commands.items():
+            with self.subTest(kind=kind):
+                self.sdc.write_text(command, encoding="utf-8")
+                os.utime(self.sdc, (100, 100))
+                self.assert_rejected("dynamic timing exception")
+
+    def test_ignores_generated_vendor_dynamic_sdc_not_owned_by_project(self) -> None:
+        vendor_sdc = (
+            self.repo_root / "hardware_test_design" / "generated_ip" / "vendor.sdc"
+        )
+        vendor_sdc.parent.mkdir(parents=True)
+        vendor_sdc.write_text(
+            "set_false_path -to [get_cells $vendor_internal_target]\n",
+            encoding="utf-8",
+        )
+        os.utime(vendor_sdc, (50, 50))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_accepts_dynamic_control_logic_around_literal_exception(self) -> None:
+        self.sdc.write_text(
+            "proc install_debug_exception {} {\n"
+            "    if {$debug_enabled && [get_collection_size [get_ports clk]]} {\n"
+            "        set_false_path -from [get_ports {debug_in}] "
+            "-to [get_ports {debug_out}]\n"
+            "    }\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_rejects_multiline_secure_timing_exception(self) -> None:
         self.sdc.write_text(
@@ -833,7 +923,9 @@ class FakeQuartusBuildTest(unittest.TestCase):
         )
         self.asm_marker = Path(self.tempdir.name) / "asm-ran"
         self.fit_args = Path(self.tempdir.name) / "fit-args"
-        self.build_log = Path(self.tempdir.name) / "build.log"
+        self.staging = Path(self.tempdir.name) / "signoff-staging"
+        self.staging.mkdir()
+        self.build_log = self.staging / "build.log"
         self.build_log.write_text("fake build log\n", encoding="utf-8")
         self.write_executable(
             self.fake_quartus / "quartus_asm",
@@ -862,6 +954,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
         asm_touches_sof: bool = False,
         fitter_seed: int = 1,
         provide_build_log: bool = True,
+        provide_staging_dir: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env.update(
@@ -880,6 +973,10 @@ class FakeQuartusBuildTest(unittest.TestCase):
             env["CXLTEE_BUILD_LOG"] = str(self.build_log)
         else:
             env.pop("CXLTEE_BUILD_LOG", None)
+        if provide_staging_dir:
+            env["CXLTEE_SIGNOFF_STAGING_DIR"] = str(self.staging)
+        else:
+            env.pop("CXLTEE_SIGNOFF_STAGING_DIR", None)
         Path(env["TMPDIR"]).mkdir()
         return subprocess.run(
             [str(self.scripts / BUILD_SCRIPT.name)],
@@ -925,6 +1022,12 @@ class FakeQuartusBuildTest(unittest.TestCase):
         self.assertIn("CXLTEE_BUILD_LOG is required", result.stdout + result.stderr)
         self.assertFalse(self.asm_marker.exists())
 
+    def test_missing_signoff_staging_dir_fails_closed(self) -> None:
+        result = self.run_build(provide_staging_dir=False)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("CXLTEE_SIGNOFF_STAGING_DIR is required", result.stdout + result.stderr)
+        self.assertFalse(self.asm_marker.exists())
+
     def test_unchanged_preexisting_sof_is_rejected_after_assembler(self) -> None:
         sof = self.output / f"{PREFIX}.sof"
         sof.write_bytes(b"stale-sof")
@@ -940,6 +1043,11 @@ class FakeQuartusBuildTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(self.asm_marker.exists())
         self.assertIn("CXLTEE_SOF_PREEXISTED=0", result.stdout)
+        for suffix in (
+            "syn.rpt", "fit.rpt", "fit.summary", "sta.rpt", "sta.summary",
+            UNCONSTRAINED_SUFFIX, "sof",
+        ):
+            self.assertTrue((self.staging / f"{PREFIX}.{suffix}").is_file())
 
     def test_touched_preexisting_sof_with_identical_hash_is_rejected(self) -> None:
         sof = self.output / f"{PREFIX}.sof"
@@ -958,9 +1066,25 @@ class TwoSeedSignoffTest(unittest.TestCase):
         self.root = Path(self.tempdir.name) / "repo"
         self.scripts = self.root / "scripts"
         self.output = self.root / "hardware_test_design" / "output_files"
+        self.fixtures = Path(self.tempdir.name) / "fixtures"
         self.scripts.mkdir(parents=True)
         self.output.mkdir(parents=True)
+        self.fixtures.mkdir()
         shutil.copy2(SIGNOFF_SCRIPT, self.scripts / SIGNOFF_SCRIPT.name)
+        shutil.copy2(CHECKER, self.scripts / CHECKER.name)
+        shutil.copy2(STRUCTURE_CHECKER, self.scripts / STRUCTURE_CHECKER.name)
+        fixture_contents = {
+            "syn.rpt": secure_ram_table(fitted=False),
+            "fit.rpt": fit_report() + secure_ram_table(fitted=True),
+            "fit.summary": fit_summary(),
+            "sta.rpt": timing_report(),
+            "sta.summary": timing_summary(),
+            UNCONSTRAINED_SUFFIX: unconstrained_paths_report(),
+        }
+        for suffix, content in fixture_contents.items():
+            (self.fixtures / f"{PREFIX}.{suffix}").write_text(
+                content, encoding="utf-8"
+            )
         self.calls = Path(self.tempdir.name) / "calls"
         FakeQuartusBuildTest.write_executable(
             self.scripts / BUILD_SCRIPT.name,
@@ -970,24 +1094,40 @@ class TwoSeedSignoffTest(unittest.TestCase):
             "printf '%s\\n' \"${seed}\" >> \"${FAKE_CALLS:?}\"\n"
             "if [[ \"${seed}\" == \"${FAKE_FAIL_SEED:-none}\" ]]; then exit 42; fi\n"
             ": \"${CXLTEE_BUILD_LOG:?}\"\n"
-            "for suffix in fit.rpt fit.summary sta.rpt sta.summary sof; do\n"
-            "  printf 'seed=%s artifact=%s\\n' \"${seed}\" \"${suffix}\" > "
-            "\"hardware_test_design/output_files/cxltyp2_ed.${suffix}\"\n"
+            "staging=${CXLTEE_SIGNOFF_STAGING_DIR:?}\n"
+            "for suffix in syn.rpt fit.rpt fit.summary sta.rpt sta.summary "
+            "sta.unconstrained.rpt; do\n"
+            "  cp \"${FAKE_FIXTURES:?}/cxltyp2_ed.${suffix}\" "
+            "\"${staging}/cxltyp2_ed.${suffix}\"\n"
             "done\n"
+            "sof_seed=${seed}\n"
+            "if [[ \"${FAKE_SAME_SOF:-0}\" == 1 ]]; then sof_seed=constant; fi\n"
+            "printf 'sof=%s\\n' \"${sof_seed}\" > \"${staging}/cxltyp2_ed.sof\"\n"
             "printf 'CXLTEE_FITTER_SEED=%s\\n' \"${seed}\"\n"
-            "printf 'CXLTEE_SECURITY_INPUT_HASH=%064d\\n' \"${seed}\"\n",
+            "hash_seed=7\n"
+            "if [[ \"${FAKE_HASH_MISMATCH:-0}\" == 1 ]]; then hash_seed=${seed}; fi\n"
+            "printf 'CXLTEE_SECURITY_INPUT_HASH=%064d\\n' \"${hash_seed}\"\n"
+            "printf 'CXLTEE_SOF=%s SIZE=8 MTIME=fake\\n' "
+            "\"${staging}/cxltyp2_ed.sof\"\n",
         )
 
     def tearDown(self) -> None:
         self.tempdir.cleanup()
 
     def run_signoff(
-        self, *seeds: int, fail_seed: int | None = None
+        self,
+        *seeds: int,
+        fail_seed: int | None = None,
+        hash_mismatch: bool = False,
+        same_sof: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["FAKE_CALLS"] = str(self.calls)
+        env["FAKE_FIXTURES"] = str(self.fixtures)
         if fail_seed is not None:
             env["FAKE_FAIL_SEED"] = str(fail_seed)
+        env["FAKE_HASH_MISMATCH"] = "1" if hash_mismatch else "0"
+        env["FAKE_SAME_SOF"] = "1" if same_sof else "0"
         command = [str(self.scripts / SIGNOFF_SCRIPT.name)]
         command.extend(str(seed) for seed in seeds)
         return subprocess.run(
@@ -1005,13 +1145,20 @@ class TwoSeedSignoffTest(unittest.TestCase):
         self.assertEqual(self.calls.read_text(encoding="utf-8").splitlines(), ["1", "17"])
         for seed in (1, 17):
             archive = self.root / "hardware_test_design" / "signoff" / f"seed-{seed}"
-            for suffix in ("fit.rpt", "fit.summary", "sta.rpt", "sta.summary", "sof"):
+            for suffix in (
+                "syn.rpt", "fit.rpt", "fit.summary", "sta.rpt", "sta.summary",
+                UNCONSTRAINED_SUFFIX, "sof",
+            ):
                 self.assertTrue((archive / f"{PREFIX}.{suffix}").is_file())
             self.assertTrue((archive / "build.log").is_file())
             self.assertTrue((archive / "metadata.txt").is_file())
             hashes = (archive / "sha256sum.txt").read_text(encoding="utf-8")
             self.assertIn(f"{PREFIX}.sof", hashes)
             self.assertIn("metadata.txt", hashes)
+        self.assertEqual(
+            result.stdout.count("CXLTEE_SECURE_DATAPATH_STRUCTURE=PASS"), 2
+        )
+        self.assertEqual(result.stdout.count("CXLTEE_GHASH_TIMING_GATE=PASS"), 2)
 
     def test_first_failed_seed_stops_before_second_build(self) -> None:
         result = self.run_signoff(1, 17, fail_seed=1)
@@ -1020,6 +1167,33 @@ class TwoSeedSignoffTest(unittest.TestCase):
         self.assertFalse(
             (self.root / "hardware_test_design" / "signoff" / "seed-17").exists()
         )
+
+    def test_rejects_security_input_hash_mismatch_without_publishing_second(self) -> None:
+        result = self.run_signoff(1, 17, hash_mismatch=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("security-input hash differs", result.stdout + result.stderr)
+        signoff = self.root / "hardware_test_design" / "signoff"
+        self.assertTrue((signoff / "seed-1").is_dir())
+        self.assertFalse((signoff / "seed-17").exists())
+
+    def test_rejects_identical_sof_hash_without_publishing_second(self) -> None:
+        result = self.run_signoff(1, 17, same_sof=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SOF hash is identical", result.stdout + result.stderr)
+        signoff = self.root / "hardware_test_design" / "signoff"
+        self.assertTrue((signoff / "seed-1").is_dir())
+        self.assertFalse((signoff / "seed-17").exists())
+
+    def test_failed_rebuild_preserves_prior_published_seed(self) -> None:
+        published = (
+            self.root / "hardware_test_design" / "signoff" / "seed-1"
+        )
+        published.mkdir(parents=True)
+        marker = published / "prior-marker"
+        marker.write_text("keep\n", encoding="utf-8")
+        result = self.run_signoff(1, fail_seed=1)
+        self.assertEqual(result.returncode, 42, result.stdout + result.stderr)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "keep\n")
 
 
 if __name__ == "__main__":
