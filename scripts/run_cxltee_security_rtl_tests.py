@@ -101,6 +101,124 @@ TESTS = {
 }
 
 
+def _instance_body(source: str, instance: str) -> str:
+    marker = f"{instance} ("
+    if source.count(marker) != 1:
+        raise RuntimeError(f"top: expected exactly one {instance} instance")
+    return source.split(marker, 1)[1].split(");", 1)[0]
+
+
+def _simple_pin_map(instance: str, body: str) -> dict[str, str]:
+    pins = re.findall(r"\.(\w+)\s*\(\s*(\w+)\s*\)", body)
+    pin_map = dict(pins)
+    if len(pin_map) != len(pins):
+        raise RuntimeError(f"top: {instance} has duplicate simple pins")
+    return pin_map
+
+
+def audit_top_reset_structure(top: str) -> None:
+    """Pin reset owners to their exact clock, source, output, and consumer."""
+    reset_owners = {
+        "u_rst_sync_secure_writer": "secure_writer_rst_n_sync",
+        "u_rst_sync_hdm1_error": "hdm1_error_rst_n_sync",
+    }
+    for instance, output in reset_owners.items():
+        if top.count(f"reset_sync {instance} (") != 1:
+            raise RuntimeError(f"top: expected exactly one {instance}")
+        body = _instance_body(top, instance)
+        pins = _simple_pin_map(instance, body)
+        expected = {
+            "clk": "ip2hdm_clk",
+            "rst_n_async": "ip2hdm_reset_n",
+            "rst_n_sync": output,
+        }
+        if pins != expected:
+            raise RuntimeError(
+                f"top: {instance} pins {pins} do not match {expected}"
+            )
+        # Declaration, synchronizer output, and exactly one functional reset
+        # consumer are the only allowed occurrences of each local reset net.
+        if len(re.findall(rf"\b{re.escape(output)}\b", top)) != 3:
+            raise RuntimeError(f"top: {output} must have exactly one consumer")
+
+    writer = _instance_body(top, "u_hdm0_secure_writer")
+    responder = _instance_body(top, "u_hdm1_error_responder")
+    if _simple_pin_map("u_hdm0_secure_writer", writer).get("rst_n") != \
+            "secure_writer_rst_n_sync":
+        raise RuntimeError("top: secure writer reset consumer is not isolated")
+    if _simple_pin_map("u_hdm1_error_responder", responder).get("rst_n") != \
+            "hdm1_error_rst_n_sync":
+        raise RuntimeError("top: HDM1 responder reset consumer is not isolated")
+    if re.search(r"(?m)^\s*module\s+hdm_axi_error_responder\b", top):
+        raise RuntimeError("top: embedded hdm_axi_error_responder is forbidden")
+
+
+def mutation_test_reset_audit(top: str) -> None:
+    """Prove each exact top-level reset invariant rejects a one-line edit."""
+    mutations = {
+        "writer clock": (
+            "u_rst_sync_secure_writer (\n        .clk        (ip2hdm_clk)",
+            "u_rst_sync_secure_writer (\n        .clk        (sys_clk)",
+        ),
+        "writer async source": (
+            "u_rst_sync_secure_writer (\n        .clk        (ip2hdm_clk),\n"
+            "        .rst_n_async(ip2hdm_reset_n)",
+            "u_rst_sync_secure_writer (\n        .clk        (ip2hdm_clk),\n"
+            "        .rst_n_async(sys_rst_n_sync)",
+        ),
+        "writer sync output": (
+            ".rst_n_sync (secure_writer_rst_n_sync)",
+            ".rst_n_sync (hdm1_error_rst_n_sync)",
+        ),
+        "responder clock": (
+            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk)",
+            "u_rst_sync_hdm1_error (\n        .clk        (sys_clk)",
+        ),
+        "responder async source": (
+            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk),\n"
+            "        .rst_n_async(ip2hdm_reset_n)",
+            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk),\n"
+            "        .rst_n_async(sys_rst_n_sync)",
+        ),
+        "responder sync output": (
+            ".rst_n_sync (hdm1_error_rst_n_sync)",
+            ".rst_n_sync (secure_writer_rst_n_sync)",
+        ),
+        "writer consumer": (
+            ".rst_n                  (secure_writer_rst_n_sync)",
+            ".rst_n                  (cxl_rst_n_sync)",
+        ),
+        "responder consumer": (
+            ".rst_n    (hdm1_error_rst_n_sync)",
+            ".rst_n    (cxl_rst_n_sync)",
+        ),
+    }
+    for label, (old, new) in mutations.items():
+        if top.count(old) != 1:
+            raise RuntimeError(f"mutation fixture is not unique: {label}")
+        mutant = top.replace(old, new, 1)
+        try:
+            audit_top_reset_structure(mutant)
+        except RuntimeError:
+            continue
+        raise RuntimeError(f"reset audit missed mutation: {label}")
+
+    for output in ("secure_writer_rst_n_sync", "hdm1_error_rst_n_sync"):
+        mutant = top + f"\nwire extra_reset_consumer = {output};\n"
+        try:
+            audit_top_reset_structure(mutant)
+        except RuntimeError:
+            continue
+        raise RuntimeError(f"reset audit missed extra consumer: {output}")
+
+    mutant = top + "\nmodule hdm_axi_error_responder; endmodule\n"
+    try:
+        audit_top_reset_structure(mutant)
+    except RuntimeError:
+        return
+    raise RuntimeError("reset audit missed embedded responder mutation")
+
+
 def audit_reset_structure() -> None:
     """Reject reset-fanout mutations before invoking the simulators."""
     hierarchy = [
@@ -127,21 +245,8 @@ def audit_reset_structure() -> None:
             raise RuntimeError(f"{module}: internal state does not use local reset")
 
     top = (RV64 / "rv64_cxl_fpga_top.sv").read_text()
-    required_top_fragments = [
-        "logic        secure_writer_rst_n_sync;",
-        "logic        hdm1_error_rst_n_sync;",
-        "reset_sync u_rst_sync_secure_writer",
-        "reset_sync u_rst_sync_hdm1_error",
-        ".rst_n                  (secure_writer_rst_n_sync)",
-        ".rst_n    (hdm1_error_rst_n_sync)",
-    ]
-    for fragment in required_top_fragments:
-        if top.count(fragment) != 1:
-            raise RuntimeError(f"rv64_cxl_fpga_top.sv: reset separation missing: {fragment}")
-    responder_instance = top.split("u_hdm1_error_responder", 1)[1].split(");", 1)[0]
-    writer_instance = top.split("u_hdm0_secure_writer", 1)[1].split(");", 1)[0]
-    if "cxl_rst_n_sync" in responder_instance or "cxl_rst_n_sync" in writer_instance:
-        raise RuntimeError("top: secure owners still share cxl_rst_n_sync")
+    audit_top_reset_structure(top)
+    mutation_test_reset_audit(top)
 
     qsf = (ROOT / "hardware_test_design" / "cxltyp2_ed.qsf").read_text()
     required_sources = [

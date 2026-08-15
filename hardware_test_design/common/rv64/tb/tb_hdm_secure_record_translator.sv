@@ -321,6 +321,7 @@ module tb_hdm_secure_record_translator;
     endtask
 
     task automatic reset_configure;
+        int reset_wait_cycles;
         rst_n = 0;
         keys_valid = 1'b1;
         k1_key = K1;
@@ -334,13 +335,20 @@ module tb_hdm_secure_record_translator;
         session_update = 1'b0;
         session_revoke = 1'b0;
         repeat (5) @(posedge clk); rst_n = 1;
-        wait (dut.rst_n_local);
+        reset_wait_cycles = 0;
+        while (!dut.rst_n_local && reset_wait_cycles < 8) begin
+            @(negedge clk);
+            reset_wait_cycles++;
+        end
+        if (!dut.rst_n_local)
+            $fatal(1, "translator local reset release timeout");
         repeat (2) @(posedge clk); configure();
     endtask
 
     task automatic test_reset_full_depth_scrub;
         int scrub_wait_cycles;
         int ready_wait_cycles;
+        int reset_wait_cycles;
         logic ready_early;
         begin
             // These memories deliberately have no asynchronous array reset.
@@ -373,7 +381,13 @@ module tb_hdm_secure_record_translator;
                                    64'h6a7e_0000_0000_01ff, 8'hff);
 
             rst_n = 1'b1;
-            wait (dut.rst_n_local);
+            reset_wait_cycles = 0;
+            while (!dut.rst_n_local && reset_wait_cycles < 8) begin
+                @(negedge clk);
+                reset_wait_cycles++;
+            end
+            if (!dut.rst_n_local)
+                $fatal(1, "reset-scrub local reset release timeout");
             @(negedge clk);
             session_valid = 1'b1;
             session_update = 1'b1;

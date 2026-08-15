@@ -70,9 +70,21 @@ module tb_hdm_axi_error_responder;
         check({label_text, ": RLAST low"}, !rlast);
     endtask
 
-    task automatic assert_reset_from_state(input string label_text);
+    task automatic assert_reset_from_state(
+        input string label_text,
+        input logic hold_b_until_clock,
+        input logic hold_r_until_clock
+    );
         @(negedge clk);
         rst_n = 1'b0;
+        #1;
+        if (hold_b_until_clock)
+            check({label_text, ": synchronous reset retains B before clock"},
+                  bvalid && bid == 8'h22 && bresp == 2'b11 && !buser);
+        if (hold_r_until_clock)
+            check({label_text, ": synchronous reset retains R before clock"},
+                  rvalid && !rlast && rid == 8'h44 && rdata == '0 &&
+                  rresp == 2'b11 && !ruser);
         @(posedge clk);
         #1;
         check_quiescent({label_text, ": first reset clock"});
@@ -170,6 +182,22 @@ module tb_hdm_axi_error_responder;
               bresp == 2'b11);
         consume_b();
 
+        // A non-final W beat is accepted but cannot satisfy the write-data
+        // obligation. AW stays captured, W remains open for later beats, and
+        // no response appears until a WLAST transfer completes the request.
+        accept_aw(8'h73);
+        accept_w(1'b0);
+        check("non-final W keeps write open without response",
+              !awready && wready && !bvalid);
+        accept_w(1'b0);
+        check("multiple non-final W beats remain response-free",
+              !awready && wready && !bvalid);
+        accept_w(1'b1);
+        check("final WLAST completes multibeat write with DECERR",
+              bvalid && !awready && !wready && bid == 8'h73 &&
+              bresp == 2'b11 && !buser);
+        consume_b();
+
         // ARLEN is beats-minus-one. Check four beats, stable payload under
         // backpressure, and exact RLAST placement.
         accept_ar(8'h5c, 10'd3);
@@ -200,23 +228,23 @@ module tb_hdm_axi_error_responder;
         @(negedge clk);
         awvalid = 1'b1;
         awid = 8'h11;
-        assert_reset_from_state("AW channel state");
+        assert_reset_from_state("AW channel state", 1'b0, 1'b0);
 
         @(negedge clk);
         wvalid = 1'b1;
         wlast = 1'b1;
-        assert_reset_from_state("W channel state");
+        assert_reset_from_state("W channel state", 1'b0, 1'b0);
 
         accept_aw(8'h22);
         accept_w(1'b1);
         check("B reset setup reached response state", bvalid);
-        assert_reset_from_state("B channel state");
+        assert_reset_from_state("B channel state", 1'b1, 1'b0);
 
         @(negedge clk);
         arvalid = 1'b1;
         arid = 8'h33;
         arlen = 10'd2;
-        assert_reset_from_state("AR channel state");
+        assert_reset_from_state("AR channel state", 1'b0, 1'b0);
 
         accept_ar(8'h44, 10'd4);
         check("R reset setup reached response state", rvalid && !rlast);
@@ -227,7 +255,7 @@ module tb_hdm_axi_error_responder;
         @(negedge clk);
         rready = 1'b0;
         check("R reset setup advanced multibeat state", rvalid && !rlast);
-        assert_reset_from_state("R channel state");
+        assert_reset_from_state("R channel state", 1'b0, 1'b1);
 
         // A fresh maximum-length response after repeated resets proves that
         // no stale beat counter or ID survives reset recovery.
