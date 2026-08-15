@@ -94,6 +94,9 @@ module hdm_authenticated_decrypt #(
     logic cipher_scrub_active;
     logic cipher_scrub_done;
     logic zeroize_seen;
+    logic zeroize_request;
+    logic zeroize_armed;
+    logic zeroize_work_pending;
 
     logic cipher_ram_wr_en;
     logic [CHUNK_W-1:0] cipher_ram_wr_addr;
@@ -170,7 +173,8 @@ module hdm_authenticated_decrypt #(
     wire interface_open = rst_n && !zeroize && !cipher_scrub_active &&
                           cipher_scrub_done && gate_zeroize_done;
 
-    assign zeroize_done = cipher_scrub_done && gate_zeroize_done;
+    assign zeroize_done = cipher_scrub_done && gate_zeroize_done &&
+                           !zeroize_work_pending;
     assign parser_in_valid = in_valid && interface_open && key_ready &&
                              (state == ST_READY || state == ST_COLLECT);
     assign in_ready = interface_open && key_ready &&
@@ -185,7 +189,8 @@ module hdm_authenticated_decrypt #(
     assign session_ready = interface_open && key_ready && state == ST_READY &&
                            gate_session_ready;
 
-    assign aes_key_valid = !zeroize && state == ST_WAIT_KEY && keys_valid;
+    assign aes_key_valid = !zeroize_request && state == ST_WAIT_KEY &&
+                           keys_valid;
     assign aes_start = state == ST_START_DECRYPT;
     assign aes_aad_valid = state == ST_SEND_AAD;
     assign aes_aad = record_aad_latched[aad_index*128 +: 128];
@@ -214,12 +219,12 @@ module hdm_authenticated_decrypt #(
         cipher_ram_rd_addr = '0;
 
         // The scrub write is the only memory activity allowed while a scrub
-        // is active. A newly asserted zeroize suppresses collection, reads,
-        // and normal consume-time erasure before the active clock edge.
+        // is active. The registered local request, rather than the raw port,
+        // cancels normal storage operations after the capture edge.
         if (cipher_scrub_active && state == ST_SCRUB_CIPHER) begin
             cipher_ram_wr_en = 1'b1;
             cipher_ram_wr_addr = cipher_scrub_index;
-        end else if (!zeroize) begin
+        end else if (!zeroize_request) begin
             if (state == ST_COLLECT && parser_cipher_fire &&
                 cipher_word_in_chunk == 3'd7) begin
                 cipher_ram_wr_en = 1'b1;
@@ -261,7 +266,7 @@ module hdm_authenticated_decrypt #(
     ) u_parser (
         .clk                    (clk),
         .rst_n                  (rst_n),
-        .zeroize               (zeroize),
+        .zeroize               (zeroize_request),
         .clear_error            (clear_error),
         .in_valid               (parser_in_valid),
         .in_ready               (parser_in_ready),
@@ -290,7 +295,7 @@ module hdm_authenticated_decrypt #(
     aes_gcm_256 u_k1_decrypt (
         .clk                    (clk),
         .rst_n                  (rst_n),
-        .zeroize               (zeroize),
+        .zeroize               (zeroize_request),
         .start                  (aes_start),
         .encrypt                (1'b0),
         .ready                  (aes_ready),
@@ -321,7 +326,7 @@ module hdm_authenticated_decrypt #(
     ) u_release_gate (
         .clk                    (clk),
         .rst_n                  (rst_n),
-        .zeroize               (zeroize),
+        .zeroize               (zeroize_request),
         .zeroize_done          (gate_zeroize_done),
         .session_valid          (session_valid && session_ready),
         .session_ready          (gate_session_ready),
@@ -369,7 +374,7 @@ module hdm_authenticated_decrypt #(
         if (!rst_n) begin
             rejection_pending <= 1'b0;
             record_rejected <= 1'b0;
-        end else if (zeroize) begin
+        end else if (zeroize_request) begin
             rejection_pending <= 1'b0;
             record_rejected <= 1'b0;
         end else begin
@@ -406,12 +411,24 @@ module hdm_authenticated_decrypt #(
             cipher_scrub_active <= 1'b1;
             cipher_scrub_done <= 1'b0;
             zeroize_seen <= 1'b0;
+            zeroize_request <= 1'b0;
+            zeroize_armed <= 1'b1;
+            zeroize_work_pending <= 1'b0;
         end else begin
-            if (!zeroize)
+            if (!zeroize_request)
                 zeroize_seen <= 1'b0;
+            if (!zeroize && zeroize_done) begin
+                zeroize_request <= 1'b0;
+                zeroize_armed <= 1'b1;
+            end else if (zeroize && zeroize_armed) begin
+                zeroize_request <= 1'b1;
+                zeroize_armed <= 1'b0;
+                zeroize_work_pending <= 1'b1;
+            end
 
-            if (zeroize && !zeroize_seen) begin
+            if (zeroize_request && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
+                zeroize_work_pending <= 1'b0;
                 plaintext_chunk <= '0;
                 ciphertext_assemble <= '0;
                 cipher_chunk_reg <= '0;
@@ -442,7 +459,8 @@ module hdm_authenticated_decrypt #(
                 occupied_chunk_count <= '0;
             end
 
-            if (!(zeroize && !zeroize_seen && !cipher_scrub_active)) case (state)
+            if (!(zeroize_request && !zeroize_seen &&
+                  !cipher_scrub_active)) case (state)
                 ST_SCRUB_CIPHER: begin
                     if (CHUNK_COUNT_W'(cipher_scrub_index) +
                         CHUNK_COUNT_W'(1) >=
@@ -458,7 +476,7 @@ module hdm_authenticated_decrypt #(
                 end
 
                 ST_WAIT_KEY: begin
-                    if (!zeroize && keys_valid)
+                    if (!zeroize_request && keys_valid)
                         state <= ST_KEY_EXPAND;
                 end
 

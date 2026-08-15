@@ -193,6 +193,58 @@ module tb_hdm_secure_record_translator;
         end
     endtask
 
+    task automatic check_lifecycle_level(
+        input int event_kind,
+        input string ctx
+    );
+        int hold_cycle;
+        begin
+            while (!session_ready)
+                @(negedge clk);
+            @(negedge clk);
+            case (event_kind)
+                0: session_update = 1'b1;
+                1: session_revoke = 1'b1;
+                2: session_valid = 1'b0;
+                default: keys_valid = 1'b0;
+            endcase
+            in_valid = 1'b1;
+            #1;
+            check({ctx, ": raw event immediately closes session_ready"},
+                  !session_ready);
+            check({ctx, ": raw event immediately closes in_ready"},
+                  !in_ready);
+            check({ctx, ": raw event immediately suppresses out_valid"},
+                  !out_valid);
+            check({ctx, ": raw event has no combinational child-zeroize path"},
+                  !dut.engine_zeroize);
+
+            @(posedge clk);
+            @(negedge clk);
+            check({ctx, ": registered lifecycle state drives zeroize"},
+                  dut.engine_zeroize);
+            for (hold_cycle = 1; hold_cycle < 32; hold_cycle++) begin
+                check({ctx, ": held lifecycle remains fail closed"},
+                      !session_ready && !in_ready && !out_valid &&
+                      dut.engine_zeroize);
+                @(posedge clk);
+                @(negedge clk);
+            end
+
+            session_update = 1'b0;
+            session_revoke = 1'b0;
+            session_valid = 1'b1;
+            keys_valid = 1'b1;
+            in_valid = 1'b0;
+            if (event_kind != 0)
+                configure();
+            else begin
+                while (!session_ready)
+                    @(negedge clk);
+            end
+        end
+    endtask
+
     task automatic reset_configure;
         rst_n = 0;
         keys_valid = 1'b1;
@@ -380,6 +432,11 @@ module tb_hdm_secure_record_translator;
         test_reset_full_depth_scrub();
 
         reset_configure();
+        check_lifecycle_level(0, "held session_update");
+        check_lifecycle_level(1, "held session_revoke");
+        check_lifecycle_level(2, "held !session_valid");
+        check_lifecycle_level(3, "held !keys_valid");
+
         send_input(0);
         wait (done_count == 1);
         repeat (3) @(posedge clk);

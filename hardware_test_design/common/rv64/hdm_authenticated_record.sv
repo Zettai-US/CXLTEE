@@ -122,6 +122,8 @@ module hdm_authenticated_record #(
     logic [15:0] scrub_count;
     logic zeroize_active;
     logic zeroize_seen;
+    logic zeroize_request;
+    logic zeroize_armed;
     logic scrub_is_zeroize;
     logic [BYTES_PER_BEAT-1:0] expected_final_keep;
 
@@ -175,6 +177,7 @@ module hdm_authenticated_record #(
     endfunction
 
     wire interface_open = rst_n && !zeroize && !zeroize_active;
+    wire storage_open = rst_n && !zeroize_request && !zeroize_active;
 
     assign session_ready = interface_open && state == ST_IDLE;
     assign record_ready = interface_open && state == ST_IDLE &&
@@ -198,18 +201,18 @@ module hdm_authenticated_record #(
         record_ram_rd_en = 1'b0;
         record_ram_rd_addr = INDEX_W'(release_index);
 
-        if (interface_open && state == ST_CAPTURE && data_fire &&
+        if (storage_open && state == ST_CAPTURE && data_fire &&
             data_last == (captured_beats == expected_beats - 16'd1) &&
             data_keep == ((captured_beats == expected_beats - 16'd1) ?
                           expected_final_keep : 8'hff)) begin
             record_ram_wr_en = 1'b1;
             record_ram_wr_addr = INDEX_W'(captured_beats);
             record_ram_wr_data = {data_keep, data};
-        end else if (interface_open && state == ST_PREFETCH &&
+        end else if (storage_open && state == ST_PREFETCH &&
                      !prefetch_pending) begin
             record_ram_rd_en = 1'b1;
             record_ram_rd_addr = INDEX_W'(release_index);
-        end else if (interface_open && state == ST_RELEASE && out_fire) begin
+        end else if (storage_open && state == ST_RELEASE && out_fire) begin
             record_ram_wr_en = 1'b1;
             record_ram_wr_addr = INDEX_W'(output_word_index);
             record_ram_wr_data = 72'h0;
@@ -240,6 +243,8 @@ module hdm_authenticated_record #(
             scrub_count <= 16'(MAX_RECORD_BEATS);
             zeroize_active <= 1'b1;
             zeroize_seen <= 1'b0;
+            zeroize_request <= 1'b0;
+            zeroize_armed <= 1'b1;
             scrub_is_zeroize <= 1'b1;
             zeroize_done <= 1'b0;
             expected_final_keep <= '0;
@@ -250,13 +255,21 @@ module hdm_authenticated_record #(
             record_accepted <= 1'b0;
             record_rejected <= 1'b0;
 
-            if (!zeroize)
+            if (!zeroize_request)
                 zeroize_seen <= 1'b0;
+            if (!zeroize && zeroize_done) begin
+                zeroize_request <= 1'b0;
+                zeroize_armed <= 1'b1;
+            end else if (zeroize && zeroize_armed) begin
+                zeroize_request <= 1'b1;
+                zeroize_armed <= 1'b0;
+                zeroize_done <= 1'b0;
+            end
 
             if (clear_errors)
                 error_status <= 8'h0;
 
-            if (zeroize && !zeroize_seen) begin
+            if (zeroize_request && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
                 session_active <= 1'b0;
                 active_session_id <= 64'h0;
@@ -299,7 +312,8 @@ module hdm_authenticated_record #(
                 expected_sequence <= initial_sequence_in;
             end
 
-            if (!(zeroize && !zeroize_seen && !zeroize_active)) case (state)
+            if (!(zeroize_request && !zeroize_seen && !zeroize_active))
+            case (state)
                 ST_IDLE: begin
                     captured_beats <= 16'h0;
                     release_index <= 16'h0;

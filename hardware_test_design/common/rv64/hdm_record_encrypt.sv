@@ -96,6 +96,8 @@ module hdm_record_encrypt #(
     logic scrub_active;
     logic scrub_return_ready;
     logic zeroize_seen;
+    logic zeroize_request;
+    logic zeroize_armed;
 
     logic plain_ram_wr_en;
     logic [CHUNK_W-1:0] plain_ram_wr_addr;
@@ -134,7 +136,7 @@ module hdm_record_encrypt #(
         input_word_count < expected_word_count &&
         input_word_count < 16'(MAX_WORDS);
 
-    assign aes_key_valid = !zeroize && zeroize_done && !scrub_active &&
+    assign aes_key_valid = !zeroize_request && zeroize_done && !scrub_active &&
                            state == ST_WAIT_KEY && keys_valid;
     assign record_ready = interface_open && state == ST_READY;
     assign data_ready = interface_open && state == ST_COLLECT &&
@@ -183,7 +185,7 @@ module hdm_record_encrypt #(
             plain_ram_wr_addr = scrub_index;
             cipher_ram_wr_en = 1'b1;
             cipher_ram_wr_addr = scrub_index;
-        end else if (!zeroize) begin
+        end else if (!zeroize_request) begin
             if (state == ST_COLLECT && data_fire &&
                 input_word_in_chunk == 3'd7) begin
                 plain_ram_wr_en = 1'b1;
@@ -247,7 +249,7 @@ module hdm_record_encrypt #(
     aes_gcm_256 u_k2_encrypt (
         .clk             (clk),
         .rst_n           (rst_n),
-        .zeroize         (zeroize),
+        .zeroize         (zeroize_request),
         .start           (state == ST_START),
         .encrypt         (1'b1),
         .ready           (aes_ready),
@@ -297,17 +299,27 @@ module hdm_record_encrypt #(
             scrub_active <= 1'b1;
             scrub_return_ready <= 1'b0;
             zeroize_seen <= 1'b0;
+            zeroize_request <= 1'b0;
+            zeroize_armed <= 1'b1;
             zeroize_done <= 1'b0;
             record_done <= 1'b0;
             error_status <= '0;
         end else begin
             record_done <= 1'b0;
-            if (!zeroize)
+            if (!zeroize_request)
                 zeroize_seen <= 1'b0;
+            if (!zeroize && zeroize_done) begin
+                zeroize_request <= 1'b0;
+                zeroize_armed <= 1'b1;
+            end else if (zeroize && zeroize_armed) begin
+                zeroize_request <= 1'b1;
+                zeroize_armed <= 1'b0;
+                zeroize_done <= 1'b0;
+            end
             if (clear_error)
                 error_status <= '0;
 
-            if (zeroize && !zeroize_seen) begin
+            if (zeroize_request && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
                 scrub_return_ready <= 1'b0;
                 plaintext_assemble <= '0;
@@ -360,7 +372,7 @@ module hdm_record_encrypt #(
                     zeroize_done <= 1'b1;
                     plaintext_occupied_count <= '0;
                     ciphertext_occupied_count <= '0;
-                    if (scrub_return_ready && !zeroize)
+                    if (scrub_return_ready && !zeroize_request)
                         state <= ST_READY;
                     else
                         state <= ST_WAIT_KEY;
@@ -368,7 +380,7 @@ module hdm_record_encrypt #(
                 end else begin
                     scrub_index <= scrub_index + 1'b1;
                 end
-            end else if (!zeroize) begin
+            end else if (!zeroize_request) begin
                 case (state)
                     ST_WAIT_KEY: begin
                         if (keys_valid)

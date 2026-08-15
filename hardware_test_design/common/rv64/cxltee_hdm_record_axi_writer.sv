@@ -158,6 +158,13 @@ module cxltee_hdm_record_axi_writer #(
     logic writer_flush_wait;
     logic [LINE_ADDR_WIDTH-1:0] writer_scrub_index;
     logic [LINE_COUNT_WIDTH-1:0] writer_scrub_limit;
+    logic lifecycle_event_pending;
+    logic lifecycle_dispatch_pending;
+    logic lifecycle_event_is_revoke;
+    logic lifecycle_cleanup_started;
+    logic session_update_seen;
+    logic lifecycle_event_level;
+    logic downstream_aw_presented;
 
     logic output_ram_wr_en;
     logic [LINE_ADDR_WIDTH-1:0] output_ram_wr_addr;
@@ -175,9 +182,12 @@ module cxltee_hdm_record_axi_writer #(
     logic translator_fatal_error;
     logic translator_session_ready;
 
-    wire lifecycle_event = session_update || session_revoke ||
-                           !session_valid || !keys_valid;
-    wire translator_session_update = session_update || restart_translator;
+    wire lifecycle_event_raw = session_update || session_revoke ||
+                               !session_valid || !keys_valid;
+    wire translator_session_update = restart_translator ||
+        (lifecycle_dispatch_pending && !lifecycle_event_is_revoke);
+    wire translator_session_revoke = lifecycle_dispatch_pending &&
+                                      lifecycle_event_is_revoke;
     wire aw_fire = s_awvalid && s_awready;
     wire w_fire = s_wvalid && s_wready;
     wire translator_in_fire = translator_in_valid && translator_in_ready;
@@ -187,7 +197,7 @@ module cxltee_hdm_record_axi_writer #(
                                output_word_count + 1'b1 == expected_words);
     wire output_line_consume = state == WR_WAIT_B && m_bvalid && m_bready;
     wire translator_output_overrun = state == WR_WAIT_RESULT &&
-        writer_scrub_done && !lifecycle_event && translator_out_valid &&
+        writer_scrub_done && !lifecycle_event_pending && translator_out_valid &&
         (output_word_count >= expected_words ||
          output_word_count >= WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS) ||
          output_line_count >= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
@@ -216,7 +226,9 @@ module cxltee_hdm_record_axi_writer #(
     assign crypto_session_ready = translator_session_ready &&
                                   state == WR_IDLE &&
                                   writer_scrub_done &&
-                                  !precommit_abort_pending;
+                                  !precommit_abort_pending &&
+                                  !lifecycle_event_raw &&
+                                  !lifecycle_event_pending;
     assign busy = record_active || state != WR_IDLE || writer_scrub_active ||
                   writer_scrub_pending || writer_flush_active;
     assign security_error = line_format_error || downstream_error ||
@@ -226,17 +238,19 @@ module cxltee_hdm_record_axi_writer #(
 
     // Each accepted AW owns exactly one following cache-line W transaction.
     assign s_awready = state == WR_IDLE && crypto_session_ready &&
-                       !lifecycle_event;
+                       !lifecycle_event_raw;
     assign s_wready = state == WR_INPUT_W;
     assign s_bvalid = state == WR_INPUT_B || state == WR_FINAL_B;
     assign s_bid = response_id;
     assign s_bresp = response_code;
     assign s_buser = response_user;
 
-    assign translator_in_valid = state == WR_FEED_LINE && beat_valid;
+    assign translator_in_valid = state == WR_FEED_LINE && beat_valid &&
+                                 !lifecycle_event_pending;
     assign translator_in_data = beat_data[beat_lane_index*64 +: 64];
     assign translator_out_ready = state == WR_WAIT_RESULT &&
-                                  writer_scrub_done && !lifecycle_event &&
+                                  writer_scrub_done &&
+                                  !lifecycle_event_pending &&
                                   output_word_count <
                                   WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS) &&
                                   output_word_count < expected_words &&
@@ -245,7 +259,8 @@ module cxltee_hdm_record_axi_writer #(
 
     // Device-memory commits preserve the R-Tile/mc_top single-line contract.
     assign m_awvalid = state == WR_EMIT_AW &&
-        (LEN_WIDTH+1)'(output_line_count) == expected_lines;
+        (LEN_WIDTH+1)'(output_line_count) == expected_lines &&
+        (!lifecycle_event_pending || downstream_aw_presented);
     assign m_awid = record_awid;
     assign m_awaddr = record_base_addr + (ADDR_WIDTH'(emit_line_index) << 6);
     assign m_awlen = '0;
@@ -281,7 +296,8 @@ module cxltee_hdm_record_axi_writer #(
     assign output_ram_wr_data = writer_scrub_active || output_line_consume ?
                                 512'h0 : output_line_commit_data;
     assign output_ram_rd_en = writer_flush_active ||
-                              (state == WR_FETCH_LINE && !lifecycle_event);
+                              (state == WR_FETCH_LINE &&
+                               !lifecycle_event_pending);
     assign output_ram_rd_addr = writer_flush_active ? '0 :
                                 LINE_ADDR_WIDTH'(emit_line_index);
 
@@ -305,7 +321,7 @@ module cxltee_hdm_record_axi_writer #(
         .keys_valid(keys_valid), .k1_key(k1_key), .k2_key(k2_key),
         .session_valid(session_valid),
         .session_update(translator_session_update),
-        .session_revoke(session_revoke),
+        .session_revoke(translator_session_revoke),
         .session_ready(translator_session_ready),
         .session_id(session_id), .epoch(epoch), .direction(direction),
         .stream_id(stream_id), .initial_sequence(initial_sequence),
@@ -360,9 +376,60 @@ module cxltee_hdm_record_axi_writer #(
             writer_flush_wait <= 1'b0;
             writer_scrub_index <= '0;
             writer_scrub_limit <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES);
+            lifecycle_event_pending <= 1'b0;
+            lifecycle_dispatch_pending <= 1'b0;
+            lifecycle_event_is_revoke <= 1'b0;
+            lifecycle_cleanup_started <= 1'b0;
+            session_update_seen <= 1'b0;
+            lifecycle_event_level <= 1'b1;
+            downstream_aw_presented <= 1'b0;
         end else begin
             clear_translator_error <= 1'b0;
             restart_translator <= 1'b0;
+            lifecycle_event_level <= lifecycle_event_raw;
+
+            // Remember whether AWVALID was already visible before a pending
+            // event. Such a valid is an AXI obligation and must be retained;
+            // merely reaching WR_EMIT_AW on the capture edge is still safely
+            // cancellable before any downstream request is presented.
+            if (state != WR_EMIT_AW)
+                downstream_aw_presented <= 1'b0;
+            else if (m_awvalid)
+                downstream_aw_presented <= 1'b1;
+
+            // Raw lifecycle inputs fan out only to the immediate public gates
+            // above and this capture point. All cleanup work below consumes
+            // the registered pending event. A held level therefore represents
+            // one event and cannot reload a scrub counter.
+            if (!session_update)
+                session_update_seen <= 1'b0;
+            if (session_update && !session_update_seen) begin
+                lifecycle_event_pending <= 1'b1;
+                lifecycle_dispatch_pending <= 1'b1;
+                lifecycle_event_is_revoke <= session_revoke ||
+                                             !session_valid || !keys_valid;
+                session_update_seen <= 1'b1;
+                if (!lifecycle_event_pending)
+                    lifecycle_cleanup_started <= 1'b0;
+            end else if (lifecycle_event_raw &&
+                         !lifecycle_event_pending) begin
+                lifecycle_event_pending <= 1'b1;
+                lifecycle_dispatch_pending <= 1'b1;
+                lifecycle_event_is_revoke <= 1'b1;
+                lifecycle_cleanup_started <= 1'b0;
+            end else if (lifecycle_dispatch_pending) begin
+                lifecycle_dispatch_pending <= 1'b0;
+            end
+
+            if (lifecycle_event_pending && !lifecycle_event_level &&
+                state == WR_IDLE && !record_active &&
+                !precommit_abort_pending && !writer_scrub_active &&
+                !writer_scrub_pending && !writer_flush_active &&
+                writer_scrub_done && !lifecycle_dispatch_pending) begin
+                lifecycle_event_pending <= 1'b0;
+                lifecycle_event_is_revoke <= 1'b0;
+                lifecycle_cleanup_started <= 1'b0;
+            end
 
             if (writer_scrub_active) begin
                 if (LINE_COUNT_WIDTH'(writer_scrub_index) + 1'b1 >=
@@ -407,35 +474,38 @@ module cxltee_hdm_record_axi_writer #(
             // may revoke the record/context immediately, but the writer must
             // retain and drain that protocol obligation without forwarding the
             // owed W into a replacement translator session.
-            if (lifecycle_event &&
+            if (lifecycle_event_pending &&
                 (state == WR_INPUT_W || state == WR_INPUT_B)) begin
-                precommit_abort_pending <= 1'b1;
+                if (!lifecycle_cleanup_started) begin
+                    lifecycle_cleanup_started <= 1'b1;
+                    precommit_abort_pending <= 1'b1;
                 // Before BVALID is presented, the aborted transaction may be
                 // converted to SLVERR. Once WR_INPUT_B has exposed BVALID, the
                 // visible BID/BRESP/BUSER payload is an AXI obligation and
                 // must remain unchanged until accepted.
-                if (state == WR_INPUT_W)
-                    response_code <= AXI_SLVERR;
-                line_format_error <= 1'b1;
-                record_active <= 1'b0;
-                record_line_index <= '0;
-                expected_lines <= '0;
-                expected_words <= '0;
-                beat_data <= '0;
-                beat_valid <= 1'b0;
-                beat_lane_index <= '0;
-                output_word_count <= '0;
-                output_line_count <= '0;
-                output_line_assemble <= '0;
-                output_line_lane <= '0;
-                m_wdata_hold <= '0;
-                clear_translator_error <= 1'b1;
-                writer_scrub_index <= '0;
-                writer_scrub_limit <= output_line_count;
-                writer_scrub_active <= output_line_count != 0;
-                writer_flush_active <= output_line_count == 0;
-                writer_flush_wait <= 1'b0;
-                writer_scrub_done <= 1'b0;
+                    if (state == WR_INPUT_W)
+                        response_code <= AXI_SLVERR;
+                    line_format_error <= 1'b1;
+                    record_active <= 1'b0;
+                    record_line_index <= '0;
+                    expected_lines <= '0;
+                    expected_words <= '0;
+                    beat_data <= '0;
+                    beat_valid <= 1'b0;
+                    beat_lane_index <= '0;
+                    output_word_count <= '0;
+                    output_line_count <= '0;
+                    output_line_assemble <= '0;
+                    output_line_lane <= '0;
+                    m_wdata_hold <= '0;
+                    clear_translator_error <= 1'b1;
+                    writer_scrub_index <= '0;
+                    writer_scrub_limit <= output_line_count;
+                    writer_scrub_active <= output_line_count != 0;
+                    writer_flush_active <= output_line_count == 0;
+                    writer_flush_wait <= 1'b0;
+                    writer_scrub_done <= 1'b0;
+                end
 
                 if (state == WR_INPUT_W && w_fire) begin
                     response_user <= s_wuser;
@@ -452,7 +522,10 @@ module cxltee_hdm_record_axi_writer #(
 
             // No upstream transaction is outstanding between cache lines, so
             // a lifecycle change can discard a partial record immediately.
-            end else if (lifecycle_event && state == WR_IDLE && record_active) begin
+            end else if (lifecycle_event_pending &&
+                         !lifecycle_cleanup_started &&
+                         state == WR_IDLE && record_active) begin
+                lifecycle_cleanup_started <= 1'b1;
                 record_active <= 1'b0;
                 record_line_index <= '0;
                 expected_lines <= '0;
@@ -470,7 +543,10 @@ module cxltee_hdm_record_axi_writer #(
                 writer_flush_active <= output_line_count == 0;
                 writer_flush_wait <= 1'b0;
                 writer_scrub_done <= 1'b0;
-            end else if (lifecycle_event && state == WR_FEED_LINE) begin
+            end else if (lifecycle_event_pending &&
+                         !lifecycle_cleanup_started &&
+                         state == WR_FEED_LINE) begin
+                lifecycle_cleanup_started <= 1'b1;
                 beat_data <= '0;
                 beat_valid <= 1'b0;
                 line_format_error <= 1'b1;
@@ -491,7 +567,10 @@ module cxltee_hdm_record_axi_writer #(
                 writer_flush_wait <= 1'b0;
                 writer_scrub_done <= 1'b0;
                 state <= WR_INPUT_B;
-            end else if (lifecycle_event && state == WR_WAIT_RESULT) begin
+            end else if (lifecycle_event_pending &&
+                         !lifecycle_cleanup_started &&
+                         state == WR_WAIT_RESULT) begin
+                lifecycle_cleanup_started <= 1'b1;
                 response_code <= AXI_SLVERR;
                 record_active <= 1'b0;
                 output_word_count <= '0;
@@ -506,9 +585,13 @@ module cxltee_hdm_record_axi_writer #(
                 writer_flush_wait <= 1'b0;
                 writer_scrub_done <= 1'b0;
                 state <= WR_FINAL_B;
-            end else if (lifecycle_event &&
+            end else if (lifecycle_event_pending &&
+                         !lifecycle_cleanup_started &&
                          (state == WR_FETCH_LINE ||
-                          state == WR_HAVE_LINE)) begin
+                          state == WR_HAVE_LINE ||
+                          (state == WR_EMIT_AW &&
+                           !downstream_aw_presented))) begin
+                lifecycle_cleanup_started <= 1'b1;
                 response_code <= AXI_SLVERR;
                 record_active <= 1'b0;
                 output_word_count <= '0;
@@ -525,7 +608,8 @@ module cxltee_hdm_record_axi_writer #(
                 writer_scrub_done <= 1'b0;
                 state <= WR_FINAL_B;
             end else begin
-                if (lifecycle_event &&
+                if (lifecycle_event_pending &&
+                    !lifecycle_cleanup_started &&
                     (state == WR_EMIT_AW || state == WR_EMIT_W ||
                      state == WR_WAIT_B)) begin
                     // AWVALID has become an irrevocable downstream
@@ -534,6 +618,7 @@ module cxltee_hdm_record_axi_writer #(
                     lifecycle_error_after_commit <= 1'b1;
                     writer_scrub_pending <= 1'b1;
                     writer_scrub_done <= 1'b0;
+                    lifecycle_cleanup_started <= 1'b1;
                 end
 
                 case (state)
@@ -584,7 +669,8 @@ module cxltee_hdm_record_axi_writer #(
                                 beat_valid <= 1'b0;
                                 clear_translator_error <= 1'b1;
                                 state <= WR_INPUT_B;
-                            end else if (line_format_error || lifecycle_event ||
+                            end else if (line_format_error ||
+                                lifecycle_event_pending ||
                                 !s_wlast) begin
                                 line_format_error <= 1'b1;
                                 response_code <= AXI_SLVERR;
@@ -592,7 +678,8 @@ module cxltee_hdm_record_axi_writer #(
                                 record_line_index <= '0;
                                 expected_lines <= '0;
                                 expected_words <= '0;
-                                restart_translator <= !lifecycle_event;
+                                restart_translator <=
+                                    !lifecycle_event_pending;
                                 clear_translator_error <= 1'b1;
                                 writer_scrub_index <= '0;
                                 writer_scrub_limit <= output_line_count;
@@ -827,10 +914,10 @@ module cxltee_hdm_record_axi_writer #(
                             m_wdata_hold <= '0;
                             if (m_bresp != AXI_OKAY ||
                                 lifecycle_error_after_commit ||
-                                lifecycle_event)
+                                lifecycle_event_pending)
                                 downstream_error <= 1'b1;
                             if (lifecycle_error_after_commit ||
-                                lifecycle_event) begin
+                                lifecycle_event_pending) begin
                                 response_code <= AXI_SLVERR;
                                 record_active <= 1'b0;
                                 writer_scrub_pending <= 1'b1;

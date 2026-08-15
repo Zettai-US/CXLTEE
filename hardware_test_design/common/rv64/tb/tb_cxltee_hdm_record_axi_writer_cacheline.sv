@@ -407,7 +407,15 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
               !m_awvalid && !m_wvalid);
         @(posedge clk);
         @(negedge clk);
+        check({ctx, ": capture edge latches lifecycle work"},
+              dut.lifecycle_event_pending);
+        check({ctx, ": capture edge creates no public handshake"},
+              !m_awvalid && !m_wvalid &&
+              downstream_aw_count == aw_base &&
+              downstream_w_count == w_base);
         session_update = 1'b0;
+        @(posedge clk);
+        @(negedge clk);
         check({ctx, ": cancellation returns host SLVERR"},
               s_bvalid && s_bresp == 2'b10);
         check({ctx, ": cancellation emits no downstream line"},

@@ -266,6 +266,7 @@ module tb_hdm_authenticated_record;
     );
         int word_index;
         int scrub_cycle;
+        int scrub_writes;
         int output_before_zeroize;
         int accepts_before_zeroize;
         int fresh_output_base;
@@ -310,26 +311,24 @@ module tb_hdm_authenticated_record;
             #1;
             check($sformatf("%s does not acknowledge early", label_text),
                   !zeroize_done);
-            for (scrub_cycle = 0; scrub_cycle < MAX_RECORD_BEATS - 1;
-                 scrub_cycle++) begin
+            scrub_cycle = 0;
+            scrub_writes = 0;
+            while (!zeroize_done &&
+                   scrub_cycle < MAX_RECORD_BEATS + 4) begin
+                if (dut.record_ram_wr_en)
+                    scrub_writes++;
                 @(posedge clk);
                 #1;
-                if (zeroize_done) begin
-                    $display("FAIL: %s scrub completed at cycle %0d of %0d",
-                             label_text, scrub_cycle + 1, MAX_RECORD_BEATS);
-                    errors++;
-                end
                 if (out_valid) begin
                     $display("FAIL: %s exposed output during scrub cycle %0d",
                              label_text, scrub_cycle + 1);
                     errors++;
                 end
+                scrub_cycle++;
             end
-            @(posedge clk);
-            #1;
             check($sformatf("%s scrubs full occupied high-water count",
                             label_text),
-                  zeroize_done);
+                  zeroize_done && scrub_writes == MAX_RECORD_BEATS);
             check($sformatf("%s emits no aborted output after zeroize",
                             label_text),
                   output_beats == output_before_zeroize);
@@ -341,6 +340,21 @@ module tb_hdm_authenticated_record;
                   dut.u_record_word_ram.mem[0] == 72'h0 &&
                   dut.u_record_word_ram.mem[255] == 72'h0 &&
                   dut.u_record_word_ram.mem[511] == 72'h0);
+
+            // A level is one lifecycle request, not a periodic scrub trigger.
+            // Keep it asserted well after completion and require the scrub
+            // index and acknowledgement to remain stable.
+            repeat (32) begin
+                @(posedge clk);
+                #1;
+                check($sformatf("%s held level does not restart scrub",
+                                label_text),
+                      zeroize_done && !dut.zeroize_active &&
+                      dut.scrub_index == 16'h0 && !dut.record_ram_wr_en);
+                check($sformatf("%s held level emits no stale result",
+                                label_text),
+                      !out_valid && !record_accepted && !record_rejected);
+            end
 
             @(negedge clk);
             zeroize = 1'b0;

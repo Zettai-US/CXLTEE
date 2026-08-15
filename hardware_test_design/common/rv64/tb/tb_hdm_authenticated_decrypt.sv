@@ -211,11 +211,23 @@ module tb_hdm_authenticated_decrypt;
         check({ctx, ": held zeroize suppresses output"}, !out_valid);
         check({ctx, ": held zeroize emits no acceptance"},
               accepted_count == accepted_base && !record_accepted);
+        check({ctx, ": raw zeroize does not directly drive AES"},
+              !dut.u_k1_decrypt.zeroize);
+        check({ctx, ": raw zeroize does not directly drive parser"},
+              !dut.u_parser.zeroize);
+        check({ctx, ": raw zeroize does not directly drive release gate"},
+              !dut.u_release_gate.zeroize);
 
         // Move beyond the assertion edge so all nonblocking scrub-state
         // updates are visible before sampling zeroize_done.
         @(posedge clk);
         @(negedge clk);
+        check({ctx, ": registered zeroize reaches AES after capture"},
+              dut.u_k1_decrypt.zeroize);
+        check({ctx, ": registered zeroize reaches parser after capture"},
+              dut.u_parser.zeroize);
+        check({ctx, ": registered zeroize reaches release gate after capture"},
+              dut.u_release_gate.zeroize);
         scrub_cycles = 0;
         held_fail_closed = 1'b1;
         while (!zeroize_done && scrub_cycles < MAX_CHUNKS + 16) begin
@@ -234,11 +246,13 @@ module tb_hdm_authenticated_decrypt;
         check({ctx, ": held scrub is chunk bounded"},
               scrub_cycles <= occupied_chunks + 2);
 
-        repeat (4) begin
+        repeat (32) begin
             @(negedge clk);
             check({ctx, ": remains fail closed beyond zeroize_done"},
                   zeroize_done && !in_ready && !out_valid &&
                   accepted_count == accepted_base && !record_accepted);
+            check({ctx, ": held level does not restart ciphertext scrub"},
+                  !dut.cipher_scrub_active && dut.cipher_scrub_index == '0);
         end
         check({ctx, ": held zeroize parks decrypt in WAIT_KEY"},
               dut.state == DECRYPT_ST_WAIT_KEY);
@@ -255,7 +269,11 @@ module tb_hdm_authenticated_decrypt;
         @(negedge clk);
         zeroize = 1'b0;
         #1;
-        check({ctx, ": release presents the held-valid AES key"},
+        check({ctx, ": release is captured before presenting AES key"},
+              !dut.aes_key_valid);
+        @(posedge clk);
+        @(negedge clk);
+        check({ctx, ": registered release presents the held-valid AES key"},
               dut.aes_key_valid);
 
         ready_wait_cycles = 0;
@@ -447,8 +465,9 @@ module tb_hdm_authenticated_decrypt;
             MAX_CHUNKS, 0, chunk_index_t'(MAX_CHUNKS-1), 1'b0);
 
         // Reach the explicit latch/consume state, then assert zeroize before
-        // its active edge. The normal consume-time erase must be suppressed;
-        // the occupied-count scrub owns every RAM write until recovery.
+        // its active edge. Registered local cancellation may allow this
+        // already-selected consume-time erase, but no public result may leak
+        // and the occupied high-water must still be scrubbed before ack.
         reset_and_configure();
         send_max_record();
         wait (dut.cipher_ram_rd_en && !dut.cipher_ram_wr_en);
@@ -458,8 +477,8 @@ module tb_hdm_authenticated_decrypt;
               dut.state == 4'd7);
         zeroize = 1'b1;
         #1;
-        check("ST_LATCH_CIPHER zeroize suppresses consume-time RAM write",
-              !dut.cipher_ram_wr_en);
+        check("ST_LATCH_CIPHER zeroize immediately suppresses public output",
+              !out_valid && !record_accepted);
         hold_zeroize_and_recover_max(
             "held zeroize exactly at ST_LATCH_CIPHER",
             MAX_CHUNKS, 0, chunk_index_t'(MAX_CHUNKS-1), 1'b1);

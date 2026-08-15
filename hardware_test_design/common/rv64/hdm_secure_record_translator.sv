@@ -78,14 +78,14 @@ module hdm_secure_record_translator #(
     logic record_in_flight;
     logic lifecycle_abort_error;
 
-    wire lifecycle_event = session_update || session_revoke;
+    wire lifecycle_event_raw = session_update || session_revoke ||
+                               !session_valid || !keys_valid;
     wire snapshot_usable = session_valid && keys_valid;
 
     // Event signals gate the external stream in the same cycle. The child
     // zeroize inputs then synchronously erase all buffered and expanded state.
     assign engine_zeroize = lifecycle_state == LC_REVOKED ||
-                            lifecycle_state == LC_ZEROIZE ||
-                            lifecycle_event || !snapshot_usable;
+                            lifecycle_state == LC_ZEROIZE;
     assign engine_keys_valid = snapshot_usable &&
                                (lifecycle_state == LC_REKEY ||
                                 lifecycle_state == LC_CONFIGURE ||
@@ -98,7 +98,7 @@ module hdm_secure_record_translator #(
     // Keep this lifecycle status asserted while a record is busy; per-record
     // flow control belongs exclusively to in_ready/out_valid.
     assign session_ready = lifecycle_state == LC_ACTIVE && snapshot_usable &&
-                           !lifecycle_event;
+                           !lifecycle_event_raw;
     assign in_ready = session_ready && decrypt_in_ready;
     assign out_valid = session_ready && encrypt_out_valid;
     assign out_data = out_valid ? encrypt_out_data : 64'h0;

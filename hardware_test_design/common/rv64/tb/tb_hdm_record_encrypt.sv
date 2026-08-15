@@ -436,12 +436,14 @@ module tb_hdm_record_encrypt;
         check({ctx, ": zeroize immediately closes metadata"}, !record_ready);
         check({ctx, ": zeroize immediately closes plaintext"}, !data_ready);
         check({ctx, ": zeroize immediately suppresses output"}, !out_valid);
-        check({ctx, ": zeroize suppresses normal plaintext RAM access"},
-              !dut.plain_ram_rd_en && !dut.plain_ram_wr_en);
-        check({ctx, ": zeroize suppresses normal ciphertext RAM access"},
-              !dut.cipher_ram_rd_en && !dut.cipher_ram_wr_en);
+        check({ctx, ": raw zeroize does not directly drive AES"},
+              !dut.u_k2_encrypt.zeroize);
+        check({ctx, ": capture half-cycle leaks no public activity"},
+              !record_ready && !data_ready && !out_valid && !record_done);
         @(posedge clk);
         @(negedge clk);
+        check({ctx, ": registered zeroize reaches AES after capture"},
+              dut.u_k2_encrypt.zeroize);
         scrub_writes = 0;
         timeout = 0;
         fail_closed = 1'b1;
@@ -460,7 +462,7 @@ module tb_hdm_record_encrypt;
                         ctx, expected_scrub_chunks),
               scrub_writes == expected_scrub_chunks);
         check({ctx, ": cancellation remains fail closed"}, fail_closed);
-        repeat (4) begin
+        repeat (32) begin
             @(posedge clk);
             @(negedge clk);
             check({ctx, ": held zeroize remains in WAIT_KEY"},
@@ -472,6 +474,8 @@ module tb_hdm_record_encrypt;
             check({ctx, ": held zeroize emits no stale completion"},
                   !out_valid && !record_done && done_count == done_base &&
                   received_count == output_base);
+            check({ctx, ": held level does not restart completed scrub"},
+                  !dut.scrub_active && dut.scrub_index == '0);
         end
         check_all_ram_zero({ctx, ": scrub contents"});
         zeroize = 1'b0;
