@@ -23,31 +23,106 @@ EXPECTED_SECURE_RAMS = {
 }
 
 
+def fitted_hierarchy(hierarchy: str) -> str:
+    root = "ed_top_wrapper_typ2_inst|u_hdm0_secure_writer"
+    if hierarchy.startswith("u_hdm0_secure_writer|"):
+        return "ed_top_wrapper_typ2_inst|" + hierarchy
+    return f"{root}|u_translator|{hierarchy}"
+
+
+def ram_geometry(block_bits: int) -> tuple[int, int]:
+    depth = 512
+    if block_bits % depth:
+        raise ValueError(f"synthetic RAM size {block_bits} is not divisible by {depth}")
+    return depth, block_bits // depth
+
+
 def synthesis_report(rams: dict[str, int]) -> str:
-    rows = "".join(
-        f"; {hierarchy} ; 8 ; 16 ; {block_bits} ;\n"
-        for hierarchy, block_bits in rams.items()
-    )
+    rows = []
+    for hierarchy, block_bits in rams.items():
+        depth, width = ram_geometry(block_bits)
+        rows.append(
+            f"; {fitted_hierarchy(hierarchy)}|ram_block1a0 ; M20K block ; "
+            f"Simple Dual Port ; {depth} ; {width} ; {depth} ; {width} ; "
+            f"{block_bits} ; {depth} ; {width} ; {depth} ; {width} ; "
+            f"{block_bits} ; None ;"
+        )
     return (
-        "Synthesis RAM Summary for Partition \"root_partition\"\n"
-        "; Hierarchy ; Combinational ALUTs ; Dedicated Logic Registers ; "
-        "Block Memory Bits ;\n"
-        + rows
+        '; Synthesis RAM Summary for Partition "root_partition" ;\n'
+        "; Name ; Type ; Mode ; Port A Depth ; Port A Width ; Port B Depth ; "
+        "Port B Width ; Logical Size ; Implementation Port A Depth ; "
+        "Implementation Port A Width ; Implementation Port B Depth ; "
+        "Implementation Port B Width ; Implementation Bits ; MIF ;\n"
+        + "\n".join(rows)
+        + "\n"
     )
 
 
-def fitter_report(rams: dict[str, int], *, forbidden_node: str | None = None) -> str:
-    rows = "".join(
-        f"; {hierarchy}|ram_block1a0 ; M20K ; {block_bits} ;\n"
-        for hierarchy, block_bits in rams.items()
+def fitter_ram_summary(rams: dict[str, int]) -> str:
+    rows = []
+    for hierarchy, block_bits in rams.items():
+        depth, width = ram_geometry(block_bits)
+        rows.append(
+            f"; {fitted_hierarchy(hierarchy)}|ram_block1a0 ; M20K ; "
+            f"Simple Dual Port ; Single Clock ; {depth} ; {width} ; {depth} ; "
+            f"{width} ; yes ; no ; yes ; no ; {block_bits} ; {depth} ; "
+            f"{width} ; {depth} ; {width} ; {block_bits} ; 2.000 ; 0.000 ; "
+            "None ; M20K_X1_Y1_N0 ;"
+        )
+    return (
+        "; Fitter RAM Summary ;\n"
+        "; Name ; Type ; Mode ; Clock Mode ; Port A Depth ; Port A Width ; "
+        "Port B Depth ; Port B Width ; Port A Input Registers ; "
+        "Port A Output Registers ; Port B Input Registers ; "
+        "Port B Output Registers ; Logical Size ; Implementation Port A Depth ; "
+        "Implementation Port A Width ; Implementation Port B Depth ; "
+        "Implementation Port B Width ; Implementation Bits ; M20K blocks ; "
+        "MLABs ; MIF ; Location ;\n"
+        + "\n".join(rows)
+        + "\n"
     )
+
+
+def fitter_resource_summary(forbidden_node: str | None = None) -> str:
+    rows = [
+        "; |u_hdm0_secure_writer| ; 120.0 (0.0) ; 128.0 (0.0) ; 8.0 (0.0) ; "
+        "0.0 (0.0) ; 0.0 (0.0) ; 64 (0) ; 96 (0) ; 0 (0) ; 33792 ; 2 ; "
+        "0 ; 0 ; 0 ; 0 ; 0 ; "
+        "ed_top_wrapper_typ2_inst|u_hdm0_secure_writer ; "
+        "cxltee_hdm_record_axi_writer ; altera_work ;"
+    ]
     if forbidden_node is not None:
-        rows += f"; {forbidden_node} ; Combinational ALUT ; 1 ;\n"
+        full_forbidden_node = fitted_hierarchy(forbidden_node)
+        rows.append(
+            f"; |{forbidden_node.rsplit('|', 1)[-1]}| ; 1.0 (0.0) ; "
+            "1.0 (0.0) ; 0.0 (0.0) ; 0.0 (0.0) ; 0.0 (0.0) ; 1 (0) ; "
+            f"1 (0) ; 0 (0) ; 0 ; 0 ; 0 ; 0 ; 0 ; 0 ; 0 ; "
+            f"{full_forbidden_node} ; "
+            "altera_lcell_comb ; altera_work ;"
+        )
+    return (
+        "; Fitter Resource Utilization by Entity ;\n"
+        "; Compilation Hierarchy Node ; ALMs needed [=A-B+C] ; "
+        "[A] ALMs used in final placement ; "
+        "[B] Estimate of ALMs recoverable by dense packing ; "
+        "[C] Estimate of ALMs unavailable ; ALMs used for memory ; "
+        "Combinational ALUTs ; Dedicated Logic Registers ; I/O Registers ; "
+        "Block Memory Bits ; M20Ks ; DSP Blocks needed [=A-B] ; "
+        "[A] DSP Blocks used in final placement ; "
+        "[B] Estimate of DSPs recoverable by dense merging ; Pins ; IOPLLs ; "
+        "Full Hierarchy Name ; Entity Name ; Library Name ;\n"
+        + "\n".join(rows)
+        + "\n"
+    )
+
+
+def fitter_report(
+    rams: dict[str, int], *, forbidden_node: str | None = None
+) -> str:
     return (
         "Fitter Status : Successful\n"
-        "Fitter RAM Summary\n"
-        "; Name ; Resource Type ; Block Memory Bits ;\n"
-        + rows
+        + fitter_ram_summary(rams)
+        + fitter_resource_summary(forbidden_node)
     )
 
 
@@ -85,20 +160,23 @@ class SecureDatapathStructureTest(unittest.TestCase):
     def write_reports(
         self,
         *,
-        omit_ram: str | None = None,
-        zero_block_bits: str | None = None,
+        synthesis_rams: dict[str, int] | None = None,
+        fitter_rams: dict[str, int] | None = None,
         forbidden_node: str | None = None,
         lifecycle_source: str | None = None,
     ) -> None:
-        rams = dict(EXPECTED_SECURE_RAMS)
-        if omit_ram is not None:
-            rams.pop(omit_ram)
-        if zero_block_bits is not None:
-            rams[zero_block_bits] = 0
+        syn_rams = (
+            dict(EXPECTED_SECURE_RAMS)
+            if synthesis_rams is None
+            else synthesis_rams
+        )
+        fit_rams = (
+            dict(EXPECTED_SECURE_RAMS) if fitter_rams is None else fitter_rams
+        )
         reports = {
-            f"{PREFIX}.syn.rpt": synthesis_report(rams),
+            f"{PREFIX}.syn.rpt": synthesis_report(syn_rams),
             f"{PREFIX}.fit.rpt": fitter_report(
-                rams, forbidden_node=forbidden_node
+                fit_rams, forbidden_node=forbidden_node
             ),
             f"{PREFIX}.sta.rpt": timing_report(
                 lifecycle_source=lifecycle_source
@@ -134,19 +212,44 @@ class SecureDatapathStructureTest(unittest.TestCase):
                 result.stdout,
             )
 
-    def test_rejects_each_missing_secure_ram(self) -> None:
-        for hierarchy in EXPECTED_SECURE_RAMS:
-            with self.subTest(hierarchy=hierarchy):
-                self.write_reports(omit_ram=hierarchy)
-                self.assert_rejected(f"missing secure RAM {hierarchy}")
+    def test_rejects_each_ram_missing_from_each_report(self) -> None:
+        for report_kind in ("synthesis", "fitter"):
+            for hierarchy in EXPECTED_SECURE_RAMS:
+                with self.subTest(report=report_kind, hierarchy=hierarchy):
+                    rams = dict(EXPECTED_SECURE_RAMS)
+                    rams.pop(hierarchy)
+                    arguments = {f"{report_kind}_rams": rams}
+                    self.write_reports(**arguments)
+                    self.assert_rejected(
+                        f"{report_kind} report missing secure RAM {hierarchy}"
+                    )
 
-    def test_rejects_zero_block_bits(self) -> None:
+    def test_rejects_each_wrong_ram_size_in_each_report(self) -> None:
+        for report_kind in ("synthesis", "fitter"):
+            for hierarchy, expected_bits in EXPECTED_SECURE_RAMS.items():
+                with self.subTest(report=report_kind, hierarchy=hierarchy):
+                    wrong_bits = expected_bits - 512
+                    rams = dict(EXPECTED_SECURE_RAMS)
+                    rams[hierarchy] = wrong_bits
+                    arguments = {f"{report_kind}_rams": rams}
+                    self.write_reports(**arguments)
+                    self.assert_rejected(
+                        f"{report_kind} secure RAM {hierarchy} has "
+                        f"{wrong_bits} bits; expected {expected_bits}"
+                    )
+
+    def test_rejects_zero_block_bits_in_each_report(self) -> None:
         hierarchy = "u_hdm0_secure_writer|u_output_line_ram"
-        self.write_reports(zero_block_bits=hierarchy)
-        self.assert_rejected(
-            f"secure RAM {hierarchy} has 0 block bits; "
-            f"expected {EXPECTED_SECURE_RAMS[hierarchy]}"
-        )
+        for report_kind in ("synthesis", "fitter"):
+            with self.subTest(report=report_kind):
+                rams = dict(EXPECTED_SECURE_RAMS)
+                rams[hierarchy] = 0
+                arguments = {f"{report_kind}_rams": rams}
+                self.write_reports(**arguments)
+                self.assert_rejected(
+                    f"{report_kind} secure RAM {hierarchy} has 0 bits; "
+                    f"expected {EXPECTED_SECURE_RAMS[hierarchy]}"
+                )
 
     def test_rejects_old_register_and_decoder_nodes(self) -> None:
         forbidden_nodes = (

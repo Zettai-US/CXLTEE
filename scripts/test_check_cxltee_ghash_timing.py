@@ -18,6 +18,22 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 CHECKER = SCRIPT_DIR / "check_cxltee_ghash_timing.py"
 BUILD_SCRIPT = SCRIPT_DIR / "build_cxltee_sof.sh"
 PREFIX = "cxltyp2_ed"
+UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
+ROUTING_KEYS = tuple(
+    (category, direction)
+    for category in ("short", "long high speed")
+    for direction in ("right", "left", "up", "down")
+)
+DEFAULT_ROUTE_DEMANDS = {
+    ("short", "right"): 90,
+    ("short", "left"): 65,
+    ("short", "up"): 98,
+    ("short", "down"): 100,
+    ("long high speed", "right"): 88,
+    ("long high speed", "left"): 91,
+    ("long high speed", "up"): 93,
+    ("long high speed", "down"): 95,
+}
 
 
 def timing_summary(*, setup: float = 0.250, hold: float = 0.050,
@@ -39,7 +55,7 @@ def timing_report(
     recurrence: bool = False,
     found: int = 10,
     row_count: int | None = None,
-    unconstrained: str | None = None,
+    unconstrained_count: int = 0,
 ) -> str:
     if row_count is None:
         row_count = found
@@ -61,12 +77,20 @@ def timing_report(
         + "\n".join(rows)
         + "\n\nPath #1: Setup slack is 0.250\n"
     )
-    if unconstrained is not None:
-        report += (
-            "\nReport Unconstrained Paths\n"
-            "; From Node ; To Node ;\n"
-            f"; top|source_reg[0] ; top|{unconstrained} ;\n"
-        )
+    report += (
+        "\n; Unconstrained Paths Summary                                      ;\n"
+        "+---------------------------------------------------+-------+------+\n"
+        "; Property                                          ; Setup ; Hold ;\n"
+        "+---------------------------------------------------+-------+------+\n"
+        "; Illegal Clocks                                    ; 0     ; 0    ;\n"
+        "; Unconstrained Clocks                              ; 0     ; 0    ;\n"
+        "; Unconstrained Input Ports                         ; 0     ; 0    ;\n"
+        "; Paths from Unconstrained Input Ports (Pairs-Only) ; "
+        f"{unconstrained_count}     ; {unconstrained_count}    ;\n"
+        "; Unconstrained Output Ports                        ; 0     ; 0    ;\n"
+        "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 0     ; 0    ;\n"
+        "+---------------------------------------------------+-------+------+\n"
+    )
     return report
 
 
@@ -78,10 +102,92 @@ def fit_summary(*, used: int = 840, total: int = 1000) -> str:
     )
 
 
+def routing_report(
+    demands: dict[tuple[str, str], int],
+    *,
+    extra_samples: tuple[tuple[str, str, int], ...] = (),
+    malformed: bool = False,
+) -> str:
+    samples = [(*key, demand) for key, demand in demands.items()]
+    samples.extend(extra_samples)
+    lines = []
+    for category in ("short", "long high speed"):
+        category_samples = [
+            (direction, demand)
+            for (sample_category, direction), demand in demands.items()
+            if sample_category == category
+        ]
+        if category_samples:
+            direction, demand = max(category_samples, key=lambda item: item[1])
+            lines.append(
+                "Info (20215): Router estimated peak "
+                f"{category} interconnect demand : {demand}% of {direction} "
+                "directional wire in region X0_Y0 to X11_Y7"
+            )
+    lines.extend(
+        "    Info (20265): Estimated peak "
+        f"{category} {direction} directional wire demand : {demand}% "
+        "in region X0_Y0 to X11_Y7"
+        for category, direction, demand in samples
+    )
+    if malformed:
+        lines.append(
+            "    Info (20265): Estimated peak long high speed left directional "
+            "wire demand : unknown% in region X0_Y0 to X11_Y7"
+        )
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def fit_report(
+    *,
+    used: int = 840,
+    total: int = 1000,
+    route_demands: dict[tuple[str, str], int] | None = None,
+    extra_route_samples: tuple[tuple[str, str, int], ...] = (),
+    malformed_route: bool = False,
+) -> str:
+    demands = DEFAULT_ROUTE_DEMANDS if route_demands is None else route_demands
+    return fit_summary(used=used, total=total) + routing_report(
+        demands,
+        extra_samples=extra_route_samples,
+        malformed=malformed_route,
+    )
+
+
+def unconstrained_paths_report(endpoint: str | None = None) -> str:
+    count = 1 if endpoint is not None else 0
+    row = (
+        f"; top|unconstrained_source ; top|{endpoint} ;\n"
+        if endpoint is not None
+        else ""
+    )
+    return (
+        "; Paths from Unconstrained Input Ports (Pairs-Only) ;\n"
+        "+--------------------------+--------------------------+\n"
+        "; From                     ; To                       ;\n"
+        "+--------------------------+--------------------------+\n"
+        + row
+        + "+--------------------------+--------------------------+\n"
+        f"; Path Count ; {count} ;\n"
+    )
+
+
 class TimingGateTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tempdir = tempfile.TemporaryDirectory()
         self.report_dir = Path(self.tempdir.name)
+        self.repo_root = self.report_dir / "project"
+        constraints = self.repo_root / "hardware_test_design" / "constraints"
+        constraints.mkdir(parents=True)
+        self.sdc = constraints / "cxltyp2_ed.sdc"
+        self.sdc.write_text(
+            "create_clock -period 2.5 [get_ports clk]\n", encoding="utf-8"
+        )
+        (self.repo_root / "hardware_test_design" / "cxltyp2_ed.qsf").write_text(
+            "set_global_assignment -name SDC_FILE "
+            "./constraints/cxltyp2_ed.sdc\n",
+            encoding="utf-8",
+        )
         self.source = self.report_dir / "security_input.sv"
         self.source.write_text("module security_input; endmodule\n", encoding="utf-8")
         self.write_reports()
@@ -100,29 +206,36 @@ class TimingGateTest(unittest.TestCase):
         alm_used: int = 840,
         alm_total: int = 1000,
         unconstrained: str | None = None,
-        route_demand: int | None = None,
+        route_demands: dict[tuple[str, str], int] | None = None,
+        extra_route_samples: tuple[tuple[str, str, int], ...] = (),
+        malformed_route: bool = False,
     ) -> None:
-        fit_report = fit_summary(used=alm_used, total=alm_total)
-        if route_demand is not None:
-            fit_report += (
-                "Info (20265): Estimated peak long high speed left directional "
-                f"wire demand : {route_demand}% in region X0_Y0 to X11_Y7\n"
-            )
         contents = {
             f"{PREFIX}.sta.summary": timing_summary(
                 setup=setup, hold=hold, recovery=recovery, removal=removal
             ),
             f"{PREFIX}.sta.rpt": timing_report(
-                recurrence=recurrence, unconstrained=unconstrained
+                recurrence=recurrence,
+                unconstrained_count=1 if unconstrained is not None else 0,
+            ),
+            f"{PREFIX}.{UNCONSTRAINED_SUFFIX}": unconstrained_paths_report(
+                unconstrained
             ),
             f"{PREFIX}.fit.summary": fit_summary(used=alm_used, total=alm_total),
-            f"{PREFIX}.fit.rpt": fit_report,
+            f"{PREFIX}.fit.rpt": fit_report(
+                used=alm_used,
+                total=alm_total,
+                route_demands=route_demands,
+                extra_route_samples=extra_route_samples,
+                malformed_route=malformed_route,
+            ),
         }
         for name, content in contents.items():
             path = self.report_dir / name
             path.write_text(content, encoding="utf-8")
             os.utime(path, (200, 200))
         os.utime(self.source, (100, 100))
+        os.utime(self.sdc, (100, 100))
 
     def run_checker(self, *extra_args: str, use_source: bool = True) -> subprocess.CompletedProcess[str]:
         command = [
@@ -130,6 +243,8 @@ class TimingGateTest(unittest.TestCase):
             str(CHECKER),
             "--report-dir",
             str(self.report_dir),
+            "--repo-root",
+            str(self.repo_root),
         ]
         if use_source:
             command.extend(("--source", str(self.source)))
@@ -177,17 +292,64 @@ class TimingGateTest(unittest.TestCase):
         self.write_reports(unconstrained="u_hdm0_secure_writer|line_hold")
         self.assert_rejected("unconstrained secure datapath")
 
-    def test_rejects_secure_false_or_multicycle_exception(self) -> None:
-        sdc = self.report_dir / "cxltyp2_ed.sdc"
-        sdc.write_text(
-            "set_multicycle_path 2 -to [get_cells *u_hdm0_secure_writer*]\n",
+    def test_rejects_missing_unconstrained_endpoint_report(self) -> None:
+        (self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").unlink()
+        self.assert_rejected("missing unconstrained-path endpoint report")
+
+    def test_rejects_truncated_unconstrained_endpoint_report(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        report.write_text(
+            "; Paths from Unconstrained Input Ports (Pairs-Only) ;\n"
+            "; From ; To ;\n",
             encoding="utf-8",
         )
-        self.assert_rejected("timing exception targets secure datapath")
+        os.utime(report, (200, 200))
+        self.assert_rejected("truncated unconstrained-path endpoint report")
 
-    def test_rejects_overfull_routing_region(self) -> None:
-        self.write_reports(route_demand=101)
+    def test_rejects_secure_false_or_multicycle_exception(self) -> None:
+        endpoints = {
+            "-from": "*u_translator*",
+            "-through": "*u_encrypt*",
+            "-to": "*u_hdm0_secure_writer*",
+        }
+        for command in ("set_false_path", "set_multicycle_path 2"):
+            for selector, endpoint in endpoints.items():
+                with self.subTest(command=command, selector=selector):
+                    self.sdc.write_text(
+                        f"{command} {selector} [get_cells {{{endpoint}}}]\n",
+                        encoding="utf-8",
+                    )
+                    os.utime(self.sdc, (100, 100))
+                    self.assert_rejected(
+                        "timing exception targets secure datapath"
+                    )
+
+    def test_accepts_exact_routing_limit_in_every_category_and_direction(self) -> None:
+        self.write_reports(route_demands={key: 100 for key in ROUTING_KEYS})
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_overfull_routing_in_every_category_and_direction(self) -> None:
+        for key in ROUTING_KEYS:
+            with self.subTest(category=key[0], direction=key[1]):
+                demands = dict(DEFAULT_ROUTE_DEMANDS)
+                demands[key] = 101
+                self.write_reports(route_demands=demands)
+                self.assert_rejected("routing demand 101% exceeds 100%")
+
+    def test_uses_maximum_routing_demand_across_repeated_samples(self) -> None:
+        self.write_reports(
+            extra_route_samples=(("short", "right", 101),)
+        )
         self.assert_rejected("routing demand 101% exceeds 100%")
+
+    def test_rejects_missing_routing_evidence(self) -> None:
+        self.write_reports(route_demands={})
+        self.assert_rejected("missing routing demand evidence")
+
+    def test_rejects_malformed_routing_evidence(self) -> None:
+        self.write_reports(route_demands={}, malformed_route=True)
+        self.assert_rejected("malformed routing demand evidence")
 
     def test_rejects_negative_setup_slack(self) -> None:
         self.write_reports(setup=-10.876)
@@ -258,7 +420,7 @@ class TimingGateTest(unittest.TestCase):
     def test_rejects_reports_older_than_project_sdc(self) -> None:
         repo_root = self.report_dir / "project"
         design_dir = repo_root / "hardware_test_design"
-        (design_dir / "constraints").mkdir(parents=True)
+        (design_dir / "constraints").mkdir(parents=True, exist_ok=True)
         qsf = design_dir / "cxltyp2_ed.qsf"
         sdc = design_dir / "constraints" / "cxltyp2_ed.sdc"
         qsf.write_text(
@@ -374,6 +536,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
             self.fake_bin,
             self.fake_quartus,
             self.design / "common" / "afu",
+            self.design / "constraints",
         ):
             directory.mkdir(parents=True, exist_ok=True)
 
@@ -381,7 +544,14 @@ class FakeQuartusBuildTest(unittest.TestCase):
         shutil.copy2(CHECKER, self.scripts / CHECKER.name)
         for script in self.build_check_scripts:
             (self.scripts / script).write_text("# fake prebuild input\n", encoding="utf-8")
-        (self.design / "cxltyp2_ed.qsf").write_text("# fake project\n", encoding="utf-8")
+        (self.design / "cxltyp2_ed.qsf").write_text(
+            "set_global_assignment -name SDC_FILE "
+            "./constraints/cxltyp2_ed.sdc\n",
+            encoding="utf-8",
+        )
+        (self.design / "constraints" / "cxltyp2_ed.sdc").write_text(
+            "create_clock -period 2.5 [get_ports clk]\n", encoding="utf-8"
+        )
         (self.design / "common" / "afu" / "afu_top.sv").write_text(
             "module afu_top; endmodule\n", encoding="utf-8"
         )
@@ -394,9 +564,15 @@ class FakeQuartusBuildTest(unittest.TestCase):
         (self.output / f"{PREFIX}.sta.rpt").write_text(
             timing_report(), encoding="utf-8"
         )
-        fit = fit_summary()
-        (self.output / f"{PREFIX}.fit.summary").write_text(fit, encoding="utf-8")
-        (self.output / f"{PREFIX}.fit.rpt").write_text(fit, encoding="utf-8")
+        (self.output / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").write_text(
+            unconstrained_paths_report(), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.fit.summary").write_text(
+            fit_summary(), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.fit.rpt").write_text(
+            fit_report(), encoding="utf-8"
+        )
 
         self.write_executable(self.fake_bin / "make", "#!/bin/sh\nexit 0\n")
         real_python = shlex.quote(sys.executable)
