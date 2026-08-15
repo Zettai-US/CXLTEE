@@ -20,8 +20,8 @@ BUILD_SCRIPT = SCRIPT_DIR / "build_cxltee_sof.sh"
 PREFIX = "cxltyp2_ed"
 
 
-def timing_summary(*, setup: float = 0.125, hold: float = 0.050,
-                   recovery: float = 0.075, removal: float = 0.025) -> str:
+def timing_summary(*, setup: float = 0.250, hold: float = 0.050,
+                   recovery: float = 0.250, removal: float = 0.025) -> str:
     entries = (
         ("Setup", setup),
         ("Hold", hold),
@@ -35,7 +35,11 @@ def timing_summary(*, setup: float = 0.125, hold: float = 0.050,
 
 
 def timing_report(
-    *, recurrence: bool = False, found: int = 10, row_count: int | None = None
+    *,
+    recurrence: bool = False,
+    found: int = 10,
+    row_count: int | None = None,
+    unconstrained: str | None = None,
 ) -> str:
     if row_count is None:
         row_count = found
@@ -47,16 +51,23 @@ def timing_report(
         else:
             source = f"top|source_reg[{index}]"
             target = f"top|target_reg[{index}]"
-        rows.append(f"; 0.125 ; {source} ; {target} ; coreclk ; coreclk ;")
-    return (
+        rows.append(f"; 0.250 ; {source} ; {target} ; coreclk ; coreclk ;")
+    report = (
         f"Report Timing: Found {found} setup paths (0 violated).  "
-        "Worst case slack is 0.125\n\n"
+        "Worst case slack is 0.250\n\n"
         "; Summary of Paths ;\n"
         "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
         "+-------+-----------+---------+--------------+-------------+\n"
         + "\n".join(rows)
-        + "\n\nPath #1: Setup slack is 0.125\n"
+        + "\n\nPath #1: Setup slack is 0.250\n"
     )
+    if unconstrained is not None:
+        report += (
+            "\nReport Unconstrained Paths\n"
+            "; From Node ; To Node ;\n"
+            f"; top|source_reg[0] ; top|{unconstrained} ;\n"
+        )
+    return report
 
 
 def fit_summary(*, used: int = 840, total: int = 1000) -> str:
@@ -81,21 +92,31 @@ class TimingGateTest(unittest.TestCase):
     def write_reports(
         self,
         *,
-        setup: float = 0.125,
+        setup: float = 0.250,
         hold: float = 0.050,
-        recovery: float = 0.075,
+        recovery: float = 0.250,
         removal: float = 0.025,
         recurrence: bool = False,
         alm_used: int = 840,
         alm_total: int = 1000,
+        unconstrained: str | None = None,
+        route_demand: int | None = None,
     ) -> None:
+        fit_report = fit_summary(used=alm_used, total=alm_total)
+        if route_demand is not None:
+            fit_report += (
+                "Info (20265): Estimated peak long high speed left directional "
+                f"wire demand : {route_demand}% in region X0_Y0 to X11_Y7\n"
+            )
         contents = {
             f"{PREFIX}.sta.summary": timing_summary(
                 setup=setup, hold=hold, recovery=recovery, removal=removal
             ),
-            f"{PREFIX}.sta.rpt": timing_report(recurrence=recurrence),
+            f"{PREFIX}.sta.rpt": timing_report(
+                recurrence=recurrence, unconstrained=unconstrained
+            ),
             f"{PREFIX}.fit.summary": fit_summary(used=alm_used, total=alm_total),
-            f"{PREFIX}.fit.rpt": fit_summary(used=alm_used, total=alm_total),
+            f"{PREFIX}.fit.rpt": fit_report,
         }
         for name, content in contents.items():
             path = self.report_dir / name
@@ -129,15 +150,44 @@ class TimingGateTest(unittest.TestCase):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         for expected in (
-            "setup=0.125 ns",
+            "setup=0.250 ns",
             "hold=0.050 ns",
-            "recovery=0.075 ns",
+            "recovery=0.250 ns",
             "removal=0.025 ns",
             "ALM=84.00%",
             "residual_ghash_recurrences=0",
             "CXLTEE_GHASH_TIMING_GATE=PASS",
         ):
             self.assertIn(expected, result.stdout)
+
+    def test_rejects_setup_below_signoff_margin(self) -> None:
+        self.write_reports(setup=0.199)
+        self.assert_rejected("setup slack 0.199 ns is below 0.200 ns")
+
+    def test_rejects_recovery_below_signoff_margin(self) -> None:
+        self.write_reports(recovery=0.199)
+        self.assert_rejected("recovery slack 0.199 ns is below 0.200 ns")
+
+    def test_accepts_exact_signoff_margin(self) -> None:
+        self.write_reports(setup=0.200, recovery=0.200)
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_unconstrained_secure_writer_path(self) -> None:
+        self.write_reports(unconstrained="u_hdm0_secure_writer|line_hold")
+        self.assert_rejected("unconstrained secure datapath")
+
+    def test_rejects_secure_false_or_multicycle_exception(self) -> None:
+        sdc = self.report_dir / "cxltyp2_ed.sdc"
+        sdc.write_text(
+            "set_multicycle_path 2 -to [get_cells *u_hdm0_secure_writer*]\n",
+            encoding="utf-8",
+        )
+        self.assert_rejected("timing exception targets secure datapath")
+
+    def test_rejects_overfull_routing_region(self) -> None:
+        self.write_reports(route_demand=101)
+        self.assert_rejected("routing demand 101% exceeds 100%")
 
     def test_rejects_negative_setup_slack(self) -> None:
         self.write_reports(setup=-10.876)
