@@ -17,6 +17,7 @@ module hdm_secure_record_translator #(
     input  logic         session_update,
     input  logic         session_revoke,
     output logic         session_ready,
+    output logic         lifecycle_cleanup_done,
     input  logic [63:0]  session_id,
     input  logic [31:0]  epoch,
     input  logic         direction,
@@ -77,6 +78,7 @@ module hdm_secure_record_translator #(
     logic [7:0] encrypt_errors;
     logic record_in_flight;
     logic lifecycle_abort_error;
+    logic revoke_cleanup_observed;
 
     wire lifecycle_event_raw = session_update || session_revoke ||
                                !session_valid || !keys_valid;
@@ -99,6 +101,14 @@ module hdm_secure_record_translator #(
     // flow control belongs exclusively to in_ready/out_valid.
     assign session_ready = lifecycle_state == LC_ACTIVE && snapshot_usable &&
                            !lifecycle_event_raw;
+    // A revoked session never advertises session_ready.  Export a separate
+    // completion only after both children have observed zeroize busy and then
+    // completed, so an upstream lifecycle owner can retire the revoke without
+    // confusing cleanup completion with session activation.
+    assign lifecycle_cleanup_done = lifecycle_state == LC_REVOKED &&
+                                    revoke_cleanup_observed &&
+                                    decrypt_zeroize_done &&
+                                    encrypt_zeroize_done;
     assign in_ready = session_ready && decrypt_in_ready;
     assign out_valid = session_ready && encrypt_out_valid;
     assign out_data = out_valid ? encrypt_out_data : 64'h0;
@@ -129,6 +139,7 @@ module hdm_secure_record_translator #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             lifecycle_state <= LC_REVOKED;
+            revoke_cleanup_observed <= 1'b0;
             active_session_id <= '0;
             active_epoch <= '0;
             active_direction <= 1'b0;
@@ -137,6 +148,16 @@ module hdm_secure_record_translator #(
             record_in_flight <= 1'b0;
             lifecycle_abort_error <= 1'b0;
         end else begin
+            // A revoke may upgrade an update whose child zeroize is already
+            // in flight.  Preserve the observed-busy evidence across the
+            // LC_ZEROIZE -> LC_REVOKED transition so completion belongs to
+            // the same continuous cleanup operation.
+            if (lifecycle_state != LC_REVOKED &&
+                lifecycle_state != LC_ZEROIZE)
+                revoke_cleanup_observed <= 1'b0;
+            else if (!decrypt_zeroize_done || !encrypt_zeroize_done)
+                revoke_cleanup_observed <= 1'b1;
+
             if (clear_error)
                 lifecycle_abort_error <= 1'b0;
 

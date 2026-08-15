@@ -50,6 +50,7 @@ module tb_hdm_secure_record_translator;
     logic clk = 0;
     always #2 clk = ~clk;
     logic rst_n, clear_error, keys_valid, session_valid, session_ready;
+    logic lifecycle_cleanup_done;
     logic session_update, session_revoke;
     logic [255:0] k1_key, k2_key;
     logic [63:0] session_id, initial_sequence, in_data, out_data;
@@ -301,6 +302,9 @@ module tb_hdm_secure_record_translator;
                   dut.u_decrypt.cipher_scrub_index == '0 &&
                   !dut.u_encrypt.scrub_active &&
                   dut.u_encrypt.scrub_index == '0);
+            if (event_kind != 0)
+                check({ctx, ": revoked cleanup exports a stable completion"},
+                      lifecycle_cleanup_done);
 
             session_update = 1'b0;
             session_revoke = 1'b0;

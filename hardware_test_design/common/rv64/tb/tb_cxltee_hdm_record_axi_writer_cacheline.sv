@@ -13,6 +13,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
     localparam logic [3:0] WR_FETCH_LINE = 4'd5;
     localparam logic [3:0] WR_HAVE_LINE = 4'd6;
     localparam logic [3:0] WR_WAIT_B = 4'd9;
+    localparam logic [2:0] LC_REVOKED = 3'd0;
     localparam int REVOKE_AT_FETCH = 0;
     localparam int REVOKE_AT_HELD_LINE = 1;
     localparam int REVOKE_AT_AW_STALL = 2;
@@ -93,6 +94,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
     logic [51:0] downstream_address;
     logic downstream_b_pending, allow_b_response;
     int downstream_aw_count, downstream_w_count, translator_feed_count;
+    int translator_update_dispatch_count, translator_revoke_dispatch_count;
     int errors;
 
     task automatic check(input string name, input logic condition);
@@ -146,7 +148,20 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
 
     task automatic pulse_session_update;
         int timeout;
-        @(negedge clk); session_valid = 1; session_update = 1;
+        // Release every raw lifecycle cause before waiting for the prior
+        // event to retire.  Retirement intentionally remains blocked while
+        // any cause is asserted.
+        session_revoke = 1'b0;
+        session_valid = 1'b1;
+        keys_valid = 1'b1;
+        timeout = 0;
+        while (dut.lifecycle_event_pending && timeout < 200000) begin
+            @(negedge clk);
+            timeout++;
+        end
+        if (dut.lifecycle_event_pending)
+            $fatal(1, "prior lifecycle event retirement timeout");
+        @(negedge clk); session_update = 1;
         @(posedge clk); @(negedge clk); session_update = 0;
         timeout = 0;
         while (!crypto_session_ready && timeout < 2000) begin
@@ -478,6 +493,259 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
         endcase
     endtask
 
+    task automatic drive_revoke_cause(
+        input int cause_kind,
+        input logic asserted
+    );
+        case (cause_kind)
+            0: session_revoke = asserted;
+            1: session_valid = !asserted;
+            2: keys_valid = !asserted;
+            default: $fatal(1, "unsupported revoke cause");
+        endcase
+    endtask
+
+    task automatic recover_after_case_failure;
+        begin
+            rst_n = 1'b0;
+            session_valid = 1'b0;
+            session_update = 1'b0;
+            session_revoke = 1'b0;
+            keys_valid = 1'b1;
+            s_awvalid = 1'b0;
+            s_wvalid = 1'b0;
+            s_bready = 1'b1;
+            repeat (5) @(posedge clk);
+            @(negedge clk);
+            rst_n = 1'b1;
+            pulse_session_update();
+        end
+    endtask
+
+    task automatic finish_revoked_event_and_rearm(
+        input string ctx,
+        input int update_base,
+        input int revoke_base,
+        input int expected_update_dispatches,
+        input int expected_revoke_dispatches,
+        input int aw_base,
+        input int w_base
+    );
+        int timeout;
+        int rearm_update_base;
+        logic readiness_leak;
+        begin
+            s_awvalid = 1'b0;
+            readiness_leak = 1'b0;
+            timeout = 0;
+            while ((dut.lifecycle_event_pending ||
+                    dut.u_translator.lifecycle_state != LC_REVOKED ||
+                    !dut.u_translator.decrypt_zeroize_done ||
+                    !dut.u_translator.encrypt_zeroize_done ||
+                    !dut.translator_cleanup_done ||
+                    !dut.writer_scrub_done || dut.state != WR_IDLE) &&
+                   timeout < 4000) begin
+                readiness_leak |= crypto_session_ready || s_awready ||
+                                  m_awvalid || m_wvalid;
+                @(posedge clk);
+                @(negedge clk);
+                timeout++;
+            end
+            check({ctx, ": revoke cleanup and pending event retire"},
+                  timeout < 4000 && !dut.lifecycle_event_pending &&
+                  dut.writer_scrub_done &&
+                  dut.translator_cleanup_done &&
+                  dut.u_translator.decrypt_zeroize_done &&
+                  dut.u_translator.encrypt_zeroize_done);
+            check({ctx, ": final translator state remains revoked"},
+                  dut.u_translator.lifecycle_state == LC_REVOKED &&
+                  !dut.translator_session_ready && !crypto_session_ready);
+            check({ctx, ": dispatch counts are exact"},
+                  translator_update_dispatch_count ==
+                      update_base + expected_update_dispatches &&
+                  translator_revoke_dispatch_count ==
+                      revoke_base + expected_revoke_dispatches);
+            check({ctx, ": no admission or output leaks before rearm"},
+                  !readiness_leak && downstream_aw_count == aw_base &&
+                  downstream_w_count == w_base &&
+                  !m_awvalid && !m_wvalid);
+
+            // A replacement update is legal only after every revoke cause is
+            // low and the old revoke has fully retired.
+            if (timeout < 4000 && !dut.lifecycle_event_pending &&
+                dut.u_translator.lifecycle_state == LC_REVOKED) begin
+                rearm_update_base = translator_update_dispatch_count;
+                pulse_session_update();
+                check({ctx,
+                       ": post-retirement update dispatches exactly once"},
+                      translator_update_dispatch_count ==
+                          rearm_update_base + 1 &&
+                      translator_revoke_dispatch_count ==
+                          revoke_base + expected_revoke_dispatches);
+                check({ctx,
+                       ": clean session recovers only after proper rearm"},
+                      crypto_session_ready &&
+                      dut.translator_session_ready &&
+                      !dut.lifecycle_event_pending);
+            end else begin
+                // Keep independent cases running after this one has already
+                // recorded its lost, downgraded, or unretired event failure.
+                recover_after_case_failure();
+            end
+        end
+    endtask
+
+    task automatic update_then_revoke_without_gap(
+        input int cause_kind,
+        input string ctx
+    );
+        int update_base;
+        int revoke_base;
+        int aw_base;
+        int w_base;
+        begin
+            while (!crypto_session_ready)
+                @(negedge clk);
+            update_base = translator_update_dispatch_count;
+            revoke_base = translator_revoke_dispatch_count;
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            @(negedge clk);
+            s_awvalid = 1'b1;
+            session_update = 1'b1;
+            #1;
+            check({ctx, ": update immediately closes admission"},
+                  !crypto_session_ready && !s_awready);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 1'b0;
+            drive_revoke_cause(cause_kind, 1'b1);
+            #1;
+            check({ctx, ": adjacent revoke keeps admission closed"},
+                  !crypto_session_ready && !s_awready &&
+                  !m_awvalid && !m_wvalid);
+            @(posedge clk);
+            @(negedge clk);
+            drive_revoke_cause(cause_kind, 1'b0);
+            check({ctx, ": revoke capture upgrades pending classification"},
+                  dut.lifecycle_event_pending &&
+                  dut.lifecycle_event_is_revoke &&
+                  dut.lifecycle_dispatch_pending);
+            @(posedge clk);
+            @(negedge clk);
+            finish_revoked_event_and_rearm(
+                ctx, update_base, revoke_base, 1, 1, aw_base, w_base);
+        end
+    endtask
+
+    task automatic revoke_then_update_without_gap(
+        input int cause_kind,
+        input string ctx
+    );
+        int update_base;
+        int revoke_base;
+        int aw_base;
+        int w_base;
+        begin
+            while (!crypto_session_ready)
+                @(negedge clk);
+            update_base = translator_update_dispatch_count;
+            revoke_base = translator_revoke_dispatch_count;
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            @(negedge clk);
+            s_awvalid = 1'b1;
+            drive_revoke_cause(cause_kind, 1'b1);
+            @(posedge clk);
+            @(negedge clk);
+            drive_revoke_cause(cause_kind, 1'b0);
+            session_update = 1'b1;
+            #1;
+            check({ctx, ": adjacent update cannot reopen admission"},
+                  !crypto_session_ready && !s_awready &&
+                  !m_awvalid && !m_wvalid);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 1'b0;
+            check({ctx, ": pending revoke classification is monotonic"},
+                  dut.lifecycle_event_pending &&
+                  dut.lifecycle_event_is_revoke);
+            @(posedge clk);
+            @(negedge clk);
+            finish_revoked_event_and_rearm(
+                ctx, update_base, revoke_base, 0, 1, aw_base, w_base);
+        end
+    endtask
+
+    task automatic simultaneous_update_and_revoke;
+        int update_base;
+        int revoke_base;
+        int aw_base;
+        int w_base;
+        begin
+            while (!crypto_session_ready)
+                @(negedge clk);
+            update_base = translator_update_dispatch_count;
+            revoke_base = translator_revoke_dispatch_count;
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            @(negedge clk);
+            s_awvalid = 1'b1;
+            session_update = 1'b1;
+            session_revoke = 1'b1;
+            #1;
+            check("simultaneous update+revoke closes admission immediately",
+                  !crypto_session_ready && !s_awready &&
+                  !m_awvalid && !m_wvalid);
+            @(posedge clk);
+            @(negedge clk);
+            session_update = 1'b0;
+            session_revoke = 1'b0;
+            check("simultaneous update+revoke captures revoke class",
+                  dut.lifecycle_event_pending &&
+                  dut.lifecycle_event_is_revoke &&
+                  dut.lifecycle_dispatch_pending);
+            @(posedge clk);
+            @(negedge clk);
+            finish_revoked_event_and_rearm(
+                "simultaneous update+revoke", update_base, revoke_base,
+                0, 1, aw_base, w_base);
+        end
+    endtask
+
+    task automatic adjacent_revoke_causes_are_one_shot;
+        int update_base;
+        int revoke_base;
+        int aw_base;
+        int w_base;
+        begin
+            while (!crypto_session_ready)
+                @(negedge clk);
+            update_base = translator_update_dispatch_count;
+            revoke_base = translator_revoke_dispatch_count;
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            @(negedge clk);
+            session_revoke = 1'b1;
+            @(posedge clk);
+            @(negedge clk);
+            session_revoke = 1'b0;
+            session_valid = 1'b0;
+            @(posedge clk);
+            @(negedge clk);
+            session_valid = 1'b1;
+            keys_valid = 1'b0;
+            @(posedge clk);
+            @(negedge clk);
+            keys_valid = 1'b1;
+            @(posedge clk);
+            @(negedge clk);
+            finish_revoked_event_and_rearm(
+                "adjacent revoke/!valid/!keys", update_base, revoke_base,
+                0, 1, aw_base, w_base);
+        end
+    endtask
+
     task automatic idle_lifecycle_cleanup_and_clear_race;
         int timeout;
         begin
@@ -516,7 +784,9 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             while (!(dut.lifecycle_event_pending &&
                      dut.writer_scrub_done &&
                      dut.translator_session_ready &&
-                     !dut.lifecycle_event_level && dut.state == WR_IDLE) &&
+                     !session_update && !session_revoke &&
+                     session_valid && keys_valid &&
+                     dut.state == WR_IDLE) &&
                    timeout < 2000) begin
                 @(negedge clk);
                 timeout++;
@@ -563,6 +833,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
         int done_edges;
         int admission_fires;
         int ready_edges;
+        int update_dispatch_base;
+        int revoke_dispatch_base;
         logic [$clog2(MAX_OUTPUT_LINES)-1:0] previous_scrub_index;
         logic previous_scrub_active;
         logic previous_scrub_done;
@@ -587,6 +859,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             check({ctx, ": has actual buffered output lines"},
                   dut.output_line_count != 0);
 
+            update_dispatch_base = translator_update_dispatch_count;
+            revoke_dispatch_base = translator_revoke_dispatch_count;
             s_awaddr = RECORD_BASE;
             s_awvalid = 1'b1;
             drive_lifecycle_level(event_kind, 1'b1);
@@ -643,6 +917,16 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             check({ctx, ": held event cannot reload completed counters"},
                   dut.writer_scrub_done && !dut.writer_scrub_active &&
                   dut.writer_scrub_index == 0);
+            check({ctx, ": held event dispatches exactly once"},
+                  event_kind == 0 ?
+                      (translator_update_dispatch_count ==
+                           update_dispatch_base + 1 &&
+                       translator_revoke_dispatch_count ==
+                           revoke_dispatch_base) :
+                      (translator_update_dispatch_count ==
+                           update_dispatch_base &&
+                       translator_revoke_dispatch_count ==
+                           revoke_dispatch_base + 1));
             check({ctx, ": old transaction returns SLVERR without DDR output"},
                   s_bvalid && s_bresp == 2'b10 &&
                   downstream_aw_count == aw_base &&
@@ -651,15 +935,23 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             drive_lifecycle_level(event_kind, 1'b0);
             @(posedge clk);
             @(negedge clk);
-            if (event_kind != 0) begin
-                session_update = 1'b1;
-                @(posedge clk);
-                @(negedge clk);
-                session_update = 1'b0;
-            end
             s_bready = 1'b1;
             @(posedge clk);
             @(negedge clk);
+            timeout = 0;
+            while (dut.lifecycle_event_pending && timeout < 200000) begin
+                check({ctx, ": revoke/update retires before rearm"},
+                      !s_awready && !crypto_session_ready);
+                @(posedge clk);
+                if (s_awvalid && s_awready)
+                    admission_fires++;
+                @(negedge clk);
+                timeout++;
+            end
+            check({ctx, ": lifecycle event retires after owner cleanup"},
+                  !dut.lifecycle_event_pending && timeout < 200000);
+            if (event_kind != 0)
+                pulse_session_update();
             timeout = 0;
             while (!crypto_session_ready && timeout < 200000) begin
                 check({ctx, ": attempted AW waits for both cleanup owners"},
@@ -971,6 +1263,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
             downstream_aw_count <= 0;
             downstream_w_count <= 0;
             translator_feed_count <= 0;
+            translator_update_dispatch_count <= 0;
+            translator_revoke_dispatch_count <= 0;
             m_bvalid <= 0;
             downstream_b_pending <= 0;
             m_bid <= 0;
@@ -997,6 +1291,12 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
                 else $fatal(1, "writer scrub limit exceeded depth");
             if (dut.translator_in_valid && dut.translator_in_ready)
                 translator_feed_count <= translator_feed_count + 1;
+            if (dut.translator_session_update)
+                translator_update_dispatch_count <=
+                    translator_update_dispatch_count + 1;
+            if (dut.translator_session_revoke)
+                translator_revoke_dispatch_count <=
+                    translator_revoke_dispatch_count + 1;
             if (m_awvalid && m_awready) begin
                 check("downstream AW is one cache line",
                       m_awlen == 0 && m_awsize == 6 && m_awburst == 0);
@@ -1264,9 +1564,16 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
 
         begin
             int scrub_wait_cycles;
+            scrub_wait_cycles = 0;
+            while (dut.lifecycle_event_pending &&
+                   scrub_wait_cycles < 2000) begin
+                @(negedge clk);
+                scrub_wait_cycles++;
+            end
+            if (dut.lifecycle_event_pending)
+                $fatal(1, "maximum-record revoke retirement timeout");
             @(negedge clk); session_update = 1;
             @(posedge clk); @(negedge clk); session_update = 0;
-            scrub_wait_cycles = 0;
             while (!crypto_session_ready && scrub_wait_cycles < 2000) begin
                 @(negedge clk);
                 scrub_wait_cycles++;
@@ -1683,6 +1990,20 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                                "session_revoke during downstream B stall");
 
         idle_lifecycle_cleanup_and_clear_race();
+        update_then_revoke_without_gap(
+            0, "update immediately followed by session_revoke");
+        update_then_revoke_without_gap(
+            1, "update immediately followed by !session_valid");
+        update_then_revoke_without_gap(
+            2, "update immediately followed by !keys_valid");
+        revoke_then_update_without_gap(
+            0, "session_revoke immediately followed by update");
+        revoke_then_update_without_gap(
+            1, "!session_valid immediately followed by update");
+        revoke_then_update_without_gap(
+            2, "!keys_valid immediately followed by update");
+        simultaneous_update_and_revoke();
+        adjacent_revoke_causes_are_one_shot();
         held_lifecycle_with_output_cleanup(0,
             "32-cycle session_update with buffered output");
         held_lifecycle_with_output_cleanup(1,

@@ -163,7 +163,9 @@ module cxltee_hdm_record_axi_writer #(
     logic lifecycle_event_is_revoke;
     logic lifecycle_cleanup_started;
     logic session_update_seen;
-    logic lifecycle_event_level;
+    logic session_revoke_seen;
+    logic session_invalid_seen;
+    logic keys_invalid_seen;
     logic downstream_aw_presented;
 
     logic output_ram_wr_en;
@@ -181,14 +183,15 @@ module cxltee_hdm_record_axi_writer #(
     logic translator_record_done, translator_record_rejected;
     logic translator_fatal_error;
     logic translator_session_ready;
+    logic translator_cleanup_done;
 
     wire lifecycle_event_raw = session_update || session_revoke ||
                                !session_valid || !keys_valid;
     wire lifecycle_update_capture = session_update && !session_update_seen;
-    wire lifecycle_level_capture = lifecycle_event_raw &&
-                                   !lifecycle_event_level;
-    wire lifecycle_event_capture = lifecycle_update_capture ||
-                                   lifecycle_level_capture;
+    wire lifecycle_revoke_capture =
+        (session_revoke && !session_revoke_seen) ||
+        (!session_valid && !session_invalid_seen) ||
+        (!keys_valid && !keys_invalid_seen);
     wire translator_session_update = restart_translator ||
         (lifecycle_dispatch_pending && !lifecycle_event_is_revoke);
     wire translator_session_revoke = lifecycle_dispatch_pending &&
@@ -328,6 +331,7 @@ module cxltee_hdm_record_axi_writer #(
         .session_update(translator_session_update),
         .session_revoke(translator_session_revoke),
         .session_ready(translator_session_ready),
+        .lifecycle_cleanup_done(translator_cleanup_done),
         .session_id(session_id), .epoch(epoch), .direction(direction),
         .stream_id(stream_id), .initial_sequence(initial_sequence),
         .in_valid(translator_in_valid), .in_ready(translator_in_ready),
@@ -386,12 +390,19 @@ module cxltee_hdm_record_axi_writer #(
             lifecycle_event_is_revoke <= 1'b0;
             lifecycle_cleanup_started <= 1'b0;
             session_update_seen <= 1'b0;
-            lifecycle_event_level <= 1'b1;
+            session_revoke_seen <= 1'b0;
+            session_invalid_seen <= 1'b1;
+            keys_invalid_seen <= 1'b1;
             downstream_aw_presented <= 1'b0;
         end else begin
             clear_translator_error <= 1'b0;
             restart_translator <= 1'b0;
-            lifecycle_event_level <= lifecycle_event_raw;
+            // Compact per-cause history preserves edges even when the
+            // aggregate lifecycle OR never drops between unlike causes.
+            session_update_seen <= session_update;
+            session_revoke_seen <= session_revoke;
+            session_invalid_seen <= !session_valid;
+            keys_invalid_seen <= !keys_valid;
 
             // Remember whether AWVALID was already visible before a pending
             // event. Such a valid is an AXI obligation and must be retained;
@@ -406,23 +417,43 @@ module cxltee_hdm_record_axi_writer #(
             // above and this capture point. All cleanup work below consumes
             // the registered pending event. A held level therefore represents
             // one event and cannot reload a scrub counter.
-            if (!session_update)
-                session_update_seen <= 1'b0;
             // Capture has priority over dispatch retirement and lifecycle
             // rearm. An event on the exact cycle an older event becomes clear
             // therefore cannot be overwritten by the clear.
-            if (lifecycle_event_capture) begin
+            if (lifecycle_revoke_capture) begin
                 lifecycle_event_pending <= 1'b1;
-                lifecycle_dispatch_pending <= 1'b1;
-                lifecycle_event_is_revoke <= lifecycle_update_capture ?
-                    (session_revoke || !session_valid || !keys_valid) : 1'b1;
-                if (lifecycle_update_capture)
-                    session_update_seen <= 1'b1;
-                // A completed cleanup belongs to the old event. Re-arm a
-                // fresh acknowledgement without restarting an active scrub.
-                if (writer_scrub_done && !writer_scrub_active &&
-                    !writer_scrub_pending && !writer_flush_active)
-                    lifecycle_cleanup_started <= 1'b0;
+                lifecycle_event_is_revoke <= 1'b1;
+                if (!lifecycle_event_pending ||
+                    !lifecycle_event_is_revoke) begin
+                    // Revoke upgrades a pending update and schedules a revoke
+                    // even if the activating update is being dispatched on
+                    // this same edge. Classification never downgrades.
+                    lifecycle_dispatch_pending <= 1'b1;
+                    if (writer_scrub_done && !writer_scrub_active &&
+                        !writer_scrub_pending && !writer_flush_active)
+                        lifecycle_cleanup_started <= 1'b0;
+                end else if (lifecycle_dispatch_pending) begin
+                    // The already-pending revoke pulse was consumed on this
+                    // edge; another adjacent revoke-class cause is not a new
+                    // scrub or dispatch.
+                    lifecycle_dispatch_pending <= 1'b0;
+                end
+            end else if (lifecycle_update_capture) begin
+                if (lifecycle_event_pending &&
+                    lifecycle_event_is_revoke) begin
+                    // Never reactivate or downgrade an unretired revoke. If
+                    // its one-cycle dispatch is live, retire that pulse while
+                    // dropping this update fail-closed.
+                    if (lifecycle_dispatch_pending)
+                        lifecycle_dispatch_pending <= 1'b0;
+                end else begin
+                    lifecycle_event_pending <= 1'b1;
+                    lifecycle_dispatch_pending <= 1'b1;
+                    lifecycle_event_is_revoke <= 1'b0;
+                    if (writer_scrub_done && !writer_scrub_active &&
+                        !writer_scrub_pending && !writer_flush_active)
+                        lifecycle_cleanup_started <= 1'b0;
+                end
             end else if (lifecycle_dispatch_pending) begin
                 lifecycle_dispatch_pending <= 1'b0;
             end else if (lifecycle_event_pending && !lifecycle_event_raw &&
@@ -430,7 +461,9 @@ module cxltee_hdm_record_axi_writer #(
                 !precommit_abort_pending && !writer_scrub_active &&
                 !writer_scrub_pending && !writer_flush_active &&
                 lifecycle_cleanup_started && writer_scrub_done &&
-                translator_session_ready) begin
+                ((lifecycle_event_is_revoke && translator_cleanup_done) ||
+                 (!lifecycle_event_is_revoke &&
+                  translator_session_ready))) begin
                 lifecycle_event_pending <= 1'b0;
                 lifecycle_event_is_revoke <= 1'b0;
                 lifecycle_cleanup_started <= 1'b0;
