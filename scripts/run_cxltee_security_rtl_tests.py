@@ -15,6 +15,10 @@ RV64 = ROOT / "hardware_test_design" / "common" / "rv64"
 VERILATOR = shutil.which("verilator") or \
     "/home/victoryang00/tools/verilator/bin/verilator"
 
+# Keep the synchronous storage owner before every decrypt consumer. This is
+# shared by the focused test and the two dependent integration groups.
+DECRYPT_STORAGE_SOURCES = ["cxltee_secure_sync_ram.sv"]
+
 TESTS = {
     "tb_cxltee_secure_sync_ram": ["cxltee_secure_sync_ram.sv"],
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
@@ -63,20 +67,20 @@ TESTS = {
     ],
     "tb_hdm_authenticated_decrypt": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
-        "aes_gcm_256.sv", "cxltee_secure_sync_ram.sv",
+        "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
     ],
     "tb_hdm_secure_record_translator": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
-        "aes_gcm_256.sv", "cxltee_secure_sync_ram.sv",
+        "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
         "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",
     ],
     "tb_cxltee_hdm_record_axi_writer_cacheline": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
-        "aes_gcm_256.sv", "cxltee_secure_sync_ram.sv",
+        "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
         "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",

@@ -46,10 +46,9 @@ module hdm_authenticated_decrypt #(
     output logic [15:0]  error_status
 );
 
-    localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
-    localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
+    localparam int MAX_CHUNKS = (MAX_RECORD_BYTES + 63) / 64;
     localparam int CHUNK_W = MAX_CHUNKS <= 1 ? 1 : $clog2(MAX_CHUNKS);
-    localparam int WORD_W = MAX_WORDS <= 1 ? 1 : $clog2(MAX_WORDS);
+    localparam int CHUNK_COUNT_W = $clog2(MAX_CHUNKS + 1);
 
     initial begin
         if (MAX_RECORD_BYTES < 64 || MAX_RECORD_BYTES > 65535)
@@ -65,7 +64,8 @@ module hdm_authenticated_decrypt #(
         ST_COLLECT,
         ST_START_DECRYPT,
         ST_SEND_AAD,
-        ST_LOAD_CIPHER,
+        ST_READ_CIPHER,
+        ST_LATCH_CIPHER,
         ST_SEND_CIPHER,
         ST_WAIT_PLAINTEXT,
         ST_SERIALIZE,
@@ -75,23 +75,34 @@ module hdm_authenticated_decrypt #(
 
     state_t state;
 
-    (* ramstyle = "M20K" *) logic [63:0] cipher_words [0:MAX_WORDS-1];
+    // The eighth input word is written directly into the RAM write-data mux,
+    // so the assembly register's top lane is intentionally never consumed.
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [511:0] ciphertext_assemble;
+    /* verilator lint_on UNUSEDSIGNAL */
     logic [511:0] cipher_chunk_reg;
     logic [511:0] plaintext_chunk;
     logic [511:0] record_aad_latched;
     logic [127:0] record_tag_latched;
     logic [95:0]  record_nonce_latched;
-    logic [15:0]  cipher_word_index;
+    logic [2:0] cipher_word_in_chunk;
+    logic [CHUNK_COUNT_W-1:0] occupied_chunk_count;
     logic [15:0]  record_chunks;
     logic [CHUNK_W-1:0] decrypt_chunk_index;
     logic [2:0] aad_index;
     logic [2:0] plaintext_word_index;
-    logic [2:0] cipher_load_index;
-    logic [WORD_W-1:0] cipher_scrub_index;
-    logic [15:0] cipher_scrub_limit;
+    logic [CHUNK_W-1:0] cipher_scrub_index;
+    logic [CHUNK_COUNT_W-1:0] cipher_scrub_limit;
     logic cipher_scrub_active;
     logic cipher_scrub_done;
     logic zeroize_seen;
+
+    logic cipher_ram_wr_en;
+    logic [CHUNK_W-1:0] cipher_ram_wr_addr;
+    logic [511:0] cipher_ram_wr_data;
+    logic cipher_ram_rd_en;
+    logic [CHUNK_W-1:0] cipher_ram_rd_addr;
+    logic [511:0] cipher_ram_rd_data;
 
     // Parser interface.
     logic parser_in_valid;
@@ -196,6 +207,56 @@ module hdm_authenticated_decrypt #(
     assign verified_record_aad = record_aad_latched;
     assign verified_record_nonce = record_nonce_latched;
     assign verified_record_length = record_chunks << 6;
+
+    always_comb begin
+        cipher_ram_wr_en = 1'b0;
+        cipher_ram_wr_addr = '0;
+        cipher_ram_wr_data = '0;
+        cipher_ram_rd_en = 1'b0;
+        cipher_ram_rd_addr = '0;
+
+        // The scrub write is the only memory activity allowed while a scrub
+        // is active. A newly asserted zeroize suppresses collection, reads,
+        // and normal consume-time erasure before the active clock edge.
+        if (cipher_scrub_active && state == ST_SCRUB_CIPHER) begin
+            cipher_ram_wr_en = 1'b1;
+            cipher_ram_wr_addr = cipher_scrub_index;
+        end else if (!zeroize) begin
+            if (state == ST_COLLECT && parser_cipher_fire &&
+                cipher_word_in_chunk == 3'd7) begin
+                cipher_ram_wr_en = 1'b1;
+                cipher_ram_wr_addr = CHUNK_W'(occupied_chunk_count);
+                cipher_ram_wr_data = {
+                    parser_cipher_data,
+                    ciphertext_assemble[447:0]
+                };
+            end else if (state == ST_LATCH_CIPHER) begin
+                // Once the registered read data is captured locally, erase
+                // its backing chunk. Read and write are never requested on
+                // the same cycle or address.
+                cipher_ram_wr_en = 1'b1;
+                cipher_ram_wr_addr = decrypt_chunk_index;
+            end
+
+            if (state == ST_READ_CIPHER) begin
+                cipher_ram_rd_en = 1'b1;
+                cipher_ram_rd_addr = decrypt_chunk_index;
+            end
+        end
+    end
+
+    cxltee_secure_sync_ram #(
+        .WIDTH(512),
+        .DEPTH(MAX_CHUNKS)
+    ) u_ciphertext_chunk_ram (
+        .clk                    (clk),
+        .wr_en                  (cipher_ram_wr_en),
+        .wr_addr                (cipher_ram_wr_addr),
+        .wr_data                (cipher_ram_wr_data),
+        .rd_en                  (cipher_ram_rd_en),
+        .rd_addr                (cipher_ram_rd_addr),
+        .rd_data                (cipher_ram_rd_data)
+    );
 
     hdm_secure_record_parser #(
         .MAX_PAYLOAD_BYTES(MAX_RECORD_BYTES)
@@ -330,14 +391,20 @@ module hdm_authenticated_decrypt #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= ST_SCRUB_CIPHER;
-            cipher_word_index <= '0;
+            ciphertext_assemble <= '0;
+            cipher_chunk_reg <= '0;
+            plaintext_chunk <= '0;
+            record_aad_latched <= '0;
+            record_tag_latched <= '0;
+            record_nonce_latched <= '0;
+            cipher_word_in_chunk <= '0;
+            occupied_chunk_count <= '0;
             record_chunks <= '0;
             decrypt_chunk_index <= '0;
             aad_index <= '0;
             plaintext_word_index <= '0;
-            cipher_load_index <= '0;
             cipher_scrub_index <= '0;
-            cipher_scrub_limit <= 16'(MAX_WORDS);
+            cipher_scrub_limit <= CHUNK_COUNT_W'(MAX_CHUNKS);
             cipher_scrub_active <= 1'b1;
             cipher_scrub_done <= 1'b0;
             zeroize_seen <= 1'b0;
@@ -348,6 +415,7 @@ module hdm_authenticated_decrypt #(
             if (zeroize && !zeroize_seen) begin
                 zeroize_seen <= 1'b1;
                 plaintext_chunk <= '0;
+                ciphertext_assemble <= '0;
                 cipher_chunk_reg <= '0;
                 record_aad_latched <= '0;
                 record_tag_latched <= '0;
@@ -356,15 +424,15 @@ module hdm_authenticated_decrypt #(
                 decrypt_chunk_index <= '0;
                 aad_index <= '0;
                 plaintext_word_index <= '0;
-                cipher_load_index <= '0;
+                cipher_word_in_chunk <= '0;
                 // Preserve an in-progress full-depth reset scrub. The held
                 // translator zeroize is acknowledged without replacing its
                 // limit or restarting its index.
                 if (!cipher_scrub_active) begin
                     cipher_scrub_done <= 1'b0;
                     cipher_scrub_index <= '0;
-                    cipher_scrub_limit <= cipher_word_index;
-                    if (cipher_word_index == 16'h0) begin
+                    cipher_scrub_limit <= occupied_chunk_count;
+                    if (occupied_chunk_count == '0) begin
                         cipher_scrub_active <= 1'b0;
                         cipher_scrub_done <= 1'b1;
                         state <= ST_WAIT_KEY;
@@ -373,13 +441,13 @@ module hdm_authenticated_decrypt #(
                         state <= ST_SCRUB_CIPHER;
                     end
                 end
-                cipher_word_index <= '0;
+                occupied_chunk_count <= '0;
             end
 
             if (!(zeroize && !zeroize_seen && !cipher_scrub_active)) case (state)
                 ST_SCRUB_CIPHER: begin
-                    cipher_words[cipher_scrub_index] <= '0;
-                    if (16'(cipher_scrub_index) + 16'd1 >=
+                    if (CHUNK_COUNT_W'(cipher_scrub_index) +
+                        CHUNK_COUNT_W'(1) >=
                         cipher_scrub_limit) begin
                         cipher_scrub_active <= 1'b0;
                         cipher_scrub_done <= 1'b1;
@@ -402,7 +470,9 @@ module hdm_authenticated_decrypt #(
                 end
 
                 ST_READY: begin
-                    cipher_word_index <= 16'd0;
+                    ciphertext_assemble <= '0;
+                    cipher_word_in_chunk <= '0;
+                    occupied_chunk_count <= '0;
                     decrypt_chunk_index <= '0;
                     aad_index <= 3'd0;
                     plaintext_word_index <= 3'd0;
@@ -416,9 +486,18 @@ module hdm_authenticated_decrypt #(
 
                 ST_COLLECT: begin
                     if (parser_cipher_fire) begin
-                        cipher_words[WORD_W'(cipher_word_index)] <=
-                            parser_cipher_data;
-                        cipher_word_index <= cipher_word_index + 16'd1;
+                        if (cipher_word_in_chunk == 3'd7) begin
+                            ciphertext_assemble <= '0;
+                            cipher_word_in_chunk <= '0;
+                            occupied_chunk_count <=
+                                occupied_chunk_count + CHUNK_COUNT_W'(1);
+                        end else begin
+                            ciphertext_assemble[
+                                cipher_word_in_chunk*64 +: 64
+                            ] <= parser_cipher_data;
+                            cipher_word_in_chunk <=
+                                cipher_word_in_chunk + 3'd1;
+                        end
                     end
                     if (parser_tag_fire) begin
                         record_tag_latched <= parser_tag;
@@ -437,28 +516,20 @@ module hdm_authenticated_decrypt #(
                     if (aes_aad_fire) begin
                         if (aad_index == 3'd3) begin
                             decrypt_chunk_index <= '0;
-                            cipher_load_index <= '0;
-                            state <= ST_LOAD_CIPHER;
+                            state <= ST_READ_CIPHER;
                         end else begin
                             aad_index <= aad_index + 3'd1;
                         end
                     end
                 end
 
-                ST_LOAD_CIPHER: begin
-                    cipher_chunk_reg[cipher_load_index*64 +: 64] <=
-                        cipher_words[WORD_W'(
-                            (16'(decrypt_chunk_index) << 3) +
-                            16'(cipher_load_index))];
-                    cipher_words[WORD_W'(
-                        (16'(decrypt_chunk_index) << 3) +
-                        16'(cipher_load_index))] <= '0;
-                    if (cipher_load_index == 3'd7) begin
-                        cipher_load_index <= '0;
-                        state <= ST_SEND_CIPHER;
-                    end else begin
-                        cipher_load_index <= cipher_load_index + 3'd1;
-                    end
+                ST_READ_CIPHER: begin
+                    state <= ST_LATCH_CIPHER;
+                end
+
+                ST_LATCH_CIPHER: begin
+                    cipher_chunk_reg <= cipher_ram_rd_data;
+                    state <= ST_SEND_CIPHER;
                 end
 
                 ST_SEND_CIPHER: begin
@@ -484,8 +555,7 @@ module hdm_authenticated_decrypt #(
                                 state <= ST_WAIT_AUTH;
                             end else begin
                                 decrypt_chunk_index <= decrypt_chunk_index + 1'b1;
-                                cipher_load_index <= '0;
-                                state <= ST_LOAD_CIPHER;
+                                state <= ST_READ_CIPHER;
                             end
                         end else begin
                             plaintext_word_index <= plaintext_word_index + 3'd1;

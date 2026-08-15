@@ -380,7 +380,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         // Revocation between independently acknowledged cache lines must
         // discard the partial record.  Fill the complete maximum ciphertext
         // extent but omit the tag so authentication never starts. The new
-        // session must remain closed while all 512 occupied words are scrubbed.
+        // session must remain closed while all 64 occupied ciphertext chunks
+        // are scrubbed.
         pulse_session_update();
         send_max_partial_record();
         @(negedge clk); session_revoke = 1;
@@ -407,7 +408,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             if (!crypto_session_ready)
                 $fatal(1, "maximum-record scrub readiness timeout");
             check("maximum-record readiness waits for sequential scrub",
-                  scrub_wait_cycles >= MAX_RECORD_BYTES / 8);
+                  scrub_wait_cycles >= MAX_RECORD_BYTES / 64);
             check("maximum-record scrub finishes within bounded overhead",
                   scrub_wait_cycles < 1200);
         end

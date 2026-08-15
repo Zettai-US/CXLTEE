@@ -3,8 +3,29 @@
 module tb_hdm_secure_record_translator;
     localparam int MAX_RECORD_BYTES = 4096;
     localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
+    localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
     localparam int WORD_INDEX_W = $clog2(MAX_WORDS);
+    localparam int CHUNK_INDEX_W = $clog2(MAX_CHUNKS);
     typedef logic [WORD_INDEX_W-1:0] word_index_t;
+    typedef logic [CHUNK_INDEX_W-1:0] chunk_index_t;
+    localparam logic [511:0] DECRYPT_CHUNK_FIRST = {
+        64'hdec0_0000_0000_0008, 64'hdec0_0000_0000_0007,
+        64'hdec0_0000_0000_0006, 64'hdec0_0000_0000_0005,
+        64'hdec0_0000_0000_0004, 64'hdec0_0000_0000_0003,
+        64'hdec0_0000_0000_0002, 64'hdec0_0000_0000_0001
+    };
+    localparam logic [511:0] DECRYPT_CHUNK_MIDDLE = {
+        64'hdec0_0000_0000_00f8, 64'hdec0_0000_0000_00f7,
+        64'hdec0_0000_0000_00f6, 64'hdec0_0000_0000_00f5,
+        64'hdec0_0000_0000_00f4, 64'hdec0_0000_0000_00f3,
+        64'hdec0_0000_0000_00f2, 64'hdec0_0000_0000_00f1
+    };
+    localparam logic [511:0] DECRYPT_CHUNK_LAST = {
+        64'hdec0_0000_0000_01ff, 64'hdec0_0000_0000_01fe,
+        64'hdec0_0000_0000_01fd, 64'hdec0_0000_0000_01fc,
+        64'hdec0_0000_0000_01fb, 64'hdec0_0000_0000_01fa,
+        64'hdec0_0000_0000_01f9, 64'hdec0_0000_0000_01f8
+    };
     localparam logic [255:0] K1 =
         256'h37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f;
     localparam logic [255:0] K2 =
@@ -73,6 +94,20 @@ module tb_hdm_secure_record_translator;
     );
         read_release_gate_word =
             dut.u_decrypt.u_release_gate.u_record_word_ram.mem[word_index];
+    endfunction
+
+    task automatic seed_decrypt_chunk(
+        input chunk_index_t chunk_index,
+        input logic [511:0] chunk_data
+    );
+        dut.u_decrypt.u_ciphertext_chunk_ram.mem[chunk_index] = chunk_data;
+    endtask
+
+    function automatic logic [511:0] read_decrypt_chunk(
+        input chunk_index_t chunk_index
+    );
+        read_decrypt_chunk =
+            dut.u_decrypt.u_ciphertext_chunk_ram.mem[chunk_index];
     endfunction
 
     task automatic send_word(input logic [63:0] word);
@@ -147,11 +182,9 @@ module tb_hdm_secure_record_translator;
             // held request must not cancel the stronger full-depth reset scrub.
             repeat (2) @(posedge clk);
             @(negedge clk);
-            dut.u_decrypt.cipher_words[0] = 64'hdec0_0000_0000_0001;
-            dut.u_decrypt.cipher_words[MAX_WORDS/2] =
-                64'hdec0_0000_0000_0100;
-            dut.u_decrypt.cipher_words[MAX_WORDS-1] =
-                64'hdec0_0000_0000_01ff;
+            seed_decrypt_chunk(chunk_index_t'(0), DECRYPT_CHUNK_FIRST);
+            seed_decrypt_chunk(chunk_index_t'(31), DECRYPT_CHUNK_MIDDLE);
+            seed_decrypt_chunk(chunk_index_t'(63), DECRYPT_CHUNK_LAST);
             dut.u_encrypt.plaintext_words[0] = 64'h1a10_0000_0000_0001;
             dut.u_encrypt.plaintext_words[MAX_WORDS/2] =
                 64'h1a10_0000_0000_0100;
@@ -192,10 +225,10 @@ module tb_hdm_secure_record_translator;
                   dut.decrypt_zeroize_done && dut.encrypt_zeroize_done &&
                   scrub_wait_cycles < MAX_WORDS + 32);
 
-            check("reset scrub clears decrypt first/middle/last words",
-                  dut.u_decrypt.cipher_words[0] == '0 &&
-                  dut.u_decrypt.cipher_words[MAX_WORDS/2] == '0 &&
-                  dut.u_decrypt.cipher_words[MAX_WORDS-1] == '0);
+            check("reset scrub clears decrypt first/middle/last chunks",
+                  read_decrypt_chunk(chunk_index_t'(0)) == '0 &&
+                  read_decrypt_chunk(chunk_index_t'(31)) == '0 &&
+                  read_decrypt_chunk(chunk_index_t'(63)) == '0);
             check("reset scrub clears encrypt plaintext first/middle/last words",
                   dut.u_encrypt.plaintext_words[0] == '0 &&
                   dut.u_encrypt.plaintext_words[MAX_WORDS/2] == '0 &&
