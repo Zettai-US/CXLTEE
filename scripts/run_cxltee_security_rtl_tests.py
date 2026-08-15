@@ -29,6 +29,11 @@ TESTS = {
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
         "aes_gcm_256.sv",
     ],
+    "tb_hdm_record_encrypt": [
+        "cxltee_secure_sync_ram.sv", "ghash_gf128_mul_pipe.sv",
+        "ghash4_lookahead.sv", "aes_gcm_256.sv",
+        "hdm_record_encrypt.sv",
+    ],
     "tb_secure_boot_policy": ["secure_boot_policy.sv"],
     "tb_secure_boot_control": [
         "secure_boot_policy.sv", "secure_boot_mmio.sv",

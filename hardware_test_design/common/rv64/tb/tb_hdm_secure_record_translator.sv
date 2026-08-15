@@ -26,6 +26,18 @@ module tb_hdm_secure_record_translator;
         64'hdec0_0000_0000_01fb, 64'hdec0_0000_0000_01fa,
         64'hdec0_0000_0000_01f9, 64'hdec0_0000_0000_01f8
     };
+    localparam logic [511:0] ENCRYPT_PLAIN_CHUNK_FIRST =
+        512'h1a10_0000_0000_0008_1a10_0000_0000_0007_1a10_0000_0000_0006_1a10_0000_0000_0005_1a10_0000_0000_0004_1a10_0000_0000_0003_1a10_0000_0000_0002_1a10_0000_0000_0001;
+    localparam logic [511:0] ENCRYPT_PLAIN_CHUNK_MIDDLE =
+        512'h1a10_0000_0000_0100_1a10_0000_0000_00ff_1a10_0000_0000_00fe_1a10_0000_0000_00fd_1a10_0000_0000_00fc_1a10_0000_0000_00fb_1a10_0000_0000_00fa_1a10_0000_0000_00f9;
+    localparam logic [511:0] ENCRYPT_PLAIN_CHUNK_LAST =
+        512'h1a10_0000_0000_0200_1a10_0000_0000_01ff_1a10_0000_0000_01fe_1a10_0000_0000_01fd_1a10_0000_0000_01fc_1a10_0000_0000_01fb_1a10_0000_0000_01fa_1a10_0000_0000_01f9;
+    localparam logic [511:0] ENCRYPT_CIPHER_CHUNK_FIRST =
+        512'hc1a0_0000_0000_0008_c1a0_0000_0000_0007_c1a0_0000_0000_0006_c1a0_0000_0000_0005_c1a0_0000_0000_0004_c1a0_0000_0000_0003_c1a0_0000_0000_0002_c1a0_0000_0000_0001;
+    localparam logic [511:0] ENCRYPT_CIPHER_CHUNK_MIDDLE =
+        512'hc1a0_0000_0000_0100_c1a0_0000_0000_00ff_c1a0_0000_0000_00fe_c1a0_0000_0000_00fd_c1a0_0000_0000_00fc_c1a0_0000_0000_00fb_c1a0_0000_0000_00fa_c1a0_0000_0000_00f9;
+    localparam logic [511:0] ENCRYPT_CIPHER_CHUNK_LAST =
+        512'hc1a0_0000_0000_0200_c1a0_0000_0000_01ff_c1a0_0000_0000_01fe_c1a0_0000_0000_01fd_c1a0_0000_0000_01fc_c1a0_0000_0000_01fb_c1a0_0000_0000_01fa_c1a0_0000_0000_01f9;
     localparam logic [255:0] K1 =
         256'h37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f;
     localparam logic [255:0] K2 =
@@ -110,6 +122,34 @@ module tb_hdm_secure_record_translator;
             dut.u_decrypt.u_ciphertext_chunk_ram.mem[chunk_index];
     endfunction
 
+    task automatic seed_encrypt_plain_chunk(
+        input chunk_index_t chunk_index,
+        input logic [511:0] chunk_data
+    );
+        dut.u_encrypt.u_plaintext_chunk_ram.mem[chunk_index] = chunk_data;
+    endtask
+
+    task automatic seed_encrypt_cipher_chunk(
+        input chunk_index_t chunk_index,
+        input logic [511:0] chunk_data
+    );
+        dut.u_encrypt.u_ciphertext_chunk_ram.mem[chunk_index] = chunk_data;
+    endtask
+
+    function automatic logic [511:0] read_encrypt_plain_chunk(
+        input chunk_index_t chunk_index
+    );
+        read_encrypt_plain_chunk =
+            dut.u_encrypt.u_plaintext_chunk_ram.mem[chunk_index];
+    endfunction
+
+    function automatic logic [511:0] read_encrypt_cipher_chunk(
+        input chunk_index_t chunk_index
+    );
+        read_encrypt_cipher_chunk =
+            dut.u_encrypt.u_ciphertext_chunk_ram.mem[chunk_index];
+    endfunction
+
     task automatic send_word(input logic [63:0] word);
         int timeout;
         @(negedge clk); in_data = word; in_valid = 1'b1;
@@ -185,16 +225,18 @@ module tb_hdm_secure_record_translator;
             seed_decrypt_chunk(chunk_index_t'(0), DECRYPT_CHUNK_FIRST);
             seed_decrypt_chunk(chunk_index_t'(31), DECRYPT_CHUNK_MIDDLE);
             seed_decrypt_chunk(chunk_index_t'(63), DECRYPT_CHUNK_LAST);
-            dut.u_encrypt.plaintext_words[0] = 64'h1a10_0000_0000_0001;
-            dut.u_encrypt.plaintext_words[MAX_WORDS/2] =
-                64'h1a10_0000_0000_0100;
-            dut.u_encrypt.plaintext_words[MAX_WORDS-1] =
-                64'h1a10_0000_0000_01ff;
-            dut.u_encrypt.ciphertext_words[0] = 64'hc1a0_0000_0000_0001;
-            dut.u_encrypt.ciphertext_words[MAX_WORDS/2] =
-                64'hc1a0_0000_0000_0100;
-            dut.u_encrypt.ciphertext_words[MAX_WORDS-1] =
-                64'hc1a0_0000_0000_01ff;
+            seed_encrypt_plain_chunk(chunk_index_t'(0),
+                                     ENCRYPT_PLAIN_CHUNK_FIRST);
+            seed_encrypt_plain_chunk(chunk_index_t'(31),
+                                     ENCRYPT_PLAIN_CHUNK_MIDDLE);
+            seed_encrypt_plain_chunk(chunk_index_t'(63),
+                                     ENCRYPT_PLAIN_CHUNK_LAST);
+            seed_encrypt_cipher_chunk(chunk_index_t'(0),
+                                      ENCRYPT_CIPHER_CHUNK_FIRST);
+            seed_encrypt_cipher_chunk(chunk_index_t'(31),
+                                      ENCRYPT_CIPHER_CHUNK_MIDDLE);
+            seed_encrypt_cipher_chunk(chunk_index_t'(63),
+                                      ENCRYPT_CIPHER_CHUNK_LAST);
             seed_release_gate_word(word_index_t'(0),
                                    64'h6a7e_0000_0000_0001, 8'hff);
             seed_release_gate_word(word_index_t'(MAX_WORDS/2),
@@ -229,14 +271,14 @@ module tb_hdm_secure_record_translator;
                   read_decrypt_chunk(chunk_index_t'(0)) == '0 &&
                   read_decrypt_chunk(chunk_index_t'(31)) == '0 &&
                   read_decrypt_chunk(chunk_index_t'(63)) == '0);
-            check("reset scrub clears encrypt plaintext first/middle/last words",
-                  dut.u_encrypt.plaintext_words[0] == '0 &&
-                  dut.u_encrypt.plaintext_words[MAX_WORDS/2] == '0 &&
-                  dut.u_encrypt.plaintext_words[MAX_WORDS-1] == '0);
-            check("reset scrub clears encrypt ciphertext first/middle/last words",
-                  dut.u_encrypt.ciphertext_words[0] == '0 &&
-                  dut.u_encrypt.ciphertext_words[MAX_WORDS/2] == '0 &&
-                  dut.u_encrypt.ciphertext_words[MAX_WORDS-1] == '0);
+            check("reset scrub clears encrypt plaintext first/middle/last chunks",
+                  read_encrypt_plain_chunk(chunk_index_t'(0)) == '0 &&
+                  read_encrypt_plain_chunk(chunk_index_t'(31)) == '0 &&
+                  read_encrypt_plain_chunk(chunk_index_t'(63)) == '0);
+            check("reset scrub clears encrypt ciphertext first/middle/last chunks",
+                  read_encrypt_cipher_chunk(chunk_index_t'(0)) == '0 &&
+                  read_encrypt_cipher_chunk(chunk_index_t'(31)) == '0 &&
+                  read_encrypt_cipher_chunk(chunk_index_t'(63)) == '0);
             check("reset scrub clears release-gate first/middle/last beats",
                   read_release_gate_word(word_index_t'(0)) == 72'h0 &&
                   read_release_gate_word(word_index_t'(MAX_WORDS/2)) ==
