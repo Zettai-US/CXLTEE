@@ -91,7 +91,11 @@ module cxltee_hdm_record_axi_writer #(
     input  logic [USER_WIDTH-1:0]      m_buser
 );
     localparam int MAX_OUTPUT_WORDS = 8 + (MAX_RECORD_BYTES / 8) + 2;
+    localparam int MAX_OUTPUT_LINES = MAX_RECORD_BYTES / 64 + 2;
     localparam int WORD_COUNT_WIDTH = $clog2(MAX_OUTPUT_WORDS + 1);
+    localparam int LINE_COUNT_WIDTH = $clog2(MAX_OUTPUT_LINES + 1);
+    localparam int LINE_ADDR_WIDTH = MAX_OUTPUT_LINES <= 1 ? 1 :
+                                     $clog2(MAX_OUTPUT_LINES);
     localparam logic [1:0] AXI_OKAY = 2'b00;
     localparam logic [1:0] AXI_SLVERR = 2'b10;
 
@@ -101,6 +105,8 @@ module cxltee_hdm_record_axi_writer #(
         WR_FEED_LINE,
         WR_INPUT_B,
         WR_WAIT_RESULT,
+        WR_FETCH_LINE,
+        WR_HAVE_LINE,
         WR_EMIT_AW,
         WR_EMIT_W,
         WR_WAIT_B,
@@ -134,9 +140,12 @@ module cxltee_hdm_record_axi_writer #(
     logic [2:0] beat_lane_index;
     logic input_line_final;
 
-    logic [63:0] output_words [0:MAX_OUTPUT_WORDS-1];
     logic [WORD_COUNT_WIDTH-1:0] output_word_count;
+    logic [LINE_COUNT_WIDTH-1:0] output_line_count;
+    logic [511:0] output_line_assemble;
+    logic [2:0] output_line_lane;
     logic [LEN_WIDTH:0] emit_line_index;
+    logic [511:0] m_wdata_hold;
     logic downstream_error;
     logic lifecycle_error_after_commit;
     logic precommit_abort_pending;
@@ -145,8 +154,16 @@ module cxltee_hdm_record_axi_writer #(
     logic writer_scrub_active;
     logic writer_scrub_pending;
     logic writer_scrub_done;
-    logic [WORD_COUNT_WIDTH-1:0] writer_scrub_index;
-    logic [WORD_COUNT_WIDTH-1:0] writer_scrub_limit;
+    logic [LINE_ADDR_WIDTH-1:0] writer_scrub_index;
+    logic [LINE_COUNT_WIDTH-1:0] writer_scrub_limit;
+
+    logic output_ram_wr_en;
+    logic [LINE_ADDR_WIDTH-1:0] output_ram_wr_addr;
+    logic [511:0] output_ram_wr_data;
+    logic output_ram_rd_en;
+    logic [LINE_ADDR_WIDTH-1:0] output_ram_rd_addr;
+    logic [511:0] output_ram_rd_data;
+    logic [511:0] output_line_commit_data;
 
     logic translator_in_valid, translator_in_ready;
     logic [63:0] translator_in_data;
@@ -163,6 +180,15 @@ module cxltee_hdm_record_axi_writer #(
     wire w_fire = s_wvalid && s_wready;
     wire translator_in_fire = translator_in_valid && translator_in_ready;
     wire translator_out_fire = translator_out_valid && translator_out_ready;
+    wire output_line_commit = translator_out_fire &&
+                              (output_line_lane == 3'd7 ||
+                               output_word_count + 1'b1 == expected_words);
+    wire output_line_consume = state == WR_WAIT_B && m_bvalid && m_bready;
+    wire translator_output_overrun = state == WR_WAIT_RESULT &&
+        writer_scrub_done && !lifecycle_event && translator_out_valid &&
+        (output_word_count >= expected_words ||
+         output_word_count >= WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS) ||
+         output_line_count >= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
     wire final_input_lane = beat_lane_index + 3'd1 == beat_lane_count;
     wire [31:0] first_payload_bytes = s_wdata[287:256];
     wire first_length_valid = first_payload_bytes != 0 &&
@@ -209,10 +235,14 @@ module cxltee_hdm_record_axi_writer #(
     assign translator_out_ready = state == WR_WAIT_RESULT &&
                                   writer_scrub_done && !lifecycle_event &&
                                   output_word_count <
-                                  WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS);
+                                  WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS) &&
+                                  output_word_count < expected_words &&
+                                  output_line_count <
+                                  LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES);
 
     // Device-memory commits preserve the R-Tile/mc_top single-line contract.
-    assign m_awvalid = state == WR_EMIT_AW;
+    assign m_awvalid = state == WR_EMIT_AW &&
+        (LEN_WIDTH+1)'(output_line_count) == expected_lines;
     assign m_awid = record_awid;
     assign m_awaddr = record_base_addr + (ADDR_WIDTH'(emit_line_index) << 6);
     assign m_awlen = '0;
@@ -225,15 +255,7 @@ module cxltee_hdm_record_axi_writer #(
     assign m_awregion = record_awregion;
     assign m_awuser = record_awuser;
 
-    always_comb begin
-        m_wdata = '0;
-        for (int lane = 0; lane < 8; lane = lane + 1) begin
-            if ((emit_line_index * 8 + lane) < output_word_count)
-                m_wdata[lane*64 +: 64] =
-                    output_words[emit_line_index * 8 + lane];
-        end
-    end
-
+    assign m_wdata = m_wdata_hold;
     assign m_wvalid = state == WR_EMIT_W;
     assign m_wlast = state == WR_EMIT_W;
     assign m_wstrb = emit_line_index + 1'b1 == expected_lines ?
@@ -241,6 +263,35 @@ module cxltee_hdm_record_axi_writer #(
                      64'hffff_ffff_ffff_ffff;
     assign m_wuser = record_wuser;
     assign m_bready = state == WR_WAIT_B;
+
+    always_comb begin
+        output_line_commit_data = output_line_assemble;
+        output_line_commit_data[output_line_lane*64 +: 64] =
+            translator_out_data;
+    end
+
+    assign output_ram_wr_en = writer_scrub_active || output_line_consume ||
+                              output_line_commit;
+    assign output_ram_wr_addr = writer_scrub_active ? writer_scrub_index :
+        (output_line_consume ? LINE_ADDR_WIDTH'(emit_line_index) :
+                               LINE_ADDR_WIDTH'(output_line_count));
+    assign output_ram_wr_data = writer_scrub_active || output_line_consume ?
+                                512'h0 : output_line_commit_data;
+    assign output_ram_rd_en = state == WR_FETCH_LINE && !lifecycle_event;
+    assign output_ram_rd_addr = LINE_ADDR_WIDTH'(emit_line_index);
+
+    cxltee_secure_sync_ram #(
+        .WIDTH(512),
+        .DEPTH(MAX_OUTPUT_LINES)
+    ) u_output_line_ram (
+        .clk(clk),
+        .wr_en(output_ram_wr_en),
+        .wr_addr(output_ram_wr_addr),
+        .wr_data(output_ram_wr_data),
+        .rd_en(output_ram_rd_en),
+        .rd_addr(output_ram_rd_addr),
+        .rd_data(output_ram_rd_data)
+    );
 
     hdm_secure_record_translator #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
@@ -286,7 +337,11 @@ module cxltee_hdm_record_axi_writer #(
             beat_lane_index <= '0;
             input_line_final <= 1'b0;
             output_word_count <= '0;
+            output_line_count <= '0;
+            output_line_assemble <= '0;
+            output_line_lane <= '0;
             emit_line_index <= '0;
+            m_wdata_hold <= '0;
             downstream_error <= 1'b0;
             lifecycle_error_after_commit <= 1'b0;
             precommit_abort_pending <= 1'b0;
@@ -296,14 +351,14 @@ module cxltee_hdm_record_axi_writer #(
             writer_scrub_pending <= 1'b0;
             writer_scrub_done <= 1'b0;
             writer_scrub_index <= '0;
-            writer_scrub_limit <= WORD_COUNT_WIDTH'(MAX_OUTPUT_WORDS);
+            writer_scrub_limit <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES);
         end else begin
             clear_translator_error <= 1'b0;
             restart_translator <= 1'b0;
 
             if (writer_scrub_active) begin
-                output_words[writer_scrub_index] <= '0;
-                if (writer_scrub_index + 1'b1 >= writer_scrub_limit) begin
+                if (LINE_COUNT_WIDTH'(writer_scrub_index) + 1'b1 >=
+                    writer_scrub_limit) begin
                     writer_scrub_active <= 1'b0;
                     writer_scrub_done <= 1'b1;
                     writer_scrub_index <= '0;
@@ -314,8 +369,15 @@ module cxltee_hdm_record_axi_writer #(
             end
 
             if (translator_out_fire) begin
-                output_words[output_word_count] <= translator_out_data;
                 output_word_count <= output_word_count + 1'b1;
+                if (output_line_commit) begin
+                    output_line_count <= output_line_count + 1'b1;
+                    output_line_assemble <= '0;
+                    output_line_lane <= '0;
+                end else begin
+                    output_line_assemble <= output_line_commit_data;
+                    output_line_lane <= output_line_lane + 1'b1;
+                end
             end
 
             // An accepted upstream AW owns one W and one B. A lifecycle event
@@ -339,11 +401,15 @@ module cxltee_hdm_record_axi_writer #(
                 beat_valid <= 1'b0;
                 beat_lane_index <= '0;
                 output_word_count <= '0;
+                output_line_count <= '0;
+                output_line_assemble <= '0;
+                output_line_lane <= '0;
+                m_wdata_hold <= '0;
                 clear_translator_error <= 1'b1;
                 writer_scrub_index <= '0;
-                writer_scrub_limit <= output_word_count;
-                writer_scrub_active <= output_word_count != 0;
-                writer_scrub_done <= output_word_count == 0;
+                writer_scrub_limit <= output_line_count;
+                writer_scrub_active <= output_line_count != 0;
+                writer_scrub_done <= output_line_count == 0;
 
                 if (state == WR_INPUT_W && w_fire) begin
                     response_user <= s_wuser;
@@ -367,11 +433,14 @@ module cxltee_hdm_record_axi_writer #(
                 expected_words <= '0;
                 beat_valid <= 1'b0;
                 output_word_count <= '0;
+                output_line_count <= '0;
+                output_line_assemble <= '0;
+                output_line_lane <= '0;
                 clear_translator_error <= 1'b1;
                 writer_scrub_index <= '0;
-                writer_scrub_limit <= output_word_count;
-                writer_scrub_active <= output_word_count != 0;
-                writer_scrub_done <= output_word_count == 0;
+                writer_scrub_limit <= output_line_count;
+                writer_scrub_active <= output_line_count != 0;
+                writer_scrub_done <= output_line_count == 0;
             end else if (lifecycle_event && state == WR_FEED_LINE) begin
                 beat_valid <= 1'b0;
                 line_format_error <= 1'b1;
@@ -381,21 +450,43 @@ module cxltee_hdm_record_axi_writer #(
                 expected_lines <= '0;
                 expected_words <= '0;
                 output_word_count <= '0;
+                output_line_count <= '0;
+                output_line_assemble <= '0;
+                output_line_lane <= '0;
                 clear_translator_error <= 1'b1;
                 writer_scrub_index <= '0;
-                writer_scrub_limit <= output_word_count;
-                writer_scrub_active <= output_word_count != 0;
-                writer_scrub_done <= output_word_count == 0;
+                writer_scrub_limit <= output_line_count;
+                writer_scrub_active <= output_line_count != 0;
+                writer_scrub_done <= output_line_count == 0;
                 state <= WR_INPUT_B;
             end else if (lifecycle_event && state == WR_WAIT_RESULT) begin
                 response_code <= AXI_SLVERR;
                 record_active <= 1'b0;
                 output_word_count <= '0;
+                output_line_count <= '0;
+                output_line_assemble <= '0;
+                output_line_lane <= '0;
                 clear_translator_error <= 1'b1;
                 writer_scrub_index <= '0;
-                writer_scrub_limit <= output_word_count;
-                writer_scrub_active <= output_word_count != 0;
-                writer_scrub_done <= output_word_count == 0;
+                writer_scrub_limit <= output_line_count;
+                writer_scrub_active <= output_line_count != 0;
+                writer_scrub_done <= output_line_count == 0;
+                state <= WR_FINAL_B;
+            end else if (lifecycle_event &&
+                         (state == WR_FETCH_LINE ||
+                          state == WR_HAVE_LINE)) begin
+                response_code <= AXI_SLVERR;
+                record_active <= 1'b0;
+                output_word_count <= '0;
+                output_line_count <= '0;
+                output_line_assemble <= '0;
+                output_line_lane <= '0;
+                m_wdata_hold <= '0;
+                clear_translator_error <= 1'b1;
+                writer_scrub_index <= '0;
+                writer_scrub_limit <= output_line_count;
+                writer_scrub_active <= output_line_count != 0;
+                writer_scrub_done <= output_line_count == 0;
                 state <= WR_FINAL_B;
             end else begin
                 if (lifecycle_event &&
@@ -426,6 +517,10 @@ module cxltee_hdm_record_axi_writer #(
                                 expected_lines <= '0;
                                 expected_words <= '0;
                                 output_word_count <= '0;
+                                output_line_count <= '0;
+                                output_line_assemble <= '0;
+                                output_line_lane <= '0;
+                                m_wdata_hold <= '0;
                                 downstream_error <= 1'b0;
                                 record_awid <= s_awid;
                                 record_awprot <= s_awprot;
@@ -463,10 +558,13 @@ module cxltee_hdm_record_axi_writer #(
                                 restart_translator <= !lifecycle_event;
                                 clear_translator_error <= 1'b1;
                                 writer_scrub_index <= '0;
-                                writer_scrub_limit <= output_word_count;
-                                writer_scrub_active <= output_word_count != 0;
-                                writer_scrub_done <= output_word_count == 0;
+                                writer_scrub_limit <= output_line_count;
+                                writer_scrub_active <= output_line_count != 0;
+                                writer_scrub_done <= output_line_count == 0;
                                 output_word_count <= '0;
+                                output_line_count <= '0;
+                                output_line_assemble <= '0;
+                                output_line_lane <= '0;
                                 state <= WR_INPUT_B;
                             end else if (record_line_index == 0) begin
                                 if (!first_length_valid ||
@@ -477,12 +575,15 @@ module cxltee_hdm_record_axi_writer #(
                                     restart_translator <= 1'b1;
                                     clear_translator_error <= 1'b1;
                                     writer_scrub_index <= '0;
-                                    writer_scrub_limit <= output_word_count;
+                                    writer_scrub_limit <= output_line_count;
                                     writer_scrub_active <=
-                                        output_word_count != 0;
+                                        output_line_count != 0;
                                     writer_scrub_done <=
-                                        output_word_count == 0;
+                                        output_line_count == 0;
                                     output_word_count <= '0;
+                                    output_line_count <= '0;
+                                    output_line_assemble <= '0;
+                                    output_line_lane <= '0;
                                     state <= WR_INPUT_B;
                                 end else begin
                                     expected_lines <= first_expected_lines;
@@ -503,12 +604,15 @@ module cxltee_hdm_record_axi_writer #(
                                     restart_translator <= 1'b1;
                                     clear_translator_error <= 1'b1;
                                     writer_scrub_index <= '0;
-                                    writer_scrub_limit <= output_word_count;
+                                    writer_scrub_limit <= output_line_count;
                                     writer_scrub_active <=
-                                        output_word_count != 0;
+                                        output_line_count != 0;
                                     writer_scrub_done <=
-                                        output_word_count == 0;
+                                        output_line_count == 0;
                                     output_word_count <= '0;
+                                    output_line_count <= '0;
+                                    output_line_assemble <= '0;
+                                    output_line_lane <= '0;
                                     state <= WR_INPUT_B;
                                 end else begin
                                     beat_data <= s_wdata;
@@ -535,10 +639,13 @@ module cxltee_hdm_record_axi_writer #(
                                 restart_translator <= 1'b1;
                                 clear_translator_error <= 1'b1;
                                 writer_scrub_index <= '0;
-                                writer_scrub_limit <= output_word_count;
-                                writer_scrub_active <= output_word_count != 0;
-                                writer_scrub_done <= output_word_count == 0;
+                                writer_scrub_limit <= output_line_count;
+                                writer_scrub_active <= output_line_count != 0;
+                                writer_scrub_done <= output_line_count == 0;
                                 output_word_count <= '0;
+                                output_line_count <= '0;
+                                output_line_assemble <= '0;
+                                output_line_lane <= '0;
                                 state <= WR_INPUT_B;
                             end
                         end
@@ -553,10 +660,13 @@ module cxltee_hdm_record_axi_writer #(
                             restart_translator <= 1'b1;
                             clear_translator_error <= 1'b1;
                             writer_scrub_index <= '0;
-                            writer_scrub_limit <= output_word_count;
-                            writer_scrub_active <= output_word_count != 0;
-                            writer_scrub_done <= output_word_count == 0;
+                            writer_scrub_limit <= output_line_count;
+                            writer_scrub_active <= output_line_count != 0;
+                            writer_scrub_done <= output_line_count == 0;
                             output_word_count <= '0;
+                            output_line_count <= '0;
+                            output_line_assemble <= '0;
+                            output_line_lane <= '0;
                             state <= WR_INPUT_B;
                         end else if (translator_in_fire) begin
                             if (final_input_lane) begin
@@ -593,36 +703,59 @@ module cxltee_hdm_record_axi_writer #(
 
                     WR_WAIT_RESULT: begin
                         if (translator_record_rejected ||
-                            translator_fatal_error) begin
+                            translator_fatal_error ||
+                            translator_output_overrun) begin
                             response_code <= AXI_SLVERR;
                             record_active <= 1'b0;
                             record_line_index <= '0;
                             expected_lines <= '0;
                             expected_words <= '0;
                             output_word_count <= '0;
+                            output_line_count <= '0;
+                            output_line_assemble <= '0;
+                            output_line_lane <= '0;
                             clear_translator_error <= 1'b1;
                             writer_scrub_index <= '0;
-                            writer_scrub_limit <= output_word_count;
-                            writer_scrub_active <= output_word_count != 0;
-                            writer_scrub_done <= output_word_count == 0;
+                            writer_scrub_limit <= output_line_count;
+                            writer_scrub_active <= output_line_count != 0;
+                            writer_scrub_done <= output_line_count == 0;
                             state <= WR_FINAL_B;
                         end else if (translator_record_done) begin
-                            if (output_word_count != expected_words) begin
+                            if (output_word_count != expected_words ||
+                                (LEN_WIDTH+1)'(output_line_count) !=
+                                    expected_lines ||
+                                expected_lines == 0 ||
+                                expected_lines >
+                                    (LEN_WIDTH+1)'(MAX_OUTPUT_LINES) ||
+                                expected_words[2:0] != 3'd2 ||
+                                output_line_lane != 0) begin
                                 response_code <= AXI_SLVERR;
                                 record_active <= 1'b0;
                                 output_word_count <= '0;
+                                output_line_count <= '0;
+                                output_line_assemble <= '0;
+                                output_line_lane <= '0;
                                 clear_translator_error <= 1'b1;
                                 writer_scrub_index <= '0;
-                                writer_scrub_limit <= output_word_count;
-                                writer_scrub_active <= output_word_count != 0;
-                                writer_scrub_done <= output_word_count == 0;
+                                writer_scrub_limit <= output_line_count;
+                                writer_scrub_active <= output_line_count != 0;
+                                writer_scrub_done <= output_line_count == 0;
                                 state <= WR_FINAL_B;
                             end else begin
                                 emit_line_index <= '0;
                                 downstream_error <= 1'b0;
-                                state <= WR_EMIT_AW;
+                                state <= WR_FETCH_LINE;
                             end
                         end
+                    end
+
+                    WR_FETCH_LINE: begin
+                        state <= WR_HAVE_LINE;
+                    end
+
+                    WR_HAVE_LINE: begin
+                        m_wdata_hold <= output_ram_rd_data;
+                        state <= WR_EMIT_AW;
                     end
 
                     WR_EMIT_AW: begin
@@ -637,16 +770,11 @@ module cxltee_hdm_record_axi_writer #(
 
                     WR_WAIT_B: begin
                         if (m_bvalid && m_bready) begin
+                            m_wdata_hold <= '0;
                             if (m_bresp != AXI_OKAY ||
                                 lifecycle_error_after_commit ||
                                 lifecycle_event)
                                 downstream_error <= 1'b1;
-                            for (int lane = 0; lane < 8; lane = lane + 1) begin
-                                if ((emit_line_index * 8 + lane) <
-                                    output_word_count)
-                                    output_words[emit_line_index * 8 + lane]
-                                        <= '0;
-                            end
                             if (lifecycle_error_after_commit ||
                                 lifecycle_event) begin
                                 response_code <= AXI_SLVERR;
@@ -665,7 +793,7 @@ module cxltee_hdm_record_axi_writer #(
                                 state <= WR_FINAL_B;
                             end else begin
                                 emit_line_index <= emit_line_index + 1'b1;
-                                state <= WR_EMIT_AW;
+                                state <= WR_FETCH_LINE;
                             end
                         end
                     end
@@ -677,7 +805,11 @@ module cxltee_hdm_record_axi_writer #(
                             expected_lines <= '0;
                             expected_words <= '0;
                             output_word_count <= '0;
+                            output_line_count <= '0;
+                            output_line_assemble <= '0;
+                            output_line_lane <= '0;
                             emit_line_index <= '0;
+                            m_wdata_hold <= '0;
                             downstream_error <= 1'b0;
                             lifecycle_error_after_commit <= 1'b0;
                             clear_translator_error <= 1'b1;
@@ -685,10 +817,11 @@ module cxltee_hdm_record_axi_writer #(
                             if (writer_scrub_pending) begin
                                 writer_scrub_pending <= 1'b0;
                                 writer_scrub_index <= '0;
-                                writer_scrub_limit <= output_word_count;
-                                writer_scrub_active <= output_word_count != 0;
-                                writer_scrub_done <= output_word_count == 0;
+                                writer_scrub_limit <= output_line_count;
+                                writer_scrub_active <= output_line_count != 0;
+                                writer_scrub_done <= output_line_count == 0;
                                 output_word_count <= '0;
+                                output_line_count <= '0;
                             end
                             state <= WR_IDLE;
                         end
@@ -700,10 +833,14 @@ module cxltee_hdm_record_axi_writer #(
                         restart_translator <= 1'b1;
                         clear_translator_error <= 1'b1;
                         writer_scrub_index <= '0;
-                        writer_scrub_limit <= output_word_count;
-                        writer_scrub_active <= output_word_count != 0;
-                        writer_scrub_done <= output_word_count == 0;
+                        writer_scrub_limit <= output_line_count;
+                        writer_scrub_active <= output_line_count != 0;
+                        writer_scrub_done <= output_line_count == 0;
                         output_word_count <= '0;
+                        output_line_count <= '0;
+                        output_line_assemble <= '0;
+                        output_line_lane <= '0;
+                        m_wdata_hold <= '0;
                         state <= WR_FINAL_B;
                     end
                 endcase
@@ -714,7 +851,11 @@ module cxltee_hdm_record_axi_writer #(
 `ifndef SYNTHESIS
     assert property (@(posedge clk) m_awvalid |->
         state == WR_EMIT_AW && output_word_count == expected_words &&
+        (LEN_WIDTH+1)'(output_line_count) == expected_lines &&
         m_awlen == 0);
+    assert property (@(posedge clk)
+        m_awvalid |->
+        (LEN_WIDTH+1)'(output_line_count) == expected_lines);
     assert property (@(posedge clk) m_wvalid |->
         state == WR_EMIT_W && m_wlast);
     assert property (@(posedge clk) state == WR_FEED_LINE |->
@@ -727,8 +868,23 @@ module cxltee_hdm_record_axi_writer #(
                              m_awburst, m_awprot, m_awqos, m_awcache,
                              m_awlock, m_awregion, m_awuser}));
     assert property (@(posedge clk) disable iff (!rst_n)
+        m_wvalid && !m_wready |=>
+        m_wvalid && $stable({m_wdata, m_wstrb, m_wlast, m_wuser}));
+    assert property (@(posedge clk) disable iff (!rst_n)
         s_bvalid && !s_bready |=>
         s_bvalid && $stable({s_bid, s_bresp, s_buser}));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        !(output_ram_rd_en && output_ram_wr_en));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        output_ram_rd_en |->
+        output_ram_rd_addr < LINE_ADDR_WIDTH'(MAX_OUTPUT_LINES));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        output_ram_wr_en |->
+        output_ram_wr_addr < LINE_ADDR_WIDTH'(MAX_OUTPUT_LINES));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        output_line_count <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
+    assert property (@(posedge clk) disable iff (!rst_n)
+        writer_scrub_limit <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
 `endif
 
 endmodule
