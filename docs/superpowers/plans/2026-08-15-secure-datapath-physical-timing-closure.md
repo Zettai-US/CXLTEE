@@ -4,7 +4,7 @@
 
 **Goal:** Close the IA-780i secure CXL datapath at 400 MHz by replacing register-bank record storage with synchronous M20Ks, registering the `mc_top` boundary, localizing lifecycle controls, and segmenting reset fanout without weakening security or AXI behavior.
 
-**Architecture:** All large secure buffers use one reusable, reset-free, synchronous 1R1W RAM primitive. Encrypt/decrypt operate on 512-bit chunks, the authenticated release gate uses 72-bit words, and the writer stores complete 512-bit lines. Raw lifecycle inputs close external interfaces immediately but only registered local events reach scrub/AES/storage control; custom reset trees are independently synchronized and locally fanned out.
+**Architecture:** All large secure buffers use one reusable, reset-free, synchronous 1R1W RAM primitive. In the generic architecture, encrypt/decrypt operate on 512-bit chunks, the authenticated release gate uses 72-bit words, and the writer stores complete 512-bit lines. The integrated aligned-v1 physical proof uses a 64-bit release RAM because every accepted record is 64-byte aligned and every released word has `keep=8'hff`. Raw lifecycle inputs close external interfaces immediately but only registered local events reach scrub/AES/storage control; custom reset trees are independently synchronized and locally fanned out.
 
 **Tech Stack:** SystemVerilog, Verilator, Python `unittest`, Quartus Pro 25.1 synthesis/Fitter/TimeQuest/Assembler, Bash build gates.
 
@@ -106,7 +106,7 @@ logical RAM instances and bit counts:
 ```python
 EXPECTED_SECURE_RAMS = {
     "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 72,
+    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 64,
     "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
     "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
     "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
@@ -726,7 +726,10 @@ python3 scripts/check_secure_ram_inference.py hardware_test_design/output_files/
 ```
 
 Expected: each of the five secure RAMs reports its exact logical block bits and
-none reports register implementation.
+none reports register implementation. For
+`u_decrypt|u_release_gate|u_record_word_ram`, exact means `512x64 = 32768`
+integrated physical bits; constant generic keep lanes are not part of the
+physical proof.
 
 - [ ] **Step 3: Verify the synthesis-area collapse**
 

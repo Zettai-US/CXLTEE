@@ -104,6 +104,14 @@ critical path cannot simply migrate upstream after the encrypt fix:
   mask into a 72-bit synchronous word RAM. Release adds an explicit prefetch
   state and holds the registered word stable under backpressure.
 
+The integrated v1 path accepts only 64-byte-aligned records, so decrypt drives
+`keep=8'hff` for every released word. Quartus may constant-fold those eight keep
+lanes; therefore, the integrated physical proof for `u_record_word_ram` is
+`512x64 = 32768` information-bearing bits. The reusable module remains 72-bit
+and retains its standalone partial-keep tests. See the
+[aligned-v1 release RAM proof design](2026-08-15-aligned-v1-release-ram-proof-design.md)
+for the aligned-v1 proof contract.
+
 These conversions preserve the existing 64-bit module interfaces and generic
 authenticated-record length handling.
 
