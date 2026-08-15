@@ -217,13 +217,34 @@ def timing_exception_violations(repo_root: Path) -> list[str]:
     design_dir = repo_root / "hardware_test_design"
     if not design_dir.is_dir():
         return violations
-    for sdc in design_dir.rglob("*.sdc"):
-        if any(part in EXCLUDED_INPUT_DIRS for part in sdc.relative_to(design_dir).parts):
-            continue
+    sdc_files = [
+        path for path in effective_design_inputs(repo_root)
+        if path.suffix.lower() == ".sdc"
+    ]
+    for sdc in sdc_files:
+        commands: list[tuple[int, str]] = []
+        command_parts: list[str] = []
+        command_start = 0
         for line_number, line in enumerate(
             sdc.read_text(encoding="utf-8", errors="replace").splitlines(), 1
         ):
-            active = line.split("#", 1)[0]
+            if not command_parts and line.lstrip().startswith("#"):
+                continue
+            stripped = line.rstrip()
+            continued = stripped.endswith("\\")
+            if continued:
+                stripped = stripped[:-1].rstrip()
+            if not command_parts:
+                command_start = line_number
+            command_parts.append(stripped)
+            if continued:
+                continue
+            commands.append((command_start, " ".join(command_parts)))
+            command_parts = []
+        if command_parts:
+            commands.append((command_start, " ".join(command_parts)))
+
+        for line_number, active in commands:
             if re.search(r"\bset_(?:false|multicycle)_path\b", active, re.I) is None:
                 continue
             if any(name.lower() in active.lower() for name in PROTECTED_HIERARCHIES):

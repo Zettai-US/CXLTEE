@@ -434,6 +434,27 @@ class TimingGateTest(unittest.TestCase):
                     result.returncode, 0, result.stdout + result.stderr
                 )
 
+    def test_rejects_multiline_secure_timing_exception(self) -> None:
+        self.sdc.write_text(
+            "set_false_path \\\n"
+            "    -from [get_cells {*ordinary_source*}] \\\n"
+            "    -to [get_cells {*u_encrypt*}]\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        self.assert_rejected("timing exception targets secure datapath")
+
+    def test_accepts_multiline_nonsecure_timing_exception(self) -> None:
+        self.sdc.write_text(
+            "set_multicycle_path 2 \\\n"
+            "    -from [get_cells {*u_mc_top*}] \\\n"
+            "    -to [get_cells {*ordinary_sink*}]\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_accepts_exact_routing_limit_in_every_category_and_direction(self) -> None:
         self.write_reports(route_demands={key: 100 for key in ROUTING_KEYS})
         result = self.run_checker()

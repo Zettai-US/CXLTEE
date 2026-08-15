@@ -293,6 +293,22 @@ class SecureDatapathStructureTest(unittest.TestCase):
             "u_hdm0_secure_writer"
         )
 
+    def test_rejects_fitted_ram_without_physical_memory_type(self) -> None:
+        fit = self.report_dir / f"{PREFIX}.fit.rpt"
+        hierarchy = fitted_hierarchy("u_encrypt|u_plaintext_chunk_ram")
+        lines = fit.read_text(encoding="utf-8").splitlines()
+        rewritten = []
+        for line in lines:
+            if hierarchy in line:
+                line = line.replace("ALTERA_SYNCRAM", "register_bank")
+                line = line.replace("M20K", "ALM registers")
+            rewritten.append(line)
+        fit.write_text("\n".join(rewritten) + "\n", encoding="utf-8")
+        self.assert_rejected(
+            "fitter secure RAM u_encrypt|u_plaintext_chunk_ram lacks "
+            "physical M20K/ALTERA_SYNCRAM evidence"
+        )
+
     def test_rejects_zero_block_bits_in_each_report(self) -> None:
         for report_kind in ("synthesis", "fitter"):
             for hierarchy, expected_bits in EXPECTED_SECURE_RAMS.items():
@@ -325,6 +341,51 @@ class SecureDatapathStructureTest(unittest.TestCase):
                 self.assert_rejected(
                     f"raw lifecycle endpoint {source} reaches secure RAM write endpoint"
                 )
+
+    def test_inspects_global_worst_ten_across_multiple_setup_tables(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        first_rows = "\n".join(
+            f"; {0.500 + index / 1000:.3f} ; top|first_source[{index}] ; "
+            f"top|first_target[{index}] ; coreclk ; coreclk ;"
+            for index in range(10)
+        )
+        second_rows = [
+            f"; 0.100 ; top|secure_zeroize_cxl ; {SECURE_RAM_WRITE_ENDPOINT} ; "
+            "coreclk ; coreclk ;"
+        ]
+        second_rows.extend(
+            f"; {0.600 + index / 1000:.3f} ; top|second_source[{index}] ; "
+            f"top|second_target[{index}] ; coreclk ; coreclk ;"
+            for index in range(9)
+        )
+        report.write_text(
+            "Report Timing: Found 10 setup paths (0 violated).  "
+            "Worst case slack is 0.500\n"
+            "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+            + first_rows
+            + "\nReport Timing: Found 10 setup paths (0 violated).  "
+            "Worst case slack is 0.100\n"
+            "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+            + "\n".join(second_rows)
+            + "\n",
+            encoding="utf-8",
+        )
+        self.assert_rejected(
+            "raw lifecycle endpoint secure_zeroize_cxl reaches secure RAM write endpoint"
+        )
+
+    def test_rejects_incomplete_setup_table(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(
+            "Report Timing: Found 10 setup paths (0 violated).  "
+            "Worst case slack is 0.250\n"
+            "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+            "; 0.250 ; top|source ; top|target ; coreclk ; coreclk ;\n",
+            encoding="utf-8",
+        )
+        self.assert_rejected(
+            "timing report claims 10 setup paths but contains 1 parseable rows"
+        )
 
 
 if __name__ == "__main__":

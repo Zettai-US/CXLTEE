@@ -40,9 +40,9 @@ def semicolon_fields(line: str) -> list[str]:
     return [field.strip() for field in line.strip().strip(";").split(";")]
 
 
-def logical_ram_entries(text: str) -> dict[str, list[tuple[str, int]]]:
+def logical_ram_entries(text: str) -> dict[str, list[tuple[str, int, bool]]]:
     """Return names and Logical Size values from semicolon RAM tables."""
-    rows: dict[str, list[tuple[str, int]]] = {
+    rows: dict[str, list[tuple[str, int, bool]]] = {
         name: [] for name in EXPECTED_SECURE_RAMS
     }
     logical_size_index: int | None = None
@@ -51,8 +51,12 @@ def logical_ram_entries(text: str) -> dict[str, list[tuple[str, int]]]:
             continue
         fields = semicolon_fields(line)
         lowered = [field.lower() for field in fields]
-        if "name" in lowered and "logical size" in lowered:
-            logical_size_index = lowered.index("logical size")
+        if "name" in lowered:
+            logical_size_index = (
+                lowered.index("logical size")
+                if "logical size" in lowered
+                else None
+            )
             continue
         if logical_size_index is None or len(fields) <= logical_size_index:
             continue
@@ -62,7 +66,10 @@ def logical_ram_entries(text: str) -> dict[str, list[tuple[str, int]]]:
                 continue
             value = fields[logical_size_index].replace(",", "")
             if re.fullmatch(r"\d+", value):
-                rows[hierarchy].append((full_name, int(value)))
+                physical = len(fields) > 1 and re.search(
+                    r"(?:\bM20K\b|ALTERA_SYNCRAM)", fields[1], re.I
+                ) is not None
+                rows[hierarchy].append((full_name, int(value), physical))
     return rows
 
 
@@ -74,14 +81,26 @@ def validate_ram_report(kind: str, text: str) -> list[str]:
         if not entries:
             errors.append(f"{kind} report missing secure RAM {hierarchy}")
             continue
-        if kind == "fitter" and not any(
-            "u_hdm0_secure_writer" in full_name for full_name, _ in entries
-        ):
-            errors.append(
-                f"fitter secure RAM {hierarchy} is not under u_hdm0_secure_writer"
-            )
-            continue
-        values = [bits for _, bits in entries]
+        candidates = entries
+        if kind == "fitter":
+            candidates = [
+                entry
+                for entry in entries
+                if "u_hdm0_secure_writer" in entry[0]
+            ]
+            if not candidates:
+                errors.append(
+                    f"fitter secure RAM {hierarchy} is not under "
+                    "u_hdm0_secure_writer"
+                )
+                continue
+            if not all(physical for _, _, physical in candidates):
+                errors.append(
+                    f"fitter secure RAM {hierarchy} lacks physical "
+                    "M20K/ALTERA_SYNCRAM evidence"
+                )
+                continue
+        values = [bits for _, bits, _ in candidates]
         if expected_bits not in values:
             errors.append(
                 f"{kind} secure RAM {hierarchy} has {values[0]} bits; "
@@ -90,19 +109,63 @@ def validate_ram_report(kind: str, text: str) -> list[str]:
     return errors
 
 
-def setup_rows(text: str) -> list[tuple[str, str]]:
-    rows: list[tuple[str, str]] = []
-    in_setup_table = False
+def setup_rows(text: str) -> list[tuple[float, str, str]]:
+    """Parse only complete setup Summary-of-Paths tables."""
+    all_rows: list[tuple[float, str, str]] = []
+    header_re = re.compile(
+        r"^\s*Report Timing:\s*Found\s+(\d+)\s+setup paths\b", re.I
+    )
+    columns_re = re.compile(
+        r";\s*Slack\s*;\s*From Node\s*;\s*To Node\s*;", re.I
+    )
+    numeric = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
+    claimed: int | None = None
+    rows: list[tuple[float, str, str]] = []
+    in_table = False
+
+    def finish_table() -> None:
+        nonlocal claimed, rows, in_table
+        if claimed is None:
+            return
+        if len(rows) != claimed:
+            raise StructureError(
+                f"timing report claims {claimed} setup paths but contains "
+                f"{len(rows)} parseable rows"
+            )
+        if claimed == 0:
+            raise StructureError("timing report contains zero setup paths")
+        all_rows.extend(rows)
+        claimed = None
+        rows = []
+        in_table = False
+
     for line in text.splitlines():
         if line.lstrip().startswith("Report Timing:"):
-            in_setup_table = "setup paths" in line.lower()
+            finish_table()
+            match = header_re.match(line)
+            if match is not None:
+                claimed = int(match.group(1))
             continue
-        if not in_setup_table or ";" not in line:
+        if claimed is None:
+            continue
+        if columns_re.search(line):
+            in_table = True
+            continue
+        if not in_table or ";" not in line:
+            if rows:
+                finish_table()
             continue
         fields = semicolon_fields(line)
-        if len(fields) >= 3 and re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)", fields[0]):
-            rows.append((fields[1], fields[2]))
-    return rows
+        if len(fields) >= 3 and numeric.fullmatch(fields[0]):
+            rows.append((float(fields[0]), fields[1], fields[2]))
+            if len(rows) == claimed:
+                finish_table()
+        elif rows:
+            finish_table()
+    finish_table()
+    if not all_rows:
+        raise StructureError("timing report contains no setup Summary-of-Paths tables")
+    return all_rows
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -140,12 +203,17 @@ def main(argv: list[str] | None = None) -> int:
         if pattern.search(texts["fitter"]):
             errors.append(f"forbidden fitted node {label}")
 
-    rows = setup_rows(texts["timing"])
-    if len(rows) < 10:
+    try:
+        rows = setup_rows(texts["timing"])
+    except StructureError as error:
+        errors.append(str(error))
+        rows = []
+    if rows and len(rows) < 10:
         errors.append(
             f"timing report has {len(rows)} setup rows; cannot inspect worst 10"
         )
-    for source, target in rows[:10]:
+    worst_rows = sorted(rows, key=lambda row: row[0])[:10]
+    for _, source, target in worst_rows:
         source_lower = source.lower()
         target_lower = target.lower()
         for lifecycle in RAW_LIFECYCLE_ENDPOINTS:
