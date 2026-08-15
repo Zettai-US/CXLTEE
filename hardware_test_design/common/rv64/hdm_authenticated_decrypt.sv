@@ -45,6 +45,14 @@ module hdm_authenticated_decrypt #(
     output logic         fatal_error,
     output logic [15:0]  error_status
 );
+    logic rst_n_local;
+
+    reset_sync u_rst_sync_local (
+        .clk        (clk),
+        .rst_n_async(rst_n),
+        .rst_n_sync (rst_n_local)
+    );
+
 
     localparam int MAX_CHUNKS = (MAX_RECORD_BYTES + 63) / 64;
     localparam int CHUNK_W = MAX_CHUNKS <= 1 ? 1 : $clog2(MAX_CHUNKS);
@@ -175,12 +183,12 @@ module hdm_authenticated_decrypt #(
     // Once a complete input record has arrived, hold the untrusted ingress at
     // a record boundary until authentication and release complete.  In
     // particular, do not allow a following header to overwrite live metadata.
-    wire interface_open = rst_n && !zeroize && !cipher_scrub_active &&
+    wire interface_open = rst_n_local && !zeroize && !cipher_scrub_active &&
                           cipher_scrub_done && gate_zeroize_done;
     // Raw zeroize is intentionally confined to the public interface.  The
     // parser, crypto engine, release gate, and storage controls change only
     // after the request has been captured into zeroize_request.
-    wire engine_open = rst_n && !zeroize_request && !cipher_scrub_active &&
+    wire engine_open = rst_n_local && !zeroize_request && !cipher_scrub_active &&
                        cipher_scrub_done && gate_zeroize_done;
 
     assign zeroize_done = cipher_scrub_done && gate_zeroize_done &&
@@ -282,7 +290,7 @@ module hdm_authenticated_decrypt #(
         .MAX_PAYLOAD_BYTES(MAX_RECORD_BYTES)
     ) u_parser (
         .clk                    (clk),
-        .rst_n                  (rst_n),
+        .rst_n                  (rst_n_local),
         .zeroize               (zeroize_request),
         .clear_error            (clear_error),
         .in_valid               (parser_in_valid),
@@ -311,7 +319,7 @@ module hdm_authenticated_decrypt #(
 
     aes_gcm_256 u_k1_decrypt (
         .clk                    (clk),
-        .rst_n                  (rst_n),
+        .rst_n                  (rst_n_local),
         .zeroize               (zeroize_request),
         .start                  (aes_start),
         .encrypt                (1'b0),
@@ -342,7 +350,7 @@ module hdm_authenticated_decrypt #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) u_release_gate (
         .clk                    (clk),
-        .rst_n                  (rst_n),
+        .rst_n                  (rst_n_local),
         .zeroize               (zeroize_request),
         .zeroize_done          (gate_zeroize_done),
         .session_valid          (session_valid && session_ready),
@@ -387,8 +395,8 @@ module hdm_authenticated_decrypt #(
     // clean record boundary.  This prevents an AXI/stream adapter from losing
     // an early one-cycle pulse and makes record_rejected a true completion
     // event rather than a speculative header verdict.
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             rejection_pending <= 1'b0;
             record_rejected_raw <= 1'b0;
         end else if (zeroize_request) begin
@@ -408,8 +416,8 @@ module hdm_authenticated_decrypt #(
         end
     end
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             state <= ST_SCRUB_CIPHER;
             ciphertext_assemble <= '0;
             cipher_chunk_reg <= '0;

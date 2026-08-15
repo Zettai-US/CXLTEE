@@ -31,6 +31,14 @@ module hdm_record_encrypt #(
     output logic         record_done,
     output logic [7:0]   error_status
 );
+    logic rst_n_local;
+
+    reset_sync u_rst_sync_local (
+        .clk        (clk),
+        .rst_n_async(rst_n),
+        .rst_n_sync (rst_n_local)
+    );
+
 
     localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
     localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
@@ -130,7 +138,7 @@ module hdm_record_encrypt #(
     wire aes_data_fire = state == ST_DATA && aes_data_ready;
     wire aes_aad_fire = state == ST_AAD && aes_aad_ready;
     wire out_fire = out_valid && out_ready;
-    wire interface_open = rst_n && !zeroize && !scrub_active && zeroize_done;
+    wire interface_open = rst_n_local && !zeroize && !scrub_active && zeroize_done;
     wire [15:0] expected_word_count = chunks << 3;
     wire accepting_expected_word =
         input_word_count < expected_word_count &&
@@ -248,7 +256,7 @@ module hdm_record_encrypt #(
 
     aes_gcm_256 u_k2_encrypt (
         .clk             (clk),
-        .rst_n           (rst_n),
+        .rst_n           (rst_n_local),
         .zeroize         (zeroize_request),
         .start           (state == ST_START),
         .encrypt         (1'b1),
@@ -276,8 +284,8 @@ module hdm_record_encrypt #(
         .tag_valid       (aes_tag_valid)
     );
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             state <= ST_SCRUB;
             plaintext_assemble <= '0;
             plaintext_chunk_reg <= '0;

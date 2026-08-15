@@ -34,6 +34,14 @@ module hdm_secure_record_translator #(
     output logic         fatal_error,
     output logic [23:0]  error_status
 );
+    logic rst_n_local;
+
+    reset_sync u_rst_sync_local (
+        .clk        (clk),
+        .rst_n_async(rst_n),
+        .rst_n_sync (rst_n_local)
+    );
+
 
     typedef enum logic [2:0] {
         LC_REVOKED,
@@ -123,8 +131,8 @@ module hdm_secure_record_translator #(
     // record_accepted is a pulse, while the K2 engine uses ready/valid. Hold
     // the event and stall plaintext release until the metadata handshake has
     // completed, so relative key-expansion latency cannot lose a record.
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             encrypt_record_pending <= 1'b0;
         end else if (engine_zeroize) begin
             encrypt_record_pending <= 1'b0;
@@ -136,8 +144,8 @@ module hdm_secure_record_translator #(
         end
     end
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             lifecycle_state <= LC_REVOKED;
             revoke_cleanup_observed <= 1'b0;
             active_session_id <= '0;
@@ -216,7 +224,7 @@ module hdm_secure_record_translator #(
     hdm_authenticated_decrypt #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) u_decrypt (
-        .clk(clk), .rst_n(rst_n), .zeroize(engine_zeroize),
+        .clk(clk), .rst_n(rst_n_local), .zeroize(engine_zeroize),
         .zeroize_done(decrypt_zeroize_done),
         .clear_error(clear_error),
         .keys_valid(engine_keys_valid), .k1_key(active_k1_key),
@@ -240,7 +248,7 @@ module hdm_secure_record_translator #(
     hdm_record_encrypt #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) u_encrypt (
-        .clk(clk), .rst_n(rst_n), .zeroize(engine_zeroize),
+        .clk(clk), .rst_n(rst_n_local), .zeroize(engine_zeroize),
         .zeroize_done(encrypt_zeroize_done),
         .clear_error(clear_error),
         .keys_valid(engine_keys_valid), .k2_key(active_k2_key),

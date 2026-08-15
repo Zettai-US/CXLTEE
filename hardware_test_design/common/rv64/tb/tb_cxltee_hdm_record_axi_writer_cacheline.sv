@@ -161,6 +161,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
         end
         if (dut.lifecycle_event_pending)
             $fatal(1, "prior lifecycle event retirement timeout");
+        while (!dut.rst_n_local || !dut.u_translator.rst_n_local)
+            @(negedge clk);
         @(negedge clk); session_update = 1;
         @(posedge clk); @(negedge clk); session_update = 0;
         timeout = 0;

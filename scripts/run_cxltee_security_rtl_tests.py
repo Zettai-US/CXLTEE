@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,6 +21,7 @@ VERILATOR = shutil.which("verilator") or \
 DECRYPT_STORAGE_SOURCES = ["cxltee_secure_sync_ram.sv"]
 
 TESTS = {
+    "tb_hdm_axi_error_responder": ["hdm_axi_error_responder.sv"],
     "tb_cxltee_secure_sync_ram": ["cxltee_secure_sync_ram.sv"],
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
     "tb_ghash4_lookahead": [
@@ -30,7 +32,8 @@ TESTS = {
         "aes_gcm_256.sv",
     ],
     "tb_hdm_record_encrypt": [
-        "cxltee_secure_sync_ram.sv", "ghash_gf128_mul_pipe.sv",
+        "reset_sync.sv", "cxltee_secure_sync_ram.sv",
+        "ghash_gf128_mul_pipe.sv",
         "ghash4_lookahead.sv", "aes_gcm_256.sv",
         "hdm_record_encrypt.sv",
     ],
@@ -68,23 +71,27 @@ TESTS = {
         "cxltee_trust_control.sv",
     ],
     "tb_hdm_authenticated_record": [
-        "cxltee_secure_sync_ram.sv", "hdm_authenticated_record.sv",
+        "reset_sync.sv", "cxltee_secure_sync_ram.sv",
+        "hdm_authenticated_record.sv",
     ],
     "tb_hdm_authenticated_decrypt": [
-        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "reset_sync.sv", "ghash_gf128_mul_pipe.sv",
+        "ghash4_lookahead.sv",
         "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
     ],
     "tb_hdm_secure_record_translator": [
-        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "reset_sync.sv", "ghash_gf128_mul_pipe.sv",
+        "ghash4_lookahead.sv",
         "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
         "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",
     ],
     "tb_cxltee_hdm_record_axi_writer_cacheline": [
-        "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",
+        "reset_sync.sv", "ghash_gf128_mul_pipe.sv",
+        "ghash4_lookahead.sv",
         "aes_gcm_256.sv", *DECRYPT_STORAGE_SOURCES,
         "hdm_secure_record_parser.sv",
         "hdm_authenticated_record.sv", "hdm_authenticated_decrypt.sv",
@@ -94,7 +101,70 @@ TESTS = {
 }
 
 
+def audit_reset_structure() -> None:
+    """Reject reset-fanout mutations before invoking the simulators."""
+    hierarchy = [
+        "cxltee_hdm_record_axi_writer.sv",
+        "hdm_secure_record_translator.sv",
+        "hdm_authenticated_decrypt.sv",
+        "hdm_record_encrypt.sv",
+        "hdm_authenticated_record.sv",
+    ]
+    for module in hierarchy:
+        source = (RV64 / module).read_text()
+        if source.count("reset_sync u_rst_sync_local") != 1:
+            raise RuntimeError(f"{module}: exactly one local reset_sync required")
+        if source.count(".rst_n_async(rst_n)") != 1:
+            raise RuntimeError(f"{module}: parent rst_n must feed only local synchronizer")
+        if source.count(".rst_n_sync (rst_n_local)") != 1:
+            raise RuntimeError(f"{module}: local reset output wiring missing")
+        # One port declaration plus one synchronizer input are the only legal
+        # parent-reset tokens. This deliberately catches a one-line mutation
+        # back to parent-reset state, child, assertion, or interface gating.
+        if len(re.findall(r"(?<!\.)\brst_n\b", source)) != 2:
+            raise RuntimeError(f"{module}: parent rst_n escaped local capture")
+        if "negedge rst_n_local" not in source:
+            raise RuntimeError(f"{module}: internal state does not use local reset")
+
+    top = (RV64 / "rv64_cxl_fpga_top.sv").read_text()
+    required_top_fragments = [
+        "logic        secure_writer_rst_n_sync;",
+        "logic        hdm1_error_rst_n_sync;",
+        "reset_sync u_rst_sync_secure_writer",
+        "reset_sync u_rst_sync_hdm1_error",
+        ".rst_n                  (secure_writer_rst_n_sync)",
+        ".rst_n    (hdm1_error_rst_n_sync)",
+    ]
+    for fragment in required_top_fragments:
+        if top.count(fragment) != 1:
+            raise RuntimeError(f"rv64_cxl_fpga_top.sv: reset separation missing: {fragment}")
+    responder_instance = top.split("u_hdm1_error_responder", 1)[1].split(");", 1)[0]
+    writer_instance = top.split("u_hdm0_secure_writer", 1)[1].split(");", 1)[0]
+    if "cxl_rst_n_sync" in responder_instance or "cxl_rst_n_sync" in writer_instance:
+        raise RuntimeError("top: secure owners still share cxl_rst_n_sync")
+
+    qsf = (ROOT / "hardware_test_design" / "cxltyp2_ed.qsf").read_text()
+    required_sources = [
+        "reset_sync.sv", "cxltee_secure_sync_ram.sv",
+        "hdm_axi_error_responder.sv", "hdm_authenticated_record.sv",
+        "hdm_authenticated_decrypt.sv", "hdm_record_encrypt.sv",
+        "hdm_secure_record_translator.sv",
+        "cxltee_hdm_record_axi_writer.sv", "rv64_cxl_fpga_top.sv",
+    ]
+    positions = {}
+    for source_name in required_sources:
+        assignment = f"./common/rv64/{source_name}"
+        if qsf.count(assignment) != 1:
+            raise RuntimeError(f"QSF: expected one source assignment for {source_name}")
+        positions[source_name] = qsf.index(assignment)
+    if positions["hdm_axi_error_responder.sv"] > positions["rv64_cxl_fpga_top.sv"]:
+        raise RuntimeError("QSF: extracted responder must precede the top")
+
+
 def main() -> int:
+    if len(TESTS) != 22:
+        raise RuntimeError(f"expected 22 RTL groups, found {len(TESTS)}")
+    audit_reset_structure()
     if not pathlib.Path(VERILATOR).is_file():
         print(f"ERROR: Verilator not found: {VERILATOR}")
         return 2

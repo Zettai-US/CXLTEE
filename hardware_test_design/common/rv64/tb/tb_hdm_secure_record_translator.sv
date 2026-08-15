@@ -334,6 +334,7 @@ module tb_hdm_secure_record_translator;
         session_update = 1'b0;
         session_revoke = 1'b0;
         repeat (5) @(posedge clk); rst_n = 1;
+        wait (dut.rst_n_local);
         repeat (2) @(posedge clk); configure();
     endtask
 
@@ -371,9 +372,11 @@ module tb_hdm_secure_record_translator;
             seed_release_gate_word(word_index_t'(MAX_WORDS-1),
                                    64'h6a7e_0000_0000_01ff, 8'hff);
 
+            rst_n = 1'b1;
+            wait (dut.rst_n_local);
+            @(negedge clk);
             session_valid = 1'b1;
             session_update = 1'b1;
-            rst_n = 1'b1;
             @(posedge clk);
             @(negedge clk);
             session_update = 1'b0;

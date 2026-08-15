@@ -69,6 +69,14 @@ module hdm_authenticated_record #(
     output logic [7:0]        error_status,
     output logic [63:0]       expected_sequence
 );
+    logic rst_n_local;
+
+    reset_sync u_rst_sync_local (
+        .clk        (clk),
+        .rst_n_async(rst_n),
+        .rst_n_sync (rst_n_local)
+    );
+
 
     localparam int BYTES_PER_BEAT = DATA_W / 8;
     localparam int MAX_RECORD_BEATS =
@@ -176,8 +184,8 @@ module hdm_authenticated_record #(
         end
     endfunction
 
-    wire interface_open = rst_n && !zeroize && !zeroize_active;
-    wire storage_open = rst_n && !zeroize_request && !zeroize_active;
+    wire interface_open = rst_n_local && !zeroize && !zeroize_active;
+    wire storage_open = rst_n_local && !zeroize_request && !zeroize_active;
 
     assign session_ready = interface_open && state == ST_IDLE;
     assign record_ready = interface_open && state == ST_IDLE &&
@@ -216,15 +224,15 @@ module hdm_authenticated_record #(
             record_ram_wr_en = 1'b1;
             record_ram_wr_addr = INDEX_W'(output_word_index);
             record_ram_wr_data = 72'h0;
-        end else if (rst_n && state == ST_SCRUB && scrub_count != 16'h0) begin
+        end else if (rst_n_local && state == ST_SCRUB && scrub_count != 16'h0) begin
             record_ram_wr_en = 1'b1;
             record_ram_wr_addr = INDEX_W'(scrub_index);
             record_ram_wr_data = 72'h0;
         end
     end
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             state <= ST_SCRUB;
             session_active <= 1'b0;
             active_session_id <= 64'h0;

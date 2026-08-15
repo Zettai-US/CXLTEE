@@ -90,6 +90,14 @@ module cxltee_hdm_record_axi_writer #(
     input  logic [1:0]                 m_bresp,
     input  logic [USER_WIDTH-1:0]      m_buser
 );
+    logic rst_n_local;
+
+    reset_sync u_rst_sync_local (
+        .clk        (clk),
+        .rst_n_async(rst_n),
+        .rst_n_sync (rst_n_local)
+    );
+
     localparam int MAX_OUTPUT_WORDS = 8 + (MAX_RECORD_BYTES / 8) + 2;
     localparam int MAX_OUTPUT_LINES = MAX_RECORD_BYTES / 64 + 2;
     localparam int WORD_COUNT_WIDTH = $clog2(MAX_OUTPUT_WORDS + 1);
@@ -325,7 +333,8 @@ module cxltee_hdm_record_axi_writer #(
     hdm_secure_record_translator #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) u_translator (
-        .clk(clk), .rst_n(rst_n), .clear_error(clear_translator_error),
+        .clk(clk), .rst_n(rst_n_local),
+        .clear_error(clear_translator_error),
         .keys_valid(keys_valid), .k1_key(k1_key), .k2_key(k2_key),
         .session_valid(session_valid),
         .session_update(translator_session_update),
@@ -343,8 +352,8 @@ module cxltee_hdm_record_axi_writer #(
         .error_status(translator_error_status)
     );
 
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
             state <= WR_IDLE;
             record_active <= 1'b0;
             record_base_addr <= '0;
@@ -1066,32 +1075,32 @@ module cxltee_hdm_record_axi_writer #(
         !m_awvalid && !m_wvalid);
     assert property (@(posedge clk) translator_record_rejected |->
         !m_awvalid);
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         m_awvalid && !m_awready |=>
         m_awvalid && $stable({m_awid, m_awaddr, m_awlen, m_awsize,
                              m_awburst, m_awprot, m_awqos, m_awcache,
                              m_awlock, m_awregion, m_awuser}));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         m_wvalid && !m_wready |=>
         m_wvalid && $stable({m_wdata, m_wstrb, m_wlast, m_wuser}));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         s_bvalid && !s_bready |=>
         s_bvalid && $stable({s_bid, s_bresp, s_buser}));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         !(output_ram_rd_en && output_ram_wr_en));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         output_ram_rd_en |->
         {1'b0, output_ram_rd_addr} <
             (LINE_ADDR_WIDTH+1)'(MAX_OUTPUT_LINES));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         output_ram_wr_en |->
         {1'b0, output_ram_wr_addr} <
             (LINE_ADDR_WIDTH+1)'(MAX_OUTPUT_LINES));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         output_line_count <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         writer_scrub_limit <= LINE_COUNT_WIDTH'(MAX_OUTPUT_LINES));
-    assert property (@(posedge clk) disable iff (!rst_n)
+    assert property (@(posedge clk) disable iff (!rst_n_local)
         crypto_session_ready |->
         state == WR_IDLE && writer_scrub_done && !writer_flush_active);
 `endif
