@@ -95,6 +95,18 @@ Scrub writes one entire 512-bit chunk per cycle. On reset it scrubs all
 All valid/count metadata becomes invalid immediately, and the module cannot
 assert ready until scrub completion.
 
+The same synchronous-memory rule applies to sibling secure-record banks so the
+critical path cannot simply migrate upstream after the encrypt fix:
+
+- `hdm_authenticated_decrypt` packs parser output into 512-bit ciphertext
+  chunks, reads one registered chunk per AES operation, and scrubs by chunk.
+- `hdm_authenticated_record` combines each 64-bit data word and its 8-bit keep
+  mask into a 72-bit synchronous word RAM. Release adds an explicit prefetch
+  state and holds the registered word stable under backpressure.
+
+These conversions preserve the existing 64-bit module interfaces and generic
+authenticated-record length handling.
+
 ### 3.2 Writer-side 512-bit authenticated output memory
 
 `cxltee_hdm_record_axi_writer` will replace `output_words` with a cache-line RAM:
