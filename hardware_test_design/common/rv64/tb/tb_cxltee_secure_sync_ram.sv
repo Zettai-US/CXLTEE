@@ -98,13 +98,17 @@ module tb_cxltee_secure_sync_ram;
         @(negedge clk);
         rd_en = 1'b0;
 
-        // With rd_en low, rd_data must remain stable across clock edges.
+        // With rd_en low, changing rd_addr must not update the held output.
         held_data = rd_data;
-        repeat (3) begin
+        for (int unsigned addr = 2; addr < 5; addr++) begin
+            @(negedge clk);
+            rd_addr = addr[ADDR_W-1:0];
             @(posedge clk);
             #1;
             if (rd_data !== held_data)
-                $fatal(1, "read data changed while rd_en was low");
+                $fatal(1,
+                       "read data changed while rd_en was low at address %0d",
+                       addr);
         end
 
         for (int unsigned addr = 0; addr < DEPTH; addr++)

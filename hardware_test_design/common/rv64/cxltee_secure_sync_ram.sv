@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 module cxltee_secure_sync_ram #(
     parameter int WIDTH = 512,
     parameter int DEPTH = 64,
