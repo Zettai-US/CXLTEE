@@ -11,6 +11,11 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
     localparam logic [3:0] WR_FETCH_LINE = 4'd5;
     localparam logic [3:0] WR_HAVE_LINE = 4'd6;
     localparam logic [3:0] WR_WAIT_B = 4'd9;
+    localparam int REVOKE_AT_FETCH = 0;
+    localparam int REVOKE_AT_HELD_LINE = 1;
+    localparam int REVOKE_AT_AW_STALL = 2;
+    localparam int REVOKE_AT_W_STALL = 3;
+    localparam int REVOKE_AT_B_STALL = 4;
     localparam logic [255:0] K1 =
         256'h37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f;
     localparam logic [255:0] K2 =
@@ -336,7 +341,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         stall_aw_and_w_on_line(65);
     endtask
 
-    task automatic revoke_in_pre_aw_phase(
+    task automatic update_in_pre_aw_phase(
         input logic [3:0] target_state,
         input string ctx
     );
@@ -447,6 +452,218 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
             line[lane*64 +: 64] = input_record[8+lane];
         send_cacheline(address_line, line, 64'hffff_ffff_ffff_ffff,
                        expected_resp);
+    endtask
+
+    task automatic revoke_in_output_phase(
+        input int phase,
+        input string ctx
+    );
+        logic [92:0] aw_payload;
+        logic [577:0] w_payload;
+        logic [10:0] host_b_payload;
+        int aw_base;
+        int w_base;
+        int owed_lines;
+        int timeout;
+        time revoke_started;
+
+        pulse_session_update();
+        aw_base = downstream_aw_count;
+        w_base = downstream_w_count;
+        send_first_line(2'b00);
+        send_second_line_at(1, 2'b00);
+
+        @(negedge clk);
+        s_bready = 1'b0;
+        case (phase)
+            REVOKE_AT_AW_STALL: m_awready = 1'b0;
+            REVOKE_AT_W_STALL:  m_wready = 1'b0;
+            REVOKE_AT_B_STALL:  allow_b_response = 1'b0;
+            default: ;
+        endcase
+        send_final_tag_without_waiting_for_b();
+
+        timeout = 0;
+        case (phase)
+            REVOKE_AT_FETCH: begin
+                while (dut.state != WR_FETCH_LINE && timeout < 200000) begin
+                    @(negedge clk);
+                    timeout++;
+                end
+                if (dut.state != WR_FETCH_LINE)
+                    $fatal(1, "%s target timeout", ctx);
+                check({ctx, ": RAM fetch request is active"},
+                      dut.output_ram_rd_en);
+            end
+            REVOKE_AT_HELD_LINE: begin
+                while (dut.state != WR_HAVE_LINE && timeout < 200000) begin
+                    @(negedge clk);
+                    timeout++;
+                end
+                if (dut.state != WR_HAVE_LINE)
+                    $fatal(1, "%s target timeout", ctx);
+                check({ctx, ": synchronous line is held before AW"},
+                      !dut.output_ram_rd_en && !m_awvalid);
+            end
+            REVOKE_AT_AW_STALL: begin
+                while (!m_awvalid && timeout < 200000) begin
+                    @(negedge clk);
+                    timeout++;
+                end
+                if (!m_awvalid)
+                    $fatal(1, "%s target timeout", ctx);
+                aw_payload = {
+                    m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                    m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                    m_awuser
+                };
+            end
+            REVOKE_AT_W_STALL: begin
+                while (!m_wvalid && timeout < 200000) begin
+                    @(negedge clk);
+                    timeout++;
+                end
+                if (!m_wvalid)
+                    $fatal(1, "%s target timeout", ctx);
+                w_payload = {m_wdata, m_wstrb, m_wlast, m_wuser};
+            end
+            REVOKE_AT_B_STALL: begin
+                while (dut.state != WR_WAIT_B && timeout < 200000) begin
+                    @(negedge clk);
+                    timeout++;
+                end
+                if (dut.state != WR_WAIT_B)
+                    $fatal(1, "%s target timeout", ctx);
+                check({ctx, ": AW and W are already owed"},
+                      downstream_aw_count == aw_base + 1 &&
+                      downstream_w_count == w_base + 1);
+            end
+            default: $fatal(1, "%s invalid phase %0d", ctx, phase);
+        endcase
+
+        session_valid = 1'b0;
+        session_revoke = 1'b1;
+        revoke_started = $time;
+        #1;
+        check({ctx, ": revoke closes public readiness"},
+              !crypto_session_ready && !s_awready);
+        case (phase)
+            REVOKE_AT_FETCH,
+            REVOKE_AT_HELD_LINE:
+                check({ctx, ": revoke suppresses pre-AW output"},
+                      !m_awvalid && !m_wvalid);
+            REVOKE_AT_AW_STALL: begin
+                check({ctx, ": revoke retains owed AW"}, m_awvalid);
+                check({ctx, ": owed AW payload is stable at revoke"},
+                      {m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                       m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                       m_awuser} === aw_payload);
+            end
+            REVOKE_AT_W_STALL: begin
+                check({ctx, ": revoke retains owed W"}, m_wvalid);
+                check({ctx, ": owed W bundle is stable at revoke"},
+                      {m_wdata, m_wstrb, m_wlast, m_wuser} === w_payload);
+            end
+            REVOKE_AT_B_STALL:
+                check({ctx, ": revoke retains downstream B obligation"},
+                      dut.state == WR_WAIT_B && m_bready);
+            default: ;
+        endcase
+        @(posedge clk);
+        @(negedge clk);
+        session_revoke = 1'b0;
+
+        case (phase)
+            REVOKE_AT_AW_STALL: begin
+                repeat (8) begin
+                    check({ctx, ": stalled AW remains valid"}, m_awvalid);
+                    check({ctx, ": stalled AW payload remains stable"},
+                          {m_awid, m_awaddr, m_awlen, m_awsize, m_awburst,
+                           m_awprot, m_awqos, m_awcache, m_awlock, m_awregion,
+                           m_awuser} === aw_payload);
+                    @(negedge clk);
+                end
+                m_awready = 1'b1;
+            end
+            REVOKE_AT_W_STALL: begin
+                repeat (8) begin
+                    check({ctx, ": stalled W remains valid"}, m_wvalid);
+                    check({ctx, ": stalled W bundle remains stable"},
+                          {m_wdata, m_wstrb, m_wlast, m_wuser} === w_payload);
+                    @(negedge clk);
+                end
+                m_wready = 1'b1;
+            end
+            REVOKE_AT_B_STALL: begin
+                repeat (8) begin
+                    check({ctx, ": downstream B wait is retained"},
+                          dut.state == WR_WAIT_B && m_bready);
+                    check({ctx, ": no later output line leaks"},
+                          downstream_aw_count == aw_base + 1 &&
+                          downstream_w_count == w_base + 1 &&
+                          !m_awvalid && !m_wvalid);
+                    @(negedge clk);
+                end
+                allow_b_response = 1'b1;
+            end
+            default: ;
+        endcase
+
+        owed_lines = phase >= REVOKE_AT_AW_STALL ? 1 : 0;
+        timeout = 0;
+        while (!s_bvalid && timeout < 200000) begin
+            @(negedge clk);
+            timeout++;
+        end
+        if (!s_bvalid)
+            $fatal(1, "%s host response timeout", ctx);
+        check({ctx, ": final host response is SLVERR"},
+              s_bresp == 2'b10);
+        check({ctx, ": only the protocol-owed line completes"},
+              downstream_aw_count == aw_base + owed_lines &&
+              downstream_w_count == w_base + owed_lines);
+        host_b_payload = {s_bid, s_bresp, s_buser};
+        repeat (3) begin
+            check({ctx, ": held host B remains valid"}, s_bvalid);
+            check({ctx, ": held host B payload remains stable"},
+                  {s_bid, s_bresp, s_buser} === host_b_payload);
+            @(negedge clk);
+        end
+        s_bready = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+
+        timeout = 0;
+        while (!dut.writer_scrub_done && timeout < 2000) begin
+            check({ctx, ": scrub emits no later output line"},
+                  downstream_aw_count == aw_base + owed_lines &&
+                  downstream_w_count == w_base + owed_lines &&
+                  !m_awvalid && !m_wvalid);
+            @(negedge clk);
+            timeout++;
+        end
+        if (!dut.writer_scrub_done)
+            $fatal(1, "%s writer scrub timeout", ctx);
+        check({ctx, ": writer scrub is bounded"},
+              (($time - revoke_started) / 4) < 1200);
+        check_writer_ram_zero({ctx, ": revoke cleanup"});
+
+        pulse_session_update();
+        check({ctx, ": replacement session is ready"},
+              session_valid && keys_valid && crypto_session_ready);
+        check({ctx, ": re-arm leaks no old output line"},
+              downstream_aw_count == aw_base + owed_lines &&
+              downstream_w_count == w_base + owed_lines);
+
+        send_record(1'b0);
+        repeat (5) @(posedge clk);
+        check({ctx, ": clean session commits a fresh record"},
+              downstream_aw_count == aw_base + owed_lines + 3 &&
+              downstream_w_count == w_base + owed_lines + 3);
+        for (int word = 0; word < 18; word++)
+            check($sformatf("%s: recovery word %0d is bit-exact", ctx, word),
+                  captured_record[word] == expected_record[word]);
+        check_writer_ram_zero({ctx, ": clean recovery consume"});
     endtask
 
     // The DDR-facing side also uses the R-Tile/mc_top single-beat contract.
@@ -1076,10 +1293,10 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                       captured_record[i] == expected_record[i]);
         end
 
-        revoke_in_pre_aw_phase(WR_FETCH_LINE,
-                               "revoke during output RAM fetch");
-        revoke_in_pre_aw_phase(WR_HAVE_LINE,
-                               "revoke with fetched output line held");
+        update_in_pre_aw_phase(WR_FETCH_LINE,
+                               "update during output RAM fetch");
+        update_in_pre_aw_phase(WR_HAVE_LINE,
+                               "update with fetched output line held");
 
         // Delay the downstream B after AW and W have both been accepted. A
         // lifecycle event must retain that response obligation, emit no later
@@ -1146,6 +1363,17 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                 $fatal(1, "B-stall lifecycle scrub timeout");
             check_writer_ram_zero("B-stall lifecycle cancellation");
         end
+
+        revoke_in_output_phase(REVOKE_AT_FETCH,
+                               "session_revoke during output RAM fetch");
+        revoke_in_output_phase(REVOKE_AT_HELD_LINE,
+                               "session_revoke with fetched output line held");
+        revoke_in_output_phase(REVOKE_AT_AW_STALL,
+                               "session_revoke during downstream AW stall");
+        revoke_in_output_phase(REVOKE_AT_W_STALL,
+                               "session_revoke during downstream W stall");
+        revoke_in_output_phase(REVOKE_AT_B_STALL,
+                               "session_revoke during downstream B stall");
 
         // Fault-inject a translator contract violation by reducing the
         // declared output length after the valid input header was accepted.
