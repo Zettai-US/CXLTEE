@@ -212,6 +212,144 @@ def validate_unconstrained_evidence(
     return rows
 
 
+def parse_tcl_commands(text: str) -> list[tuple[int, str]]:
+    """Reconstruct top-level Tcl commands, failing on uncertain grouping."""
+    commands: list[tuple[int, str]] = []
+    buffer: list[str] = []
+    command_start_line = 1
+    line_number = 1
+    escaped = False
+    in_comment = False
+    # Each bracket substitution has its own Tcl word-grouping context.
+    contexts: list[dict[str, int | bool]] = [
+        {"brace": 0, "quote": False, "command_start": True}
+    ]
+
+    def append(character: str) -> None:
+        nonlocal command_start_line
+        if not buffer and not character.isspace():
+            command_start_line = line_number
+        buffer.append(character)
+        if not character.isspace():
+            contexts[-1]["command_start"] = False
+
+    def emit() -> None:
+        command = "".join(buffer).strip()
+        if command:
+            commands.append((command_start_line, command))
+        buffer.clear()
+        contexts[0]["command_start"] = True
+
+    for character in text:
+        context = contexts[-1]
+        brace_depth = int(context["brace"])
+        quoted = bool(context["quote"])
+
+        if in_comment:
+            if character == "\n":
+                in_comment = False
+                if len(contexts) == 1 and brace_depth == 0 and not quoted:
+                    emit()
+                else:
+                    append(" ")
+                    contexts[-1]["command_start"] = True
+                line_number += 1
+            continue
+
+        if escaped:
+            escaped = False
+            if character == "\n":
+                append(" ")
+                line_number += 1
+            else:
+                append(character)
+            continue
+
+        if character == "\\":
+            escaped = True
+            continue
+
+        comment_position = (
+            brace_depth == 0
+            and not quoted
+            and (
+                bool(context["command_start"])
+                or (
+                    len(contexts) == 1
+                    and bool(buffer)
+                    and buffer[-1].isspace()
+                )
+            )
+        )
+        if character == "#" and comment_position:
+            in_comment = True
+            continue
+
+        if brace_depth > 0:
+            if character == "{":
+                context["brace"] = brace_depth + 1
+            elif character == "}":
+                context["brace"] = brace_depth - 1
+            append(character)
+            continue
+
+        if character == '"':
+            context["quote"] = not quoted
+            append(character)
+            continue
+        if not quoted and character == "{":
+            context["brace"] = 1
+            append(character)
+            continue
+        if character == "[":
+            append(character)
+            contexts.append(
+                {"brace": 0, "quote": False, "command_start": True}
+            )
+            continue
+        if character == "]":
+            if len(contexts) == 1:
+                raise ReportError("unmatched closing bracket")
+            if quoted:
+                append(character)
+                continue
+            append(character)
+            contexts.pop()
+            contexts[-1]["command_start"] = False
+            continue
+        if character == "}":
+            raise ReportError("unmatched closing brace")
+
+        if character == ";" and not quoted:
+            if len(contexts) == 1:
+                emit()
+            else:
+                append(character)
+                contexts[-1]["command_start"] = True
+            continue
+        if character == "\n":
+            if len(contexts) == 1 and not quoted:
+                emit()
+            else:
+                append(" ")
+                if not quoted:
+                    contexts[-1]["command_start"] = True
+            line_number += 1
+            continue
+        append(character)
+
+    if escaped:
+        raise ReportError("dangling escape at end of file")
+    if len(contexts) != 1:
+        raise ReportError("unclosed bracket group at end of file")
+    if int(contexts[0]["brace"]) != 0:
+        raise ReportError("unclosed brace group at end of file")
+    if bool(contexts[0]["quote"]):
+        raise ReportError("unclosed quote group at end of file")
+    emit()
+    return commands
+
+
 def timing_exception_violations(repo_root: Path) -> list[str]:
     violations: list[str] = []
     design_dir = repo_root / "hardware_test_design"
@@ -222,27 +360,15 @@ def timing_exception_violations(repo_root: Path) -> list[str]:
         if path.suffix.lower() == ".sdc"
     ]
     for sdc in sdc_files:
-        commands: list[tuple[int, str]] = []
-        command_parts: list[str] = []
-        command_start = 0
-        for line_number, line in enumerate(
-            sdc.read_text(encoding="utf-8", errors="replace").splitlines(), 1
-        ):
-            if not command_parts and line.lstrip().startswith("#"):
-                continue
-            stripped = line.rstrip()
-            continued = stripped.endswith("\\")
-            if continued:
-                stripped = stripped[:-1].rstrip()
-            if not command_parts:
-                command_start = line_number
-            command_parts.append(stripped)
-            if continued:
-                continue
-            commands.append((command_start, " ".join(command_parts)))
-            command_parts = []
-        if command_parts:
-            commands.append((command_start, " ".join(command_parts)))
+        try:
+            commands = parse_tcl_commands(
+                sdc.read_text(encoding="utf-8", errors="replace")
+            )
+        except (OSError, ReportError) as error:
+            violations.append(
+                f"cannot safely parse timing constraints: {sdc}: {error}"
+            )
+            continue
 
         for line_number, active in commands:
             if re.search(r"\bset_(?:false|multicycle)_path\b", active, re.I) is None:

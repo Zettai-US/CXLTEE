@@ -455,6 +455,49 @@ class TimingGateTest(unittest.TestCase):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_rejects_secure_hierarchy_in_no_backslash_tcl_groups(self) -> None:
+        cases = {
+            "braces": (
+                "set_false_path -to [get_cells {\n"
+                "    *u_decrypt*\n"
+                "}]\n"
+            ),
+            "brackets": (
+                "set_multicycle_path 2 -to [\n"
+                "    get_cells {*u_k2_encrypt*}\n"
+                "]\n"
+            ),
+            "quotes": (
+                "set_false_path -through [get_cells \"\n"
+                "    *u_hdm0_secure_writer*\n"
+                "\"]\n"
+            ),
+        }
+        for grouping, command in cases.items():
+            with self.subTest(grouping=grouping):
+                self.sdc.write_text(command, encoding="utf-8")
+                os.utime(self.sdc, (100, 100))
+                self.assert_rejected("timing exception targets secure datapath")
+
+    def test_ignores_protected_hierarchy_in_inline_comment(self) -> None:
+        self.sdc.write_text(
+            "set_false_path -to [get_cells {*ordinary_sink*}] "
+            "# documentation mentions *u_encrypt* only\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_truncated_multiline_tcl_command(self) -> None:
+        self.sdc.write_text(
+            "set_false_path -to [get_cells {\n"
+            "    *ordinary_sink*\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        self.assert_rejected("cannot safely parse timing constraints")
+
     def test_accepts_exact_routing_limit_in_every_category_and_direction(self) -> None:
         self.write_reports(route_demands={key: 100 for key in ROUTING_KEYS})
         result = self.run_checker()
