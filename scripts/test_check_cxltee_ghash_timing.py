@@ -105,16 +105,19 @@ def fit_summary(*, used: int = 840, total: int = 1000) -> str:
 def routing_report(
     demands: dict[tuple[str, str], int],
     *,
+    summary_demands: dict[tuple[str, str], int] | None = None,
     extra_samples: tuple[tuple[str, str, int], ...] = (),
     malformed: bool = False,
 ) -> str:
+    if summary_demands is None:
+        summary_demands = demands
     samples = [(*key, demand) for key, demand in demands.items()]
     samples.extend(extra_samples)
     lines = []
     for category in ("short", "long high speed"):
         category_samples = [
             (direction, demand)
-            for (sample_category, direction), demand in demands.items()
+            for (sample_category, direction), demand in summary_demands.items()
             if sample_category == category
         ]
         if category_samples:
@@ -143,12 +146,14 @@ def fit_report(
     used: int = 840,
     total: int = 1000,
     route_demands: dict[tuple[str, str], int] | None = None,
+    route_summary_demands: dict[tuple[str, str], int] | None = None,
     extra_route_samples: tuple[tuple[str, str, int], ...] = (),
     malformed_route: bool = False,
 ) -> str:
     demands = DEFAULT_ROUTE_DEMANDS if route_demands is None else route_demands
     return fit_summary(used=used, total=total) + routing_report(
         demands,
+        summary_demands=route_summary_demands,
         extra_samples=extra_route_samples,
         malformed=malformed_route,
     )
@@ -207,6 +212,7 @@ class TimingGateTest(unittest.TestCase):
         alm_total: int = 1000,
         unconstrained: str | None = None,
         route_demands: dict[tuple[str, str], int] | None = None,
+        route_summary_demands: dict[tuple[str, str], int] | None = None,
         extra_route_samples: tuple[tuple[str, str, int], ...] = (),
         malformed_route: bool = False,
     ) -> None:
@@ -226,6 +232,7 @@ class TimingGateTest(unittest.TestCase):
                 used=alm_used,
                 total=alm_total,
                 route_demands=route_demands,
+                route_summary_demands=route_summary_demands,
                 extra_route_samples=extra_route_samples,
                 malformed_route=malformed_route,
             ),
@@ -329,13 +336,29 @@ class TimingGateTest(unittest.TestCase):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_rejects_overfull_routing_in_every_category_and_direction(self) -> None:
+    def test_rejects_hidden_overfull_detail_in_every_category_and_direction(self) -> None:
         for key in ROUTING_KEYS:
             with self.subTest(category=key[0], direction=key[1]):
                 demands = dict(DEFAULT_ROUTE_DEMANDS)
                 demands[key] = 101
-                self.write_reports(route_demands=demands)
+                self.write_reports(
+                    route_demands=demands,
+                    route_summary_demands=dict(DEFAULT_ROUTE_DEMANDS),
+                )
                 self.assert_rejected("routing demand 101% exceeds 100%")
+
+    def test_rejects_each_missing_routing_detail_despite_valid_summaries(self) -> None:
+        for key in ROUTING_KEYS:
+            with self.subTest(category=key[0], direction=key[1]):
+                demands = dict(DEFAULT_ROUTE_DEMANDS)
+                demands.pop(key)
+                self.write_reports(
+                    route_demands=demands,
+                    route_summary_demands=dict(DEFAULT_ROUTE_DEMANDS),
+                )
+                self.assert_rejected(
+                    f"missing routing demand evidence for {key[0]} {key[1]}"
+                )
 
     def test_uses_maximum_routing_demand_across_repeated_samples(self) -> None:
         self.write_reports(

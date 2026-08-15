@@ -83,7 +83,7 @@ def fitter_ram_summary(rams: dict[str, int]) -> str:
     )
 
 
-def fitter_resource_summary(forbidden_node: str | None = None) -> str:
+def fitter_resource_summary() -> str:
     rows = [
         "; |u_hdm0_secure_writer| ; 120.0 (0.0) ; 128.0 (0.0) ; 8.0 (0.0) ; "
         "0.0 (0.0) ; 0.0 (0.0) ; 64 (0) ; 96 (0) ; 0 (0) ; 33792 ; 2 ; "
@@ -91,15 +91,6 @@ def fitter_resource_summary(forbidden_node: str | None = None) -> str:
         "ed_top_wrapper_typ2_inst|u_hdm0_secure_writer ; "
         "cxltee_hdm_record_axi_writer ; altera_work ;"
     ]
-    if forbidden_node is not None:
-        full_forbidden_node = fitted_hierarchy(forbidden_node)
-        rows.append(
-            f"; |{forbidden_node.rsplit('|', 1)[-1]}| ; 1.0 (0.0) ; "
-            "1.0 (0.0) ; 0.0 (0.0) ; 0.0 (0.0) ; 0.0 (0.0) ; 1 (0) ; "
-            f"1 (0) ; 0 (0) ; 0 ; 0 ; 0 ; 0 ; 0 ; 0 ; 0 ; "
-            f"{full_forbidden_node} ; "
-            "altera_lcell_comb ; altera_work ;"
-        )
     return (
         "; Fitter Resource Utilization by Entity ;\n"
         "; Compilation Hierarchy Node ; ALMs needed [=A-B+C] ; "
@@ -116,13 +107,38 @@ def fitter_resource_summary(forbidden_node: str | None = None) -> str:
     )
 
 
+def fitted_forbidden_node_tables(forbidden_node: str | None = None) -> str:
+    if forbidden_node is None:
+        return ""
+
+    full_node = fitted_hierarchy(forbidden_node)
+    if "output_words[" in forbidden_node or "Decoder_2~" in forbidden_node:
+        fan_out, usage = (
+            ("65", "Sync. clear")
+            if "Decoder_2~" in forbidden_node
+            else ("64", "Clock enable")
+        )
+        return (
+            "; Control Signals ;\n"
+            "; Name ; Location ; Fan-Out ; Usage ;\n"
+            f"; {full_node} ; Unassigned ; {fan_out} ; {usage} ;\n"
+        )
+
+    return (
+        "; Critical Chain Details ;\n"
+        "; Path Info ; Register ; Register ID ; Element ;\n"
+        f"; Retiming Restriction ; ALM Register ; #1 ; {full_node} ;\n"
+    )
+
+
 def fitter_report(
     rams: dict[str, int], *, forbidden_node: str | None = None
 ) -> str:
     return (
         "Fitter Status : Successful\n"
         + fitter_ram_summary(rams)
-        + fitter_resource_summary(forbidden_node)
+        + fitter_resource_summary()
+        + fitted_forbidden_node_tables(forbidden_node)
     )
 
 
