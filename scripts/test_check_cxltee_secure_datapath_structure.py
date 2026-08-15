@@ -14,9 +14,10 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 CHECKER = SCRIPT_DIR / "check_cxltee_secure_datapath_structure.py"
 PREFIX = "cxltyp2_ed"
 
+ALIGNED_V1_RELEASE_RAM_BITS = 512 * 64
 EXPECTED_SECURE_RAMS = {
     "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 72,
+    "u_decrypt|u_release_gate|u_record_word_ram": ALIGNED_V1_RELEASE_RAM_BITS,
     "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
     "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
     "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
@@ -276,6 +277,22 @@ class SecureDatapathStructureTest(unittest.TestCase):
                         f"{report_kind} secure RAM {hierarchy} has "
                         f"{wrong_bits} bits; expected {expected_bits}"
                     )
+
+    def test_rejects_generic_72_bit_geometry_for_aligned_v1_release_ram(
+        self,
+    ) -> None:
+        hierarchy = "u_decrypt|u_release_gate|u_record_word_ram"
+        generic_72_bit_geometry = 512 * 72
+        for report_kind in ("synthesis", "fitter"):
+            with self.subTest(report=report_kind):
+                rams = dict(EXPECTED_SECURE_RAMS)
+                rams[hierarchy] = generic_72_bit_geometry
+                arguments = {f"{report_kind}_rams": rams}
+                self.write_reports(**arguments)
+                self.assert_rejected(
+                    f"{report_kind} secure RAM {hierarchy} has 36864 bits; "
+                    "expected 32768"
+                )
 
     def test_rejects_fitted_ram_outside_secure_writer_hierarchy(self) -> None:
         fit = self.report_dir / f"{PREFIX}.fit.rpt"
