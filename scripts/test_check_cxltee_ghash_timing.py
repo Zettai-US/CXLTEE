@@ -19,6 +19,7 @@ CHECKER = SCRIPT_DIR / "check_cxltee_ghash_timing.py"
 BUILD_SCRIPT = SCRIPT_DIR / "build_cxltee_sof.sh"
 STRUCTURE_CHECKER = SCRIPT_DIR / "check_cxltee_secure_datapath_structure.py"
 SIGNOFF_SCRIPT = SCRIPT_DIR / "run_cxltee_two_seed_signoff.sh"
+DETACHED_SCRIPT = SCRIPT_DIR / "run_detached_cxltee_build.sh"
 PREFIX = "cxltyp2_ed"
 UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
 ROUTING_KEYS = tuple(
@@ -1102,6 +1103,8 @@ class TwoSeedSignoffTest(unittest.TestCase):
             "done\n"
             "sof_seed=${seed}\n"
             "if [[ \"${FAKE_SAME_SOF:-0}\" == 1 ]]; then sof_seed=constant; fi\n"
+            "if [[ -n \"${FAKE_SOF_AS_SEED:-}\" ]]; then "
+            "sof_seed=${FAKE_SOF_AS_SEED}; fi\n"
             "printf 'sof=%s\\n' \"${sof_seed}\" > \"${staging}/cxltyp2_ed.sof\"\n"
             "printf 'CXLTEE_FITTER_SEED=%s\\n' \"${seed}\"\n"
             "hash_seed=7\n"
@@ -1120,6 +1123,8 @@ class TwoSeedSignoffTest(unittest.TestCase):
         fail_seed: int | None = None,
         hash_mismatch: bool = False,
         same_sof: bool = False,
+        sof_as_seed: int | None = None,
+        fail_publish_after_backup: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["FAKE_CALLS"] = str(self.calls)
@@ -1128,6 +1133,13 @@ class TwoSeedSignoffTest(unittest.TestCase):
             env["FAKE_FAIL_SEED"] = str(fail_seed)
         env["FAKE_HASH_MISMATCH"] = "1" if hash_mismatch else "0"
         env["FAKE_SAME_SOF"] = "1" if same_sof else "0"
+        if sof_as_seed is not None:
+            env["FAKE_SOF_AS_SEED"] = str(sof_as_seed)
+        else:
+            env.pop("FAKE_SOF_AS_SEED", None)
+        env["CXLTEE_TEST_FAIL_PUBLISH_AFTER_BACKUP"] = (
+            "1" if fail_publish_after_backup else "0"
+        )
         command = [str(self.scripts / SIGNOFF_SCRIPT.name)]
         command.extend(str(seed) for seed in seeds)
         return subprocess.run(
@@ -1194,6 +1206,134 @@ class TwoSeedSignoffTest(unittest.TestCase):
         result = self.run_signoff(1, fail_seed=1)
         self.assertEqual(result.returncode, 42, result.stdout + result.stderr)
         self.assertEqual(marker.read_text(encoding="utf-8"), "keep\n")
+
+    def test_seed_17_only_revalidates_seed_1_and_completes_pair(self) -> None:
+        first = self.run_signoff(1)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertIn("CXLTEE_SINGLE_SEED_SIGNOFF=PASS", first.stdout)
+        self.calls.write_text("", encoding="utf-8")
+        second = self.run_signoff(17)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual(self.calls.read_text(encoding="utf-8").splitlines(), ["17"])
+        self.assertIn("CXLTEE_TWO_SEED_SIGNOFF=PASS", second.stdout)
+        self.assertEqual(
+            second.stdout.count("CXLTEE_SECURE_DATAPATH_STRUCTURE=PASS"), 2
+        )
+        self.assertEqual(second.stdout.count("CXLTEE_GHASH_TIMING_GATE=PASS"), 2)
+
+    def test_seed_17_only_rejects_missing_seed_1_without_building(self) -> None:
+        result = self.run_signoff(17)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("requires validated seed-1 archive", result.stdout + result.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertNotIn("CXLTEE_TWO_SEED_SIGNOFF=PASS", result.stdout)
+
+    def test_seed_17_only_rejects_input_hash_mismatch(self) -> None:
+        self.assertEqual(self.run_signoff(1).returncode, 0)
+        self.calls.write_text("", encoding="utf-8")
+        result = self.run_signoff(17, hash_mismatch=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("security-input hash differs", result.stdout + result.stderr)
+        self.assertNotIn("CXLTEE_TWO_SEED_SIGNOFF=PASS", result.stdout)
+
+    def test_seed_17_only_rejects_identical_sof(self) -> None:
+        self.assertEqual(self.run_signoff(1).returncode, 0)
+        self.calls.write_text("", encoding="utf-8")
+        result = self.run_signoff(17, sof_as_seed=1)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SOF hash is identical", result.stdout + result.stderr)
+        self.assertNotIn("CXLTEE_TWO_SEED_SIGNOFF=PASS", result.stdout)
+
+    def test_seed_17_only_rejects_corrupt_seed_1_archive_before_build(self) -> None:
+        self.assertEqual(self.run_signoff(1).returncode, 0)
+        archive = self.root / "hardware_test_design" / "signoff" / "seed-1"
+        (archive / f"{PREFIX}.syn.rpt").write_text("corrupt\n", encoding="utf-8")
+        self.calls.write_text("", encoding="utf-8")
+        result = self.run_signoff(17)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("FAILED", result.stdout + result.stderr)
+        self.assertEqual(self.calls.read_text(encoding="utf-8"), "")
+        self.assertNotIn("CXLTEE_TWO_SEED_SIGNOFF=PASS", result.stdout)
+
+    def test_publish_failure_restores_previous_archive_and_cleans_backup(self) -> None:
+        self.assertEqual(self.run_signoff(1).returncode, 0)
+        archive = self.root / "hardware_test_design" / "signoff" / "seed-1"
+        marker = archive / "prior-marker"
+        marker.write_text("keep\n", encoding="utf-8")
+        result = self.run_signoff(1, fail_publish_after_backup=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "keep\n")
+        leftovers = list(archive.parent.glob(".seed-1.*"))
+        self.assertEqual(leftovers, [])
+        self.assertNotIn("CXLTEE_SINGLE_SEED_SIGNOFF=PASS", result.stdout)
+
+
+class DetachedBuildLauncherTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name) / "repo"
+        self.scripts = self.root / "scripts"
+        self.design = self.root / "hardware_test_design"
+        self.scripts.mkdir(parents=True)
+        self.design.mkdir()
+        shutil.copy2(DETACHED_SCRIPT, self.scripts / DETACHED_SCRIPT.name)
+        FakeQuartusBuildTest.write_executable(
+            self.scripts / SIGNOFF_SCRIPT.name,
+            "#!/usr/bin/env bash\n"
+            "set -eu\n"
+            "seed=${1:?}\n"
+            "printf '%s\\n' \"${seed}\" > \"${FAKE_DETACHED_SEED:?}\"\n"
+            "if [[ \"${FAKE_DETACHED_FAIL:-0}\" == 1 ]]; then exit 43; fi\n"
+            "mkdir -p \"hardware_test_design/signoff/seed-${seed}\"\n"
+            "printf 'CXLTEE_SINGLE_SEED_SIGNOFF=PASS seed=%s\\n' \"${seed}\"\n",
+        )
+        self.log = self.design / "detached.log"
+        self.status = self.design / "detached.status"
+        self.seed_record = Path(self.tempdir.name) / "seed"
+
+    def tearDown(self) -> None:
+        self.tempdir.cleanup()
+
+    def run_launcher(
+        self, *, seed: int | None = None, fail: bool = False
+    ) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env["FAKE_DETACHED_SEED"] = str(self.seed_record)
+        env["FAKE_DETACHED_FAIL"] = "1" if fail else "0"
+        if seed is None:
+            env.pop("CXLTEE_FITTER_SEED", None)
+        else:
+            env["CXLTEE_FITTER_SEED"] = str(seed)
+        return subprocess.run(
+            [
+                "bash",
+                str(self.scripts / DETACHED_SCRIPT.name),
+                str(self.root),
+                str(self.log),
+                str(self.status),
+            ],
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_launcher_defaults_seed_one_and_publishes_archive(self) -> None:
+        result = self.run_launcher()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.seed_record.read_text(encoding="utf-8").strip(), "1")
+        self.assertIn("state=passed", self.status.read_text(encoding="utf-8"))
+        self.assertTrue((self.design / "signoff" / "seed-1").is_dir())
+        self.assertNotIn("CXLTEE_SIGNOFF_STAGING_DIR", self.log.read_text(encoding="utf-8"))
+
+    def test_launcher_forwards_seed_and_records_failure(self) -> None:
+        result = self.run_launcher(seed=17, fail=True)
+        self.assertEqual(result.returncode, 43, result.stdout + result.stderr)
+        self.assertEqual(self.seed_record.read_text(encoding="utf-8").strip(), "17")
+        status = self.status.read_text(encoding="utf-8")
+        self.assertIn("state=failed", status)
+        self.assertIn("exit_code=43", status)
 
 
 if __name__ == "__main__":
