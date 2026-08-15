@@ -75,11 +75,9 @@ module hdm_authenticated_decrypt #(
 
     state_t state;
 
-    // The eighth input word is written directly into the RAM write-data mux,
-    // so the assembly register's top lane is intentionally never consumed.
-    /* verilator lint_off UNUSEDSIGNAL */
-    logic [511:0] ciphertext_assemble;
-    /* verilator lint_on UNUSEDSIGNAL */
+    // Seven words are assembled locally; the eighth is written directly into
+    // the RAM write-data upper lane.
+    logic [447:0] ciphertext_assemble;
     logic [511:0] cipher_chunk_reg;
     logic [511:0] plaintext_chunk;
     logic [511:0] record_aad_latched;
@@ -187,7 +185,7 @@ module hdm_authenticated_decrypt #(
     assign session_ready = interface_open && key_ready && state == ST_READY &&
                            gate_session_ready;
 
-    assign aes_key_valid = state == ST_WAIT_KEY && keys_valid;
+    assign aes_key_valid = !zeroize && state == ST_WAIT_KEY && keys_valid;
     assign aes_start = state == ST_START_DECRYPT;
     assign aes_aad_valid = state == ST_SEND_AAD;
     assign aes_aad = record_aad_latched[aad_index*128 +: 128];
@@ -228,7 +226,7 @@ module hdm_authenticated_decrypt #(
                 cipher_ram_wr_addr = CHUNK_W'(occupied_chunk_count);
                 cipher_ram_wr_data = {
                     parser_cipher_data,
-                    ciphertext_assemble[447:0]
+                    ciphertext_assemble
                 };
             end else if (state == ST_LATCH_CIPHER) begin
                 // Once the registered read data is captured locally, erase
@@ -460,7 +458,7 @@ module hdm_authenticated_decrypt #(
                 end
 
                 ST_WAIT_KEY: begin
-                    if (keys_valid)
+                    if (!zeroize && keys_valid)
                         state <= ST_KEY_EXPAND;
                 end
 

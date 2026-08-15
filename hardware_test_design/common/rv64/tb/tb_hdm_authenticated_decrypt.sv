@@ -9,6 +9,9 @@ module tb_hdm_authenticated_decrypt;
     localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
     localparam int MAX_CHUNKS = MAX_RECORD_BYTES / 64;
     localparam int MAX_CAPTURE_WORDS = MAX_WORDS * 3;
+    localparam int CHUNK_INDEX_W = $clog2(MAX_CHUNKS);
+    localparam logic [3:0] DECRYPT_ST_WAIT_KEY = 4'd0;
+    typedef logic [CHUNK_INDEX_W-1:0] chunk_index_t;
 
     localparam logic [255:0] K1 =
         256'h37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f;
@@ -57,6 +60,14 @@ module tb_hdm_authenticated_decrypt;
     int accepted_count;
     int rejected_count;
     int errors;
+
+    always_ff @(posedge clk) begin
+        if (rst_n) begin
+            assert (!(dut.cipher_ram_rd_en && dut.cipher_ram_wr_en))
+                else $fatal(1,
+                    "ciphertext RAM read/write enables overlapped");
+        end
+    end
 
     always_ff @(posedge clk) begin
         if (!rst_n) begin
@@ -161,6 +172,8 @@ module tb_hdm_authenticated_decrypt;
         input int output_base,
         input int accepted_base
     );
+        logic all_cipher_chunks_zero;
+
         wait (accepted_count == accepted_base + 1);
         wait (received_count == output_base + MAX_WORDS);
         repeat (3) @(posedge clk);
@@ -171,59 +184,93 @@ module tb_hdm_authenticated_decrypt;
         for (int i = 0; i < MAX_WORDS; i++)
             check($sformatf("%s: plaintext word %0d matches", ctx, i),
                   received[output_base+i] == max_plaintext_word(i));
+        all_cipher_chunks_zero = 1'b1;
+        for (int i = 0; i < MAX_CHUNKS; i++)
+            all_cipher_chunks_zero &=
+                dut.u_ciphertext_chunk_ram.mem[i] == '0;
+        check({ctx, ": consume-time erase clears all 64 chunks"},
+              all_cipher_chunks_zero);
     endtask
 
-    task automatic zeroize_and_check_scrub(
+    task automatic hold_zeroize_and_recover_max(
         input string ctx,
         input int occupied_chunks,
-        input int accepted_base
+        input int accepted_base,
+        input chunk_index_t last_occupied_chunk,
+        input logic zeroize_already_asserted
     );
         int scrub_cycles;
-        logic done_too_early;
+        int ready_wait_cycles;
+        int output_base;
+        logic held_fail_closed;
 
-        zeroize = 1'b1;
+        if (!zeroize_already_asserted)
+            zeroize = 1'b1;
         #1;
-        check({ctx, ": zeroize closes ingress immediately"}, !in_ready);
-        check({ctx, ": zeroize suppresses output immediately"}, !out_valid);
-        check({ctx, ": zeroize emits no acceptance"},
+        check({ctx, ": held zeroize closes ingress"}, !in_ready);
+        check({ctx, ": held zeroize suppresses output"}, !out_valid);
+        check({ctx, ": held zeroize emits no acceptance"},
               accepted_count == accepted_base && !record_accepted);
+
+        // Move beyond the assertion edge so all nonblocking scrub-state
+        // updates are visible before sampling zeroize_done.
         @(posedge clk);
-        #1;
-        check({ctx, ": active edge remains fail closed"},
-              !in_ready && !out_valid && !record_accepted);
+        @(negedge clk);
+        scrub_cycles = 0;
+        held_fail_closed = 1'b1;
+        while (!zeroize_done && scrub_cycles < MAX_CHUNKS + 16) begin
+            if (dut.cipher_ram_wr_en)
+                scrub_cycles++;
+            held_fail_closed &= !in_ready && !out_valid &&
+                accepted_count == accepted_base && !record_accepted;
+            @(posedge clk);
+            @(negedge clk);
+        end
+        check({ctx, ": scrub remains fail closed"}, held_fail_closed);
+        check({ctx, ": held scrub reaches zeroize_done"}, zeroize_done);
+        check($sformatf("%s: held scrub does not finish early (cycles=%0d occupied=%0d)",
+                        ctx, scrub_cycles, occupied_chunks),
+              scrub_cycles + 1 >= occupied_chunks);
+        check({ctx, ": held scrub is chunk bounded"},
+              scrub_cycles <= occupied_chunks + 2);
+
+        repeat (4) begin
+            @(negedge clk);
+            check({ctx, ": remains fail closed beyond zeroize_done"},
+                  zeroize_done && !in_ready && !out_valid &&
+                  accepted_count == accepted_base && !record_accepted);
+        end
+        check({ctx, ": held zeroize parks decrypt in WAIT_KEY"},
+              dut.state == DECRYPT_ST_WAIT_KEY);
+        check({ctx, ": held zeroize suppresses AES key presentation"},
+              !dut.aes_key_valid);
+
+        if (occupied_chunks != 0) begin
+            check({ctx, ": held scrub clears occupied boundary chunks"},
+                  dut.u_ciphertext_chunk_ram.mem[0] == '0 &&
+                  dut.u_ciphertext_chunk_ram.mem[31] == '0 &&
+                  dut.u_ciphertext_chunk_ram.mem[last_occupied_chunk] == '0);
+        end
+
         @(negedge clk);
         zeroize = 1'b0;
+        #1;
+        check({ctx, ": release presents the held-valid AES key"},
+              dut.aes_key_valid);
 
-        scrub_cycles = 0;
-        done_too_early = 1'b0;
-        while (!zeroize_done && scrub_cycles < MAX_WORDS + 32) begin
-            if (scrub_cycles < occupied_chunks)
-                done_too_early |= zeroize_done;
+        ready_wait_cycles = 0;
+        while (!session_ready && ready_wait_cycles < 128) begin
             @(negedge clk);
-            scrub_cycles++;
+            ready_wait_cycles++;
         end
-        check({ctx, ": scrub does not finish before occupied chunks"},
-              !done_too_early && scrub_cycles >= occupied_chunks);
-        check({ctx, ": scrub is chunk bounded"},
-              zeroize_done && scrub_cycles <= occupied_chunks + 2);
-        check({ctx, ": cancelled record is never accepted"},
-              accepted_count == accepted_base);
-        check({ctx, ": scrub clears representative RAM chunks"},
-              dut.u_ciphertext_chunk_ram.mem[0] == '0 &&
-              dut.u_ciphertext_chunk_ram.mem[31] == '0 &&
-              dut.u_ciphertext_chunk_ram.mem[63] == '0);
-    endtask
-
-    task automatic recover_and_run_max(input string ctx);
-        int output_base;
-        int accepted_base;
-
-        while (!session_ready) @(negedge clk);
-        configure();
-        output_base = received_count;
-        accepted_base = accepted_count;
-        send_max_record();
-        wait_for_max_record(ctx, output_base, accepted_base);
+        check({ctx, ": release completes key expansion"}, session_ready);
+        if (session_ready) begin
+            configure();
+            output_base = received_count;
+            send_max_record();
+            wait_for_max_record({ctx, ": fresh maximum record"},
+                                output_base, accepted_base);
+        end
     endtask
 
     task automatic reset_and_configure;
@@ -369,15 +416,22 @@ module tb_hdm_authenticated_decrypt;
         check("authentication error is sticky", error_status[8]);
         check("parser did not lose framing", !fatal_error);
 
+        // Even an empty decrypt buffer must not let held-valid key material
+        // escape the zeroize boundary or strand key expansion.
+        reset_and_configure();
+        hold_zeroize_and_recover_max("held zeroize with 0 occupied chunks",
+                                     0, 0, 0, 1'b0);
+
         // Cancel before the eighth word of chunk 63 can commit. Only the 63
-        // complete ciphertext chunks may extend the scrub interval.
+        // complete ciphertext chunks may extend the scrub interval. Chunk 62
+        // is the last occupied entry and must be explicitly observed erased.
         reset_and_configure();
         send_max_header();
         for (int i = 0; i < MAX_WORDS-1; i++)
             send_word(max_ciphertext_word(i));
-        zeroize_and_check_scrub("cancel while packing chunk 63",
-                                MAX_CHUNKS-1, 0);
-        recover_and_run_max("fresh maximum record after pack cancel");
+        hold_zeroize_and_recover_max(
+            "held zeroize while packing chunk 63",
+            MAX_CHUNKS-1, 0, chunk_index_t'(MAX_CHUNKS-2), 1'b0);
 
         // Cancel after the first ciphertext fetch has been selected but
         // before its synchronous RAM result may be latched or sent to AES.
@@ -388,9 +442,27 @@ module tb_hdm_authenticated_decrypt;
         @(negedge clk);
         check("ciphertext synchronous read is pending before cancel",
               dut.cipher_ram_rd_en && !dut.cipher_ram_wr_en);
-        zeroize_and_check_scrub("cancel while ciphertext read is pending",
-                                MAX_CHUNKS, 0);
-        recover_and_run_max("fresh maximum record after read cancel");
+        hold_zeroize_and_recover_max(
+            "held zeroize while ciphertext read is pending",
+            MAX_CHUNKS, 0, chunk_index_t'(MAX_CHUNKS-1), 1'b0);
+
+        // Reach the explicit latch/consume state, then assert zeroize before
+        // its active edge. The normal consume-time erase must be suppressed;
+        // the occupied-count scrub owns every RAM write until recovery.
+        reset_and_configure();
+        send_max_record();
+        wait (dut.cipher_ram_rd_en && !dut.cipher_ram_wr_en);
+        @(posedge clk);
+        @(negedge clk);
+        check("decrypt reaches ST_LATCH_CIPHER before exact-edge cancel",
+              dut.state == 4'd7);
+        zeroize = 1'b1;
+        #1;
+        check("ST_LATCH_CIPHER zeroize suppresses consume-time RAM write",
+              !dut.cipher_ram_wr_en);
+        hold_zeroize_and_recover_max(
+            "held zeroize exactly at ST_LATCH_CIPHER",
+            MAX_CHUNKS, 0, chunk_index_t'(MAX_CHUNKS-1), 1'b1);
 
         if (errors == 0) begin
             $display("ALL hdm_authenticated_decrypt TESTS PASSED");
