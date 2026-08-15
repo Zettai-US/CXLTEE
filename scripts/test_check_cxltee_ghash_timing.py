@@ -17,6 +17,8 @@ import unittest
 SCRIPT_DIR = Path(__file__).resolve().parent
 CHECKER = SCRIPT_DIR / "check_cxltee_ghash_timing.py"
 BUILD_SCRIPT = SCRIPT_DIR / "build_cxltee_sof.sh"
+STRUCTURE_CHECKER = SCRIPT_DIR / "check_cxltee_secure_datapath_structure.py"
+SIGNOFF_SCRIPT = SCRIPT_DIR / "run_cxltee_two_seed_signoff.sh"
 PREFIX = "cxltyp2_ed"
 UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
 ROUTING_KEYS = tuple(
@@ -33,6 +35,13 @@ DEFAULT_ROUTE_DEMANDS = {
     ("long high speed", "left"): 91,
     ("long high speed", "up"): 93,
     ("long high speed", "down"): 95,
+}
+EXPECTED_SECURE_RAMS = {
+    "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 72,
+    "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
+    "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
 }
 PROTECTED_HIERARCHIES = (
     "u_hdm0_secure_writer",
@@ -204,6 +213,34 @@ def unconstrained_paths_report(endpoint: str | None = None) -> str:
         f"; 0.000 ; top|unconstrained_source ; top|{endpoint} ; "
         "<none> ; coreclk ; 0.000 ; 0.000 ; 0.000 ;\n"
     )
+
+
+def secure_ram_table(*, fitted: bool) -> str:
+    header = (
+        "; Name ; Type ; Mode ; Clock Mode ; Port A Depth ; Port A Width ; "
+        "Port B Depth ; Port B Width ; Logical Size ;\n"
+        if fitted
+        else "; Name ; Type ; Mode ; Port A Depth ; Port A Width ; "
+        "Port B Depth ; Port B Width ; Logical Size ;\n"
+    )
+    rows = []
+    for hierarchy, bits in EXPECTED_SECURE_RAMS.items():
+        prefix = "top|u_hdm0_secure_writer|u_translator|"
+        if hierarchy.startswith("u_hdm0_secure_writer|"):
+            full_name = f"top|{hierarchy}|memory_rtl_0|ALTERA_SYNCRAM"
+        else:
+            full_name = f"{prefix}{hierarchy}|memory_rtl_0|ALTERA_SYNCRAM"
+        if fitted:
+            rows.append(
+                f"; {full_name} ; M20K ; Simple Dual Port ; Single Clock ; "
+                f"512 ; 64 ; 512 ; 64 ; {bits} ;"
+            )
+        else:
+            rows.append(
+                f"; {full_name} ; M20K ; Simple Dual Port ; "
+                f"512 ; 64 ; 512 ; 64 ; {bits} ;"
+            )
+    return header + "\n".join(rows) + "\n"
 
 
 class TimingGateTest(unittest.TestCase):
@@ -478,7 +515,10 @@ class TimingGateTest(unittest.TestCase):
             "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
             + recurrent_row
             + recurrent_row
-            + ordinary_rows,
+            + ordinary_rows
+            + timing_report().split("\n; Unconstrained Paths Summary", 1)[1].join(
+                ("\n; Unconstrained Paths Summary", "")
+            ),
             encoding="utf-8",
         )
         os.utime(report, (200, 200))
@@ -593,6 +633,11 @@ class TimingGateTest(unittest.TestCase):
         self.assertLess(assembler, freshness)
         self.assertLess(freshness, artifact_check)
         self.assertIn("check_cxltee_ghash_timing.py\" --list-inputs", text)
+        self.assertGreaterEqual(
+            text.count("scripts/check_cxltee_secure_datapath_structure.py"), 2
+        )
+        self.assertIn("report_ucp -panel_name {CXLTEE Unconstrained Paths}", text)
+        self.assertIn('--report_script="${ucp_report_script}"', text)
 
 
 class FakeQuartusBuildTest(unittest.TestCase):
@@ -631,6 +676,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
 
         shutil.copy2(BUILD_SCRIPT, self.scripts / BUILD_SCRIPT.name)
         shutil.copy2(CHECKER, self.scripts / CHECKER.name)
+        shutil.copy2(STRUCTURE_CHECKER, self.scripts / STRUCTURE_CHECKER.name)
         for script in self.build_check_scripts:
             (self.scripts / script).write_text("# fake prebuild input\n", encoding="utf-8")
         (self.design / "cxltyp2_ed.qsf").write_text(
@@ -660,7 +706,10 @@ class FakeQuartusBuildTest(unittest.TestCase):
             fit_summary(), encoding="utf-8"
         )
         (self.output / f"{PREFIX}.fit.rpt").write_text(
-            fit_report(), encoding="utf-8"
+            fit_report() + secure_ram_table(fitted=True), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.syn.rpt").write_text(
+            secure_ram_table(fitted=False), encoding="utf-8"
         )
 
         self.write_executable(self.fake_bin / "make", "#!/bin/sh\nexit 0\n")
@@ -670,6 +719,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
             "#!/bin/sh\n"
             "case \"$1\" in\n"
             f"  */{CHECKER.name}) exec {real_python} \"$@\" ;;\n"
+            f"  */{STRUCTURE_CHECKER.name}) exec {real_python} \"$@\" ;;\n"
             "  *) exit 0 ;;\n"
             "esac\n",
         )
@@ -677,7 +727,9 @@ class FakeQuartusBuildTest(unittest.TestCase):
             self.write_executable(self.fake_quartus / tool, "#!/bin/sh\nexit 0\n")
         self.write_executable(
             self.fake_quartus / "quartus_fit",
-            "#!/bin/sh\ntouch output_files/cxltyp2_ed.fit.summary "
+            "#!/bin/sh\n"
+            "printf '%s\\n' \"$*\" > \"${FAKE_FIT_ARGS:?}\"\n"
+            "touch output_files/cxltyp2_ed.fit.summary "
             "output_files/cxltyp2_ed.fit.rpt\n",
         )
         self.write_executable(
@@ -686,6 +738,9 @@ class FakeQuartusBuildTest(unittest.TestCase):
             "output_files/cxltyp2_ed.sta.rpt\n",
         )
         self.asm_marker = Path(self.tempdir.name) / "asm-ran"
+        self.fit_args = Path(self.tempdir.name) / "fit-args"
+        self.build_log = Path(self.tempdir.name) / "build.log"
+        self.build_log.write_text("fake build log\n", encoding="utf-8")
         self.write_executable(
             self.fake_quartus / "quartus_asm",
             "#!/bin/sh\n"
@@ -707,7 +762,12 @@ class FakeQuartusBuildTest(unittest.TestCase):
         path.chmod(0o755)
 
     def run_build(
-        self, *, asm_writes_sof: bool = False, asm_touches_sof: bool = False
+        self,
+        *,
+        asm_writes_sof: bool = False,
+        asm_touches_sof: bool = False,
+        fitter_seed: int = 1,
+        provide_build_log: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env.update(
@@ -716,10 +776,16 @@ class FakeQuartusBuildTest(unittest.TestCase):
                 "QUARTUS_BIN_DIR": str(self.fake_quartus),
                 "TMPDIR": str(Path(self.tempdir.name) / "tmp"),
                 "FAKE_ASM_MARKER": str(self.asm_marker),
+                "FAKE_FIT_ARGS": str(self.fit_args),
                 "FAKE_ASM_WRITE_SOF": "1" if asm_writes_sof else "0",
                 "FAKE_ASM_TOUCH_SOF": "1" if asm_touches_sof else "0",
+                "CXLTEE_FITTER_SEED": str(fitter_seed),
             }
         )
+        if provide_build_log:
+            env["CXLTEE_BUILD_LOG"] = str(self.build_log)
+        else:
+            env.pop("CXLTEE_BUILD_LOG", None)
         Path(env["TMPDIR"]).mkdir()
         return subprocess.run(
             [str(self.scripts / BUILD_SCRIPT.name)],
@@ -737,6 +803,32 @@ class FakeQuartusBuildTest(unittest.TestCase):
         result = self.run_build()
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("setup slack -0.100 ns", result.stdout + result.stderr)
+        self.assertFalse(self.asm_marker.exists())
+
+    def test_missing_secure_ram_prevents_assembler_execution(self) -> None:
+        report = self.output / f"{PREFIX}.syn.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8").replace(
+                "u_encrypt|u_plaintext_chunk_ram", "u_encrypt|missing_ram"
+            ),
+            encoding="utf-8",
+        )
+        result = self.run_build()
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("synthesis report missing secure RAM", result.stdout + result.stderr)
+        self.assertFalse(self.asm_marker.exists())
+
+    def test_fitter_seed_is_forwarded_and_recorded(self) -> None:
+        result = self.run_build(asm_writes_sof=True, fitter_seed=17)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("--seed=17", self.fit_args.read_text(encoding="utf-8"))
+        self.assertIn("CXLTEE_FITTER_SEED=17", result.stdout)
+        self.assertIn("CXLTEE_SECURITY_INPUT_HASH=", result.stdout)
+
+    def test_missing_build_log_fails_closed_before_assembly(self) -> None:
+        result = self.run_build(provide_build_log=False)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("CXLTEE_BUILD_LOG is required", result.stdout + result.stderr)
         self.assertFalse(self.asm_marker.exists())
 
     def test_unchanged_preexisting_sof_is_rejected_after_assembler(self) -> None:
@@ -764,6 +856,76 @@ class FakeQuartusBuildTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(self.asm_marker.exists())
         self.assertIn("unchanged pre-existing SOF content", result.stdout + result.stderr)
+
+
+class TwoSeedSignoffTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tempdir = tempfile.TemporaryDirectory()
+        self.root = Path(self.tempdir.name) / "repo"
+        self.scripts = self.root / "scripts"
+        self.output = self.root / "hardware_test_design" / "output_files"
+        self.scripts.mkdir(parents=True)
+        self.output.mkdir(parents=True)
+        shutil.copy2(SIGNOFF_SCRIPT, self.scripts / SIGNOFF_SCRIPT.name)
+        self.calls = Path(self.tempdir.name) / "calls"
+        FakeQuartusBuildTest.write_executable(
+            self.scripts / BUILD_SCRIPT.name,
+            "#!/usr/bin/env bash\n"
+            "set -eu\n"
+            "seed=${CXLTEE_FITTER_SEED:?}\n"
+            "printf '%s\\n' \"${seed}\" >> \"${FAKE_CALLS:?}\"\n"
+            "if [[ \"${seed}\" == \"${FAKE_FAIL_SEED:-none}\" ]]; then exit 42; fi\n"
+            ": \"${CXLTEE_BUILD_LOG:?}\"\n"
+            "for suffix in fit.rpt fit.summary sta.rpt sta.summary sof; do\n"
+            "  printf 'seed=%s artifact=%s\\n' \"${seed}\" \"${suffix}\" > "
+            "\"hardware_test_design/output_files/cxltyp2_ed.${suffix}\"\n"
+            "done\n"
+            "printf 'CXLTEE_FITTER_SEED=%s\\n' \"${seed}\"\n"
+            "printf 'CXLTEE_SECURITY_INPUT_HASH=%064d\\n' \"${seed}\"\n",
+        )
+
+    def tearDown(self) -> None:
+        self.tempdir.cleanup()
+
+    def run_signoff(
+        self, *seeds: int, fail_seed: int | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env["FAKE_CALLS"] = str(self.calls)
+        if fail_seed is not None:
+            env["FAKE_FAIL_SEED"] = str(fail_seed)
+        command = [str(self.scripts / SIGNOFF_SCRIPT.name)]
+        command.extend(str(seed) for seed in seeds)
+        return subprocess.run(
+            command,
+            cwd=self.root,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_default_seeds_run_sequentially_and_archive_required_artifacts(self) -> None:
+        result = self.run_signoff()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.calls.read_text(encoding="utf-8").splitlines(), ["1", "17"])
+        for seed in (1, 17):
+            archive = self.root / "hardware_test_design" / "signoff" / f"seed-{seed}"
+            for suffix in ("fit.rpt", "fit.summary", "sta.rpt", "sta.summary", "sof"):
+                self.assertTrue((archive / f"{PREFIX}.{suffix}").is_file())
+            self.assertTrue((archive / "build.log").is_file())
+            self.assertTrue((archive / "metadata.txt").is_file())
+            hashes = (archive / "sha256sum.txt").read_text(encoding="utf-8")
+            self.assertIn(f"{PREFIX}.sof", hashes)
+            self.assertIn("metadata.txt", hashes)
+
+    def test_first_failed_seed_stops_before_second_build(self) -> None:
+        result = self.run_signoff(1, 17, fail_seed=1)
+        self.assertEqual(result.returncode, 42, result.stdout + result.stderr)
+        self.assertEqual(self.calls.read_text(encoding="utf-8").splitlines(), ["1"])
+        self.assertFalse(
+            (self.root / "hardware_test_design" / "signoff" / "seed-17").exists()
+        )
 
 
 if __name__ == "__main__":

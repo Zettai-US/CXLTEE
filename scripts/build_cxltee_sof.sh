@@ -11,6 +11,7 @@ lock_file="${TMPDIR:-/tmp}/cxltee-${project}.lock"
 qsf="${design_dir}/${revision}.qsf"
 sof="${design_dir}/output_files/${revision}.sof"
 sta_report="${design_dir}/output_files/${revision}.sta.rpt"
+fitter_seed="${CXLTEE_FITTER_SEED:-1}"
 
 security_input_hash() {
     (
@@ -28,6 +29,7 @@ security_input_hash() {
                 scripts/check_secure_session_control.py \
                 scripts/check_cxltee_rocket_mmio.py \
                 scripts/check_cxltee_fitted_security_hierarchy.py \
+                scripts/check_cxltee_secure_datapath_structure.py \
                 scripts/check_cxltee_ghash_timing.py \
                 scripts/update_cxltee_rocket_qsf.py \
                 scripts/check_one_slice_pin_contract.py
@@ -50,8 +52,12 @@ done
 
 build_start_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 build_start_marker="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-start.XXXXXX")"
+ucp_report_script="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-ucp.XXXXXX.tcl")"
+printf 'report_ucp -panel_name {CXLTEE Unconstrained Paths} -file {%s}\n' \
+    "${design_dir}/output_files/${revision}.sta.unconstrained.rpt" \
+    > "${ucp_report_script}"
 cleanup_build_marker() {
-    rm -f -- "${build_start_marker}"
+    rm -f -- "${build_start_marker}" "${ucp_report_script}"
 }
 trap cleanup_build_marker EXIT
 sof_existed_before=0
@@ -129,12 +135,17 @@ python3 "${repo_root}/scripts/check_secure_ram_inference.py" \
 run_stage fitter \
     "${quartus_bin_dir}/quartus_fit" \
     --read_settings_files=on --write_settings_files=off \
+    --seed="${fitter_seed}" \
     "${project}" -c "${revision}"
+python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py" \
+    --report-dir "${design_dir}/output_files"
 python3 "${repo_root}/scripts/check_cxltee_fitted_security_hierarchy.py"
 run_stage timing \
     "${quartus_bin_dir}/quartus_sta" \
-    "${project}" -c "${revision}" --mode=finalize
-python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py"
+    "${project}" -c "${revision}" --mode=finalize \
+    --report_script="${ucp_report_script}"
+python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py" \
+    --build-log "${CXLTEE_BUILD_LOG:?CXLTEE_BUILD_LOG is required}"
 run_stage assembler \
     "${quartus_bin_dir}/quartus_asm" \
     --read_settings_files=on --write_settings_files=off \
@@ -169,5 +180,7 @@ python3 scripts/check_one_slice_pin_contract.py --artifact
 
 printf 'CXLTEE_SOF_PREEXISTED=%s OLD_HASH=%s OLD_MTIME=%s\n' \
     "${sof_existed_before}" "${sof_hash_before:-none}" "${sof_mtime_before:-none}"
+printf 'CXLTEE_FITTER_SEED=%s\n' "${fitter_seed}"
+printf 'CXLTEE_SECURITY_INPUT_HASH=%s\n' "${security_hash_before}"
 sha256sum "${sof}"
 stat -c 'CXLTEE_SOF=%n SIZE=%s MTIME=%y' "${sof}"

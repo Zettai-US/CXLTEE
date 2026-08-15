@@ -277,6 +277,22 @@ class SecureDatapathStructureTest(unittest.TestCase):
                         f"{wrong_bits} bits; expected {expected_bits}"
                     )
 
+    def test_rejects_fitted_ram_outside_secure_writer_hierarchy(self) -> None:
+        fit = self.report_dir / f"{PREFIX}.fit.rpt"
+        fit.write_text(
+            fit.read_text(encoding="utf-8").replace(
+                "ed_top_wrapper_typ2_inst|u_hdm0_secure_writer|u_translator|"
+                "u_encrypt|u_plaintext_chunk_ram",
+                "ed_top_wrapper_typ2_inst|u_untrusted_path|"
+                "u_encrypt|u_plaintext_chunk_ram",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected(
+            "fitter secure RAM u_encrypt|u_plaintext_chunk_ram is not under "
+            "u_hdm0_secure_writer"
+        )
+
     def test_rejects_zero_block_bits_in_each_report(self) -> None:
         for report_kind in ("synthesis", "fitter"):
             for hierarchy, expected_bits in EXPECTED_SECURE_RAMS.items():

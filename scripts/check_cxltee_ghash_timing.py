@@ -11,8 +11,34 @@ import sys
 
 
 TIMING_CLASSES = ("setup", "hold", "recovery", "removal")
+MIN_SIGNOFF_SLACK = {
+    "setup": 0.200,
+    "recovery": 0.200,
+    "hold": 0.000,
+    "removal": 0.000,
+}
 ALM_LIMIT_PERCENT = 85.0
-REPORT_SUFFIXES = ("sta.summary", "sta.rpt", "fit.summary", "fit.rpt")
+UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
+REPORT_SUFFIXES = (
+    "sta.summary",
+    "sta.rpt",
+    UNCONSTRAINED_SUFFIX,
+    "fit.summary",
+    "fit.rpt",
+)
+PROTECTED_HIERARCHIES = (
+    "u_hdm0_secure_writer",
+    "u_translator",
+    "u_encrypt",
+    "u_decrypt",
+    "u_k1_decrypt",
+    "u_k2_encrypt",
+)
+ROUTING_KEYS = tuple(
+    (category, direction)
+    for category in ("short", "long high speed")
+    for direction in ("right", "left", "up", "down")
+)
 PROJECT_INPUT_SUFFIXES = {
     ".hex", ".ip", ".mif", ".qip", ".qsf", ".qsys", ".sdc", ".sv",
     ".svh", ".tcl", ".v", ".vh", ".vhd", ".vhdl",
@@ -157,6 +183,93 @@ def count_setup_ghash_recurrences(
     )
 
 
+def parse_unconstrained_summary_count(text: str) -> int:
+    """Return the largest setup/hold pair count from an UCP summary."""
+    pattern = re.compile(
+        r";\s*(?:Paths from Unconstrained Input Ports \(Pairs-Only\)|"
+        r"Paths to Unconstrained Output Ports \(Pairs-Only\))\s*;\s*"
+        r"(\d+)\s*;\s*(\d+)\s*;",
+        re.I,
+    )
+    matches = pattern.findall(text)
+    if not matches:
+        raise ReportError("truncated unconstrained-path endpoint report")
+    return max(int(value) for pair in matches for value in pair)
+
+
+def validate_unconstrained_evidence(
+    sta_text: str, endpoint_text: str
+) -> list[tuple[str, str]]:
+    sta_count = parse_unconstrained_summary_count(sta_text)
+    endpoint_count = parse_unconstrained_summary_count(endpoint_text)
+    tables = parse_setup_path_tables(endpoint_text)
+    rows = [row for _, table_rows in tables for row in table_rows]
+    if endpoint_count != len(rows) or sta_count != endpoint_count:
+        raise ReportError(
+            "unconstrained-path evidence count mismatch: "
+            f"STA={sta_count}, endpoint-summary={endpoint_count}, rows={len(rows)}"
+        )
+    return rows
+
+
+def timing_exception_violations(repo_root: Path) -> list[str]:
+    violations: list[str] = []
+    design_dir = repo_root / "hardware_test_design"
+    if not design_dir.is_dir():
+        return violations
+    for sdc in design_dir.rglob("*.sdc"):
+        if any(part in EXCLUDED_INPUT_DIRS for part in sdc.relative_to(design_dir).parts):
+            continue
+        for line_number, line in enumerate(
+            sdc.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
+            active = line.split("#", 1)[0]
+            if re.search(r"\bset_(?:false|multicycle)_path\b", active, re.I) is None:
+                continue
+            if any(name.lower() in active.lower() for name in PROTECTED_HIERARCHIES):
+                violations.append(
+                    f"timing exception targets secure datapath: {sdc}:{line_number}: "
+                    f"{active.strip()}"
+                )
+    return violations
+
+
+def parse_routing_demands(*texts: str) -> dict[tuple[str, str], int]:
+    detail_prefix = re.compile(
+        r"Estimated peak\s+(short|long high speed)\s+"
+        r"(right|left|up|down)\s+directional wire demand\s*:",
+        re.I,
+    )
+    detail = re.compile(
+        r"Estimated peak\s+(short|long high speed)\s+"
+        r"(right|left|up|down)\s+directional wire demand\s*:\s*(\d+)%",
+        re.I,
+    )
+    demands: dict[tuple[str, str], int] = {}
+    malformed = False
+    for text in texts:
+        for line in text.splitlines():
+            if detail_prefix.search(line) is None:
+                continue
+            match = detail.search(line)
+            if match is None:
+                malformed = True
+                continue
+            key = (match.group(1).lower(), match.group(2).lower())
+            demands[key] = max(demands.get(key, 0), int(match.group(3)))
+    if malformed:
+        raise ReportError("malformed routing demand evidence")
+    missing = [key for key in ROUTING_KEYS if key not in demands]
+    if missing:
+        if not demands:
+            raise ReportError("missing routing demand evidence")
+        category, direction = missing[0]
+        raise ReportError(
+            f"missing routing demand evidence for {category} {direction}"
+        )
+    return demands
+
+
 def effective_design_inputs(repo_root: Path) -> list[Path]:
     """Inventory source-like hardware inputs while excluding generated results."""
     design_dir = repo_root / "hardware_test_design"
@@ -244,6 +357,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="print the effective design-input inventory and exit",
     )
+    parser.add_argument(
+        "--build-log",
+        type=Path,
+        help="build log containing detailed fitter routing-demand messages",
+    )
     return parser.parse_args(argv)
 
 
@@ -265,20 +383,37 @@ def main(argv: list[str] | None = None) -> int:
     missing = [str(path) for path in reports.values() if not path.is_file()]
     if missing:
         for path in missing:
-            print(f"ERROR: missing required report {path}", file=sys.stderr)
+            if path.endswith(UNCONSTRAINED_SUFFIX):
+                print(
+                    f"ERROR: missing unconstrained-path endpoint report {path}",
+                    file=sys.stderr,
+                )
+            else:
+                print(f"ERROR: missing required report {path}", file=sys.stderr)
         return 2
 
     try:
         texts = {suffix: path.read_text(encoding="utf-8", errors="replace")
                  for suffix, path in reports.items()}
+        build_log_text = ""
+        if args.build_log is not None:
+            if not args.build_log.is_file():
+                raise ReportError(f"missing build log {args.build_log}")
+            build_log_text = args.build_log.read_text(
+                encoding="utf-8", errors="replace"
+            )
         slacks = parse_worst_slacks(texts["sta.summary"])
         setup_tables = validate_sta_report(texts["sta.rpt"])
+        unconstrained_rows = validate_unconstrained_evidence(
+            texts["sta.rpt"], texts[UNCONSTRAINED_SUFFIX]
+        )
         fit_summary_usage = validate_fitter_report(texts["fit.summary"])
         fit_report_usage = validate_fitter_report(texts["fit.rpt"])
         alm_used, alm_total, alm_percent = max(
             (fit_summary_usage, fit_report_usage), key=lambda value: value[2]
         )
         recurrence_count = count_setup_ghash_recurrences(setup_tables)
+        routing_demands = parse_routing_demands(texts["fit.rpt"], build_log_text)
         sources = args.source if args.source else effective_design_inputs(repo_root)
         stale = stale_reports(reports.values(), sources)
     except (OSError, ReportError) as error:
@@ -297,8 +432,23 @@ def main(argv: list[str] | None = None) -> int:
 
     violations: list[str] = []
     for kind in TIMING_CLASSES:
-        if slacks[kind] < 0.0:
-            violations.append(f"{kind} slack {slacks[kind]:.3f} ns")
+        minimum = MIN_SIGNOFF_SLACK[kind]
+        if slacks[kind] < minimum:
+            violations.append(
+                f"{kind} slack {slacks[kind]:.3f} ns is below {minimum:.3f} ns"
+            )
+    for source, target in unconstrained_rows:
+        path = f"{source}|{target}".lower()
+        if any(name.lower() in path for name in PROTECTED_HIERARCHIES):
+            violations.append(
+                f"unconstrained secure datapath: {source} -> {target}"
+            )
+    violations.extend(timing_exception_violations(repo_root))
+    for key, demand in routing_demands.items():
+        if demand > 100:
+            violations.append(
+                f"routing demand {demand}% exceeds 100% ({key[0]} {key[1]})"
+            )
     if alm_percent >= ALM_LIMIT_PERCENT:
         violations.append(
             f"ALM utilization {alm_percent:.2f}% is at or above {ALM_LIMIT_PERCENT:.2f}%"
@@ -306,7 +456,13 @@ def main(argv: list[str] | None = None) -> int:
     if recurrence_count:
         violations.append(f"residual GHASH recurrence paths: {recurrence_count}")
     for report, source in stale:
-        violations.append(f"stale report {report} older than security RTL input {source}")
+        if report.name.endswith(UNCONSTRAINED_SUFFIX):
+            violations.append(
+                f"stale unconstrained-path endpoint report {report} older than "
+                f"security RTL input {source}"
+            )
+        else:
+            violations.append(f"stale report {report} older than security RTL input {source}")
 
     if violations:
         for violation in violations:
