@@ -137,13 +137,13 @@ run_stage fitter \
     --read_settings_files=on --write_settings_files=off \
     --seed="${fitter_seed}" \
     "${project}" -c "${revision}"
-python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py" \
-    --report-dir "${design_dir}/output_files"
 python3 "${repo_root}/scripts/check_cxltee_fitted_security_hierarchy.py"
 run_stage timing \
     "${quartus_bin_dir}/quartus_sta" \
     "${project}" -c "${revision}" --mode=finalize \
     --report_script="${ucp_report_script}"
+python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py" \
+    --report-dir "${design_dir}/output_files"
 python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py" \
     --build-log "${CXLTEE_BUILD_LOG:?CXLTEE_BUILD_LOG is required}"
 run_stage assembler \

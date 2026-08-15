@@ -624,11 +624,16 @@ class TimingGateTest(unittest.TestCase):
     def test_build_invokes_gate_after_sta_before_assembly(self) -> None:
         text = BUILD_SCRIPT.read_text(encoding="utf-8")
         sta = text.index('run_stage timing')
+        structure_gate = text.index(
+            'python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py"'
+        )
         gate = text.rindex('python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py"')
         assembler = text.index('run_stage assembler')
         freshness = text.index("unchanged pre-existing SOF")
         artifact_check = text.index("check_one_slice_pin_contract.py --artifact")
         self.assertLess(sta, gate)
+        self.assertLess(sta, structure_gate)
+        self.assertLess(structure_gate, gate)
         self.assertLess(gate, assembler)
         self.assertLess(assembler, freshness)
         self.assertLess(freshness, artifact_check)
