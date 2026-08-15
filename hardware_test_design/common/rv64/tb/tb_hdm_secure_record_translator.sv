@@ -3,6 +3,8 @@
 module tb_hdm_secure_record_translator;
     localparam int MAX_RECORD_BYTES = 4096;
     localparam int MAX_WORDS = MAX_RECORD_BYTES / 8;
+    localparam int WORD_INDEX_W = $clog2(MAX_WORDS);
+    typedef logic [WORD_INDEX_W-1:0] word_index_t;
     localparam logic [255:0] K1 =
         256'h37ccdba1d929d6436c16bba5b5ff34deec88ed7df3d15d0f4ddf80c0c731ee1f;
     localparam logic [255:0] K2 =
@@ -58,7 +60,7 @@ module tb_hdm_secure_record_translator;
     endtask
 
     task automatic seed_release_gate_word(
-        input int word_index,
+        input word_index_t word_index,
         input logic [63:0] word_data,
         input logic [7:0] word_keep
     );
@@ -67,7 +69,7 @@ module tb_hdm_secure_record_translator;
     endtask
 
     function automatic logic [71:0] read_release_gate_word(
-        input int word_index
+        input word_index_t word_index
     );
         read_release_gate_word =
             dut.u_decrypt.u_release_gate.u_record_word_ram.mem[word_index];
@@ -160,10 +162,11 @@ module tb_hdm_secure_record_translator;
                 64'hc1a0_0000_0000_0100;
             dut.u_encrypt.ciphertext_words[MAX_WORDS-1] =
                 64'hc1a0_0000_0000_01ff;
-            seed_release_gate_word(0, 64'h6a7e_0000_0000_0001, 8'hff);
-            seed_release_gate_word(MAX_WORDS/2,
+            seed_release_gate_word(word_index_t'(0),
+                                   64'h6a7e_0000_0000_0001, 8'hff);
+            seed_release_gate_word(word_index_t'(MAX_WORDS/2),
                                    64'h6a7e_0000_0000_0100, 8'hff);
-            seed_release_gate_word(MAX_WORDS-1,
+            seed_release_gate_word(word_index_t'(MAX_WORDS-1),
                                    64'h6a7e_0000_0000_01ff, 8'hff);
 
             session_valid = 1'b1;
@@ -202,9 +205,11 @@ module tb_hdm_secure_record_translator;
                   dut.u_encrypt.ciphertext_words[MAX_WORDS/2] == '0 &&
                   dut.u_encrypt.ciphertext_words[MAX_WORDS-1] == '0);
             check("reset scrub clears release-gate first/middle/last beats",
-                  read_release_gate_word(0) == 72'h0 &&
-                  read_release_gate_word(MAX_WORDS/2) == 72'h0 &&
-                  read_release_gate_word(MAX_WORDS-1) == 72'h0);
+                  read_release_gate_word(word_index_t'(0)) == 72'h0 &&
+                  read_release_gate_word(word_index_t'(MAX_WORDS/2)) ==
+                      72'h0 &&
+                  read_release_gate_word(word_index_t'(MAX_WORDS-1)) ==
+                      72'h0);
 
             ready_wait_cycles = 0;
             while (!session_ready && ready_wait_cycles < 200) begin

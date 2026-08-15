@@ -62,6 +62,13 @@ module tb_hdm_authenticated_record;
     int errors = 0;
     int output_beats = 0;
     int accepted_pulses = 0;
+    int rejected_pulses = 0;
+    int normal_accepts_before;
+    int normal_accepts_after_auth;
+    int malformed_accepts_before;
+    int malformed_rejects_before;
+    int malformed_output_before;
+    int maximum_output_base;
     logic [63:0] captured_data [0:4095];
     logic [7:0]  captured_keep [0:4095];
     logic        captured_last [0:4095];
@@ -70,6 +77,7 @@ module tb_hdm_authenticated_record;
         if (!rst_n) begin
             output_beats <= 0;
             accepted_pulses <= 0;
+            rejected_pulses <= 0;
         end else if (out_valid && out_ready) begin
             captured_data[output_beats] <= out_data;
             captured_keep[output_beats] <= out_keep;
@@ -78,6 +86,8 @@ module tb_hdm_authenticated_record;
         end
         if (rst_n && record_accepted)
             accepted_pulses <= accepted_pulses + 1;
+        if (rst_n && record_rejected)
+            rejected_pulses <= rejected_pulses + 1;
     end
 
     task automatic check(input string name, input logic condition);
@@ -285,6 +295,10 @@ module tb_hdm_authenticated_record;
             // Include an auth-time pulse already visible in this half-cycle;
             // the clocked monitor accounts for it at the following edge.
             accepts_before_zeroize = accepted_pulses + int'(record_accepted);
+            check($sformatf("%s samples the requested RAM prefetch",
+                            label_text),
+                  dut.record_ram_rd_en &&
+                  dut.release_index == 16'(target_word));
             zeroize = 1'b1;
             #1;
             check($sformatf("%s suppresses output immediately", label_text),
@@ -322,6 +336,11 @@ module tb_hdm_authenticated_record;
             check($sformatf("%s emits no acceptance pulse after zeroize",
                             label_text),
                   accepted_pulses == accepts_before_zeroize);
+            check($sformatf("%s erases RAM words 0, 255, and 511",
+                            label_text),
+                  dut.u_record_word_ram.mem[0] == 72'h0 &&
+                  dut.u_record_word_ram.mem[255] == 72'h0 &&
+                  dut.u_record_word_ram.mem[511] == 72'h0);
 
             @(negedge clk);
             zeroize = 1'b0;
@@ -383,10 +402,17 @@ module tb_hdm_authenticated_record;
         check("valid record releases nothing before auth", output_beats == 0);
 
         out_ready = 1'b0;
+        normal_accepts_before = accepted_pulses;
         send_auth(1'b1);
-        wait_cycles(2);
+        @(posedge clk);
+        #1;
+        check("valid record emits exactly one auth-time acceptance pulse",
+              accepted_pulses == normal_accepts_before + 1);
+        normal_accepts_after_auth = accepted_pulses;
+        wait_cycles(1);
         check("accepted record respects downstream backpressure", output_beats == 0);
-        check("authenticated record is eligible for release", record_accepted == 1'b0);
+        check("valid record does not repeat acceptance during prefetch",
+              accepted_pulses == normal_accepts_after_auth);
         out_ready = 1'b1;
         wait_for_output_count(2, 20);
         check("valid record releases two beats", output_beats == 2);
@@ -394,6 +420,8 @@ module tb_hdm_authenticated_record;
         check("valid record preserves second data", captured_data[1] == 64'haaaa_bbbb_cccc_dddd);
         check("valid record marks final beat", !captured_last[0] && captured_last[1]);
         check("valid record advances sequence", expected_sequence == 64'd1);
+        check("valid record does not repeat acceptance during release",
+              accepted_pulses == normal_accepts_after_auth);
 
         // A bad tag must release no data and must not consume the sequence.
         begin_record(64'd1, 16'd8, {EPOCH, 64'd1});
@@ -442,12 +470,47 @@ module tb_hdm_authenticated_record;
         check("replay sets sequence error", error_status[1] == 1'b1);
         check("replay leaves sequence unchanged", expected_sequence == 64'd2);
 
+        // Invalid metadata is drained through the terminating delimiter and
+        // authentication verdict before the next record boundary is opened.
+        clear_sticky_errors();
+        malformed_accepts_before = accepted_pulses;
+        malformed_rejects_before = rejected_pulses;
+        malformed_output_before = output_beats;
+        begin_record(64'd2, 16'd0, {EPOCH, 64'd2});
+        send_beat(64'hbad0_0000_0000_0000, 8'hff, 1'b1);
+        send_auth(1'b0);
+        wait_cycles(2);
+        check("zero-length metadata is rejected exactly once",
+              rejected_pulses == malformed_rejects_before + 1);
+        check("zero-length metadata sets length error",
+              error_status[2] == 1'b1);
+        check("zero-length metadata releases no output",
+              output_beats == malformed_output_before);
+        check("zero-length metadata emits no acceptance pulse",
+              accepted_pulses == malformed_accepts_before);
+        check("zero-length metadata does not advance sequence",
+              expected_sequence == 64'd2);
+
+        clear_sticky_errors();
+        begin_record(64'd2, 16'd8, {EPOCH, 64'd2});
+        send_beat(64'h2200_0000_0000_0002, 8'hff, 1'b1);
+        send_auth(1'b1);
+        wait_for_output_count(malformed_output_before + 1, 10);
+        check("record after zero-length drain releases correct data",
+              captured_data[malformed_output_before] ==
+              64'h2200_0000_0000_0002);
+        check("record after zero-length drain advances sequence",
+              expected_sequence == 64'd3);
+        check("record after zero-length drain is accepted exactly once",
+              accepted_pulses == malformed_accepts_before + 1);
+
         // A maximum-sized record proves the 512-entry addressing boundary.
         // The public output must expose a real synchronous-prefetch bubble,
         // then remain bit-exact and stable through long backpressure at the
         // first, middle-boundary, and final words.
         clear_sticky_errors();
         configure_session(64'd100);
+        maximum_output_base = output_beats;
         out_ready = 1'b0;
         capture_max_record(64'd100);
         send_auth(1'b1);
@@ -459,10 +522,11 @@ module tb_hdm_authenticated_record;
         release_max_record(1'b1, "maximum record backpressure");
         wait_cycles(2);
         check("maximum record releases exactly 512 words",
-              output_beats == 3 + MAX_RECORD_BEATS);
+              output_beats == maximum_output_base + MAX_RECORD_BEATS);
         check("maximum record marks only word 511 last",
-              !captured_last[3] && !captured_last[3 + 255] &&
-              captured_last[3 + 511]);
+              !captured_last[maximum_output_base] &&
+              !captured_last[maximum_output_base + 255] &&
+              captured_last[maximum_output_base + 511]);
         check("maximum record advances sequence", expected_sequence == 64'd101);
 
         // Abort each synchronous-prefetch boundary, demand the full 512-word
