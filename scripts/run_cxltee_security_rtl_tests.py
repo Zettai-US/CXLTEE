@@ -16,6 +16,7 @@ VERILATOR = shutil.which("verilator") or \
     "/home/victoryang00/tools/verilator/bin/verilator"
 
 TESTS = {
+    "tb_cxltee_secure_sync_ram": ["cxltee_secure_sync_ram.sv"],
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
     "tb_ghash4_lookahead": [
         "ghash_gf128_mul_pipe.sv", "ghash4_lookahead.sv",

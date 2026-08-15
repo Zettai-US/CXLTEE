@@ -290,6 +290,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxl_memuring_pkg.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_fpga_top.sv
 
 # RocketChip + TEE pipeline (DigitalTop -> Width Conv -> AES-GCM)
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_secure_sync_ram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_top.sv
 
 # TEE encryption modules
