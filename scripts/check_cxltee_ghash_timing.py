@@ -261,6 +261,10 @@ def parse_tcl_commands(text: str) -> list[tuple[int, str]]:
             if character == "\n":
                 append(" ")
                 line_number += 1
+            elif character in "xuU" or character in "01234567":
+                raise ReportError(
+                    f"numeric Tcl escape sequence \\{character} is forbidden"
+                )
             else:
                 append(character)
             continue

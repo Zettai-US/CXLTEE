@@ -498,6 +498,31 @@ class TimingGateTest(unittest.TestCase):
         os.utime(self.sdc, (100, 100))
         self.assert_rejected("cannot safely parse timing constraints")
 
+    def test_rejects_numeric_tcl_escape_sequences(self) -> None:
+        commands = (
+            "set_false_path -to [get_cells {*u_\\x65ncrypt*}]\n",
+            "set_false_path -to [get_cells {*u_d\\u0065crypt*}]\n",
+            "set_false_path -to [get_cells {*u_\\U00000065ncrypt*}]\n",
+            "set_false_\\x70ath -to [get_cells {*ordinary_sink*}]\n",
+            "set_false_\\160ath -to [get_cells {*ordinary_sink*}]\n",
+        )
+        for command in commands:
+            with self.subTest(command=command.strip()):
+                self.sdc.write_text(command, encoding="utf-8")
+                os.utime(self.sdc, (100, 100))
+                self.assert_rejected("numeric Tcl escape sequence")
+
+    def test_accepts_ordinary_escaped_tcl_punctuation(self) -> None:
+        self.sdc.write_text(
+            "set_false_path -to [get_cells \\{ordinary_sink\\}]\n"
+            'set_false_path -to [get_cells \\"ordinary_sink\\"]\n'
+            "set_false_path -to [get_cells \\[ordinary_sink\\]]\n",
+            encoding="utf-8",
+        )
+        os.utime(self.sdc, (100, 100))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_accepts_exact_routing_limit_in_every_category_and_direction(self) -> None:
         self.write_reports(route_demands={key: 100 for key in ROUTING_KEYS})
         result = self.run_checker()
