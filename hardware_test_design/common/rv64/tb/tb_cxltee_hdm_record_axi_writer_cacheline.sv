@@ -5,8 +5,9 @@
 // assemble a complete record across those transactions, acknowledge only
 // on-die buffering for intermediate lines, and withhold the final response
 // until authentication, K1->K2 translation, and DDR commit complete.
-module tb_cxltee_hdm_record_axi_writer_cacheline;
-    localparam int MAX_RECORD_BYTES = 4096;
+module tb_cxltee_hdm_record_axi_writer_cacheline #(
+    parameter int MAX_RECORD_BYTES = 4096
+);
     localparam int MAX_OUTPUT_LINES = MAX_RECORD_BYTES / 64 + 2;
     localparam logic [3:0] WR_FETCH_LINE = 4'd5;
     localparam logic [3:0] WR_HAVE_LINE = 4'd6;
@@ -98,6 +99,17 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         else begin $display("FAIL: %s", name); errors++; end
     endtask
 
+    task automatic check_writer_registers_zero(input string ctx);
+        check({ctx, ": consumed input line register is zero"},
+              dut.beat_data === 512'h0);
+        check({ctx, ": partial output line register is zero"},
+              dut.output_line_assemble === 512'h0);
+        check({ctx, ": downstream W holding register is zero"},
+              dut.m_wdata_hold === 512'h0);
+        check({ctx, ": synchronous output RAM read register is zero"},
+              dut.output_ram_rd_data === 512'h0);
+    endtask
+
     function automatic logic [511:0] max_header_line;
         logic [511:0] result;
         for (int lane = 0; lane < 8; lane++)
@@ -122,10 +134,13 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         all_zero = 1'b1;
         for (int line = 0; line < MAX_OUTPUT_LINES; line++)
             all_zero &= dut.u_output_line_ram.mem[line] == '0;
-        check({ctx, ": all 66 line RAM entries erased"}, all_zero);
-        check({ctx, ": last occupied lines 64/65 erased"},
-              dut.u_output_line_ram.mem[64] == '0 &&
-              dut.u_output_line_ram.mem[65] == '0);
+        check($sformatf("%s: all %0d line RAM entries erased", ctx,
+                        MAX_OUTPUT_LINES), all_zero);
+        check($sformatf("%s: last occupied lines %0d/%0d erased", ctx,
+                        MAX_OUTPUT_LINES - 2, MAX_OUTPUT_LINES - 1),
+              dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-2] == '0 &&
+              dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-1] == '0);
+        check_writer_registers_zero(ctx);
     endtask
 
     task automatic pulse_session_update;
@@ -139,6 +154,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         end
         if (!crypto_session_ready)
             $fatal(1, "session update readiness timeout");
+        check_writer_registers_zero("session re-arm");
     endtask
 
     task automatic send_cacheline(
@@ -258,6 +274,7 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
 
     task automatic send_record(input logic corrupt_tag);
         logic [511:0] line;
+        int timeout;
         line = '0;
         for (int lane = 0; lane < 8; lane++)
             line[lane*64 +: 64] = input_record[lane];
@@ -273,6 +290,18 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         line[127:64] = input_record[17];
         send_cacheline(2, line, 64'h0000_0000_0000_ffff,
                        corrupt_tag ? 2'b10 : 2'b00);
+
+        timeout = 0;
+        while (!dut.writer_scrub_done && timeout < 2000) begin
+            @(negedge clk);
+            timeout++;
+        end
+        if (!dut.writer_scrub_done)
+            $fatal(1, "writer cleanup timeout after complete record");
+        @(negedge clk);
+        check_writer_ram_zero(corrupt_tag ?
+                              "rejected record cleanup" :
+                              "successful record cleanup");
     endtask
 
     task automatic send_valid_max_record;
@@ -384,6 +413,26 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         check({ctx, ": cancellation emits no downstream line"},
               downstream_aw_count == aw_base &&
               downstream_w_count == w_base);
+
+        timeout = 0;
+        while (!(dut.writer_scrub_done && dut.translator_session_ready) &&
+               timeout < 200000) begin
+            check({ctx, ": readiness stays closed during old cleanup"},
+                  !crypto_session_ready && !s_awready);
+            @(negedge clk);
+            timeout++;
+        end
+        if (!(dut.writer_scrub_done && dut.translator_session_ready))
+            $fatal(1, "%s old-context cleanup timeout", ctx);
+        check_writer_ram_zero({ctx, ": cleanup while old B is held"});
+        repeat (8) begin
+            check({ctx, ": old final B remains pending after cleanup"},
+                  s_bvalid && s_bresp == 2'b10);
+            check({ctx, ": readiness remains closed until old B retires"},
+                  !crypto_session_ready && !s_awready);
+            @(negedge clk);
+        end
+
         s_bready = 1'b1;
         @(posedge clk);
         @(negedge clk);
@@ -395,6 +444,17 @@ module tb_cxltee_hdm_record_axi_writer_cacheline;
         if (!crypto_session_ready)
             $fatal(1, "%s cancellation scrub timeout", ctx);
         check_writer_ram_zero({ctx, ": cancellation"});
+
+        pulse_session_update();
+        send_record(1'b0);
+        repeat (5) @(posedge clk);
+        check({ctx, ": replacement session commits one fresh record"},
+              downstream_aw_count == aw_base + 3 &&
+              downstream_w_count == w_base + 3);
+        for (int word = 0; word < 18; word++)
+            check($sformatf("%s: replacement word %0d is bit-exact",
+                            ctx, word),
+                  captured_record[word] == expected_record[word]);
     endtask
 
     task automatic send_final_tag_without_waiting_for_b;
@@ -909,13 +969,16 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
         repeat (5) @(posedge clk);
         @(negedge clk);
         dut.u_output_line_ram.mem[0] = {8{64'h1111_0000_0000_0000}};
-        dut.u_output_line_ram.mem[64] = {8{64'h6464_0000_0000_0000}};
-        dut.u_output_line_ram.mem[65] = {8{64'h6565_0000_0000_0000}};
+        dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-2] =
+            {8{64'h6464_0000_0000_0000}};
+        dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-1] =
+            {8{64'h6565_0000_0000_0000}};
         rst_n=1;
         pulse_session_update();
 
-        check("writer owns exactly 66 complete output cache lines",
-              $bits(dut.u_output_line_ram.mem) == 66 * 512);
+        check($sformatf("writer owns exactly %0d complete output cache lines",
+                        MAX_OUTPUT_LINES),
+              $bits(dut.u_output_line_ram.mem) == MAX_OUTPUT_LINES * 512);
         check_writer_ram_zero("reset full-depth scrub");
 
         send_record(0);
@@ -940,6 +1003,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
         repeat (5) @(posedge clk);
         check("discontinuous address adds no downstream write",
               downstream_aw_count == 3 && downstream_w_count == 3);
+        check_writer_ram_zero("discontinuous-address rejection cleanup");
 
         // Revocation between independently acknowledged cache lines must
         // discard the partial record.  Fill the complete maximum ciphertext
@@ -979,6 +1043,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
         check("session revoke discards partial record", !busy);
         check("session revoke leaves no downstream write",
               downstream_aw_count == 3 && downstream_w_count == 3);
+        check_writer_ram_zero("maximum partial revoke cleanup");
 
         send_record(0);
         repeat (5) @(posedge clk);
@@ -1070,8 +1135,8 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
             end
             if (!dut.writer_scrub_done)
                 $fatal(1, "writer-owned output scrub timeout");
-            check("writer scrubbed occupied output cache lines",
-                  scrub_cycles >= 2 && scrub_cycles <= 4);
+            check("writer scrub and read-data flush are bounded",
+                  scrub_cycles >= 4 && scrub_cycles <= 6);
             timeout = 0;
             while (!crypto_session_ready && timeout < 2000) begin
                 @(negedge clk);
@@ -1080,6 +1145,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
             if (!crypto_session_ready)
                 $fatal(1, "post-output-scrub session readiness timeout");
         end
+        check_writer_ram_zero("stalled-AW lifecycle cleanup");
         check("stalled-AW lifecycle emits no later output lines",
               downstream_aw_count == 7 && downstream_w_count == 7);
 
@@ -1139,6 +1205,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
             if (!crypto_session_ready)
                 $fatal(1, "committed lifecycle scrub readiness timeout");
         end
+        check_writer_ram_zero("committed lifecycle cleanup");
         check("committed lifecycle finishes only one downstream line",
               downstream_aw_count == 11 && downstream_w_count == 11);
 
@@ -1209,6 +1276,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                 $fatal(1, "delayed-W lifecycle recovery timeout");
             check("delayed-W lifecycle discards old writer context",
                   !dut.record_active);
+            check_writer_ram_zero("delayed-W lifecycle cleanup");
 
             aw_before = downstream_aw_count;
             w_before = downstream_w_count;
@@ -1280,6 +1348,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
                 $fatal(1, "stalled-B lifecycle recovery timeout");
             check("stalled-B lifecycle discards old writer context",
                   !dut.record_active);
+            check_writer_ram_zero("stalled-B lifecycle cleanup");
 
             aw_before = downstream_aw_count;
             w_before = downstream_w_count;
@@ -1426,10 +1495,10 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
             check_writer_ram_zero("translator overrun cancellation");
         end
 
-        // Maximum valid record: 8 header words, 512 payload words and two tag
-        // words pack into exactly 66 complete line-RAM entries. Independently
-        // hold AW and W for eight cycles at the first, middle and last lines.
-        begin
+        // The default-capacity run retains the 4096-byte/66-line boundary
+        // proof. Smaller legal parameter runs exercise the same record and
+        // lifecycle machinery without using this fixed 4096-byte KAT vector.
+        if (MAX_RECORD_BYTES == 4096) begin
             int aw_base;
             int w_base;
             pulse_session_update();
@@ -1474,8 +1543,10 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
 
     initial begin
         max_stall_done = 1'b0;
-        wait (max_stall_enable);
-        stall_maximum_boundaries();
+        if (MAX_RECORD_BYTES == 4096) begin
+            wait (max_stall_enable);
+            stall_maximum_boundaries();
+        end
         max_stall_done = 1'b1;
     end
 endmodule
