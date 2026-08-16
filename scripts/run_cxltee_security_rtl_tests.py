@@ -266,10 +266,30 @@ def audit_reset_structure() -> None:
         raise RuntimeError("QSF: extracted responder must precede the top")
 
 
+def audit_aes_key_schedule_structure() -> None:
+    """Keep the wide AES key bank off reset/zeroize async-clear trees."""
+    source = (RV64 / "aes_gcm_256.sv").read_text()
+    start = source.index("// Key Expansion Logic")
+    end = source.index("// Main State Machine", start)
+    key_schedule = source[start:end]
+    if "always_ff @(posedge clk)" not in key_schedule:
+        raise RuntimeError("AES key schedule must use synchronous reset/scrub")
+    if "negedge rst_n" in key_schedule:
+        raise RuntimeError("AES key schedule must not use asynchronous clear")
+    required = (
+        "logic         key_schedule_usable;",
+        "assign key_schedule_usable = rst_n && !zeroize && key_expanded;",
+    )
+    for marker in required:
+        if marker not in source:
+            raise RuntimeError(f"AES key usability gate missing: {marker}")
+
+
 def main() -> int:
     if len(TESTS) != 22:
         raise RuntimeError(f"expected 22 RTL groups, found {len(TESTS)}")
     audit_reset_structure()
+    audit_aes_key_schedule_structure()
     if not pathlib.Path(VERILATOR).is_file():
         print(f"ERROR: Verilator not found: {VERILATOR}")
         return 2

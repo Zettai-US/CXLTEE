@@ -163,6 +163,8 @@ module aes_gcm_256 #(
     logic [3:0]   key_round;
     logic         key_expanded;
     logic         key_expand_active;
+    logic         key_schedule_usable;
+    logic         ready_q;
 
     // Counter for CTR mode
     logic [127:0] counter;
@@ -215,6 +217,8 @@ module aes_gcm_256 #(
                        (aad_count < 3'd4) && !ghash_fault;
     assign data_ready = rst_n && !zeroize && (state == WAIT_DATA) &&
                         !ghash_fault;
+    assign key_schedule_usable = rst_n && !zeroize && key_expanded;
+    assign ready = rst_n && !zeroize && ready_q;
 
     // A key replacement cancels any old H table before the new operation can
     // load its freshly computed hash subkey.
@@ -338,13 +342,8 @@ module aes_gcm_256 #(
     // =========================================================================
     // Key Expansion Logic (unchanged from original)
     // =========================================================================
-    always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            key_expanded <= 1'b0;
-            key_expand_active <= 1'b0;
-            key_round <= 4'd0;
-            for (int i = 0; i < 15; i++) round_keys[i] <= '0;
-        end else if (zeroize) begin
+    always_ff @(posedge clk) begin
+        if (!rst_n || zeroize) begin
             key_expanded <= 1'b0;
             key_expand_active <= 1'b0;
             key_round <= 4'd0;
@@ -400,7 +399,7 @@ module aes_gcm_256 #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= IDLE;
-            ready <= 1'b0;
+            ready_q <= 1'b0;
             done <= 1'b0;
             auth_fail <= 1'b0;
             auth_valid <= 1'b0;
@@ -431,7 +430,7 @@ module aes_gcm_256 #(
             end
         end else if (zeroize) begin
             state <= IDLE;
-            ready <= 1'b0;
+            ready_q <= 1'b0;
             done <= 1'b0;
             auth_fail <= 1'b0;
             auth_valid <= 1'b0;
@@ -477,7 +476,7 @@ module aes_gcm_256 #(
             // ghash_zeroize cancels the private H table in the same cycle.
             if (key_valid) begin
                 state <= IDLE;
-                ready <= 1'b0;
+                ready_q <= 1'b0;
                 auth_fail <= 1'b0;
                 data_out <= '0;
                 tag_out <= '0;
@@ -506,7 +505,7 @@ module aes_gcm_256 #(
                 // all externally observable completion and data state and
                 // remain locked until zeroize or a replacement key clears it.
                 state <= FAULT_LOCKED;
-                ready <= 1'b0;
+                ready_q <= 1'b0;
                 auth_fail <= 1'b0;
                 data_out <= '0;
                 tag_out <= '0;
@@ -515,10 +514,10 @@ module aes_gcm_256 #(
                 data_hash_done <= 1'b0;
             end else case (state)
                 IDLE: begin
-                    ready <= key_expanded;
+                    ready_q <= key_schedule_usable;
                     auth_fail <= 1'b0;
-                    if (start && key_expanded) begin
-                        ready <= 1'b0;
+                    if (start && key_schedule_usable) begin
+                        ready_q <= 1'b0;
                         mode_encrypt <= encrypt;
                         counter <= {iv, 32'h00000001};
                         ghash_state <= '0;
@@ -604,7 +603,7 @@ module aes_gcm_256 #(
                 end
 
                 WAIT_DATA: begin
-                    ready <= 1'b0;
+                    ready_q <= 1'b0;
                     if (data_valid && data_ready) begin
                         if ((data_blocks < 3'd1) ||
                             (data_blocks > 3'd4)) begin
@@ -759,12 +758,12 @@ module aes_gcm_256 #(
                 DONE_STATE: begin
                     done <= 1'b1;
                     auth_valid <= !mode_encrypt;
-                    ready <= 1'b1;
+                    ready_q <= 1'b1;
                     state <= IDLE;
                 end
 
                 FAULT_LOCKED: begin
-                    ready <= 1'b0;
+                    ready_q <= 1'b0;
                     auth_fail <= 1'b0;
                     data_out <= '0;
                     tag_out <= '0;

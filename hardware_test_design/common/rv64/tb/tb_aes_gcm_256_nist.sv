@@ -627,6 +627,42 @@ module tb_aes_gcm_256_nist;
         run_nist_encrypt("simultaneous zeroize priority: recovery NIST");
     endtask
 
+    task automatic test_zeroize_mid_key_expansion;
+        int error_count_at_entry;
+
+        error_count_at_entry = errors;
+        @(negedge clk);
+        key = MATRIX_KEY;
+        key_valid = 1'b1;
+        @(negedge clk);
+        key_valid = 1'b0;
+        repeat (2) @(posedge clk);
+        #1;
+        check("mid-expansion fixture is active",
+              dut.key_expand_active && !dut.key_expanded);
+
+        @(negedge clk);
+        zeroize = 1'b1;
+        #1;
+        check("mid-expansion zeroize closes public ready pre-edge", !ready);
+        check("mid-expansion zeroize closes key usability pre-edge",
+              !dut.key_schedule_usable);
+        @(posedge clk);
+        #1;
+        check("mid-expansion zeroize clears expansion state on next edge",
+              !dut.key_expanded && !dut.key_expand_active &&
+              dut.key_round == 4'd0);
+        check("mid-expansion zeroize scrubs representative round keys",
+              dut.round_keys[0] == '0 && dut.round_keys[14] == '0);
+        @(negedge clk);
+        zeroize = 1'b0;
+        report_pass("mid-expansion synchronous key scrub",
+                    error_count_at_entry);
+
+        load_key(KAT_KEY);
+        run_nist_encrypt("mid-expansion scrub: recovery NIST");
+    endtask
+
     task automatic test_zeroize_h_powers;
         pulse_start(1'b1, KAT_IV, '0);
         wait_h_load("zeroize H-power generation");
@@ -791,6 +827,7 @@ module tb_aes_gcm_256_nist;
         load_key(KAT_KEY);
 
         test_zeroize_simultaneous_priority();
+        test_zeroize_mid_key_expansion();
         test_zeroize_h_powers();
         test_zeroize_aad_hash();
         test_zeroize_decrypt_data_hash();
