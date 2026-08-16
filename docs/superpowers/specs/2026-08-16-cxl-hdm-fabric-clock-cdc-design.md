@@ -101,6 +101,25 @@ fabric domain. FIFO ordering preserves order within each channel.
 
 ## 5. Clock Ownership
 
+Clock ownership is checked against the fitted register clocks, not inferred
+from source-level signal names. The build must fail if a required hierarchy is
+missing, matches more than one clock, or resolves to the wrong clock.
+
+| Hierarchy | Required fitted clock | Forbidden fitted clock |
+| --- | --- | --- |
+| R-Tile CXL IP and HDM CDC source endpoints | `rtile_cxl_ip.coreclkout_hip` | EMIF user clock |
+| HDM CDC destination endpoints | `emif_ddr4_core_usr_clk` | — |
+| `u_hdm0_admission` | `emif_ddr4_core_usr_clk` | `rtile_cxl_ip.coreclkout_hip` |
+| `u_hdm0_write_iopmp`, `u_hdm0_read_iopmp` | `emif_ddr4_core_usr_clk` | `rtile_cxl_ip.coreclkout_hip` |
+| `u_hdm0_secure_writer` and every descendant | `emif_ddr4_core_usr_clk` | `rtile_cxl_ip.coreclkout_hip` |
+| `u_mc_top` IP-side request/response state | `emif_ddr4_core_usr_clk` | `rtile_cxl_ip.coreclkout_hip` |
+| Rocket and Stage-1 control plane | `refclk4` / 100 MHz system clock | `rtile_cxl_ip.coreclkout_hip` |
+
+The structural checker must enumerate sequential cells below each required
+hierarchy and query their launch/latch clocks. A textual search for `.clk(...)`
+is useful as an early gate but is not sufficient evidence because synthesis
+can propagate, duplicate, or rename clocked logic.
+
 ### 400 MHz CXL domain
 
 Only the hardened R-Tile hierarchy, its required wrapper logic, the AXI CDC
@@ -171,16 +190,24 @@ two-flop status paths.
 - Require the expected async FIFO hierarchy between R-Tile HDM0 and admission.
 - Require `mc_top.ipclk`, admission, IOPMP, and writer to resolve to
   `emif_ddr4_core_usr_clk`.
+- Require the fitted CXL core clock and EMIF user clock collections to each
+  resolve exactly once before applying clock-domain checks.
+- Report register counts per required hierarchy and fail on a zero-count
+  hierarchy so optimization or misspelled patterns cannot create a false pass.
+- Report and reject all setup/recovery paths crossing directly between the CXL
+  core and fabric clocks outside the named async FIFOs and synchronizers.
 - Permit negative timing under vendor-owned `u_cxl_ip` only; editable CXLTEE
   RTL must satisfy the configured slack margin in its actual fabric domain.
 
 ### Physical acceptance
 
 1. Seed 1 synthesis, fit, timing analysis, and assembly complete.
-2. No CXLTEE AES/security path appears in the 400 MHz worst-path report.
-3. Fabric-domain setup/recovery slack satisfies the project margin.
-4. Seed 17 repeats the same gates.
-5. The new `.sof` timestamp and SHA-256 correspond to the passing build.
+2. Fitted clock-ownership reports prove every required hierarchy is on its
+   assigned clock and no forbidden CXLTEE hierarchy remains on 400 MHz.
+3. No CXLTEE AES/security path appears in the 400 MHz worst-path report.
+4. Fabric-domain setup/recovery slack satisfies the project margin.
+5. Seed 17 repeats the same gates.
+6. The new `.sof` timestamp and SHA-256 correspond to the passing build.
 
 ## 9. Honest Completion Boundary
 
