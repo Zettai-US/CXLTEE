@@ -22,6 +22,8 @@ SIGNOFF_SCRIPT = SCRIPT_DIR / "run_cxltee_two_seed_signoff.sh"
 DETACHED_SCRIPT = SCRIPT_DIR / "run_detached_cxltee_build.sh"
 PREFIX = "cxltyp2_ed"
 UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
+ADMISSION_SUFFIX = "sta.admission.rpt"
+CXL_DOMAIN_SUFFIX = "sta.cxl-domain.rpt"
 ROUTING_KEYS = tuple(
     (category, direction)
     for category in ("short", "long high speed")
@@ -201,6 +203,45 @@ def timing_report(
         + SUMMARY_COLUMN_BORDER
     )
     return report
+
+
+def admission_timing_report(*, forbidden: str = "") -> str:
+    return (
+        "CXLTEE_ADMISSION_SOURCE_COUNT=2\n"
+        "CXLTEE_ADMISSION_TARGET_COUNT=2\n"
+        "CXLTEE_ADMISSION_DIRECT_PATHS=0\n"
+        "Report Timing: Found 0 setup paths (0 violated).\n"
+        f"{forbidden}\n"
+    )
+
+
+def cxl_domain_timing_report(
+    *, slack: float = 0.250, editable: bool = False, found: int = 250
+) -> str:
+    rows = []
+    for index in range(found):
+        source = (
+            f"top|u_hdm0_secure_writer|audit_reg[{index}]"
+            if editable and index == 0
+            else f"top|cxl_hard_source[{index}]"
+        )
+        target = f"top|cxl_hard_target[{index}]"
+        row_slack = slack if index == 0 else 0.250
+        rows.append(
+            f"; {row_slack:.3f} ; {source} ; {target} ; cxl_coreclk ; cxl_coreclk ;"
+        )
+    return (
+        "CXLTEE_CXL_CLOCK_COUNT=1\n"
+        "CXLTEE_CXL_DOMAIN_NPATHS=250\n"
+        f"Report Timing: Found {found} setup paths (0 violated).  "
+        f"Worst case slack is {slack:.3f}\n\n"
+        "; Summary of Paths ;\n"
+        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
+        "+-------+-----------+---------+--------------+-------------+\n"
+        + "\n".join(rows)
+        + "\n\nPath #1: Setup slack is "
+        f"{slack:.3f}\n"
+    )
 
 
 def fit_summary(*, used: int = 840, total: int = 1000) -> str:
@@ -437,6 +478,8 @@ class TimingGateTest(unittest.TestCase):
             f"{PREFIX}.{UNCONSTRAINED_SUFFIX}": unconstrained_paths_report(
                 ucp_pairs
             ),
+            f"{PREFIX}.{ADMISSION_SUFFIX}": admission_timing_report(),
+            f"{PREFIX}.{CXL_DOMAIN_SUFFIX}": cxl_domain_timing_report(),
             f"{PREFIX}.fit.summary": fit_summary(used=alm_used, total=alm_total),
             f"{PREFIX}.fit.rpt": fit_report(
                 used=alm_used,
@@ -492,6 +535,7 @@ class TimingGateTest(unittest.TestCase):
             "removal=0.025 ns",
             "ALM=84.00%",
             "residual_ghash_recurrences=0",
+            "CXLTEE_CXL_DOMAIN audited_setup_paths=250 editable_below_margin=0",
             "CXLTEE_UCP allowed_virtual_ports=5 setup_pairs=7 "
             "hold_pairs=7 unexpected=0",
             "CXLTEE_GHASH_TIMING_GATE=PASS",
@@ -503,6 +547,28 @@ class TimingGateTest(unittest.TestCase):
         self.assert_rejected(
             "K2 key schedule retains asynchronous-clear restriction"
         )
+
+    def test_rejects_missing_cxl_domain_audit(self) -> None:
+        (self.report_dir / f"{PREFIX}.{CXL_DOMAIN_SUFFIX}").unlink()
+        self.assert_rejected("missing required report")
+
+    def test_rejects_old_combinational_admission_path(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{ADMISSION_SUFFIX}"
+        report.write_text(
+            admission_timing_report(forbidden="u_hdm0_read_iopmp|LessThan_7"),
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
+        self.assert_rejected("legacy combinational admission logic")
+
+    def test_rejects_editable_cxl_path_below_margin(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{CXL_DOMAIN_SUFFIX}"
+        report.write_text(
+            cxl_domain_timing_report(slack=0.199, editable=True),
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
+        self.assert_rejected("editable CXL path slack 0.199 ns is below 0.200 ns")
 
     def test_does_not_reject_async_clear_outside_k2(self) -> None:
         report = self.report_dir / f"{PREFIX}.fit.rpt"
@@ -1550,7 +1616,14 @@ class TimingGateTest(unittest.TestCase):
             text.count("scripts/check_cxltee_secure_datapath_structure.py"), 2
         )
         self.assertIn("report_ucp -panel_name {CXLTEE Unconstrained Paths}", text)
-        self.assertIn('--report_script="${ucp_report_script}"', text)
+        self.assertIn('--report_script="${timing_report_script}"', text)
+        self.assertIn("CXLTEE_CXL_DOMAIN_NPATHS=250", text)
+        self.assertIn("CXLTEE_ADMISSION_DIRECT_PATHS", text)
+        self.assertIn("scripts/run_mc_reqfifo_input_register_test.py", text)
+        self.assertLess(
+            text.index("python3 scripts/run_mc_reqfifo_input_register_test.py"),
+            text.index('run_stage ipgenerate'),
+        )
 
 
 class FakeQuartusBuildTest(unittest.TestCase):
@@ -1560,6 +1633,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
         "check_secure_local_memory.py",
         "check_secure_ram_inference.py",
         "run_cxltee_security_rtl_tests.py",
+        "run_mc_reqfifo_input_register_test.py",
         "check_secure_session_control.py",
         "check_cxltee_rocket_mmio.py",
         "check_cxltee_fitted_security_hierarchy.py",
@@ -1616,6 +1690,12 @@ class FakeQuartusBuildTest(unittest.TestCase):
         )
         (self.output / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").write_text(
             unconstrained_paths_report(), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.{ADMISSION_SUFFIX}").write_text(
+            admission_timing_report(), encoding="utf-8"
+        )
+        (self.output / f"{PREFIX}.{CXL_DOMAIN_SUFFIX}").write_text(
+            cxl_domain_timing_report(), encoding="utf-8"
         )
         (self.output / f"{PREFIX}.fit.summary").write_text(
             fit_summary(), encoding="utf-8"
@@ -1776,7 +1856,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
         self.assertIn("CXLTEE_SOF_PREEXISTED=0", result.stdout)
         for suffix in (
             "syn.rpt", "fit.rpt", "fit.summary", "sta.rpt", "sta.summary",
-            UNCONSTRAINED_SUFFIX, "sof",
+            UNCONSTRAINED_SUFFIX, ADMISSION_SUFFIX, CXL_DOMAIN_SUFFIX, "sof",
         ):
             self.assertTrue((self.staging / f"{PREFIX}.{suffix}").is_file())
 
@@ -1815,6 +1895,8 @@ class TwoSeedSignoffTest(unittest.TestCase):
             "sta.rpt": timing_report(),
             "sta.summary": timing_summary(),
             UNCONSTRAINED_SUFFIX: unconstrained_paths_report(),
+            ADMISSION_SUFFIX: admission_timing_report(),
+            CXL_DOMAIN_SUFFIX: cxl_domain_timing_report(),
         }
         for suffix, content in fixture_contents.items():
             (self.fixtures / f"{PREFIX}.{suffix}").write_text(
@@ -1831,7 +1913,7 @@ class TwoSeedSignoffTest(unittest.TestCase):
             ": \"${CXLTEE_BUILD_LOG:?}\"\n"
             "staging=${CXLTEE_SIGNOFF_STAGING_DIR:?}\n"
             "for suffix in syn.rpt fit.rpt fit.summary sta.rpt sta.summary "
-            "sta.unconstrained.rpt; do\n"
+            "sta.unconstrained.rpt sta.admission.rpt sta.cxl-domain.rpt; do\n"
             "  cp \"${FAKE_FIXTURES:?}/cxltyp2_ed.${suffix}\" "
             "\"${staging}/cxltyp2_ed.${suffix}\"\n"
             "done\n"
@@ -1893,13 +1975,15 @@ class TwoSeedSignoffTest(unittest.TestCase):
             archive = self.root / "hardware_test_design" / "signoff" / f"seed-{seed}"
             for suffix in (
                 "syn.rpt", "fit.rpt", "fit.summary", "sta.rpt", "sta.summary",
-                UNCONSTRAINED_SUFFIX, "sof",
+                UNCONSTRAINED_SUFFIX, ADMISSION_SUFFIX, CXL_DOMAIN_SUFFIX, "sof",
             ):
                 self.assertTrue((archive / f"{PREFIX}.{suffix}").is_file())
             self.assertTrue((archive / "build.log").is_file())
             self.assertTrue((archive / "metadata.txt").is_file())
             hashes = (archive / "sha256sum.txt").read_text(encoding="utf-8")
             self.assertIn(f"{PREFIX}.sof", hashes)
+            self.assertIn(f"{PREFIX}.{ADMISSION_SUFFIX}", hashes)
+            self.assertIn(f"{PREFIX}.{CXL_DOMAIN_SUFFIX}", hashes)
             self.assertIn("metadata.txt", hashes)
         self.assertEqual(
             result.stdout.count("CXLTEE_SECURE_DATAPATH_STRUCTURE=PASS"), 2

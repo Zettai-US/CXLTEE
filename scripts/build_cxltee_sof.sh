@@ -32,6 +32,7 @@ security_input_hash() {
                 scripts/check_secure_local_memory.py \
                 scripts/check_secure_ram_inference.py \
                 scripts/run_cxltee_security_rtl_tests.py \
+                scripts/run_mc_reqfifo_input_register_test.py \
                 scripts/check_secure_session_control.py \
                 scripts/check_cxltee_rocket_mmio.py \
                 scripts/check_cxltee_fitted_security_hierarchy.py \
@@ -58,12 +59,35 @@ done
 
 build_start_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 build_start_marker="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-start.XXXXXX")"
-ucp_report_script="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-ucp.XXXXXX.tcl")"
-printf 'report_ucp -panel_name {CXLTEE Unconstrained Paths} -file {%s}\n' \
-    "${design_dir}/output_files/${revision}.sta.unconstrained.rpt" \
-    > "${ucp_report_script}"
+timing_report_script="$(mktemp "${TMPDIR:-/tmp}/cxltee-${project}-timing.XXXXXX.tcl")"
+printf '%s\n' \
+    "report_ucp -panel_name {CXLTEE Unconstrained Paths} -file {${design_dir}/output_files/${revision}.sta.unconstrained.rpt}" \
+    "set cxltee_admission_file {${design_dir}/output_files/${revision}.sta.admission.rpt}" \
+    'set cxltee_admission_sources [get_registers -nowarn {*inst_devmem_requests|*req_state*}]' \
+    'set cxltee_admission_targets [get_registers -nowarn {*inst_devmem_requests|fifo_requests_to_mc_top|valid*}]' \
+    'set cxltee_admission_source_count [get_collection_size $cxltee_admission_sources]' \
+    'set cxltee_admission_target_count [get_collection_size $cxltee_admission_targets]' \
+    'if {$cxltee_admission_source_count < 1 || $cxltee_admission_target_count < 1} { error {CXLTEE admission endpoint collection is empty} }' \
+    'set cxltee_admission_paths [get_timing_paths -setup -from $cxltee_admission_sources -to $cxltee_admission_targets -npaths 1]' \
+    'set cxltee_admission_direct_count [get_collection_size $cxltee_admission_paths]' \
+    'set cxltee_admission_fh [open $cxltee_admission_file w]' \
+    'puts $cxltee_admission_fh "CXLTEE_ADMISSION_SOURCE_COUNT=$cxltee_admission_source_count"' \
+    'puts $cxltee_admission_fh "CXLTEE_ADMISSION_TARGET_COUNT=$cxltee_admission_target_count"' \
+    'puts $cxltee_admission_fh "CXLTEE_ADMISSION_DIRECT_PATHS=$cxltee_admission_direct_count"' \
+    'close $cxltee_admission_fh' \
+    'report_timing -setup -from $cxltee_admission_sources -to $cxltee_admission_targets -npaths 1 -detail full_path -panel_name {CXLTEE Admission Direct Paths} -file $cxltee_admission_file -append' \
+    "set cxltee_cxl_file {${design_dir}/output_files/${revision}.sta.cxl-domain.rpt}" \
+    'set cxltee_cxl_clock [get_clocks -nowarn {u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip}]' \
+    'set cxltee_cxl_clock_count [get_collection_size $cxltee_cxl_clock]' \
+    'if {$cxltee_cxl_clock_count != 1} { error "CXLTEE CXL core clock count is $cxltee_cxl_clock_count, expected 1" }' \
+    'set cxltee_cxl_fh [open $cxltee_cxl_file w]' \
+    'puts $cxltee_cxl_fh "CXLTEE_CXL_CLOCK_COUNT=$cxltee_cxl_clock_count"' \
+    'puts $cxltee_cxl_fh {CXLTEE_CXL_DOMAIN_NPATHS=250}' \
+    'close $cxltee_cxl_fh' \
+    'report_timing -setup -from_clock $cxltee_cxl_clock -to_clock $cxltee_cxl_clock -npaths 250 -detail full_path -panel_name {CXLTEE CXL Domain Worst 250} -file $cxltee_cxl_file -append' \
+    > "${timing_report_script}"
 cleanup_build_marker() {
-    rm -f -- "${build_start_marker}" "${ucp_report_script}"
+    rm -f -- "${build_start_marker}" "${timing_report_script}"
 }
 trap cleanup_build_marker EXIT
 sof_existed_before=0
@@ -84,6 +108,7 @@ python3 scripts/check_secure_boot_wiring.py
 python3 scripts/check_stage1_tcm.py
 python3 scripts/check_secure_local_memory.py
 python3 scripts/run_cxltee_security_rtl_tests.py
+python3 scripts/run_mc_reqfifo_input_register_test.py
 python3 scripts/check_secure_session_control.py
 python3 scripts/check_cxltee_rocket_mmio.py
 python3 scripts/update_cxltee_rocket_qsf.py --check
@@ -147,7 +172,7 @@ python3 "${repo_root}/scripts/check_cxltee_fitted_security_hierarchy.py"
 run_stage timing \
     "${quartus_bin_dir}/quartus_sta" \
     "${project}" -c "${revision}" --mode=finalize \
-    --report_script="${ucp_report_script}"
+    --report_script="${timing_report_script}"
 python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py" \
     --report-dir "${design_dir}/output_files"
 python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py" \
@@ -191,6 +216,8 @@ gated_artifacts=(
     "${revision}.sta.rpt"
     "${revision}.sta.summary"
     "${revision}.sta.unconstrained.rpt"
+    "${revision}.sta.admission.rpt"
+    "${revision}.sta.cxl-domain.rpt"
     "${revision}.sof"
 )
 for artifact in "${gated_artifacts[@]}"; do

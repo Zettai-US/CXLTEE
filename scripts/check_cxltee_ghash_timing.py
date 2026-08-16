@@ -21,10 +21,14 @@ MIN_SIGNOFF_SLACK = {
 }
 ALM_LIMIT_PERCENT = 85.0
 UNCONSTRAINED_SUFFIX = "sta.unconstrained.rpt"
+ADMISSION_SUFFIX = "sta.admission.rpt"
+CXL_DOMAIN_SUFFIX = "sta.cxl-domain.rpt"
 REPORT_SUFFIXES = (
     "sta.summary",
     "sta.rpt",
     UNCONSTRAINED_SUFFIX,
+    ADMISSION_SUFFIX,
+    CXL_DOMAIN_SUFFIX,
     "fit.summary",
     "fit.rpt",
 )
@@ -35,6 +39,12 @@ PROTECTED_HIERARCHIES = (
     "u_decrypt",
     "u_k1_decrypt",
     "u_k2_encrypt",
+)
+EDITABLE_CXL_HIERARCHIES = (
+    "u_hdm0_secure_writer",
+    "u_rocket_tee",
+    "u_mc_top",
+    "u_cxltee_axi_admission_gate",
 )
 ROUTING_KEYS = tuple(
     (category, direction)
@@ -212,6 +222,69 @@ def validate_sta_report(text: str) -> list[tuple[int, list[tuple[str, str]]]]:
     if max(len(rows) for _, rows in tables) < 10:
         raise ReportError("Quartus STA report has fewer than 10 parsed worst setup rows")
     return tables
+
+
+def _exact_integer_marker(text: str, name: str) -> int:
+    matches = re.findall(rf"(?m)^{re.escape(name)}=(\d+)\s*$", text)
+    if len(matches) != 1:
+        raise ReportError(f"missing unique {name} marker")
+    return int(matches[0])
+
+
+def validate_admission_report(text: str) -> None:
+    """Prove the former BBS-to-FIFO feedback path is cut by registers."""
+    sources = _exact_integer_marker(text, "CXLTEE_ADMISSION_SOURCE_COUNT")
+    targets = _exact_integer_marker(text, "CXLTEE_ADMISSION_TARGET_COUNT")
+    direct = _exact_integer_marker(text, "CXLTEE_ADMISSION_DIRECT_PATHS")
+    if sources < 1 or targets < 1:
+        raise ReportError("admission timing endpoint collection is empty")
+    if direct != 0:
+        raise ReportError(
+            f"admission timing report retains {direct} direct setup paths"
+        )
+    forbidden = (
+        "u_hdm0_read_iopmp",
+        "u_hdm0_write_iopmp",
+        "write_permit",
+        "read_permit",
+    )
+    if any(token in text for token in forbidden):
+        raise ReportError("legacy combinational admission logic remains in path")
+    if re.search(r"Report Timing:\s*Found\s+0\s+setup paths\b", text) is None:
+        raise ReportError("admission timing report does not prove zero direct paths")
+
+
+def parse_cxl_domain_paths(text: str) -> list[tuple[float, str, str]]:
+    """Parse the complete 250-row CXL-core setup audit."""
+    clock_count = _exact_integer_marker(text, "CXLTEE_CXL_CLOCK_COUNT")
+    requested = _exact_integer_marker(text, "CXLTEE_CXL_DOMAIN_NPATHS")
+    if clock_count != 1:
+        raise ReportError(
+            f"CXL core clock selection matched {clock_count}, expected exactly 1"
+        )
+    if requested != 250:
+        raise ReportError(f"CXL domain audit requested {requested} paths, expected 250")
+    tables = validate_sta_report(text)
+    if len(tables) != 1 or tables[0][0] != 250 or len(tables[0][1]) != 250:
+        raise ReportError("CXL domain audit must contain exactly 250 setup paths")
+
+    numeric = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
+    paths: list[tuple[float, str, str]] = []
+    for line in text.splitlines():
+        fields = _semicolon_fields(line)
+        if (
+            fields is not None
+            and len(fields) >= 3
+            and numeric.fullmatch(fields[0])
+            and "|" in fields[1]
+            and "|" in fields[2]
+        ):
+            paths.append((float(fields[0]), fields[1], fields[2]))
+    if len(paths) != 250:
+        raise ReportError(
+            f"CXL domain audit has {len(paths)} detailed rows, expected 250"
+        )
+    return paths
 
 
 def validate_fitter_report(text: str) -> tuple[int, int, float]:
@@ -1346,6 +1419,8 @@ def main(argv: list[str] | None = None) -> int:
         setup_ucp_pairs, hold_ucp_pairs = validate_unconstrained_evidence(
             texts["sta.rpt"], texts[UNCONSTRAINED_SUFFIX]
         )
+        validate_admission_report(texts[ADMISSION_SUFFIX])
+        cxl_domain_paths = parse_cxl_domain_paths(texts[CXL_DOMAIN_SUFFIX])
         validate_virtual_pin_assignments(repo_root)
         validate_static_virtual_output_sources(repo_root)
         fit_summary_usage = validate_fitter_report(texts["fit.summary"])
@@ -1373,6 +1448,22 @@ def main(argv: list[str] | None = None) -> int:
     print(f"CXLTEE_GHASH residual_ghash_recurrences={recurrence_count}")
 
     violations: list[str] = []
+    editable_below_margin = 0
+    for slack, source, target in cxl_domain_paths:
+        if (
+            any(name in source or name in target for name in EDITABLE_CXL_HIERARCHIES)
+            and slack < MIN_SIGNOFF_SLACK["setup"]
+        ):
+            editable_below_margin += 1
+            violations.append(
+                f"editable CXL path slack {slack:.3f} ns is below "
+                f"{MIN_SIGNOFF_SLACK['setup']:.3f} ns: {source} -> {target}"
+            )
+    print(
+        "CXLTEE_CXL_DOMAIN "
+        f"audited_setup_paths={len(cxl_domain_paths)} "
+        f"editable_below_margin={editable_below_margin}"
+    )
     for kind in TIMING_CLASSES:
         minimum = MIN_SIGNOFF_SLACK[kind]
         if slacks[kind] < minimum:

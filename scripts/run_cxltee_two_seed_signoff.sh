@@ -65,6 +65,8 @@ required_artifacts=(
     "${revision}.sta.rpt"
     "${revision}.sta.summary"
     "${revision}.sta.unconstrained.rpt"
+    "${revision}.sta.admission.rpt"
+    "${revision}.sta.cxl-domain.rpt"
     "${revision}.sof"
 )
 
