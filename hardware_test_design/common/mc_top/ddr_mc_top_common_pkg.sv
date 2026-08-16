@@ -127,7 +127,7 @@ localparam MCTOP_EMIF_AXI_DATA_WIDTH = 512;
 localparam MCTOP_EMIF_AXI_STRB_WIDTH = 64;
 localparam MCTOP_EMIF_AXI_ECC_WIDTH  = 64;  // should go to wuser
 
-localparam MCTOP_REG_ON_REQFIFO_INPUT_EN  = 0;
+localparam MCTOP_REG_ON_REQFIFO_INPUT_EN  = 1;
 localparam MCTOP_REG_ON_REQFIFO_OUTPUT_EN = 1;
 localparam MCTOP_REG_ON_RSPFIFO_OUTPUT_EN = 0;
 

@@ -114,12 +114,15 @@ assign i_ip2reqfifo_new_req_address = i_ip2reqfifo_new_req_ipclk.address - i_mc_
 generate if( REG_ON_REQFIFO_INPUT_EN == 1 )
 begin : gen_reg_reqfifo_input_on
 
+    logic request_present_ipclk;
+
+    assign request_present_ipclk =
+        i_ip2reqfifo_new_req_ipclk.write |
+        i_ip2reqfifo_new_req_ipclk.read;
+
     always_comb
     begin
-      cdc_reqfifo_din_intf_comb = '0;
-
-    if( o_mem_cntrl_ready_post_ram_init_ipclk )
-    begin
+      cdc_reqfifo_din_intf_comb               = '0;
       cdc_reqfifo_din_intf_comb.write         = i_ip2reqfifo_new_req_ipclk.write;
       cdc_reqfifo_din_intf_comb.partial_write = i_ip2reqfifo_new_req_ipclk.partial_write;
       cdc_reqfifo_din_intf_comb.read          = i_ip2reqfifo_new_req_ipclk.read;
@@ -133,12 +136,26 @@ begin : gen_reg_reqfifo_input_on
       cdc_reqfifo_din_intf_comb.byteenable    = i_ip2reqfifo_new_req_ipclk.byteenable;
       cdc_reqfifo_din_intf_comb.writedata     = i_ip2reqfifo_new_req_ipclk.writedata;
     end
-    end
 
     always_ff @( posedge ipclk )
     begin
-         cdc_reqfifo_din_intf_ipclk <= cdc_reqfifo_din_intf_comb;
+      if( ~ipresetn )
+      begin
+        cdc_reqfifo_din_intf_ipclk <= '0;
+        write_or_read_active <= 1'b0;
+      end
+      else if( o_mem_cntrl_ready_post_ram_init_ipclk )
+      begin
+        write_or_read_active <= request_present_ipclk;
+        if( request_present_ipclk )
+          cdc_reqfifo_din_intf_ipclk <= cdc_reqfifo_din_intf_comb;
+        else
+          cdc_reqfifo_din_intf_ipclk <= '0;
+      end
     end
+
+    assign reqfifo_wen_ipclk = write_or_read_active &
+                               o_mem_cntrl_ready_post_ram_init_ipclk;
 
 end
 else begin : gen_reg_reqfifo_input_off
@@ -158,6 +175,11 @@ else begin : gen_reg_reqfifo_input_off
 
     assign cdc_reqfifo_din_intf_ipclk = cdc_reqfifo_din_intf_comb;
 
+    assign write_or_read_active = i_ip2reqfifo_new_req_ipclk.write |
+                                  i_ip2reqfifo_new_req_ipclk.read;
+    assign reqfifo_wen_ipclk = write_or_read_active &
+                               o_mem_cntrl_ready_post_ram_init_ipclk;
+
 end
 endgenerate
 
@@ -166,30 +188,6 @@ logic [REQFIFO_DATA_FIFO_VS_STRUCT_DIFF-1:0] upper_bits_zeros;
 assign upper_bits_zeros = '0;
 
 assign reqfifo_data_in_ipclk = {upper_bits_zeros, cdc_reqfifo_din_intf_ipclk};
-
-// ================================================================================================
-/* write_or_read_active for reqfifo_wen
-*/
-generate if( REG_ON_REQFIFO_INPUT_EN == 1 )
-begin : gen_reg_reqfifo_wen_on
-
-    always_ff @( posedge ipclk )
-    begin
-           if( ~ipresetn )                             write_or_read_active <= 1'b0;
-      else if( o_mem_cntrl_ready_post_ram_init_ipclk ) write_or_read_active <= i_ip2reqfifo_new_req_ipclk.write | i_ip2reqfifo_new_req_ipclk.read;
-      else                                             write_or_read_active <= write_or_read_active;
-    end
-
-end
-else begin : gen_reg_reqfifo_wen_on
-
-    assign write_or_read_active = i_ip2reqfifo_new_req_ipclk.write | i_ip2reqfifo_new_req_ipclk.read;
-
-end
-endgenerate
-
-
-assign reqfifo_wen_ipclk = write_or_read_active & o_mem_cntrl_ready_post_ram_init_ipclk;
 
 // ================================================================================================
 /* width = 650; depth=64 -> quartus generated clock domain crossing (cdc) ram-based fifo
