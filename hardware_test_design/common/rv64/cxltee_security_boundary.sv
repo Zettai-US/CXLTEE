@@ -16,6 +16,7 @@ module cxltee_security_boundary #(
     input  logic [31:0] boot_mmio_wdata,
     output logic [31:0] boot_mmio_rdata,
 
+    input  logic root_of_trust_ready,
     input  logic runtime_measurement_valid,
     input  logic debug_policy_ok,
     input  logic attestation_authorized,
@@ -34,17 +35,39 @@ module cxltee_security_boundary #(
     input  logic iopmp_cfg_lock,
 
     input  logic key_install_valid,
+    input  logic key_install_producer,
     input  logic key_install_direction,
     input  logic key_install_next,
     input  logic [255:0] key_install_data,
     output logic key_install_accepted,
     input  logic key_rotate_valid,
+    input  logic key_rotate_producer,
     input  logic key_rotate_direction,
     output logic key_rotate_accepted,
+    output logic key_rotation_error,
+
+    input  logic         kdf_seed_valid,
+    input  logic [255:0] kdf_seed_data,
+    input  logic         kdf_derive_valid,
+    input  logic         kdf_clear_error,
+    output logic         kdf_seeded,
+    output logic         kdf_busy,
+    output logic         kdf_done,
+    output logic         kdf_operation_error,
+    output logic         kdf_seed_accepted,
+    output logic         kdf_derive_accepted,
+    output logic [31:0]  kdf_generation,
 
     input  logic crypto_direction,
     output logic [255:0] active_key_to_crypto,
     output logic active_key_valid,
+    output logic [255:0] active_tx_key,
+    output logic [255:0] active_rx_key,
+    output logic active_tx_valid,
+    output logic active_rx_valid,
+    output logic [255:0] active_producer_key,
+    output logic active_producer_valid,
+    output logic gpu_keys_ready,
 
     input  logic req_valid,
     input  logic req_write,
@@ -64,11 +87,34 @@ module cxltee_security_boundary #(
     output logic keys_ready
 );
     logic iopmp_config_error;
-    logic key_rotation_error;
     logic fatal_security_error;
+    logic kdf_key_install_valid, kdf_key_install_direction;
+    logic kdf_key_install_next, kdf_key_install_accepted;
+    logic [255:0] kdf_key_install_data;
+    logic kdf_rotate_pair_valid, kdf_rotate_pair_accepted;
+    logic vault_install_valid, vault_install_direction, vault_install_next;
+    logic [255:0] vault_install_data;
+    logic vault_install_accepted;
+    logic vault_rotate_valid, vault_rotate_accepted;
+    logic gpu_rotation_error;
+    logic gpu_pair_ready;
+    logic producer_install_valid, producer_install_accepted;
+    logic producer_install_next;
+    logic [255:0] producer_install_data;
+    logic producer_rotate_valid, producer_rotate_accepted;
+    logic producer_rotation_error;
+    logic iopmp_decision_valid;
+    logic iopmp_decision_grant;
+    logic iopmp_decision_deny;
 
+    assign key_rotation_error = gpu_rotation_error ||
+                                producer_rotation_error;
     assign fatal_security_error = external_fatal_error ||
                                   iopmp_config_error || key_rotation_error;
+    assign request_grant = iopmp_decision_valid && iopmp_decision_grant &&
+                           bulk_data_enable && keys_ready &&
+                           !security_zeroize;
+    assign request_deny = req_valid && !request_grant;
 
     secure_boot_control u_boot_control (
         .clk(clk),
@@ -77,6 +123,7 @@ module cxltee_security_boundary #(
         .mmio_addr(boot_mmio_addr),
         .mmio_wdata(boot_mmio_wdata),
         .mmio_rdata(boot_mmio_rdata),
+        .root_of_trust_ready(root_of_trust_ready),
         .runtime_measurement_valid(runtime_measurement_valid),
         .iopmp_locked(iopmp_locked),
         .debug_policy_ok(debug_policy_ok),
@@ -118,31 +165,111 @@ module cxltee_security_boundary #(
         .req_source(req_source),
         .req_address(req_address),
         .req_length_bytes(req_length_bytes),
-        .grant(request_grant),
-        .deny(request_deny)
+        .decision_valid(iopmp_decision_valid),
+        .grant(iopmp_decision_grant),
+        .deny(iopmp_decision_deny)
     );
 
     cxltee_key_vault u_key_vault (
         .clk(clk),
         .rst_n(rst_n),
-        .install_valid(key_install_valid),
+        .install_valid(vault_install_valid),
         .install_authorized(control_plane_enable && attestation_authorized),
-        .install_direction(key_install_direction),
-        .install_next(key_install_next),
-        .install_key(key_install_data),
-        .install_accepted(key_install_accepted),
-        .rotate_valid(key_rotate_valid),
+        .install_direction(vault_install_direction),
+        .install_next(vault_install_next),
+        .install_key(vault_install_data),
+        .install_accepted(vault_install_accepted),
+        .rotate_valid(vault_rotate_valid),
         .rotate_direction(key_rotate_direction),
-        .rotate_accepted(key_rotate_accepted),
-        .rotation_error(key_rotation_error),
+        .rotate_accepted(vault_rotate_accepted),
+        .rotate_pair_valid(kdf_rotate_pair_valid),
+        .rotate_pair_accepted(kdf_rotate_pair_accepted),
+        .rotation_error(gpu_rotation_error),
         .security_zeroize(security_zeroize),
         .crypto_direction(crypto_direction),
         .active_key_to_crypto(active_key_to_crypto),
         .active_key_valid(active_key_valid),
+        .active_tx_key(active_tx_key),
+        .active_rx_key(active_rx_key),
+        .active_tx_valid(active_tx_valid),
+        .active_rx_valid(active_rx_valid),
         /* verilator lint_off PINCONNECTEMPTY */
         .any_key_valid(),
         /* verilator lint_on PINCONNECTEMPTY */
-        .both_active_valid(keys_ready)
+        .both_active_valid(gpu_pair_ready)
+    );
+
+    cxltee_ingress_key_vault u_ingress_key_vault (
+        .clk(clk), .rst_n(rst_n),
+        .install_valid(producer_install_valid),
+        .install_authorized(control_plane_enable &&
+                            attestation_authorized),
+        .install_next(producer_install_next),
+        .install_key(producer_install_data),
+        .install_accepted(producer_install_accepted),
+        .rotate_valid(producer_rotate_valid),
+        .rotate_accepted(producer_rotate_accepted),
+        .rotation_error(producer_rotation_error),
+        .security_zeroize(security_zeroize),
+        .active_key(active_producer_key),
+        .active_valid(active_producer_valid)
+    );
+
+    assign gpu_keys_ready = gpu_pair_ready;
+    assign keys_ready = gpu_pair_ready && active_producer_valid;
+
+    always_comb begin
+        // A fabric-ratchet operation owns the vault handoff until it completes;
+        // direct Stage 1 installs cannot interleave with a key generation.
+        producer_install_valid = 1'b0;
+        producer_install_next = key_install_next;
+        producer_install_data = key_install_data;
+        if (kdf_busy) begin
+            vault_install_valid = kdf_key_install_valid;
+            vault_install_direction = kdf_key_install_direction;
+            vault_install_next = kdf_key_install_next;
+            vault_install_data = kdf_key_install_data;
+        end else begin
+            vault_install_valid = key_install_valid &&
+                                  !key_install_producer;
+            vault_install_direction = key_install_direction;
+            vault_install_next = key_install_next;
+            vault_install_data = key_install_data;
+            producer_install_valid = key_install_valid &&
+                                     key_install_producer;
+        end
+        kdf_key_install_accepted = vault_install_accepted;
+        key_install_accepted = !kdf_busy &&
+            (key_install_producer ? producer_install_accepted :
+                                    vault_install_accepted);
+        vault_rotate_valid = key_rotate_valid && !key_rotate_producer &&
+                             !kdf_busy;
+        producer_rotate_valid = key_rotate_valid && key_rotate_producer &&
+                                !kdf_busy;
+        key_rotate_accepted = !kdf_busy &&
+            (key_rotate_producer ? producer_rotate_accepted :
+                                   vault_rotate_accepted);
+    end
+
+    cxltee_cc_fabric_kdf u_cc_fabric_kdf (
+        .clk(clk), .rst_n(rst_n),
+        .seed_valid(kdf_seed_valid), .derive_valid(kdf_derive_valid),
+        .operation_authorized(control_plane_enable && attestation_authorized),
+        .clear_error(kdf_clear_error),
+        .security_zeroize(security_zeroize),
+        .export_master_key(kdf_seed_data),
+        .seed_accepted(kdf_seed_accepted),
+        .derive_accepted(kdf_derive_accepted),
+        .seeded(kdf_seeded), .busy(kdf_busy), .done(kdf_done),
+        .operation_error(kdf_operation_error),
+        .generation(kdf_generation),
+        .key_install_valid(kdf_key_install_valid),
+        .key_install_direction(kdf_key_install_direction),
+        .key_install_next(kdf_key_install_next),
+        .key_install_data(kdf_key_install_data),
+        .key_install_accepted(kdf_key_install_accepted),
+        .key_rotate_pair_valid(kdf_rotate_pair_valid),
+        .key_rotate_pair_accepted(kdf_rotate_pair_accepted)
     );
 
 `ifndef SYNTHESIS
@@ -152,5 +279,22 @@ module cxltee_security_boundary #(
              attestation_authorized && session_ready);
     endproperty
     assert property (grant_implies_complete_trust);
+
+    property raw_iopmp_decision_is_one_hot;
+        @(posedge clk) iopmp_decision_valid |->
+            (iopmp_decision_grant ^ iopmp_decision_deny);
+    endproperty
+    assert property (raw_iopmp_decision_is_one_hot);
+
+    property direct_install_cannot_interleave_with_kdf;
+        @(posedge clk) kdf_busy |-> !key_install_accepted;
+    endproperty
+    assert property (direct_install_cannot_interleave_with_kdf);
+
+    property complete_keys_have_distinct_domains;
+        @(posedge clk) keys_ready |->
+            gpu_pair_ready && active_producer_valid;
+    endproperty
+    assert property (complete_keys_have_distinct_domains);
 `endif
 endmodule

@@ -29,6 +29,7 @@ module cxltee_iopmp #(
     input  logic [SOURCE_WIDTH-1:0]         req_source,
     input  logic [63:0]                     req_address,
     input  logic [31:0]                     req_length_bytes,
+    output logic                            decision_valid,
     output logic                            grant,
     output logic                            deny
 );
@@ -40,9 +41,26 @@ module cxltee_iopmp #(
     logic [63:0] entry_base [ENTRY_COUNT];
     logic [63:0] entry_limit [ENTRY_COUNT];
     logic [SOURCE_COUNT-1:0] entry_source_mask [ENTRY_COUNT];
-    logic range_match;
-    logic [64:0] request_end_extended;
     logic lock_validation_error;
+    logic req_valid_q;
+    logic end_valid_q;
+    logic req_write_q;
+    logic eval_write_q;
+    logic [SOURCE_WIDTH-1:0] req_source_q;
+    logic [SOURCE_WIDTH-1:0] eval_source_q;
+    logic [63:0] req_address_q;
+    logic [63:0] eval_address_q;
+    logic [31:0] req_length_q;
+    logic req_locked_q;
+    logic eval_locked_q;
+    logic req_config_ok_q;
+    logic eval_config_ok_q;
+    logic req_bulk_q;
+    logic eval_bulk_q;
+    logic req_keyed_q;
+    logic eval_keyed_q;
+    logic [64:0] eval_end_q;
+    logic [ENTRY_COUNT-1:0] entry_match;
 
     always_comb begin
         lock_validation_error = 1'b0;
@@ -84,33 +102,94 @@ module cxltee_iopmp #(
     end
 
     always_comb begin
-        request_end_extended = {1'b0, req_address};
-        if (req_length_bytes != 0)
-            request_end_extended = {1'b0, req_address} +
-                                   {33'b0, req_length_bytes} - 65'd1;
-
-        range_match = 1'b0;
-        if (req_length_bytes != 0 && !request_end_extended[64]) begin
+        entry_match = '0;
+        if (end_valid_q && eval_locked_q && eval_config_ok_q &&
+            eval_bulk_q && eval_keyed_q && !eval_end_q[64]) begin
             for (int idx = 0; idx < ENTRY_COUNT; idx = idx + 1) begin
-                if (entry_enable[idx] && entry_source_mask[idx][req_source] &&
-                    (req_write ? entry_allow_write[idx] :
-                                 entry_allow_read[idx]) &&
-                    req_address >= entry_base[idx] &&
-                    request_end_extended[63:0] <= entry_limit[idx])
-                    range_match = 1'b1;
+                entry_match[idx] = entry_enable[idx] &&
+                    entry_source_mask[idx][eval_source_q] &&
+                    (eval_write_q ? entry_allow_write[idx] :
+                                    entry_allow_read[idx]) &&
+                    eval_address_q >= entry_base[idx] &&
+                    eval_end_q[63:0] <= entry_limit[idx];
             end
         end
+    end
 
-        grant = req_valid && policy_locked && !config_error &&
-                bulk_data_enable && keyed && range_match;
-        deny = req_valid && !grant;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            req_valid_q <= 1'b0;
+            end_valid_q <= 1'b0;
+            decision_valid <= 1'b0;
+            grant <= 1'b0;
+            deny <= 1'b0;
+            req_write_q <= 1'b0;
+            req_source_q <= '0;
+            req_address_q <= '0;
+            req_length_q <= '0;
+            req_locked_q <= 1'b0;
+            req_config_ok_q <= 1'b0;
+            req_bulk_q <= 1'b0;
+            req_keyed_q <= 1'b0;
+            eval_write_q <= 1'b0;
+            eval_source_q <= '0;
+            eval_address_q <= '0;
+            eval_locked_q <= 1'b0;
+            eval_config_ok_q <= 1'b0;
+            eval_bulk_q <= 1'b0;
+            eval_keyed_q <= 1'b0;
+            eval_end_q <= '0;
+        end else begin
+            req_valid_q <= req_valid;
+            end_valid_q <= req_valid_q;
+            decision_valid <= end_valid_q;
+            grant <= end_valid_q && (|entry_match);
+            deny <= end_valid_q && !(|entry_match);
+
+            if (req_valid) begin
+                req_write_q <= req_write;
+                req_source_q <= req_source;
+                req_address_q <= req_address;
+                req_length_q <= req_length_bytes;
+                req_locked_q <= policy_locked;
+                req_config_ok_q <= !config_error;
+                req_bulk_q <= bulk_data_enable;
+                req_keyed_q <= keyed;
+            end
+            if (req_valid_q) begin
+                eval_write_q <= req_write_q;
+                eval_source_q <= req_source_q;
+                eval_address_q <= req_address_q;
+                eval_locked_q <= req_locked_q;
+                eval_config_ok_q <= req_config_ok_q;
+                eval_bulk_q <= req_bulk_q;
+                eval_keyed_q <= req_keyed_q;
+                if (req_length_q == 0)
+                    eval_end_q <= {1'b1, 64'h0};
+                else
+                    eval_end_q <= {1'b0, req_address_q} +
+                                  {33'b0, req_length_q} - 65'd1;
+            end
+        end
     end
 
 `ifndef SYNTHESIS
     property grant_requires_complete_policy;
-        @(posedge clk) grant |-> (req_valid && policy_locked && !config_error &&
-                                  bulk_data_enable && keyed && range_match);
+        @(posedge clk) (decision_valid && grant) |->
+                $past(end_valid_q && eval_locked_q && eval_config_ok_q &&
+                      eval_bulk_q && eval_keyed_q && !eval_end_q[64] &&
+                      (|entry_match));
     endproperty
     assert property (grant_requires_complete_policy);
+
+    property decision_outputs_are_one_hot;
+        @(posedge clk) decision_valid |-> (grant ^ deny);
+    endproperty
+    assert property (decision_outputs_are_one_hot);
+
+    property outputs_clear_without_decision;
+        @(posedge clk) !decision_valid |-> (!grant && !deny);
+    endproperty
+    assert property (outputs_clear_without_decision);
 `endif
 endmodule
