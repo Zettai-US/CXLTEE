@@ -200,8 +200,13 @@ def main(argv: list[str] | None = None) -> int:
     errors = validate_ram_report("synthesis", texts["synthesis"])
     errors.extend(validate_ram_report("fitter", texts["fitter"]))
 
+    protected_fitter_text = "\n".join(
+        line
+        for line in texts["fitter"].splitlines()
+        if "u_hdm0_secure_writer" in line
+    )
     for pattern, label in FORBIDDEN_FITTED_NODES:
-        if pattern.search(texts["fitter"]):
+        if pattern.search(protected_fitter_text):
             errors.append(f"forbidden fitted node {label}")
 
     try:

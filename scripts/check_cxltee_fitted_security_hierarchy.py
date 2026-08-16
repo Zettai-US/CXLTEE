@@ -61,8 +61,13 @@ def main() -> int:
         r"record_data\[\d+\]",
         r"Decoder_2~",
     )
+    protected_fit_text = "\n".join(
+        line
+        for line in fit_text.splitlines()
+        if "u_hdm0_secure_writer" in line
+    )
     for pattern in forbidden_fallbacks:
-        if re.search(pattern, fit_text, re.I):
+        if re.search(pattern, protected_fit_text, re.I):
             raise SystemExit(
                 f"FAIL: fitted secure RAM fell back to register/decoder node {pattern}"
             )

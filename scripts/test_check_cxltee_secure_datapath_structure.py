@@ -158,13 +158,15 @@ def fitted_forbidden_node_tables(forbidden_node: str | None = None) -> str:
 
 
 def fitter_report(
-    rams: dict[str, int], *, forbidden_node: str | None = None
+    rams: dict[str, int], *, forbidden_node: str | None = None,
+    extra_line: str | None = None,
 ) -> str:
     return (
         "Fitter Status : Successful\n"
         + fitter_ram_summary(rams)
         + fitter_resource_summary()
         + fitted_forbidden_node_tables(forbidden_node)
+        + ((extra_line + "\n") if extra_line is not None else "")
     )
 
 
@@ -203,6 +205,7 @@ class SecureDatapathStructureTest(unittest.TestCase):
         synthesis_rams: dict[str, int] | None = None,
         fitter_rams: dict[str, int] | None = None,
         forbidden_node: str | None = None,
+        extra_fit_line: str | None = None,
         lifecycle_source: str | None = None,
     ) -> None:
         syn_rams = (
@@ -216,7 +219,9 @@ class SecureDatapathStructureTest(unittest.TestCase):
         reports = {
             f"{PREFIX}.syn.rpt": synthesis_report(syn_rams),
             f"{PREFIX}.fit.rpt": fitter_report(
-                fit_rams, forbidden_node=forbidden_node
+                fit_rams,
+                forbidden_node=forbidden_node,
+                extra_line=extra_fit_line,
             ),
             f"{PREFIX}.sta.rpt": timing_report(
                 lifecycle_source=lifecycle_source
@@ -350,6 +355,16 @@ class SecureDatapathStructureTest(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.write_reports(forbidden_node=node)
                 self.assert_rejected(f"forbidden fitted node {pattern}")
+
+    def test_accepts_unrelated_attestation_mailbox_decoder(self) -> None:
+        self.write_reports(
+            extra_fit_line=(
+                "; top|u_rocket_tee|u_cxltee_trust_control|"
+                "u_attest_mailbox|EnabledDecoder_2~SynDup_29 ;"
+            )
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_rejects_raw_lifecycle_setup_paths_to_secure_ram_write(self) -> None:
         for source in ("secure_zeroize_cxl", "session_valid_dst"):
