@@ -196,19 +196,42 @@ depend only on local registered capacity:
 - AW acceptance is permitted when the local write-address slot is empty;
 - AR acceptance is permitted when the local read-address slot is empty;
 - every accepted address/control payload is copied bit-for-bit into its slot;
-- the IOPMP decision is evaluated for that captured payload and stored as the
-  immutable admission decision for the transaction;
+- the request and the policy state visible at acceptance enter a fixed
+  three-edge classification pipeline;
+- the resulting decision is stored as the immutable admission decision for the
+  transaction;
 - an admitted request is held on the downstream AXI interface until its
   READY handshake completes; and
 - a denied request is consumed locally and completed with `DECERR` using the
   captured ID and length.
 
+The classification latency is fixed:
+
+1. On edge N, an AW or AR handshake captures the complete request plus
+   `policy_locked`, `config_error`, RUN/bulk-enable, keyed/session-ready, and
+   any external fail-closed predicate used by the top-level permit equation.
+2. On edge N+1, the classifier registers the 65-bit inclusive request end and
+   its overflow bit from the captured address and length.
+3. On edge N+2, four policy entries are compared in parallel against the
+   captured start, registered end, source, and operation. A balanced reduction
+   is registered as exactly one decision-valid/grant pair.
+
+If `policy_locked` was false, configuration was erroneous, RUN was false, the
+session was not keyed, length was zero, or end-address overflowed at edge N,
+the N+2 verdict is deny regardless of later state changes. A true locked-policy
+snapshot guarantees that the entry registers cannot change while the request
+is in flight.
+
 The gate remains limited to one outstanding read and one outstanding write,
 matching the current architectural contract. The new registers add latency,
-not a new ordering model. AXI write data remains blocked until the captured AW
-transaction has been classified; it is then either forwarded for the admitted
-transaction or consumed for the denied transaction under the existing
-one-transaction state machine.
+not a new ordering model. The write side uses the explicit states `EMPTY`,
+`CLASSIFY`, `SEND_AW`, `DATA`, and `RESPONSE`. For an admitted write,
+`s_wready` remains low until the captured AW completes its downstream
+`m_awvalid && m_awready` handshake. For a denied write, no downstream AW or W
+valid is asserted; the exact number of W beats is consumed locally before the
+captured ID receives `DECERR`. The read side analogously uses `EMPTY`,
+`CLASSIFY`, `SEND_AR`, and `RESPONSE`, holding the captured AR fields until the
+downstream handshake or synthesizing the exact denied response burst.
 
 CXL-facing READY must not be combinationally dependent on `write_permit`,
 `read_permit`, `m_awready`, `m_arready`, FIFO-full, or any range comparator.
@@ -217,21 +240,22 @@ report. No combinational fall-through or ready bypass is allowed.
 
 ### 4.2 Policy snapshot and lifecycle behavior
 
-The permit decision is sampled exactly once for each accepted AW or AR and is
-stored with the transaction. Later policy, session, key-readiness, or zeroize
-changes cannot convert a denied transaction into an admitted one. An admitted
-transaction may drain after the policy closes, preserving the existing
-transaction-boundary atomicity; subsequent transactions observe the closed
-policy.
+The request and every mutable policy predicate are sampled exactly once for
+each accepted AW or AR at edge N. The verdict is produced only from that
+snapshot and the locked entry bank. Later policy, session, key-readiness, or
+zeroize changes cannot convert a denied transaction into an admitted one. An
+admitted transaction may drain after the policy closes, preserving the
+existing transaction-boundary atomicity; subsequent transactions observe the
+closed policy.
 
 The IOPMP remains fail closed. Its registered decision must include all of the
 existing predicates: locked valid configuration, no configuration error, RUN
 enabled, keyed state, source authorization, operation authorization, nonzero
 length, no end-address overflow, and complete start/end containment in one
-entry. Four entries remain compared in parallel and reduced with a balanced
-OR. The request-end addition and range decision may occupy separate registers
-if the focused synthesis report shows either stage below the required margin;
-the public admission behavior does not change.
+entry. The request-end addition and four-entry range comparison are always
+separate registered stages; there is no single-cycle fallback. Four entries
+are compared in parallel and reduced with a balanced OR before the decision
+register.
 
 Reset clears both address slots, all captured metadata, decision-valid state,
 and outstanding response state. Zeroize or session revocation denies new
@@ -253,8 +277,27 @@ zeroize, and response backpressure independently. It must prove:
 - reset removes every partial transaction without producing an output-valid
   pulse.
 
+The write tests additionally prove that W is blocked until an admitted AW has
+handshaken downstream, denied W never reaches `m_wvalid`, and early or stalled
+downstream B responses cannot retire the wrong write state.
+
 The test must first fail against the current live-ready implementation before
 the RTL is changed.
+
+### 4.4 Targeted post-fit proof
+
+The build emits a dedicated TimeQuest report for paths launched by the
+generated BBS AW/AR request-state registers and captured by the generated
+`fifo_requests_to_mc_top` control registers. The report script uses exact
+hierarchical suffixes discovered in the fitted database, requests full path
+detail, and fails if either endpoint collection is empty.
+
+The timing checker rejects the build if any reported path contains
+`u_hdm0_read_iopmp`, `u_hdm0_write_iopmp`, or the admission permit equations.
+It also rejects a missing, stale, truncated, or endpoint-empty report. This is
+independent of the ordinary worst-ten table: the old feedback topology cannot
+pass merely because another path becomes worse. Global setup/recovery margin
+and hold/removal checks remain mandatory after this structural proof.
 
 ## 5. Workstream C: Register the `mc_top` Request-FIFO Input
 
