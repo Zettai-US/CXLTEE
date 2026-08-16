@@ -1,6 +1,6 @@
 # Seed-1 Migrated Timing-Closure Design
 
-**Status:** Approved design, awaiting written-spec review
+**Status:** Strengthened design approved in discussion, awaiting written-spec review
 
 **Date:** 2026-08-16
 
@@ -25,13 +25,17 @@ Seed 1 is acceptable only when one fresh build proves all of the following:
 2. Hold and removal slack are each at least `0.000 ns`.
 3. Every reported directional routing demand is at most `100%`.
 4. No worst setup path is an unregistered GHASH recurrence.
-5. The fitted hierarchy and the five secure memories satisfy the existing
+5. The previous CXL-BBS request-state to IOPMP to CXL-BBS FIFO feedback path is
+   absent from the fitted critical-path set. CXL-facing AWREADY and ARREADY may
+   depend only on local registered admission capacity, never on the live IOPMP
+   decision or downstream memory-controller ready.
+6. The fitted hierarchy and the five secure memories satisfy the existing
    structural and exact-M20K gates.
-6. The only permitted unconstrained endpoint pairs are the explicitly
+7. The only permitted unconstrained endpoint pairs are the explicitly
    allowlisted virtual diagnostic/status output ports in Section 3. There are
    no unexpected unconstrained inputs, outputs, clocks, or internal secure
    datapath paths.
-7. The build completes assembly and emits a fresh SOF plus a complete seed-1
+8. The build completes assembly and emits a fresh SOF plus a complete seed-1
    signoff archive with hashes and reports.
 
 Seed 17 must not start until seed 1 passes every gate. Seed 17 is independent
@@ -57,6 +61,16 @@ Eight of the ten worst setup paths are on CXL BBS / `mc_top` request ingress:
 three remain within generated BBS request logic and five terminate in the
 editable `mc_top` request FIFO. The other two cross the K2 AES key expansion
 from `key_round[2]` to `round_keys[4][30]` and `round_keys[10][30]`.
+
+The single worst path is more specific than the original diagnosis. It starts
+at the generated CXL BBS read-request state, passes through the combinational
+read IOPMP range comparison and admission-ready equation, then returns into the
+generated CXL request FIFO control. Enabling only the downstream `mc_top`
+request register cannot guarantee removal of this loop: it can shorten the
+downstream-ready portion, but the live policy decision still participates in
+the CXL-facing ARREADY/AWREADY response. The strengthened design therefore
+inserts a transaction-holding admission boundary before relying on the
+downstream FIFO register.
 
 The report also contains seven setup and seven hold endpoint pairs associated
 with five top-level outputs:
@@ -169,7 +183,80 @@ will cover:
 
 These are proof tests, not permissive parsing tests: ambiguous evidence fails.
 
-## 4. Workstream B: Register the `mc_top` Request-FIFO Input
+## 4. Workstream B: Registered CXL Admission and IOPMP Decision
+
+### 4.1 Remove the live policy/ready feedback loop
+
+`cxltee_axi_admission_gate` currently computes CXL-facing AWREADY and ARREADY
+from the live IOPMP permit and downstream AWREADY/ARREADY. This allows a path
+from generated CXL request state, through the 64-bit range logic, back into
+generated CXL FIFO control. The revised gate makes the CXL-facing handshake
+depend only on local registered capacity:
+
+- AW acceptance is permitted when the local write-address slot is empty;
+- AR acceptance is permitted when the local read-address slot is empty;
+- every accepted address/control payload is copied bit-for-bit into its slot;
+- the IOPMP decision is evaluated for that captured payload and stored as the
+  immutable admission decision for the transaction;
+- an admitted request is held on the downstream AXI interface until its
+  READY handshake completes; and
+- a denied request is consumed locally and completed with `DECERR` using the
+  captured ID and length.
+
+The gate remains limited to one outstanding read and one outstanding write,
+matching the current architectural contract. The new registers add latency,
+not a new ordering model. AXI write data remains blocked until the captured AW
+transaction has been classified; it is then either forwarded for the admitted
+transaction or consumed for the denied transaction under the existing
+one-transaction state machine.
+
+CXL-facing READY must not be combinationally dependent on `write_permit`,
+`read_permit`, `m_awready`, `m_arready`, FIFO-full, or any range comparator.
+This requirement is checked both statically in RTL and in the fitted path
+report. No combinational fall-through or ready bypass is allowed.
+
+### 4.2 Policy snapshot and lifecycle behavior
+
+The permit decision is sampled exactly once for each accepted AW or AR and is
+stored with the transaction. Later policy, session, key-readiness, or zeroize
+changes cannot convert a denied transaction into an admitted one. An admitted
+transaction may drain after the policy closes, preserving the existing
+transaction-boundary atomicity; subsequent transactions observe the closed
+policy.
+
+The IOPMP remains fail closed. Its registered decision must include all of the
+existing predicates: locked valid configuration, no configuration error, RUN
+enabled, keyed state, source authorization, operation authorization, nonzero
+length, no end-address overflow, and complete start/end containment in one
+entry. Four entries remain compared in parallel and reduced with a balanced
+OR. The request-end addition and range decision may occupy separate registers
+if the focused synthesis report shows either stage below the required margin;
+the public admission behavior does not change.
+
+Reset clears both address slots, all captured metadata, decision-valid state,
+and outstanding response state. Zeroize or session revocation denies new
+transactions immediately through the policy predicate while preserving the
+stored verdict of a transaction already accepted at the defined boundary.
+
+### 4.3 Admission verification
+
+A black-box AXI test will vary CXL-valid, downstream-ready, policy permit,
+zeroize, and response backpressure independently. It must prove:
+
+- AW and AR payloads remain stable and bit-exact while downstream stalls;
+- no accepted request is lost, duplicated, reordered, or reclassified;
+- CXL-facing READY does not change in response to a same-cycle permit or
+  downstream-ready toggle when local slot occupancy is unchanged;
+- denied reads and writes complete locally with the original ID and `DECERR`;
+- policy closure after acceptance does not alter the stored decision;
+- policy closure before acceptance prevents forwarding; and
+- reset removes every partial transaction without producing an output-valid
+  pulse.
+
+The test must first fail against the current live-ready implementation before
+the RTL is changed.
+
+## 5. Workstream C: Register the `mc_top` Request-FIFO Input
 
 The active common package currently sets
 `MCTOP_REG_ON_REQFIFO_INPUT_EN = 0`. The implementation will enable the
@@ -198,14 +285,14 @@ A static check will pin the production parameter to `1`. Before editing, the
 implementation step must inspect the existing dirty worktree diff for
 `ddr_mc_top_common_pkg.sv` and preserve any user-owned changes.
 
-This register directly targets five of the ten worst paths. It cannot directly
-rewrite the three generated BBS-internal paths, but it is expected to reduce
-their sink fanout and placement pressure. If those paths remain critical after
-the registered boundary is fitted, Section 7 governs the next action.
+This register directly targets five of the ten worst paths and complements the
+CXL-facing admission boundary. It is not relied upon to remove the live
+IOPMP-ready loop. If request paths remain critical after both boundaries are
+fitted, Section 8 governs the next action.
 
-## 5. Workstream C: Retimeable K2 Key Expansion with Fail-Closed Zeroization
+## 6. Workstream D: Retimeable K2 Key Expansion with Fail-Closed Zeroization
 
-### 5.1 State split
+### 6.1 State split
 
 The K2 AES key-expansion registers are currently held under asynchronous clear,
 and the fitter reports that `HAS_ASYNCH_CLEAR` prevents useful retiming. We will
@@ -229,7 +316,7 @@ clock. The local core clock is therefore a reset/zeroize availability
 requirement. If the clock is stopped, access remains denied by the asynchronous
 control gate and scrub completes when the clock resumes.
 
-### 5.2 Functional requirements
+### 6.2 Functional requirements
 
 The revised key expansion must preserve:
 
@@ -245,7 +332,7 @@ The revised key expansion must preserve:
 The implementation must not add an SDC exception to the K2 path. Success is a
 real register/retiming result in the same 400 MHz domain.
 
-### 5.3 Verification and physical proof
+### 6.3 Verification and physical proof
 
 Targeted tests will assert reset and zeroize:
 
@@ -261,13 +348,19 @@ operation. Static/fitter evidence must show that the K2 round-key storage no
 longer carries the asynchronous-clear retiming restriction. If the fitter still
 reports `HAS_ASYNCH_CLEAR` on these registers, this workstream has not passed.
 
-## 6. Implementation Boundaries
+## 7. Implementation Boundaries
 
 The intended files are narrowly scoped:
 
 - `scripts/check_cxltee_ghash_timing.py` and its tests for UCP proof;
 - the active QSF only as an input to exact virtual-pin validation, not for new
   wildcard exceptions;
+- `hardware_test_design/common/rv64/cxltee_axi_admission_gate.sv`, its focused
+  testbench, and the top-level policy/request wiring for the registered
+  admission boundary;
+- `hardware_test_design/common/rv64/cxltee_iopmp.sv` only where required to
+  express a captured-request decision; the lock-once policy register contract
+  is unchanged;
 - `hardware_test_design/common/mc_top/ddr_mc_top_common_pkg.sv` for the existing
   FIFO-register enable;
 - request-FIFO / `mc_top` tests and static checks;
@@ -279,21 +372,23 @@ Generated CXL/BBS RTL, clock frequency, secure-memory geometry, public register
 maps, firmware ABI, SPDM behavior, and no-bounce-buffer data semantics are out
 of scope.
 
-## 7. Congestion and Escalation Policy
+## 8. Congestion and Escalation Policy
 
-The first fit uses only the three logical changes above. It does not add a
+The first fit uses only the four logical changes above. It does not add a
 LogicLock region or placement assignment speculatively.
 
 After a fresh seed-1 fit:
 
 1. If timing and routing pass, no floorplan is added.
-2. If the request ingress remains critical but the endpoint has moved into
-   editable `mc_top` logic, a narrow placement study may cover only the request
-   FIFO/register neighborhood.
-3. If K2 remains critical and its asynchronous-clear restriction is gone, a
+2. If the old CXL-to-IOPMP-to-CXL path remains, the structural checker or
+   admission boundary is wrong; fix that before any placement study.
+3. If the request ingress remains critical but the endpoint has moved entirely
+   between editable registered stages, a narrow placement study may cover only
+   the admission and request-FIFO neighborhoods.
+4. If K2 remains critical and its asynchronous-clear restriction is gone, a
    narrow placement study may cover only that AES instance and its local key
    schedule.
-4. If the remaining worst path is wholly within generated BBS logic, we collect
+5. If the remaining worst path is wholly within generated BBS logic, we collect
    the path and congestion evidence and stop before editing generated IP or
    inventing an exception.
 
@@ -301,43 +396,47 @@ Any floorplan proposal requires a separate evidence-backed design amendment.
 Seed changes are not an escalation mechanism; seed 17 begins only after seed 1
 already passes.
 
-## 8. Validation Order
+## 9. Validation Order
 
 Validation proceeds in this order so cheap semantic failures stop expensive
 Quartus runs:
 
 1. Add failing UCP parser/policy tests from the real report, then make them
    pass.
-2. Add failing request-FIFO register tests, enable the existing register, and
+2. Add failing registered-admission tests, remove the live policy/ready loop,
+   and make the AXI preservation and local-`DECERR` tests pass.
+3. Add failing request-FIFO register tests, enable the existing register, and
    make the sequence/backpressure tests pass.
-3. Add failing K2 lifecycle tests, implement the state split, and make all AES
+4. Add failing K2 lifecycle tests, implement the state split, and make all AES
    KATs and zeroization tests pass.
-4. Run the complete RTL suite, trust-control lint, firmware checks, secure-boot
+5. Run the complete RTL suite, trust-control lint, firmware checks, secure-boot
    checks, memory checks, MMIO checks, and QSF/pin checks.
-5. Run fresh synthesis and re-prove hierarchy, exact secure M20Ks, release-RAM
+6. Run fresh synthesis and re-prove hierarchy, exact secure M20Ks, release-RAM
    geometry, and area.
-6. Launch the official detached seed-1 build. Run the structural, timing,
+7. Launch the official detached seed-1 build. Run the structural, timing,
    routing, UCP, and freshness gates before accepting assembly output.
-7. Only after seed 1 passes, run seed 17 through the same gates.
-8. Record the selected SOF SHA-256, seed, input inventory hash, timing summary,
+8. Only after seed 1 passes, run seed 17 through the same gates.
+9. Record the selected SOF SHA-256, seed, input inventory hash, timing summary,
    routing demand, UCP classification, exact memory rows, and signoff archive.
 
 No existing SOF is relabeled as fresh, and a synthesis success is not reported
 as a timing or hardware success.
 
-## 9. Alternatives Considered
+## 10. Alternatives Considered
 
-### Recommended: all three targeted changes
+### Recommended: registered admission plus all existing targeted changes
 
-Repairing the proof checker, enabling the request register, and restructuring
-K2 zeroization addresses the observed failures at their source. It also keeps
-the 400 MHz and security contracts intact.
+Registering and snapshotting admission removes the measured CXL/IOPMP feedback
+path by construction. Repairing the proof checker, enabling the downstream
+request register, and restructuring K2 zeroization address the remaining
+observed failures while keeping the 400 MHz and security contracts intact.
 
-### FIFO register only
+### Downstream FIFO register without registered admission
 
-This is the smallest RTL change and may improve most critical paths, but it
-leaves two measured K2 paths and the retiming restriction unresolved. It also
-does not repair signoff evidence. It is insufficient as the complete iteration.
+This is smaller, but it only shortens the memory-controller side. It does not
+guarantee removal of the live IOPMP decision from CXL-facing READY and may spend
+another full Quartus run rediscovering the same feedback topology. It is
+rejected as the sole request-path fix.
 
 ### Floorplan or seed search only
 
@@ -351,7 +450,7 @@ Lowering the clock, applying multicycle constraints, or masking synchronous
 data paths would change or weaken the signoff contract without fixing the
 logic. This is rejected.
 
-## 10. Completion Boundary
+## 11. Completion Boundary
 
 This iteration is complete only after both seed 1 and seed 17 independently
 pass the same semantic, structural, timing, routing, UCP, and freshness gates,
