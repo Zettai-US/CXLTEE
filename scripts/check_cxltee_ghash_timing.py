@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Iterable
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 import re
 import sys
@@ -48,6 +50,57 @@ QSF_INPUT_ASSIGNMENTS = (
     "HEX_FILE|IP_FILE|MIF_FILE|QIP_FILE|QSYS_FILE|SDC_FILE|SYSTEMVERILOG_FILE|"
     "TCL_SCRIPT_FILE|VERILOG_FILE|VHDL_FILE"
 )
+VIRTUAL_OUTPUT_PORTS = frozenset(
+    {
+        "pll_lock_o",
+        "cxl_cold_rst_n",
+        "cxl_warm_rst_n",
+        "tee_key_ready",
+        "crypto_ready",
+    }
+)
+UCP_ROLE_SPECS = {
+    "pll_lock": ("pll_lock_o", r"tennm_pll~pll_e_reg__nff$"),
+    "cold_reset": (
+        "cxl_cold_rst_n",
+        r"cxl_pld_core_cold_sync\|dreg\[1\]$",
+    ),
+    "warm_reset": (
+        "cxl_warm_rst_n",
+        r"cxl_pld_core_warm_sync\|dreg\[1\](?:~SynDup)?$",
+    ),
+    "tee_key_ready": ("tee_key_ready", r"u_rocket_tee\|tee_key_ready$"),
+    "crypto_ingress": (
+        "crypto_ready",
+        r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
+        r"u_ingress_key_vault\|active_valid$",
+    ),
+    "crypto_tx": (
+        "crypto_ready",
+        r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
+        r"u_key_vault\|tx_active_valid$",
+    ),
+    "crypto_rx": (
+        "crypto_ready",
+        r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
+        r"u_key_vault\|rx_active_valid$",
+    ),
+}
+UCP_SOURCE_PATTERNS = {
+    target: tuple(
+        pattern
+        for role_target, pattern in UCP_ROLE_SPECS.values()
+        if role_target == target
+    )
+    for target in VIRTUAL_OUTPUT_PORTS
+}
+
+
+@dataclass(frozen=True)
+class UcpPair:
+    source: str
+    target: str
+    clock: str
 
 
 class ReportError(ValueError):
@@ -184,31 +237,381 @@ def count_setup_ghash_recurrences(
 
 
 def parse_unconstrained_summary_counts(text: str) -> tuple[int, int]:
-    """Return summed setup and hold pair counts from an UCP summary."""
-    pattern = re.compile(
-        r";\s*(?:Paths from Unconstrained Input Ports \(Pairs-Only\)|"
-        r"Paths to Unconstrained Output Ports \(Pairs-Only\))\s*;\s*"
-        r"(\d+)\s*;\s*(\d+)\s*;",
-        re.I,
+    """Return counts from complete, heading-delimited canonical UCP summaries."""
+    expected_properties = (
+        "Illegal Clocks",
+        "Unconstrained Clocks",
+        "Unconstrained Input Ports",
+        "Paths from Unconstrained Input Ports (Pairs-Only)",
+        "Unconstrained Output Ports",
+        "Paths to Unconstrained Output Ports (Pairs-Only)",
     )
-    matches = pattern.findall(text)
-    if not matches:
+    summaries: list[tuple[tuple[int, int], ...]] = []
+    state = "outside"
+    rows: list[tuple[str, int, int]] = []
+    border_shape: tuple[int, ...] | None = None
+    title_border_shape: tuple[int, ...] | None = None
+    previous_line = ""
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        preceding_line = previous_line
+        previous_line = stripped
+        fields = _semicolon_fields(line)
+        field_widths = _semicolon_field_widths(line)
+        if fields == ["Unconstrained Paths Summary"]:
+            if state != "outside":
+                raise ReportError("truncated unconstrained-path summary section")
+            title_border = _quartus_border_shape(preceding_line)
+            if (
+                title_border is None
+                or len(title_border) != 1
+                or title_border[0] < len("Unconstrained Paths Summary")
+                or field_widths != title_border
+            ):
+                raise ReportError(
+                    "malformed unconstrained-path summary structure"
+                )
+            state = "column_border"
+            title_border_shape = title_border
+            rows = []
+            continue
+        if state == "outside":
+            continue
+        if not stripped:
+            continue
+        if state == "column_border":
+            border_shape = _quartus_border_shape(stripped)
+            if (
+                border_shape is None
+                or len(border_shape) != 3
+                or any(width < 3 for width in border_shape)
+            ):
+                raise ReportError(
+                    "malformed unconstrained-path summary structure"
+                )
+            state = "header"
+            continue
+        if state == "header":
+            if fields is None or [field.lower() for field in fields] != [
+                "property",
+                "setup",
+                "hold",
+            ]:
+                raise ReportError("malformed unconstrained-path summary header")
+            header_widths = field_widths
+            state = "header_border"
+            continue
+        if state == "header_border":
+            if (
+                _quartus_border_shape(stripped) != border_shape
+                or header_widths != border_shape
+            ):
+                raise ReportError(
+                    "malformed unconstrained-path summary structure"
+                )
+            state = "rows"
+            continue
+        closing_border = _quartus_border_shape(stripped)
+        if closing_border is not None:
+            if closing_border != border_shape:
+                raise ReportError(
+                    "malformed unconstrained-path summary structure"
+                )
+            if title_border_shape != (
+                sum(border_shape) + len(border_shape) - 1,
+            ):
+                raise ReportError(
+                    "malformed unconstrained-path summary structure"
+                )
+            if tuple(row[0] for row in rows) != expected_properties:
+                raise ReportError("malformed unconstrained-path summary property order")
+            summaries.append(tuple((row[1], row[2]) for row in rows))
+            rows = []
+            state = "outside"
+            continue
+        if fields is None:
+            raise ReportError("malformed unconstrained-path summary structure")
+        if len(fields) != 3 or not fields[1].isdigit() or not fields[2].isdigit():
+            raise ReportError("malformed unconstrained-path summary row")
+        if field_widths != border_shape:
+            raise ReportError("malformed unconstrained-path summary structure")
+        rows.append((fields[0], int(fields[1]), int(fields[2])))
+
+    if state != "outside":
+        raise ReportError("truncated unconstrained-path summary section")
+    if not summaries:
         raise ReportError("truncated unconstrained-path endpoint report")
-    return (
-        sum(int(setup) for setup, _ in matches),
-        sum(int(hold) for _, hold in matches),
-    )
+    canonical = set(summaries)
+    if len(canonical) != 1:
+        raise ReportError("conflicting unconstrained-path summaries")
+    summary = next(iter(canonical))
+    expected_counts = ((0, 0), (0, 0), (0, 0), (0, 0), (5, 5))
+    if summary[:5] != expected_counts:
+        property_index = next(
+            index
+            for index, expected in enumerate(expected_counts)
+            if summary[index] != expected
+        )
+        raise ReportError(
+            "unconstrained-path summary property mismatch for "
+            f"{expected_properties[property_index]}"
+        )
+    if summary[3] != (0, 0):
+        raise ReportError("unconstrained input pair count must be zero")
+    return summary[5]
+
+
+def _semicolon_fields(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if not stripped.startswith(";") or not stripped.endswith(";"):
+        return None
+    return [field.strip() for field in stripped[1:-1].split(";")]
+
+
+def _semicolon_field_widths(line: str) -> tuple[int, ...] | None:
+    stripped = line.strip()
+    if not stripped.startswith(";") or not stripped.endswith(";"):
+        return None
+    return tuple(len(field) for field in stripped[1:-1].split(";"))
+
+
+def _quartus_border_shape(line: str) -> tuple[int, ...] | None:
+    if re.fullmatch(r"\+(?:-{3,}\+)+", line) is None:
+        return None
+    return tuple(len(segment) for segment in line[1:-1].split("+"))
+
+
+def parse_ucp_pair_tables(text: str) -> tuple[tuple[UcpPair, ...], tuple[UcpPair, ...]]:
+    """Parse exact Quartus Setup/Hold pairs-only output-port tables."""
+    tables: dict[str, list[UcpPair]] = {}
+    analysis: str | None = None
+    state = "outside"
+    seen_analyses: set[str] = set()
+    complete_analyses: set[str] = set()
+    border_shape: tuple[int, ...] | None = None
+    title_border_shape: tuple[int, ...] | None = None
+    previous_line = ""
+
+    for line in text.splitlines():
+        stripped = line.strip()
+        preceding_line = previous_line
+        previous_line = stripped
+        fields = _semicolon_fields(line)
+        field_widths = _semicolon_field_widths(line)
+        if fields in (["Setup Analysis"], ["Hold Analysis"]):
+            if analysis is not None and state != "done":
+                if state == "rows":
+                    raise ReportError(
+                        f"missing {analysis} unconstrained pair table terminator"
+                    )
+                if state == "header":
+                    raise ReportError(
+                        "missing exact From ; To ; From Clocks header"
+                    )
+                raise ReportError(
+                    f"incomplete {analysis} analysis section before new analysis"
+                )
+            next_analysis = fields[0].split()[0]
+            if next_analysis in seen_analyses:
+                raise ReportError(f"duplicate {next_analysis} analysis section")
+            analysis = next_analysis
+            seen_analyses.add(analysis)
+            state = "analysis"
+            continue
+        if analysis is None:
+            continue
+        if fields == ["Paths to Unconstrained Output Ports (Pairs-Only)"]:
+            if analysis in tables:
+                raise ReportError(
+                    f"duplicate unconstrained pair table in {analysis} analysis"
+                )
+            title_border = _quartus_border_shape(preceding_line)
+            if (
+                state != "analysis"
+                or title_border is None
+                or len(title_border) != 1
+                or title_border[0]
+                < len("Paths to Unconstrained Output Ports (Pairs-Only)")
+                or field_widths != title_border
+            ):
+                raise ReportError(
+                    f"malformed {analysis} unconstrained pair table structure"
+                )
+            tables[analysis] = []
+            title_border_shape = title_border
+            state = "column_border"
+            continue
+        if state == "column_border":
+            if not stripped:
+                continue
+            border_shape = _quartus_border_shape(stripped)
+            if (
+                border_shape is None
+                or len(border_shape) != 3
+                or any(width < 3 for width in border_shape)
+            ):
+                raise ReportError(
+                    f"malformed {analysis} unconstrained pair table structure"
+                )
+            state = "header"
+            continue
+        if state == "header":
+            if not stripped:
+                continue
+            if fields is None:
+                raise ReportError(
+                    f"malformed {analysis} unconstrained pair table structure"
+                )
+            if fields != ["From", "To", "From Clocks"]:
+                raise ReportError("missing exact From ; To ; From Clocks header")
+            header_widths = field_widths
+            state = "header_border"
+            continue
+        if state == "header_border":
+            if not stripped:
+                continue
+            if (
+                _quartus_border_shape(stripped) != border_shape
+                or header_widths != border_shape
+            ):
+                raise ReportError(
+                    f"malformed {analysis} unconstrained pair table structure"
+                )
+            state = "rows"
+            continue
+        if state != "rows":
+            continue
+        if fields is None:
+            if not stripped:
+                continue
+            closing_border = _quartus_border_shape(stripped)
+            if closing_border is not None:
+                if closing_border != border_shape or not tables[analysis]:
+                    raise ReportError(
+                        f"malformed {analysis} unconstrained pair table structure"
+                    )
+                if title_border_shape != (
+                    sum(border_shape) + len(border_shape) - 1,
+                ):
+                    raise ReportError(
+                        f"malformed {analysis} unconstrained pair table structure"
+                    )
+                state = "done"
+                complete_analyses.add(analysis)
+                continue
+            if stripped.startswith("+") or stripped.endswith("+"):
+                raise ReportError(
+                    f"malformed {analysis} unconstrained pair table structure"
+                )
+            raise ReportError(
+                f"malformed unconstrained pair row in {analysis} analysis"
+            )
+        if len(fields) == 1:
+            raise ReportError(
+                f"missing {analysis} unconstrained pair table terminator"
+            )
+        if len(fields) != 3 or any(not field for field in fields):
+            raise ReportError(
+                f"malformed unconstrained pair row in {analysis} analysis"
+            )
+        if field_widths != border_shape:
+            raise ReportError(
+                f"malformed {analysis} unconstrained pair table structure"
+            )
+        pair = UcpPair(*fields)
+        pair_key = (pair.source, pair.target)
+        if any((row.source, row.target) == pair_key for row in tables[analysis]):
+            raise ReportError(
+                f"duplicate unconstrained pair in {analysis} analysis: "
+                f"{pair.source} -> {pair.target}"
+            )
+        tables[analysis].append(pair)
+
+    if analysis is not None and state == "header":
+        raise ReportError("missing exact From ; To ; From Clocks header")
+    if analysis is not None and state in ("column_border", "header_border"):
+        raise ReportError(
+            f"malformed {analysis} unconstrained pair table structure"
+        )
+    if analysis is not None and state == "rows":
+        raise ReportError(
+            f"missing {analysis} unconstrained pair table terminator"
+        )
+    if analysis is not None and state == "analysis":
+        raise ReportError(f"incomplete {analysis} analysis section at EOF")
+    for required in ("Setup", "Hold"):
+        if required not in seen_analyses:
+            raise ReportError(f"missing {required} unconstrained pair table")
+        if required not in tables:
+            raise ReportError(f"missing {required} unconstrained pair table")
+        if required not in complete_analyses or not tables[required]:
+            raise ReportError(f"truncated {required} unconstrained pair table")
+    return tuple(tables["Setup"]), tuple(tables["Hold"])
+
+
+def validate_virtual_output_policy(
+    setup_pairs: tuple[UcpPair, ...], hold_pairs: tuple[UcpPair, ...]
+) -> None:
+    """Require the same seven reviewed virtual-output pairs in both analyses."""
+    for analysis, pairs in (("Setup", setup_pairs), ("Hold", hold_pairs)):
+        targets = {pair.target for pair in pairs}
+        if targets != VIRTUAL_OUTPUT_PORTS:
+            raise ReportError(
+                f"virtual output target set mismatch in {analysis} analysis"
+            )
+        if len(pairs) != 7:
+            raise ReportError(
+                f"unreviewed unconstrained pair count in {analysis} analysis: "
+                f"expected exactly 7, found {len(pairs)}"
+            )
+        roles: list[str] = []
+        for pair in pairs:
+            patterns = UCP_SOURCE_PATTERNS[pair.target]
+            matches = sum(
+                re.search(pattern, pair.source) is not None for pattern in patterns
+            )
+            if matches != 1:
+                raise ReportError(
+                    f"source is not approved for {pair.target} in {analysis} "
+                    f"analysis: {pair.source}"
+                )
+            matching_roles = [
+                role
+                for role, (target, pattern) in UCP_ROLE_SPECS.items()
+                if target == pair.target and re.search(pattern, pair.source) is not None
+            ]
+            if len(matching_roles) != 1:
+                raise ReportError(
+                    f"unconstrained pair has ambiguous role in {analysis} "
+                    f"analysis: {pair.source} -> {pair.target}"
+                )
+            roles.append(matching_roles[0])
+        role_counts = {role: roles.count(role) for role in UCP_ROLE_SPECS}
+        if set(roles) != set(UCP_ROLE_SPECS) or any(
+            count != 1 for count in role_counts.values()
+        ):
+            missing = sorted(role for role, count in role_counts.items() if count == 0)
+            duplicate = sorted(role for role, count in role_counts.items() if count > 1)
+            raise ReportError(
+                f"unconstrained role set mismatch in {analysis} analysis: "
+                f"missing={missing}, duplicate={duplicate}"
+            )
+    setup_set = set(setup_pairs)
+    hold_set = set(hold_pairs)
+    if setup_set != hold_set:
+        raise ReportError("Setup and Hold unconstrained pair sets differ")
 
 
 def validate_unconstrained_evidence(
     sta_text: str, endpoint_text: str
-) -> list[tuple[str, str]]:
+) -> tuple[tuple[UcpPair, ...], tuple[UcpPair, ...]]:
     sta_setup, sta_hold = parse_unconstrained_summary_counts(sta_text)
     endpoint_setup, endpoint_hold = parse_unconstrained_summary_counts(endpoint_text)
-    tables = parse_setup_path_tables(endpoint_text)
-    rows = [row for _, table_rows in tables for row in table_rows]
+    setup_pairs, hold_pairs = parse_ucp_pair_tables(endpoint_text)
     if (
-        endpoint_setup != len(rows)
+        endpoint_setup != len(setup_pairs)
+        or endpoint_hold != len(hold_pairs)
         or sta_setup != endpoint_setup
         or sta_hold != endpoint_hold
     ):
@@ -216,9 +619,10 @@ def validate_unconstrained_evidence(
             "unconstrained-path evidence count mismatch: "
             f"STA-setup={sta_setup}, STA-hold={sta_hold}, "
             f"endpoint-setup={endpoint_setup}, endpoint-hold={endpoint_hold}, "
-            f"rows={len(rows)}"
+            f"setup-rows={len(setup_pairs)}, hold-rows={len(hold_pairs)}"
         )
-    return rows
+    validate_virtual_output_policy(setup_pairs, hold_pairs)
+    return setup_pairs, hold_pairs
 
 
 def parse_tcl_commands(text: str) -> list[tuple[int, str]]:
@@ -393,6 +797,259 @@ def project_owned_sdc_inputs(repo_root: Path) -> list[Path]:
         if referenced.is_file():
             sources.add(referenced)
     return sorted(sources)
+
+
+def _normalize_simple_tcl_word(
+    word: str, *, allow_glob: bool = False
+) -> str | None:
+    """Normalize one substitution-free Tcl word used as a QSF selector."""
+    if len(word) >= 2 and (
+        (word[0] == "{" and word[-1] == "}")
+        or (word[0] == '"' and word[-1] == '"')
+    ):
+        value = word[1:-1]
+    elif any(character in word for character in "{}\""):
+        return None
+    else:
+        value = word
+    if not value or any(character.isspace() for character in value):
+        return None
+    if any(character in value for character in "$\\{}\""):
+        return None
+    if not allow_glob and any(character in value for character in "[]"):
+        return None
+    if allow_glob and any(
+        character in value.replace("[*]", "") for character in "[]"
+    ):
+        return None
+    return value
+
+
+def validate_virtual_pin_assignments(repo_root: Path) -> None:
+    """Require literal, unique QSF evidence for the five reviewed UCP ports."""
+    qsf = repo_root / "hardware_test_design" / "cxltyp2_ed.qsf"
+    if not qsf.is_file():
+        raise ReportError(f"missing active QSF {qsf}")
+    tcl_word = r'(?:\{[^{}\s]*\}|"[^"\s]*"|\S+)'
+    assignment_re = re.compile(
+        rf"^\s*set_instance_assignment\s+-name\s+VIRTUAL_PIN\s+({tcl_word})\s+"
+        rf"-to\s+({tcl_word})\s+-entity\s+({tcl_word})\s*$",
+        re.I,
+    )
+    approved_assignments: dict[str, list[tuple[str, str, int]]] = {
+        target: [] for target in VIRTUAL_OUTPUT_PORTS
+    }
+    for line_number, line in enumerate(
+        qsf.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+    ):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if re.search(r"(?:^|\s)-name\s+VIRTUAL_PIN\b", line, re.I) is None:
+            continue
+        match = assignment_re.fullmatch(line)
+        if match is None:
+            raise ReportError(
+                f"malformed or dynamic VIRTUAL_PIN assignment "
+                f"in {qsf}:{line_number}"
+            )
+        raw_state, raw_target, raw_entity = match.groups()
+        state = _normalize_simple_tcl_word(raw_state)
+        parsed_target = _normalize_simple_tcl_word(raw_target, allow_glob=True)
+        entity = _normalize_simple_tcl_word(raw_entity)
+        if state is None or parsed_target is None or entity is None:
+            raise ReportError(
+                f"dynamic VIRTUAL_PIN assignment in {qsf}:{line_number}"
+            )
+        overlapping_targets = sorted(
+            target
+            for target in VIRTUAL_OUTPUT_PORTS
+            if fnmatchcase(target, parsed_target)
+        )
+        if parsed_target not in VIRTUAL_OUTPUT_PORTS:
+            if overlapping_targets:
+                raise ReportError(
+                    f"VIRTUAL_PIN selector {parsed_target} overlaps approved target "
+                    f"in {qsf}:{line_number}: {overlapping_targets}"
+                )
+            continue
+        target = parsed_target
+        if state.upper() == "OFF":
+            raise ReportError(
+                f"VIRTUAL_PIN OFF assignment in {qsf}:{line_number}: {target}"
+            )
+        if state.upper() != "ON":
+            raise ReportError(
+                f"malformed VIRTUAL_PIN assignment for {target} "
+                f"in {qsf}:{line_number}"
+            )
+        if entity != "rv64_cxl_fpga_top":
+            raise ReportError(
+                f"VIRTUAL_PIN assignment for {target} has wrong entity "
+                f"in {qsf}:{line_number}"
+            )
+        approved_assignments[target].append((state, entity, line_number))
+    for target in sorted(VIRTUAL_OUTPUT_PORTS):
+        count = len(approved_assignments[target])
+        if count == 0:
+            raise ReportError(f"missing exact VIRTUAL_PIN assignment for {target}")
+        if count != 1:
+            raise ReportError(
+                f"duplicate exact VIRTUAL_PIN assignments for {target}: {count}"
+            )
+
+
+def _strip_sv_comments(text: str) -> str:
+    def blank(match: re.Match[str]) -> str:
+        return "".join("\n" if character == "\n" else " " for character in match.group())
+
+    without_blocks = re.sub(r"/\*.*?\*/", blank, text, flags=re.S)
+    return re.sub(r"//[^\n]*", blank, without_blocks)
+
+
+def _colon_closes_ternary(text: str, colon_offset: int) -> bool:
+    prefix = text[:colon_offset]
+    prefix = re.sub(r'"(?:\\.|[^"\\])*"', "", prefix)
+    prefix = re.sub(
+        r"\b(?:\d+)?'[sS]?[bBoOdDhH][0-9a-fA-F_xXzZ?]+",
+        "",
+        prefix,
+    )
+    pending_ternaries = 0
+    for index, character in enumerate(prefix):
+        if character == ";":
+            pending_ternaries = 0
+        elif character == "?":
+            pending_ternaries += 1
+        elif character == ":" and pending_ternaries:
+            previous = prefix[index - 1] if index else ""
+            following = prefix[index + 1] if index + 1 < len(prefix) else ""
+            if previous != ":" and following != ":":
+                pending_ternaries -= 1
+    return pending_ternaries > 0
+
+
+def validate_static_virtual_output_sources(repo_root: Path) -> None:
+    """Validate the source equations that intentionally drive virtual outputs."""
+    source_dir = repo_root / "hardware_test_design" / "common" / "rv64"
+    rv64_top = source_dir / "rv64_cxl_top.sv"
+    boundary = source_dir / "cxltee_security_boundary.sv"
+    if not rv64_top.is_file() or not boundary.is_file():
+        raise ReportError("missing CXLTEE virtual-output source RTL")
+
+    rv64_text = rv64_top.read_text(encoding="utf-8", errors="replace")
+    clean_rv64 = _strip_sv_comments(rv64_text)
+    crypto_assign_re = re.compile(
+        r"\bassign\s+crypto_ready\s*=\s*trust_keys_ready\s*;"
+    )
+    crypto_assignments = list(
+        re.finditer(r"\bassign\s+crypto_ready\s*=", clean_rv64)
+    )
+    exact_crypto = list(crypto_assign_re.finditer(clean_rv64))
+    if len(crypto_assignments) != 1 or len(exact_crypto) != 1:
+        raise ReportError(
+            "rv64_cxl_top.sv must contain exactly one "
+            "assign crypto_ready = trust_keys_ready; source equation"
+        )
+
+    marker = "// Key derivation state machine"
+    if rv64_text.count(marker) != 1:
+        raise ReportError("missing unique Key derivation state machine marker")
+    marker_offset = rv64_text.index(marker) + len(marker)
+    crypto_offset = exact_crypto[0].start()
+    if marker_offset >= crypto_offset:
+        raise ReportError("crypto_ready assignment must follow key derivation state")
+    owner_region = clean_rv64[marker_offset:crypto_offset]
+    always_ff_re = re.compile(
+        r"\balways_ff\s*@\s*\([^)]*\)\s*begin\b"
+    )
+    expected_owner_re = re.compile(
+        r"always_ff\s*@\s*\(\s*posedge\s+sys_clk\s+or\s+"
+        r"negedge\s+sys_rst_n\s*\)\s*begin\b"
+    )
+    blocks: list[tuple[int, int, str]] = []
+    for always_ff in always_ff_re.finditer(owner_region):
+        block_start = marker_offset + always_ff.start()
+        begin_start = marker_offset + always_ff.end() - len("begin")
+        depth = 0
+        block_end: int | None = None
+        for token in re.finditer(r"\bbegin\b|\bend\b", clean_rv64[begin_start:]):
+            if token.group() == "begin":
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0:
+                    block_end = begin_start + token.end()
+                    break
+        if block_end is None or block_end > crypto_offset:
+            raise ReportError("truncated always_ff block in key derivation state")
+        blocks.append((block_start, block_end, always_ff.group()))
+
+    unambiguous_tee_write_re = re.compile(
+        r"(?:(?P<prefix>\+\+|--)\s*(?P<prefix_signal>tee_key_ready)\b|"
+        r"(?P<signal>tee_key_ready)\b\s*"
+        r"(?P<operator><<<=|>>>=|<<=|>>=|\+=|-=|\*=|/=|%=|&=|\|=(?!>)|\^=|"
+        r"=(?!=|>)|\+\+|--))"
+    )
+    tee_writes = [
+        (
+            match.start("prefix_signal")
+            if match.group("prefix_signal") is not None
+            else match.start("signal"),
+            match.group("prefix") or match.group("operator"),
+        )
+        for match in unambiguous_tee_write_re.finditer(clean_rv64)
+    ]
+    nonblocking_tee_write_re = re.compile(
+        r"(?:\A|(?P<delimiter>[;:])|\bbegin\b|\belse\b|\))\s*"
+        r"(?P<signal>tee_key_ready)\b\s*(?P<operator><=)"
+    )
+    for match in nonblocking_tee_write_re.finditer(clean_rv64):
+        if (
+            match.group("delimiter") == ":"
+            and _colon_closes_ternary(clean_rv64, match.start("delimiter"))
+        ):
+            continue
+        offset = match.start("signal")
+        prefix = clean_rv64[:offset]
+        if prefix.count("(") == prefix.count(")"):
+            tee_writes.append((offset, match.group("operator")))
+    tee_owners = [
+        block
+        for block in blocks
+        if any(block[0] <= offset < block[1] for offset, _ in tee_writes)
+    ]
+    if len(tee_owners) != 1:
+        raise ReportError("tee_key_ready must have exactly one tee_key_ready always_ff owner")
+    owner_start, owner_end, owner_header = tee_owners[0]
+    if expected_owner_re.fullmatch(owner_header) is None:
+        raise ReportError(
+            "tee_key_ready always_ff owner must use sys_clk and asynchronous sys_rst_n"
+        )
+    if any(
+        not (owner_start <= offset < owner_end)
+        for offset, _ in tee_writes
+    ):
+        raise ReportError(
+            "tee_key_ready assignment exists outside its unique always_ff owner"
+        )
+    if not tee_writes or any(operator != "<=" for _, operator in tee_writes):
+        raise ReportError("all tee_key_ready assignments must be nonblocking")
+
+    clean_boundary = _strip_sv_comments(
+        boundary.read_text(encoding="utf-8", errors="replace")
+    )
+    exact_keys = re.findall(
+        r"\bassign\s+keys_ready\s*=\s*gpu_pair_ready\s*&&\s*"
+        r"active_producer_valid\s*;",
+        clean_boundary,
+    )
+    all_keys = re.findall(r"\bassign\s+keys_ready\s*=", clean_boundary)
+    if len(exact_keys) != 1 or len(all_keys) != 1:
+        raise ReportError(
+            "cxltee_security_boundary.sv must contain exactly one keys_ready "
+            "source equation using gpu_pair_ready && active_producer_valid"
+        )
 
 
 def dynamic_timing_exception_reason(command: str) -> str | None:
@@ -663,9 +1320,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         slacks = parse_worst_slacks(texts["sta.summary"])
         setup_tables = validate_sta_report(texts["sta.rpt"])
-        unconstrained_rows = validate_unconstrained_evidence(
+        setup_ucp_pairs, hold_ucp_pairs = validate_unconstrained_evidence(
             texts["sta.rpt"], texts[UNCONSTRAINED_SUFFIX]
         )
+        validate_virtual_pin_assignments(repo_root)
+        validate_static_virtual_output_sources(repo_root)
         fit_summary_usage = validate_fitter_report(texts["fit.summary"])
         fit_report_usage = validate_fitter_report(texts["fit.rpt"])
         alm_used, alm_total, alm_percent = max(
@@ -696,12 +1355,6 @@ def main(argv: list[str] | None = None) -> int:
             violations.append(
                 f"{kind} slack {slacks[kind]:.3f} ns is below {minimum:.3f} ns"
             )
-    for source, target in unconstrained_rows:
-        path = f"{source}|{target}".lower()
-        if any(name.lower() in path for name in PROTECTED_HIERARCHIES):
-            violations.append(
-                f"unconstrained secure datapath: {source} -> {target}"
-            )
     violations.extend(timing_exception_violations(repo_root))
     for key, demand in routing_demands.items():
         if demand > 100:
@@ -729,6 +1382,11 @@ def main(argv: list[str] | None = None) -> int:
         print("CXLTEE_GHASH_TIMING_GATE=FAIL", file=sys.stderr)
         return 1
 
+    print(
+        "CXLTEE_UCP allowed_virtual_ports=5 "
+        f"setup_pairs={len(setup_ucp_pairs)} hold_pairs={len(hold_ucp_pairs)} "
+        "unexpected=0"
+    )
     print("CXLTEE_GHASH_TIMING_GATE=PASS")
     return 0
 

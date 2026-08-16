@@ -54,6 +54,93 @@ PROTECTED_HIERARCHIES = (
 )
 EXCEPTION_COMMANDS = ("set_false_path", "set_multicycle_path 2")
 EXCEPTION_SELECTORS = ("-from", "-through", "-to")
+ALLOWED_UCP_PAIRS = (
+    ("top|tennm_pll~pll_e_reg__nff", "pll_lock_o"),
+    ("top|cxl_pld_core_cold_sync|dreg[1]", "cxl_cold_rst_n"),
+    ("top|cxl_pld_core_warm_sync|dreg[1]~SynDup", "cxl_warm_rst_n"),
+    ("u_rocket_tee|tee_key_ready", "tee_key_ready"),
+    (
+        "u_rocket_tee|u_cxltee_trust_control|u_boundary|"
+        "u_ingress_key_vault|active_valid",
+        "crypto_ready",
+    ),
+    (
+        "u_rocket_tee|u_cxltee_trust_control|u_boundary|"
+        "u_key_vault|tx_active_valid",
+        "crypto_ready",
+    ),
+    (
+        "u_rocket_tee|u_cxltee_trust_control|u_boundary|"
+        "u_key_vault|rx_active_valid",
+        "crypto_ready",
+    ),
+)
+VIRTUAL_OUTPUT_PORTS = tuple(sorted({target for _, target in ALLOWED_UCP_PAIRS}))
+
+
+def quartus_table_borders(
+    header: tuple[str, ...], rows: tuple[tuple[str, ...], ...]
+) -> tuple[str, str]:
+    widths = tuple(
+        max(len(row[column]) for row in (header,) + rows) + 2
+        for column in range(len(header))
+    )
+    column_border = "+" + "+".join("-" * width for width in widths) + "+\n"
+    title_border = "+" + "-" * (sum(widths) + len(widths) - 1) + "+\n"
+    return title_border, column_border
+
+
+def quartus_table_row(fields: tuple[str, ...], border: str) -> str:
+    widths = tuple(len(segment) for segment in border.strip()[1:-1].split("+"))
+    return ";" + ";".join(
+        f" {field:<{width - 2}} " for field, width in zip(fields, widths)
+    ) + ";\n"
+
+
+SUMMARY_TITLE_BORDER = "+" + "-" * 66 + "+\n"
+SUMMARY_COLUMN_BORDER = (
+    "+" + "-" * 51 + "+" + "-" * 7 + "+" + "-" * 6 + "+\n"
+)
+PAIR_TITLE_BORDER, PAIR_COLUMN_BORDER = quartus_table_borders(
+    ("From", "To", "From Clocks"),
+    tuple((source, target, "coreclk") for source, target in ALLOWED_UCP_PAIRS),
+)
+PAIR_HEADER_ROW = quartus_table_row(("From", "To", "From Clocks"), PAIR_COLUMN_BORDER)
+
+
+def virtual_pin_assignments(
+    ports: tuple[str, ...] = VIRTUAL_OUTPUT_PORTS,
+) -> str:
+    return "".join(
+        "set_instance_assignment -name VIRTUAL_PIN ON "
+        f"-to {port} -entity rv64_cxl_fpga_top\n"
+        for port in ports
+    )
+
+
+def write_static_ucp_sources(repo_root: Path) -> tuple[Path, Path]:
+    source_dir = repo_root / "hardware_test_design" / "common" / "rv64"
+    source_dir.mkdir(parents=True, exist_ok=True)
+    rv64_top = source_dir / "rv64_cxl_top.sv"
+    rv64_top.write_text(
+        "module rv64_cxl_top;\n"
+        "// Key derivation state machine\n"
+        "always_ff @(posedge sys_clk or negedge sys_rst_n) begin\n"
+        "    if (!sys_rst_n) tee_key_ready <= 1'b0;\n"
+        "    else tee_key_ready <= trust_keys_ready;\n"
+        "end\n"
+        "assign crypto_ready = trust_keys_ready;\n"
+        "endmodule\n",
+        encoding="utf-8",
+    )
+    boundary = source_dir / "cxltee_security_boundary.sv"
+    boundary.write_text(
+        "module cxltee_security_boundary;\n"
+        "assign keys_ready = gpu_pair_ready && active_producer_valid;\n"
+        "endmodule\n",
+        encoding="utf-8",
+    )
+    return rv64_top, boundary
 
 
 def timing_summary(*, setup: float = 0.250, hold: float = 0.050,
@@ -75,7 +162,7 @@ def timing_report(
     recurrence: bool = False,
     found: int = 10,
     row_count: int | None = None,
-    unconstrained_count: int = 0,
+    ucp_pair_count: int = len(ALLOWED_UCP_PAIRS),
 ) -> str:
     if row_count is None:
         row_count = found
@@ -98,18 +185,20 @@ def timing_report(
         + "\n\nPath #1: Setup slack is 0.250\n"
     )
     report += (
-        "\n; Unconstrained Paths Summary                                      ;\n"
-        "+---------------------------------------------------+-------+------+\n"
-        "; Property                                          ; Setup ; Hold ;\n"
-        "+---------------------------------------------------+-------+------+\n"
-        "; Illegal Clocks                                    ; 0     ; 0    ;\n"
+        "\n"
+        + SUMMARY_TITLE_BORDER
+        + "; Unconstrained Paths Summary                                      ;\n"
+        + SUMMARY_COLUMN_BORDER
+        + "; Property                                          ; Setup ; Hold ;\n"
+        + SUMMARY_COLUMN_BORDER
+        + "; Illegal Clocks                                    ; 0     ; 0    ;\n"
         "; Unconstrained Clocks                              ; 0     ; 0    ;\n"
         "; Unconstrained Input Ports                         ; 0     ; 0    ;\n"
-        "; Paths from Unconstrained Input Ports (Pairs-Only) ; "
-        f"{unconstrained_count}     ; {unconstrained_count}    ;\n"
-        "; Unconstrained Output Ports                        ; 0     ; 0    ;\n"
-        "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 0     ; 0    ;\n"
-        "+---------------------------------------------------+-------+------+\n"
+        "; Paths from Unconstrained Input Ports (Pairs-Only) ; 0     ; 0    ;\n"
+        "; Unconstrained Output Ports                        ; 5     ; 5    ;\n"
+        "; Paths to Unconstrained Output Ports (Pairs-Only)  ; "
+        f"{ucp_pair_count}     ; {ucp_pair_count}    ;\n"
+        + SUMMARY_COLUMN_BORDER
     )
     return report
 
@@ -179,62 +268,81 @@ def fit_report(
     )
 
 
-def unconstrained_paths_report(endpoint: str | None = None) -> str:
-    """Model the detailed TimeQuest report_ucp artifact used by the gate.
-
-    The intended post-STA Tcl contract is:
-      report_ucp -panel_name {CXLTEE Unconstrained Paths} \
-          -file cxltyp2_ed.sta.unconstrained.rpt
-
-    Omitting ``-summary`` makes TimeQuest include detailed path panels.  Their
-    endpoint rows use the same ``Summary of Paths`` schema captured in the
-    current cxltyp2_ed.sta.rpt, rather than an invented From/To/Path Count
-    table.
-    """
-    count = 1 if endpoint is not None else 0
-    report = (
-        "; Unconstrained Paths Summary ;\n"
-        "; Property ; Setup ; Hold ;\n"
-        "; Illegal Clocks ; 0 ; 0 ;\n"
-        "; Unconstrained Clocks ; 0 ; 0 ;\n"
-        "; Unconstrained Input Ports ; 0 ; 0 ;\n"
-        "; Paths from Unconstrained Input Ports (Pairs-Only) ; "
-        f"{count} ; {count} ;\n"
-        "; Unconstrained Output Ports ; 0 ; 0 ;\n"
-        "; Paths to Unconstrained Output Ports (Pairs-Only) ; 0 ; 0 ;\n"
+def unconstrained_paths_report(
+    pairs: tuple[tuple[str, str], ...] = ALLOWED_UCP_PAIRS,
+) -> str:
+    """Model the Quartus Pro 25.1 report_ucp virtual-output artifact."""
+    count = len(pairs)
+    summary = (
+        SUMMARY_TITLE_BORDER
+        + quartus_table_row(("Unconstrained Paths Summary",), SUMMARY_TITLE_BORDER)
+        + SUMMARY_COLUMN_BORDER
+        + quartus_table_row(("Property", "Setup", "Hold"), SUMMARY_COLUMN_BORDER)
+        + SUMMARY_COLUMN_BORDER
+        + quartus_table_row(("Illegal Clocks", "0", "0"), SUMMARY_COLUMN_BORDER)
+        + quartus_table_row(
+            ("Unconstrained Clocks", "0", "0"), SUMMARY_COLUMN_BORDER
+        )
+        + quartus_table_row(
+            ("Unconstrained Input Ports", "0", "0"), SUMMARY_COLUMN_BORDER
+        )
+        + quartus_table_row(
+            ("Paths from Unconstrained Input Ports (Pairs-Only)", "0", "0"),
+            SUMMARY_COLUMN_BORDER,
+        )
+        + quartus_table_row(
+            ("Unconstrained Output Ports", "5", "5"), SUMMARY_COLUMN_BORDER
+        )
+        + quartus_table_row(
+            (
+                "Paths to Unconstrained Output Ports (Pairs-Only)",
+                str(count),
+                str(count),
+            ),
+            SUMMARY_COLUMN_BORDER,
+        )
+        + SUMMARY_COLUMN_BORDER
     )
-    if endpoint is None:
-        return report
-    return report + (
-        "Report Timing: Found 1 setup paths (0 violated).  "
-        "Worst case slack is 0.000\n\n"
-        "; Summary of Paths ;\n"
-        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ; "
-        "Relationship ; Clock Skew ; Data Delay ;\n"
-        f"; 0.000 ; top|unconstrained_source ; top|{endpoint} ; "
-        "<none> ; coreclk ; 0.000 ; 0.000 ; 0.000 ;\n"
+    output_rows = "".join(
+        f"; {port} ; intentional virtual output ;\n"
+        for port in VIRTUAL_OUTPUT_PORTS
     )
+    pair_title_border, pair_column_border = quartus_table_borders(
+        ("From", "To", "From Clocks"),
+        tuple((source, target, "coreclk") for source, target in pairs),
+    )
+    pair_rows = "".join(
+        quartus_table_row((source, target, "coreclk"), pair_column_border)
+        for source, target in pairs
+    )
+    analyses = ""
+    for analysis in ("Setup", "Hold"):
+        analyses += (
+            f"; {analysis} Analysis ;\n"
+            "; Unconstrained Output Ports ;\n"
+            "; Output Port ; Comment ;\n"
+            f"{output_rows}"
+            + pair_title_border
+            + quartus_table_row(
+                ("Paths to Unconstrained Output Ports (Pairs-Only)",),
+                pair_title_border,
+            )
+            + pair_column_border
+            + quartus_table_row(
+                ("From", "To", "From Clocks"), pair_column_border
+            )
+            + pair_column_border
+            + f"{pair_rows}"
+            + pair_column_border
+        )
+    return summary + analyses
 
 
-def unconstrained_two_category_report() -> str:
-    """Nonzero input/output unconstrained paths, with hold tracked separately."""
-    return (
-        "; Unconstrained Paths Summary ;\n"
-        "; Property ; Setup ; Hold ;\n"
-        "; Illegal Clocks ; 0 ; 0 ;\n"
-        "; Unconstrained Clocks ; 0 ; 0 ;\n"
-        "; Unconstrained Input Ports ; 0 ; 0 ;\n"
-        "; Paths from Unconstrained Input Ports (Pairs-Only) ; 1 ; 2 ;\n"
-        "; Unconstrained Output Ports ; 0 ; 0 ;\n"
-        "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 2 ;\n"
-        "Report Timing: Found 3 setup paths (0 violated).  "
-        "Worst case slack is 0.000\n\n"
-        "; Summary of Paths ;\n"
-        "; Slack ; From Node ; To Node ; Launch Clock ; Latch Clock ;\n"
-        "; 0.000 ; top|input_source ; top|ordinary_sink0 ; <none> ; coreclk ;\n"
-        "; 0.000 ; top|ordinary_source ; top|output_sink1 ; coreclk ; <none> ;\n"
-        "; 0.000 ; top|ordinary_source ; top|output_sink2 ; coreclk ; <none> ;\n"
-    )
+def pair_closing_border_offset(text: str, analysis: str) -> int:
+    position = text.index(f"; {analysis} Analysis ;")
+    for _ in range(3):
+        position = text.index(PAIR_COLUMN_BORDER, position + 1)
+    return position
 
 
 def secure_ram_table(*, fitted: bool) -> str:
@@ -276,10 +384,15 @@ class TimingGateTest(unittest.TestCase):
         self.sdc.write_text(
             "create_clock -period 2.5 [get_ports clk]\n", encoding="utf-8"
         )
-        (self.repo_root / "hardware_test_design" / "cxltyp2_ed.qsf").write_text(
+        self.qsf = self.repo_root / "hardware_test_design" / "cxltyp2_ed.qsf"
+        self.qsf.write_text(
             "set_global_assignment -name SDC_FILE "
-            "./constraints/cxltyp2_ed.sdc\n",
+            "./constraints/cxltyp2_ed.sdc\n"
+            + virtual_pin_assignments(),
             encoding="utf-8",
+        )
+        self.rv64_top, self.security_boundary = write_static_ucp_sources(
+            self.repo_root
         )
         self.source = self.report_dir / "security_input.sv"
         self.source.write_text("module security_input; endmodule\n", encoding="utf-8")
@@ -298,25 +411,22 @@ class TimingGateTest(unittest.TestCase):
         recurrence: bool = False,
         alm_used: int = 840,
         alm_total: int = 1000,
-        unconstrained: str | None = None,
-        unconstrained_summary_count: int | None = None,
+        ucp_pairs: tuple[tuple[str, str], ...] = ALLOWED_UCP_PAIRS,
         route_demands: dict[tuple[str, str], int] | None = None,
         route_summary_demands: dict[tuple[str, str], int] | None = None,
         extra_route_samples: tuple[tuple[str, str, int], ...] = (),
         malformed_route: bool = False,
     ) -> None:
-        if unconstrained_summary_count is None:
-            unconstrained_summary_count = 1 if unconstrained is not None else 0
         contents = {
             f"{PREFIX}.sta.summary": timing_summary(
                 setup=setup, hold=hold, recovery=recovery, removal=removal
             ),
             f"{PREFIX}.sta.rpt": timing_report(
                 recurrence=recurrence,
-                unconstrained_count=unconstrained_summary_count,
+                ucp_pair_count=len(ucp_pairs),
             ),
             f"{PREFIX}.{UNCONSTRAINED_SUFFIX}": unconstrained_paths_report(
-                unconstrained
+                ucp_pairs
             ),
             f"{PREFIX}.fit.summary": fit_summary(used=alm_used, total=alm_total),
             f"{PREFIX}.fit.rpt": fit_report(
@@ -334,6 +444,9 @@ class TimingGateTest(unittest.TestCase):
             os.utime(path, (200, 200))
         os.utime(self.source, (100, 100))
         os.utime(self.sdc, (100, 100))
+        os.utime(self.qsf, (100, 100))
+        os.utime(self.rv64_top, (100, 100))
+        os.utime(self.security_boundary, (100, 100))
 
     def run_checker(self, *extra_args: str, use_source: bool = True) -> subprocess.CompletedProcess[str]:
         command = [
@@ -369,6 +482,8 @@ class TimingGateTest(unittest.TestCase):
             "removal=0.025 ns",
             "ALM=84.00%",
             "residual_ghash_recurrences=0",
+            "CXLTEE_UCP allowed_virtual_ports=5 setup_pairs=7 "
+            "hold_pairs=7 unexpected=0",
             "CXLTEE_GHASH_TIMING_GATE=PASS",
         ):
             self.assertIn(expected, result.stdout)
@@ -386,48 +501,572 @@ class TimingGateTest(unittest.TestCase):
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_rejects_unconstrained_secure_writer_path(self) -> None:
-        self.write_reports(unconstrained="u_hdm0_secure_writer|line_hold")
-        self.assert_rejected("unconstrained secure datapath")
+    def test_deduplicates_identical_repeated_full_sta_ucp_summary(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        text = report.read_text(encoding="utf-8")
+        summary = text[text.index(SUMMARY_TITLE_BORDER) :]
+        report.write_text(text + summary, encoding="utf-8")
+        os.utime(report, (200, 200))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("setup_pairs=7 hold_pairs=7 unexpected=0", result.stdout)
 
-    def test_rejects_nonzero_unconstrained_summary_with_zero_endpoint_rows(self) -> None:
-        self.write_reports(unconstrained_summary_count=1)
-        self.assert_rejected("unconstrained-path evidence count mismatch")
-
-    def test_rejects_zero_unconstrained_summary_with_named_secure_endpoint(self) -> None:
-        self.write_reports(
-            unconstrained="u_hdm0_secure_writer|line_hold",
-            unconstrained_summary_count=0,
+    def test_rejects_conflicting_repeated_full_sta_ucp_summaries(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        text = report.read_text(encoding="utf-8")
+        summary = text[text.index(SUMMARY_TITLE_BORDER) :].replace(
+            "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 7     ; 7    ;",
+            "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 6     ; 6    ;",
         )
-        self.assert_rejected("unconstrained-path evidence count mismatch")
+        report.write_text(text + summary, encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("conflicting unconstrained-path summaries")
 
-    def test_sums_input_and_output_unconstrained_counts_and_checks_hold(self) -> None:
-        report = unconstrained_two_category_report()
-        for suffix in ("sta.rpt", UNCONSTRAINED_SUFFIX):
-            path = self.report_dir / f"{PREFIX}.{suffix}"
-            path.write_text(report if suffix == UNCONSTRAINED_SUFFIX else (
-                timing_report().split("; Unconstrained Paths Summary", 1)[0]
-                + report
-            ), encoding="utf-8")
-            os.utime(path, (200, 200))
+    def test_rejects_appended_bare_ucp_summary_heading(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8")
+            + "\n; Unconstrained Paths Summary ;\n",
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
+        self.assert_rejected("malformed unconstrained-path summary structure")
+
+    def test_rejects_malformed_content_and_fake_ucp_summary_border(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        text = report.read_text(encoding="utf-8")
+        terminator = "+---------------------------------------------------+-------+------+\n"
+        summary_start = text.index("; Unconstrained Paths Summary")
+        terminator_offset = text.index(terminator, summary_start)
+        terminator_offset = text.index(
+            terminator, terminator_offset + len(terminator)
+        )
+        terminator_offset = text.index(
+            terminator, terminator_offset + len(terminator)
+        )
+        report.write_text(
+            text[:terminator_offset]
+            + "MALFORMED SUMMARY CONTENT WITHOUT SEMICOLONS\n"
+            + "+NOT-A-QUARTUS-TABLE-TERMINATOR\n"
+            + text[terminator_offset + len(terminator) :],
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
+        self.assert_rejected("malformed unconstrained-path summary structure")
+
+    def test_rejects_undersized_or_wrong_shape_summary_borders(self) -> None:
+        baseline = (self.report_dir / f"{PREFIX}.sta.rpt").read_text(
+            encoding="utf-8"
+        )
+        summary_start = baseline.index("; Unconstrained Paths Summary")
+        title_border = baseline.rfind(SUMMARY_TITLE_BORDER, 0, summary_start)
+        column_borders = []
+        position = summary_start
+        for _ in range(3):
+            position = baseline.index(SUMMARY_COLUMN_BORDER, position)
+            column_borders.append(position)
+            position += len(SUMMARY_COLUMN_BORDER)
+        mutations = [(title_border, len(SUMMARY_TITLE_BORDER))] + [
+            (offset, len(SUMMARY_COLUMN_BORDER)) for offset in column_borders
+        ]
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        for offset, length in mutations:
+            with self.subTest(offset=offset):
+                report.write_text(
+                    baseline[:offset] + "+-+\n" + baseline[offset + length :],
+                    encoding="utf-8",
+                )
+                os.utime(report, (200, 200))
+                self.assert_rejected("malformed unconstrained-path summary structure")
+        geometry_mutations = {
+            "wrong_title_width": baseline.replace(
+                SUMMARY_TITLE_BORDER, "+" + "-" * 67 + "+\n", 1
+            ),
+            "consistent_wrong_column_widths": baseline.replace(
+                SUMMARY_COLUMN_BORDER,
+                "+" + "-" * 52 + "+" + "-" * 7 + "+" + "-" * 6 + "+\n",
+            ),
+        }
+        for mutation, text in geometry_mutations.items():
+            with self.subTest(mutation=mutation):
+                report.write_text(text, encoding="utf-8")
+                os.utime(report, (200, 200))
+                self.assert_rejected("malformed unconstrained-path summary structure")
+        report.write_text(baseline, encoding="utf-8")
+
+    def test_rejects_unreviewed_source(self) -> None:
+        pairs = ALLOWED_UCP_PAIRS + (("top|unreviewed_reg", "crypto_ready"),)
+        self.write_reports(ucp_pairs=pairs)
+        self.assert_rejected("unreviewed unconstrained pair")
+
+    def test_rejects_wrong_source_for_allowlisted_port(self) -> None:
+        pairs = list(ALLOWED_UCP_PAIRS)
+        pairs[0] = ("top|wrong_pll_register", "pll_lock_o")
+        self.write_reports(ucp_pairs=tuple(pairs))
+        self.assert_rejected("source is not approved for pll_lock_o")
+
+    def test_rejects_duplicate_semantic_role_under_different_prefix(self) -> None:
+        pairs = list(ALLOWED_UCP_PAIRS)
+        pairs[-1] = (
+            "different_prefix|u_rocket_tee|u_cxltee_trust_control|u_boundary|"
+            "u_key_vault|tx_active_valid",
+            "crypto_ready",
+        )
+        self.write_reports(ucp_pairs=tuple(pairs))
+        self.assert_rejected("unconstrained role set mismatch")
+
+    def test_rejects_allowlisted_port_assigned_virtual_pin_off(self) -> None:
+        self.qsf.write_text(
+            self.qsf.read_text(encoding="utf-8").replace(
+                "VIRTUAL_PIN ON -to pll_lock_o",
+                "VIRTUAL_PIN OFF -to pll_lock_o",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("VIRTUAL_PIN OFF assignment")
+
+    def test_allows_unrelated_live_style_virtual_pin_assignments(self) -> None:
+        self.qsf.write_text(
+            self.qsf.read_text(encoding="utf-8")
+            + "set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* "
+            "-entity rv64_cxl_fpga_top\n"
+            "set_instance_assignment -name VIRTUAL_PIN ON -to heartbeat[*] "
+            "-entity rv64_cxl_fpga_top\n"
+            "set_instance_assignment -name VIRTUAL_PIN ON -to debug_dmactive "
+            "-entity rv64_cxl_fpga_top\n",
+            encoding="utf-8",
+        )
         result = self.run_checker()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_rejects_hold_count_mismatch_even_when_setup_totals_match(self) -> None:
-        endpoint = unconstrained_two_category_report()
-        sta = endpoint.replace(
-            "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 2 ;",
-            "; Paths to Unconstrained Output Ports (Pairs-Only) ; 2 ; 1 ;",
-        )
-        (self.report_dir / f"{PREFIX}.sta.rpt").write_text(
-            timing_report().split("; Unconstrained Paths Summary", 1)[0] + sta,
+    def test_rejects_wildcard_in_place_of_approved_exact_assignment(self) -> None:
+        self.qsf.write_text(
+            self.qsf.read_text(encoding="utf-8").replace(
+                "set_instance_assignment -name VIRTUAL_PIN ON -to crypto_ready "
+                "-entity rv64_cxl_fpga_top\n",
+                "set_instance_assignment -name VIRTUAL_PIN ON -to *_ready "
+                "-entity rv64_cxl_fpga_top\n",
+            ),
             encoding="utf-8",
         )
-        (self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}").write_text(
-            endpoint, encoding="utf-8"
+        self.assert_rejected("overlaps approved target")
+
+    def test_rejects_overlapping_or_dynamic_virtual_pin_selectors(self) -> None:
+        baseline = self.qsf.read_text(encoding="utf-8")
+        cases = (
+            (
+                "set_instance_assignment -name VIRTUAL_PIN OFF -to crypto_* "
+                "-entity rv64_cxl_fpga_top\n",
+                "overlaps approved target",
+            ),
+            (
+                "set_instance_assignment -name VIRTUAL_PIN OFF -to $target "
+                "-entity rv64_cxl_fpga_top\n",
+                "dynamic VIRTUAL_PIN assignment",
+            ),
+            (
+                "set_instance_assignment -name VIRTUAL_PIN ON -to debug_only "
+                "-entity $entity\n",
+                "dynamic VIRTUAL_PIN assignment",
+            ),
         )
-        for suffix in ("sta.rpt", UNCONSTRAINED_SUFFIX):
-            os.utime(self.report_dir / f"{PREFIX}.{suffix}", (200, 200))
+        for assignment, expected in cases:
+            with self.subTest(assignment=assignment):
+                self.qsf.write_text(baseline + assignment, encoding="utf-8")
+                self.assert_rejected(expected)
+        self.qsf.write_text(baseline, encoding="utf-8")
+
+    def test_rejects_duplicate_pair_in_each_analysis(self) -> None:
+        for analysis in ("Setup", "Hold"):
+            with self.subTest(analysis=analysis):
+                self.write_reports()
+                report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+                text = report.read_text(encoding="utf-8")
+                end = pair_closing_border_offset(text, analysis)
+                row = quartus_table_row(
+                    (
+                        "top|tennm_pll~pll_e_reg__nff",
+                        "pll_lock_o",
+                        "coreclk",
+                    ),
+                    PAIR_COLUMN_BORDER,
+                )
+                report.write_text(text[:end] + row + text[end:], encoding="utf-8")
+                os.utime(report, (200, 200))
+                self.assert_rejected(
+                    f"duplicate unconstrained pair in {analysis} analysis"
+                )
+
+    def test_rejects_hold_clock_change_for_matching_pair(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        text = report.read_text(encoding="utf-8")
+        hold_start = text.index("; Hold Analysis ;")
+        clock_offset = text.index("coreclk", hold_start)
+        report.write_text(
+            text[:clock_offset]
+            + "aux_clk"
+            + text[clock_offset + len("coreclk") :],
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
+        self.assert_rejected("Setup and Hold unconstrained pair sets differ")
+
+    def test_rejects_changed_keys_ready_source_equation(self) -> None:
+        self.security_boundary.write_text(
+            self.security_boundary.read_text(encoding="utf-8").replace(
+                "gpu_pair_ready && active_producer_valid",
+                "gpu_pair_ready || active_producer_valid",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("keys_ready source equation")
+
+    def test_rejects_changed_crypto_ready_source_equation(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "assign crypto_ready = keys_valid;",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("assign crypto_ready = trust_keys_ready")
+
+    def test_allows_unrelated_always_ff_between_marker_and_crypto_ready(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "// Key derivation state machine\n",
+                "// Key derivation state machine\n"
+                "always_ff @(posedge sys_clk or negedge sys_rst_n) begin\n"
+                "    if (!sys_rst_n) unrelated_state <= 1'b0;\n"
+                "    else unrelated_state <= !unrelated_state;\n"
+                "end\n",
+            ),
+            encoding="utf-8",
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_second_tee_key_ready_always_ff_owner(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "always_ff @(posedge aux_clk) begin\n"
+                "    tee_key_ready <= aux_ready;\n"
+                "end\n"
+                "assign crypto_ready = trust_keys_ready;",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("exactly one tee_key_ready always_ff owner")
+
+    def test_rejects_compound_or_increment_second_tee_key_ready_owner(self) -> None:
+        baseline = self.rv64_top.read_text(encoding="utf-8")
+        for write in ("tee_key_ready |= aux_ready;", "tee_key_ready++;"):
+            with self.subTest(write=write):
+                self.rv64_top.write_text(
+                    baseline.replace(
+                        "assign crypto_ready = trust_keys_ready;",
+                        "always_ff @(posedge aux_clk) begin\n"
+                        f"    {write}\n"
+                        "end\n"
+                        "assign crypto_ready = trust_keys_ready;",
+                    ),
+                    encoding="utf-8",
+                )
+                self.assert_rejected("exactly one tee_key_ready always_ff owner")
+        self.rv64_top.write_text(baseline, encoding="utf-8")
+
+    def test_rejects_tee_key_ready_write_after_case_label(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "always_ff @(posedge aux_clk) begin\n"
+                "    case (mode)\n"
+                "        \"?\": tee_key_ready <= aux_ready;\n"
+                "    endcase\n"
+                "end\n"
+                "assign crypto_ready = trust_keys_ready;",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("exactly one tee_key_ready always_ff owner")
+
+    def test_allows_tee_key_ready_comparison_outside_owner(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "always_comb begin\n"
+                "    comparison_only = (tee_key_ready <= aux_ready);\n"
+                "    ternary_comparison = flag ? 1'b0 : "
+                "tee_key_ready <= aux_ready;\n"
+                "end\n"
+                "assign crypto_ready = trust_keys_ready;",
+            ),
+            encoding="utf-8",
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_tee_key_ready_assignment_outside_owner(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "if (escape_ready) tee_key_ready <= 1'b1;\n"
+                "assign crypto_ready = trust_keys_ready;",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("outside its unique always_ff owner")
+
+    def test_rejects_continuous_tee_key_ready_assignment_outside_owner(self) -> None:
+        self.rv64_top.write_text(
+            self.rv64_top.read_text(encoding="utf-8").replace(
+                "assign crypto_ready = trust_keys_ready;",
+                "assign tee_key_ready = aux_ready;\n"
+                "assign crypto_ready = trust_keys_ready;",
+            ),
+            encoding="utf-8",
+        )
+        self.assert_rejected("outside its unique always_ff owner")
+
+    def test_rejects_missing_hold_pair_table(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        text = report.read_text(encoding="utf-8")
+        report.write_text(text[: text.index("; Hold Analysis ;")], encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("missing Hold unconstrained pair table")
+
+    def test_rejects_appended_bare_analysis_heading(self) -> None:
+        for analysis in ("Setup", "Hold"):
+            with self.subTest(analysis=analysis):
+                self.write_reports()
+                report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+                report.write_text(
+                    report.read_text(encoding="utf-8")
+                    + f"; {analysis} Analysis ;\n",
+                    encoding="utf-8",
+                )
+                os.utime(report, (200, 200))
+                self.assert_rejected(f"duplicate {analysis} analysis section")
+
+    def test_rejects_duplicate_complete_analysis_section(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        text = report.read_text(encoding="utf-8")
+        start = text.index("; Setup Analysis ;")
+        end = text.index("; Hold Analysis ;")
+        report.write_text(text + text[start:end], encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("duplicate Setup analysis section")
+
+    def test_rejects_missing_pair_table_terminator_by_analysis(self) -> None:
+        for analysis in ("Setup", "Hold"):
+            with self.subTest(analysis=analysis):
+                self.write_reports()
+                report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+                text = report.read_text(encoding="utf-8")
+                position = pair_closing_border_offset(text, analysis)
+                report.write_text(
+                    text[:position] + text[position + len(PAIR_COLUMN_BORDER) :],
+                    encoding="utf-8",
+                )
+                os.utime(report, (200, 200))
+                self.assert_rejected(
+                    f"missing {analysis} unconstrained pair table terminator"
+                )
+
+    def test_rejects_nonsemicolon_garbage_pair_row_by_analysis(self) -> None:
+        garbage = "MALFORMED EXTRA PAIR ROW WITHOUT SEMICOLONS\n"
+        for analysis in ("Setup", "Hold"):
+            with self.subTest(analysis=analysis):
+                self.write_reports()
+                report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+                text = report.read_text(encoding="utf-8")
+                position = pair_closing_border_offset(text, analysis)
+                report.write_text(
+                    text[:position] + garbage + text[position:],
+                    encoding="utf-8",
+                )
+                os.utime(report, (200, 200))
+                self.assert_rejected(
+                    f"malformed unconstrained pair row in {analysis} analysis"
+                )
+
+    def test_rejects_malformed_or_missing_pair_header(self) -> None:
+        for replacement in (
+            "; From ; To ; Clock ;",
+            "; From ; To ;",
+        ):
+            with self.subTest(replacement=replacement):
+                self.write_reports()
+                report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+                text = report.read_text(encoding="utf-8").replace(
+                    PAIR_HEADER_ROW, replacement + "\n", 1
+                )
+                report.write_text(text, encoding="utf-8")
+                os.utime(report, (200, 200))
+                self.assert_rejected("exact From ; To ; From Clocks header")
+
+    def test_rejects_pair_table_border_and_preheader_corruption(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        baseline = report.read_text(encoding="utf-8")
+        analysis_start = baseline.index("; Hold Analysis ;")
+        title = baseline.index(
+            "Paths to Unconstrained Output Ports (Pairs-Only)",
+            analysis_start,
+        )
+        title_border = baseline.rfind(PAIR_TITLE_BORDER, analysis_start, title)
+        before_header = baseline.index(PAIR_COLUMN_BORDER, title)
+        header = baseline.index(PAIR_HEADER_ROW, before_header)
+        after_header = baseline.index(PAIR_COLUMN_BORDER, header)
+        first_row = after_header + len(PAIR_COLUMN_BORDER)
+        closing = pair_closing_border_offset(baseline, "Hold")
+        mutations = {
+            "delete_before_header": (
+                baseline[:before_header]
+                + baseline[before_header + len(PAIR_COLUMN_BORDER) :]
+            ),
+            "delete_after_header": (
+                baseline[:after_header]
+                + baseline[after_header + len(PAIR_COLUMN_BORDER) :]
+            ),
+            "delete_both_header_borders": (
+                baseline[:before_header]
+                + baseline[before_header + len(PAIR_COLUMN_BORDER) : after_header]
+                + baseline[after_header + len(PAIR_COLUMN_BORDER) :]
+            ),
+            "garbage_before_header": (
+                baseline[:header]
+                + "MALFORMED EXTRA CONTENT BEFORE HEADER\n"
+                + baseline[header:]
+            ),
+            "undersized_title_border": (
+                baseline[:title_border]
+                + "+-+\n"
+                + baseline[title_border + len(PAIR_TITLE_BORDER) :]
+            ),
+            "wrong_title_width": (
+                baseline[:title_border]
+                + "+"
+                + "-" * 320
+                + "+\n"
+                + baseline[title_border + len(PAIR_TITLE_BORDER) :]
+            ),
+            "undersized_before_header_border": (
+                baseline[:before_header]
+                + "+-+\n"
+                + baseline[before_header + len(PAIR_COLUMN_BORDER) :]
+            ),
+            "undersized_after_header_border": (
+                baseline[:after_header]
+                + "+-+\n"
+                + baseline[after_header + len(PAIR_COLUMN_BORDER) :]
+            ),
+            "duplicate_after_header_border": (
+                baseline[:first_row] + PAIR_COLUMN_BORDER + baseline[first_row:]
+            ),
+            "consistent_wrong_column_widths": baseline.replace(
+                PAIR_COLUMN_BORDER,
+                "+" + "-" * 170 + "+" + "-" * 16 + "+" + "-" * 132 + "+\n",
+            ),
+            "undersized_closing_border": (
+                baseline[:closing]
+                + "+-+\n"
+                + baseline[closing + len(PAIR_COLUMN_BORDER) :]
+            ),
+        }
+        for mutation, text in mutations.items():
+            with self.subTest(mutation=mutation):
+                report.write_text(text, encoding="utf-8")
+                os.utime(report, (200, 200))
+                self.assert_rejected("unconstrained pair table structure")
+        report.write_text(baseline, encoding="utf-8")
+
+    def test_rejects_missing_or_extra_target(self) -> None:
+        cases = (
+            tuple(pair for pair in ALLOWED_UCP_PAIRS if pair[1] != "tee_key_ready"),
+            ALLOWED_UCP_PAIRS + (("top|extra", "extra_ready"),),
+        )
+        for pairs in cases:
+            with self.subTest(pairs=pairs):
+                self.write_reports(ucp_pairs=pairs)
+                self.assert_rejected("virtual output target set mismatch")
+
+    def test_rejects_missing_duplicate_or_invalid_approved_qsf_assignment(self) -> None:
+        baseline = self.qsf.read_text(encoding="utf-8")
+        missing = baseline.replace(
+            "set_instance_assignment -name VIRTUAL_PIN ON -to tee_key_ready "
+            "-entity rv64_cxl_fpga_top\n",
+            "",
+        )
+        duplicate = baseline + (
+            "set_instance_assignment -name VIRTUAL_PIN ON -to crypto_ready "
+            "-entity rv64_cxl_fpga_top\n"
+        )
+        wrong_entity = baseline.replace(
+            "VIRTUAL_PIN ON -to crypto_ready -entity rv64_cxl_fpga_top",
+            "VIRTUAL_PIN ON -to crypto_ready -entity wrong_top",
+        )
+        malformed = baseline.replace(
+            "VIRTUAL_PIN ON -to crypto_ready -entity rv64_cxl_fpga_top",
+            "VIRTUAL_PIN MAYBE -to crypto_ready -entity rv64_cxl_fpga_top",
+        )
+        cases = (
+            (missing, "tee_key_ready"),
+            (duplicate, "crypto_ready"),
+            (wrong_entity, "crypto_ready"),
+            (malformed, "crypto_ready"),
+        )
+        for qsf_text, target in cases:
+            with self.subTest(qsf_text=qsf_text):
+                self.qsf.write_text(qsf_text, encoding="utf-8")
+                self.assert_rejected(target)
+        self.qsf.write_text(baseline, encoding="utf-8")
+
+    def test_rejects_tcl_equivalent_off_or_duplicate_approved_assignment(self) -> None:
+        baseline = self.qsf.read_text(encoding="utf-8")
+        cases = (
+            "set_instance_assignment -name VIRTUAL_PIN OFF -to {crypto_ready} "
+            "-entity rv64_cxl_fpga_top\n",
+            "set_instance_assignment -name VIRTUAL_PIN OFF -to \"crypto_ready\" "
+            "-entity rv64_cxl_fpga_top\n",
+            "set_instance_assignment -name VIRTUAL_PIN ON -to {crypto_ready} "
+            "-entity rv64_cxl_fpga_top\n",
+            "set_instance_assignment -name VIRTUAL_PIN ON -to \"crypto_ready\" "
+            "-entity rv64_cxl_fpga_top\n",
+        )
+        for assignment in cases:
+            with self.subTest(assignment=assignment):
+                self.qsf.write_text(baseline + assignment, encoding="utf-8")
+                self.assert_rejected("crypto_ready")
+        self.qsf.write_text(baseline, encoding="utf-8")
+
+    def test_accepts_braced_target_and_quoted_entity_for_approved_assignment(self) -> None:
+        self.qsf.write_text(
+            self.qsf.read_text(encoding="utf-8").replace(
+                "-to crypto_ready -entity rv64_cxl_fpga_top",
+                "-to {crypto_ready} -entity \"rv64_cxl_fpga_top\"",
+            ),
+            encoding="utf-8",
+        )
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_summary_pair_count_mismatch(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(timing_report(ucp_pair_count=6), encoding="utf-8")
+        os.utime(report, (200, 200))
+        self.assert_rejected("unconstrained-path evidence count mismatch")
+
+    def test_rejects_hold_count_mismatch_even_when_setup_matches(self) -> None:
+        report = self.report_dir / f"{PREFIX}.sta.rpt"
+        report.write_text(
+            timing_report().replace(
+                "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 7     ; 7    ;",
+                "; Paths to Unconstrained Output Ports (Pairs-Only)  ; 7     ; 6    ;",
+            ),
+            encoding="utf-8",
+        )
+        os.utime(report, (200, 200))
         self.assert_rejected("unconstrained-path evidence count mismatch")
 
     def test_rejects_stale_unconstrained_endpoint_artifact(self) -> None:
@@ -441,13 +1080,23 @@ class TimingGateTest(unittest.TestCase):
 
     def test_rejects_truncated_unconstrained_endpoint_report(self) -> None:
         report = self.report_dir / f"{PREFIX}.{UNCONSTRAINED_SUFFIX}"
+        summary = unconstrained_paths_report().split("; Setup Analysis ;", 1)[0]
         report.write_text(
-            "; Paths from Unconstrained Input Ports (Pairs-Only) ;\n"
-            "; From ; To ;\n",
+            summary
+            + "; Setup Analysis ;\n"
+            + PAIR_TITLE_BORDER
+            + quartus_table_row(
+                ("Paths to Unconstrained Output Ports (Pairs-Only)",),
+                PAIR_TITLE_BORDER,
+            )
+            + PAIR_COLUMN_BORDER
+            + PAIR_HEADER_ROW
+            + PAIR_COLUMN_BORDER
+            + "; truncated ; row ;",
             encoding="utf-8",
         )
         os.utime(report, (200, 200))
-        self.assert_rejected("truncated unconstrained-path endpoint report")
+        self.assert_rejected("malformed unconstrained pair row")
 
     def test_rejects_secure_false_or_multicycle_exception(self) -> None:
         for hierarchy in PROTECTED_HIERARCHIES:
@@ -696,9 +1345,7 @@ class TimingGateTest(unittest.TestCase):
             + recurrent_row
             + recurrent_row
             + ordinary_rows
-            + timing_report().split("\n; Unconstrained Paths Summary", 1)[1].join(
-                ("\n; Unconstrained Paths Summary", "")
-            ),
+            + timing_report()[timing_report().index(SUMMARY_TITLE_BORDER) :],
             encoding="utf-8",
         )
         os.utime(report, (200, 200))
@@ -734,6 +1381,7 @@ class TimingGateTest(unittest.TestCase):
         sdc = design_dir / "constraints" / "cxltyp2_ed.sdc"
         qsf.write_text(
             "set_global_assignment -name SDC_FILE ./constraints/cxltyp2_ed.sdc\n"
+            + virtual_pin_assignments()
         )
         sdc.write_text("create_clock -period 2.5 [get_ports clk]\n")
         os.utime(qsf, (100, 100))
@@ -866,7 +1514,8 @@ class FakeQuartusBuildTest(unittest.TestCase):
             (self.scripts / script).write_text("# fake prebuild input\n", encoding="utf-8")
         (self.design / "cxltyp2_ed.qsf").write_text(
             "set_global_assignment -name SDC_FILE "
-            "./constraints/cxltyp2_ed.sdc\n",
+            "./constraints/cxltyp2_ed.sdc\n"
+            + virtual_pin_assignments(),
             encoding="utf-8",
         )
         (self.design / "constraints" / "cxltyp2_ed.sdc").write_text(
@@ -875,6 +1524,7 @@ class FakeQuartusBuildTest(unittest.TestCase):
         (self.design / "common" / "afu" / "afu_top.sv").write_text(
             "module afu_top; endmodule\n", encoding="utf-8"
         )
+        write_static_ucp_sources(self.root)
         (self.firmware / "stage0.hex").write_text("00\n", encoding="utf-8")
         (self.firmware / "stage1.hex").write_text("00\n", encoding="utf-8")
 
@@ -1074,6 +1724,10 @@ class TwoSeedSignoffTest(unittest.TestCase):
         shutil.copy2(SIGNOFF_SCRIPT, self.scripts / SIGNOFF_SCRIPT.name)
         shutil.copy2(CHECKER, self.scripts / CHECKER.name)
         shutil.copy2(STRUCTURE_CHECKER, self.scripts / STRUCTURE_CHECKER.name)
+        (self.root / "hardware_test_design" / "cxltyp2_ed.qsf").write_text(
+            virtual_pin_assignments(), encoding="utf-8"
+        )
+        write_static_ucp_sources(self.root)
         fixture_contents = {
             "syn.rpt": secure_ram_table(fitted=False),
             "fit.rpt": fit_report() + secure_ram_table(fitted=True),
