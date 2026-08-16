@@ -224,6 +224,29 @@ def validate_fitter_report(text: str) -> tuple[int, int, float]:
         raise ReportError("unrecognized Quartus Fitter report resource content") from error
 
 
+def validate_k2_retiming_evidence(fit_text: str) -> None:
+    """Reject asynchronous-clear retiming restrictions in the K2 hierarchy."""
+    previous_table_row = ""
+    for line in fit_text.splitlines():
+        fields = _semicolon_fields(line)
+        is_continuation_row = (
+            fields is not None
+            and len(fields) == 6
+            and not any(fields[:5])
+        )
+        if "HAS_ASYNCH_CLEAR" in line and (
+            "u_k2_encrypt|" in line
+            or (
+                is_continuation_row
+                and "u_k2_encrypt|" in previous_table_row
+            )
+        ):
+            raise ReportError(
+                "K2 key schedule retains asynchronous-clear restriction"
+            )
+        previous_table_row = line if fields is not None else ""
+
+
 def count_setup_ghash_recurrences(
     tables: Iterable[tuple[int, list[tuple[str, str]]]],
 ) -> int:
@@ -1327,6 +1350,7 @@ def main(argv: list[str] | None = None) -> int:
         validate_static_virtual_output_sources(repo_root)
         fit_summary_usage = validate_fitter_report(texts["fit.summary"])
         fit_report_usage = validate_fitter_report(texts["fit.rpt"])
+        validate_k2_retiming_evidence(texts["fit.rpt"])
         alm_used, alm_total, alm_percent = max(
             (fit_summary_usage, fit_report_usage), key=lambda value: value[2]
         )

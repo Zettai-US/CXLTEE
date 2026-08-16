@@ -258,14 +258,22 @@ def fit_report(
     route_summary_demands: dict[tuple[str, str], int] | None = None,
     extra_route_samples: tuple[tuple[str, str, int], ...] = (),
     malformed_route: bool = False,
+    async_clear_k2: bool = False,
 ) -> str:
     demands = DEFAULT_ROUTE_DEMANDS if route_demands is None else route_demands
-    return fit_summary(used=used, total=total) + routing_report(
+    report = fit_summary(used=used, total=total) + routing_report(
         demands,
         summary_demands=route_summary_demands,
         extra_samples=extra_route_samples,
         malformed=malformed_route,
     )
+    if async_clear_k2:
+        report += (
+            "; u_hdm0_secure_writer|u_translator|u_encrypt|u_k2_encrypt|"
+            "round_keys[4][30]~DUPLICATE:CE_LOOP:0 [FF]: "
+            "HAS_ASYNCH_CLEAR ;\n"
+        )
+    return report
 
 
 def unconstrained_paths_report(
@@ -416,6 +424,7 @@ class TimingGateTest(unittest.TestCase):
         route_summary_demands: dict[tuple[str, str], int] | None = None,
         extra_route_samples: tuple[tuple[str, str, int], ...] = (),
         malformed_route: bool = False,
+        async_clear_k2: bool = False,
     ) -> None:
         contents = {
             f"{PREFIX}.sta.summary": timing_summary(
@@ -436,6 +445,7 @@ class TimingGateTest(unittest.TestCase):
                 route_summary_demands=route_summary_demands,
                 extra_route_samples=extra_route_samples,
                 malformed_route=malformed_route,
+                async_clear_k2=async_clear_k2,
             ),
         }
         for name, content in contents.items():
@@ -487,6 +497,76 @@ class TimingGateTest(unittest.TestCase):
             "CXLTEE_GHASH_TIMING_GATE=PASS",
         ):
             self.assertIn(expected, result.stdout)
+
+    def test_rejects_k2_async_clear_retiming_restriction(self) -> None:
+        self.write_reports(async_clear_k2=True)
+        self.assert_rejected(
+            "K2 key schedule retains asynchronous-clear restriction"
+        )
+
+    def test_does_not_reject_async_clear_outside_k2(self) -> None:
+        report = self.report_dir / f"{PREFIX}.fit.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8")
+            + "; top|ordinary_reset_reg: HAS_ASYNCH_CLEAR ;\n",
+            encoding="utf-8",
+        )
+        os.utime(report, (201, 201))
+
+        result = self.run_checker()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_k2_async_clear_on_immediate_continuation_row(self) -> None:
+        report = self.report_dir / f"{PREFIX}.fit.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8")
+            + "; 134176 --> 0 type(!touch) ; u_hdm0_secure_writer|u_translator|"
+            "u_encrypt|u_k2_encrypt|round_keys[4][30]~ce_loop.comb ; 20408824 ;"
+            " -1 ; -1 ; DST_DONT_TOUCH ;\n"
+            "; ; ; ; ; ; HAS_ASYNCH_CLEAR ;\n",
+            encoding="utf-8",
+        )
+        os.utime(report, (201, 201))
+
+        self.assert_rejected(
+            "K2 key schedule retains asynchronous-clear restriction"
+        )
+
+    def test_does_not_associate_distant_async_clear_with_k2_row(self) -> None:
+        report = self.report_dir / f"{PREFIX}.fit.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8")
+            + "; Retiming Restriction ; ALM Register ; #2 ; "
+            "u_hdm0_secure_writer|u_translator|u_encrypt|u_k2_encrypt|"
+            "round_keys[4][30] ;\n"
+            "; unrelated logical row ;\n"
+            "; ; ; ; ; ; top|ordinary_reset_reg: HAS_ASYNCH_CLEAR ;\n",
+            encoding="utf-8",
+        )
+        os.utime(report, (201, 201))
+
+        result = self.run_checker()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_does_not_associate_adjacent_distinct_async_clear_row_with_k2(
+        self,
+    ) -> None:
+        report = self.report_dir / f"{PREFIX}.fit.rpt"
+        report.write_text(
+            report.read_text(encoding="utf-8")
+            + "; Retiming Restriction ; ALM Register ; #2 ; "
+            "u_hdm0_secure_writer|u_translator|u_encrypt|u_k2_encrypt|"
+            "round_keys[4][30] ;\n"
+            "; top|ordinary_reset_reg ; ; ; ; ; HAS_ASYNCH_CLEAR ;\n",
+            encoding="utf-8",
+        )
+        os.utime(report, (201, 201))
+
+        result = self.run_checker()
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_rejects_setup_below_signoff_margin(self) -> None:
         self.write_reports(setup=0.199)
