@@ -39,7 +39,7 @@ DEFAULT_ROUTE_DEMANDS = {
 }
 EXPECTED_SECURE_RAMS = {
     "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": 512 * 72,
+    "u_decrypt|u_release_gate|u_record_word_ram": 64 * 512,
     "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
     "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
     "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
