@@ -1,8 +1,16 @@
-# CXL HDM to Fabric-Clock CDC Design
+# CXL HDM to Fabric-Clock CDC Design (Rejected)
 
 **Date:** 2026-08-16  
-**Status:** Approved architecture, pending implementation  
+**Status:** Rejected after fitted-clock investigation; do not implement
 **Target:** `hardware_test_design/cxltyp2_ed.qpf` / `rv64_cxl_fpga_top`
+
+> This design was superseded by
+> `2026-08-16-cxl-coreclkout-aes-pipeline-design.md`. The fitted R-Tile
+> `coreclkout_hip` is the intended exported PLD/application clock for the HDM
+> AXI datapath. Moving the security path onto the EMIF user clock would create
+> an unnecessary CDC boundary and couple security processing to DDR clocking.
+> The selected correction keeps the complete HDM security path on
+> `ip2hdm_clk` and pipelines the measured AES cones explicitly.
 
 ## 1. Problem
 
