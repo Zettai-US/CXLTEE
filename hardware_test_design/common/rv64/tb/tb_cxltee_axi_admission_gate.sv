@@ -10,7 +10,8 @@ module tb_cxltee_axi_admission_gate;
     logic rst_n = 0;
     always #5 clk = ~clk;
 
-    logic write_permit, read_permit;
+    logic write_decision_valid, write_decision_grant;
+    logic read_decision_valid, read_decision_grant;
     logic s_awvalid, s_awready;
     logic [ID_WIDTH-1:0] s_awid;
     logic [ADDR_WIDTH-1:0] s_awaddr;
@@ -93,49 +94,79 @@ module tb_cxltee_axi_admission_gate;
         $display("PASS: %s", name);
     endtask
 
-    task automatic issue_aw(input logic permit, input logic [ID_WIDTH-1:0] id,
+    task automatic issue_aw(input logic [ID_WIDTH-1:0] id,
+                            input logic [ADDR_WIDTH-1:0] address,
                             input logic [LEN_WIDTH-1:0] len);
         @(negedge clk);
-        write_permit = permit;
         s_awid = id;
+        s_awaddr = address;
         s_awlen = len;
-        s_awvalid = 1;
+        s_awvalid = 1'b1;
         do @(posedge clk); while (!s_awready);
         @(negedge clk);
-        s_awvalid = 0;
+        s_awvalid = 1'b0;
+        s_awid = '1;
+        s_awaddr = '1;
+        s_awlen = '1;
+    endtask
+
+    task automatic decide_write(input logic grant_value);
+        @(negedge clk);
+        write_decision_grant = grant_value;
+        write_decision_valid = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        write_decision_valid = 1'b0;
+        write_decision_grant = 1'b0;
     endtask
 
     task automatic issue_w(input logic [31:0] data, input logic last);
+        @(negedge clk);
         s_wdata = data;
         s_wlast = last;
-        s_wvalid = 1;
+        s_wvalid = 1'b1;
         do @(posedge clk); while (!s_wready);
         @(negedge clk);
-        s_wvalid = 0;
+        s_wvalid = 1'b0;
     endtask
 
-    task automatic issue_ar(input logic permit, input logic [ID_WIDTH-1:0] id,
+    task automatic issue_ar(input logic [ID_WIDTH-1:0] id,
+                            input logic [ADDR_WIDTH-1:0] address,
                             input logic [LEN_WIDTH-1:0] len);
         @(negedge clk);
-        read_permit = permit;
         s_arid = id;
+        s_araddr = address;
         s_arlen = len;
-        s_arvalid = 1;
+        s_arvalid = 1'b1;
         do @(posedge clk); while (!s_arready);
         @(negedge clk);
-        s_arvalid = 0;
+        s_arvalid = 1'b0;
+        s_arid = '1;
+        s_araddr = '1;
+        s_arlen = '1;
+    endtask
+
+    task automatic decide_read(input logic grant_value);
+        @(negedge clk);
+        read_decision_grant = grant_value;
+        read_decision_valid = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        read_decision_valid = 1'b0;
+        read_decision_grant = 1'b0;
     endtask
 
     initial begin
-        write_permit = 0; read_permit = 0;
+        write_decision_valid = 0; write_decision_grant = 0;
+        read_decision_valid = 0; read_decision_grant = 0;
         s_awvalid = 0; s_awid = 0; s_awaddr = 16'h1200; s_awlen = 0;
-        s_awsize = 2; s_awburst = 1; s_awprot = 0; s_awqos = 0;
-        s_awcache = 0; s_awlock = 0; s_awregion = 0; s_awuser = 0;
-        s_wvalid = 0; s_wdata = 0; s_wstrb = '1; s_wlast = 0; s_wuser = 0;
+        s_awsize = 2; s_awburst = 1; s_awprot = 3'h5; s_awqos = 4'h6;
+        s_awcache = 4'h7; s_awlock = 2'h2; s_awregion = 4'h8; s_awuser = 1;
+        s_wvalid = 0; s_wdata = 0; s_wstrb = '1; s_wlast = 0; s_wuser = 1;
         s_bready = 1;
         s_arvalid = 0; s_arid = 0; s_araddr = 16'h1400; s_arlen = 0;
-        s_arsize = 2; s_arburst = 1; s_arprot = 0; s_arqos = 0;
-        s_arcache = 0; s_arlock = 0; s_arregion = 0; s_aruser = 0;
+        s_arsize = 2; s_arburst = 1; s_arprot = 3'h3; s_arqos = 4'h4;
+        s_arcache = 4'h5; s_arlock = 2'h1; s_arregion = 4'h6; s_aruser = 1;
         s_rready = 1;
         m_awready = 1; m_wready = 1; m_bvalid = 0; m_bid = 0;
         m_bresp = 0; m_buser = 0;
@@ -144,32 +175,100 @@ module tb_cxltee_axi_admission_gate;
 
         repeat (2) @(negedge clk);
         rst_n = 1;
-
-        issue_aw(0, 4'h3, 1);
-        check(write_busy && !m_awvalid, "denied AW is contained locally");
-        issue_w(32'h11111111, 0);
-        issue_w(32'h22222222, 1);
         #1;
-        check(s_bvalid && s_bid == 4'h3 && s_bresp == 2'b11,
-              "denied write drains and returns DECERR");
-        @(negedge clk);
-        check(!write_busy, "denied write retires after response");
+        check(s_awready && s_arready,
+              "empty gate advertises registered local capacity");
+        m_awready = 0;
+        m_arready = 0;
+        write_decision_valid = 1;
+        write_decision_grant = 0;
+        read_decision_valid = 1;
+        read_decision_grant = 0;
+        #1;
+        check(s_awready && s_arready,
+              "CXL READY is independent of policy and downstream READY");
+        write_decision_valid = 0;
+        read_decision_valid = 0;
 
-        issue_aw(1, 4'h5, 1);
-        check(write_busy, "permitted write is active");
-        write_permit = 0;
+        // A captured admitted AW must be held bit-exact while downstream
+        // stalls. W is not accepted until that AW has been delivered.
+        issue_aw(4'h5, 16'h1234, 1);
+        #1;
+        check(write_busy && !s_awready && !m_awvalid,
+              "captured AW waits for registered classification");
+        decide_write(1);
+        repeat (3) begin
+            #1;
+            check(m_awvalid && m_awid == 4'h5 && m_awaddr == 16'h1234 &&
+                  m_awlen == 1 && m_awsize == 2 && m_awburst == 1 &&
+                  m_awprot == 3'h5 && m_awqos == 4'h6 &&
+                  m_awcache == 4'h7 && m_awlock == 2'h2 &&
+                  m_awregion == 4'h8 && m_awuser,
+                  "captured AW payload is stable under downstream stall");
+            check(!s_wready && !m_wvalid,
+                  "W is blocked until admitted AW handshakes");
+            @(posedge clk);
+        end
+        @(negedge clk);
+        m_awready = 1;
+        @(posedge clk);
+        @(negedge clk);
         issue_w(32'haaaaaaaa, 0);
         check(m_wdata == 32'haaaaaaaa,
-              "accepted write keeps its snapshotted admission");
+              "admitted write forwards first data beat");
         issue_w(32'hbbbbbbbb, 1);
         m_bid = 4'h5; m_bresp = 0; m_bvalid = 1;
         #1;
         check(s_bvalid && s_bresp == 0 && m_bready,
-              "permitted downstream response is forwarded");
+              "admitted downstream response is forwarded");
         @(negedge clk); m_bvalid = 0;
 
-        issue_ar(0, 4'h7, 2);
-        check(read_busy && !m_arvalid, "denied AR is contained locally");
+        // A denied write consumes exactly the captured burst and never
+        // asserts a downstream address or data VALID.
+        issue_aw(4'h3, 16'h2000, 1);
+        decide_write(0);
+        #1;
+        check(write_busy && !m_awvalid && !m_wvalid,
+              "denied AW is contained locally");
+        issue_w(32'h11111111, 0);
+        issue_w(32'h22222222, 1);
+        #1;
+        check(s_bvalid && s_bid == 4'h3 && s_bresp == 2'b11,
+              "denied write drains and returns captured-ID DECERR");
+        @(negedge clk);
+        check(!write_busy, "denied write retires after response");
+
+        // The read channel has the same registered capture/dispatch contract.
+        issue_ar(4'h9, 16'h3456, 0);
+        #1;
+        check(read_busy && !s_arready && !m_arvalid,
+              "captured AR waits for registered classification");
+        decide_read(1);
+        repeat (3) begin
+            #1;
+            check(m_arvalid && m_arid == 4'h9 && m_araddr == 16'h3456 &&
+                  m_arlen == 0 && m_arsize == 2 && m_arburst == 1 &&
+                  m_arprot == 3'h3 && m_arqos == 4'h4 &&
+                  m_arcache == 4'h5 && m_arlock == 2'h1 &&
+                  m_arregion == 4'h6 && m_aruser,
+                  "captured AR payload is stable under downstream stall");
+            @(posedge clk);
+        end
+        @(negedge clk);
+        m_arready = 1;
+        @(posedge clk);
+        @(negedge clk);
+        m_rid = 4'h9; m_rdata = 32'hcafef00d; m_rresp = 0;
+        m_rlast = 1; m_rvalid = 1;
+        #1;
+        check(s_rvalid && s_rdata == 32'hcafef00d && s_rlast && m_rready,
+              "admitted read response is forwarded");
+        @(negedge clk); m_rvalid = 0;
+
+        issue_ar(4'h7, 16'h4000, 2);
+        decide_read(0);
+        check(read_busy && !m_arvalid,
+              "denied AR is contained locally");
         for (int beat = 0; beat < 3; beat++) begin
             #1;
             check(s_rvalid && s_rid == 4'h7 && s_rdata == 0 &&
@@ -178,15 +277,6 @@ module tb_cxltee_axi_admission_gate;
             @(negedge clk);
         end
         check(!read_busy, "denied read retires after final beat");
-
-        issue_ar(1, 4'h9, 0);
-        read_permit = 0;
-        m_rid = 4'h9; m_rdata = 32'hcafef00d; m_rresp = 0;
-        m_rlast = 1; m_rvalid = 1;
-        #1;
-        check(s_rvalid && s_rdata == 32'hcafef00d && s_rlast && m_rready,
-              "accepted read drains after live policy closes");
-        @(negedge clk); m_rvalid = 0;
 
         s_wvalid = 1;
         #1;

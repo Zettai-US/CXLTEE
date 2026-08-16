@@ -1,15 +1,11 @@
-// Transactional AXI4 admission gate for an HDM ingress channel.
+// Registered transactional AXI4 admission gate for an HDM ingress channel.
 //
-// The permit decision is sampled only when AW/AR is accepted.  A transaction
-// accepted while permitted is allowed to drain even if the live policy closes;
-// subsequent transactions observe the new policy immediately.  Denied traffic
-// is consumed locally and completed with DECERR, so a hostile requester cannot
-// wedge the CXL link by repeatedly targeting a closed window.
-//
-// This first implementation intentionally permits at most one outstanding
-// write and one outstanding read.  That makes the security transition atomic
-// at transaction boundaries; a later multi-entry queue must preserve the same
-// per-transaction admission snapshot.
+// CXL-facing AWREADY/ARREADY depend only on local state. Every accepted address
+// is captured before a fixed-latency policy decision arrives. Admitted
+// transactions are then dispatched from those registers; denied transactions
+// are drained locally and completed with DECERR. One read and one write may be
+// outstanding, preserving transaction-boundary policy atomicity without a
+// combinational policy/downstream-ready feedback path into the CXL hard IP.
 `timescale 1ns/1ps
 
 module cxltee_axi_admission_gate #(
@@ -21,8 +17,10 @@ module cxltee_axi_admission_gate #(
 ) (
     input  logic                      clk,
     input  logic                      rst_n,
-    input  logic                      write_permit,
-    input  logic                      read_permit,
+    input  logic                      write_decision_valid,
+    input  logic                      write_decision_grant,
+    input  logic                      read_decision_valid,
+    input  logic                      read_decision_grant,
 
     input  logic                      s_awvalid,
     output logic                      s_awready,
@@ -121,143 +119,252 @@ module cxltee_axi_admission_gate #(
 );
     localparam logic [1:0] AXI_DECERR = 2'b11;
 
-    logic write_admitted;
-    logic write_data_done;
-    logic write_protocol_error;
-    logic [ID_WIDTH-1:0] denied_write_id;
-    logic [LEN_WIDTH:0] write_beats_left;
+    typedef enum logic [2:0] {
+        WR_EMPTY, WR_CLASSIFY, WR_SEND_AW, WR_DATA, WR_RESPONSE
+    } write_state_t;
+    typedef enum logic [1:0] {
+        RD_EMPTY, RD_CLASSIFY, RD_SEND_AR, RD_RESPONSE
+    } read_state_t;
 
+    write_state_t write_state;
+    read_state_t read_state;
+    logic write_admitted;
+    logic write_protocol_error;
+    logic [LEN_WIDTH:0] write_beats_left;
     logic read_admitted;
-    logic [ID_WIDTH-1:0] denied_read_id;
     logic [LEN_WIDTH:0] read_beats_left;
 
-    assign s_awready = !write_busy && (write_permit ? m_awready : 1'b1);
-    assign m_awvalid = !write_busy && write_permit && s_awvalid;
-    assign m_awid = s_awid;
-    assign m_awaddr = s_awaddr;
-    assign m_awlen = s_awlen;
-    assign m_awsize = s_awsize;
-    assign m_awburst = s_awburst;
-    assign m_awprot = s_awprot;
-    assign m_awqos = s_awqos;
-    assign m_awcache = s_awcache;
-    assign m_awlock = s_awlock;
-    assign m_awregion = s_awregion;
-    assign m_awuser = s_awuser;
+    logic [ID_WIDTH-1:0] awid_q;
+    logic [ADDR_WIDTH-1:0] awaddr_q;
+    logic [LEN_WIDTH-1:0] awlen_q;
+    logic [2:0] awsize_q;
+    logic [1:0] awburst_q;
+    logic [2:0] awprot_q;
+    logic [3:0] awqos_q, awcache_q, awregion_q;
+    logic [1:0] awlock_q;
+    logic [USER_WIDTH-1:0] awuser_q;
 
-    assign s_wready = write_busy && !write_data_done &&
+    logic [ID_WIDTH-1:0] arid_q;
+    logic [ADDR_WIDTH-1:0] araddr_q;
+    logic [LEN_WIDTH-1:0] arlen_q;
+    logic [2:0] arsize_q;
+    logic [1:0] arburst_q;
+    logic [2:0] arprot_q;
+    logic [3:0] arqos_q, arcache_q, arregion_q;
+    logic [1:0] arlock_q;
+    logic [USER_WIDTH-1:0] aruser_q;
+
+    assign s_awready = rst_n && write_state == WR_EMPTY;
+    assign s_arready = rst_n && read_state == RD_EMPTY;
+    assign write_busy = write_state != WR_EMPTY;
+    assign read_busy = read_state != RD_EMPTY;
+
+    assign m_awvalid = write_state == WR_SEND_AW;
+    assign m_awid = awid_q;
+    assign m_awaddr = awaddr_q;
+    assign m_awlen = awlen_q;
+    assign m_awsize = awsize_q;
+    assign m_awburst = awburst_q;
+    assign m_awprot = awprot_q;
+    assign m_awqos = awqos_q;
+    assign m_awcache = awcache_q;
+    assign m_awlock = awlock_q;
+    assign m_awregion = awregion_q;
+    assign m_awuser = awuser_q;
+
+    assign s_wready = write_state == WR_DATA &&
                       (write_admitted ? m_wready : 1'b1);
-    assign m_wvalid = write_busy && write_admitted && !write_data_done &&
-                      s_wvalid;
+    assign m_wvalid = write_state == WR_DATA && write_admitted && s_wvalid;
     assign m_wdata = s_wdata;
     assign m_wstrb = s_wstrb;
     assign m_wlast = s_wlast;
     assign m_wuser = s_wuser;
 
-    assign s_bvalid = write_busy && write_data_done &&
+    assign s_bvalid = write_state == WR_RESPONSE &&
                       (write_admitted ? m_bvalid : 1'b1);
-    assign s_bid = write_admitted ? m_bid : denied_write_id;
+    assign s_bid = write_admitted ? m_bid : awid_q;
     assign s_bresp = write_admitted ?
                      (write_protocol_error ? AXI_DECERR : m_bresp) : AXI_DECERR;
     assign s_buser = write_admitted ? m_buser : '0;
-    assign m_bready = write_busy && write_admitted && write_data_done &&
-                      s_bready;
+    assign m_bready = write_state == WR_RESPONSE && write_admitted && s_bready;
 
-    assign s_arready = !read_busy && (read_permit ? m_arready : 1'b1);
-    assign m_arvalid = !read_busy && read_permit && s_arvalid;
-    assign m_arid = s_arid;
-    assign m_araddr = s_araddr;
-    assign m_arlen = s_arlen;
-    assign m_arsize = s_arsize;
-    assign m_arburst = s_arburst;
-    assign m_arprot = s_arprot;
-    assign m_arqos = s_arqos;
-    assign m_arcache = s_arcache;
-    assign m_arlock = s_arlock;
-    assign m_arregion = s_arregion;
-    assign m_aruser = s_aruser;
+    assign m_arvalid = read_state == RD_SEND_AR;
+    assign m_arid = arid_q;
+    assign m_araddr = araddr_q;
+    assign m_arlen = arlen_q;
+    assign m_arsize = arsize_q;
+    assign m_arburst = arburst_q;
+    assign m_arprot = arprot_q;
+    assign m_arqos = arqos_q;
+    assign m_arcache = arcache_q;
+    assign m_arlock = arlock_q;
+    assign m_arregion = arregion_q;
+    assign m_aruser = aruser_q;
 
-    assign s_rvalid = read_busy && (read_admitted ? m_rvalid : 1'b1);
-    assign s_rid = read_admitted ? m_rid : denied_read_id;
+    assign s_rvalid = read_state == RD_RESPONSE &&
+                      (read_admitted ? m_rvalid : 1'b1);
+    assign s_rid = read_admitted ? m_rid : arid_q;
     assign s_rdata = read_admitted ? m_rdata : '0;
     assign s_rresp = read_admitted ? m_rresp : AXI_DECERR;
     assign s_rlast = read_admitted ? m_rlast : (read_beats_left == 1);
     assign s_ruser = read_admitted ? m_ruser : '0;
-    assign m_rready = read_busy && read_admitted && s_rready;
+    assign m_rready = read_state == RD_RESPONSE && read_admitted && s_rready;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            write_busy <= 1'b0;
+            write_state <= WR_EMPTY;
             write_admitted <= 1'b0;
-            write_data_done <= 1'b0;
             write_protocol_error <= 1'b0;
-            denied_write_id <= '0;
             write_beats_left <= '0;
+            awid_q <= '0;
+            awaddr_q <= '0;
+            awlen_q <= '0;
+            awsize_q <= '0;
+            awburst_q <= '0;
+            awprot_q <= '0;
+            awqos_q <= '0;
+            awcache_q <= '0;
+            awlock_q <= '0;
+            awregion_q <= '0;
+            awuser_q <= '0;
         end else begin
-            if (!write_busy && s_awvalid && s_awready) begin
-                write_busy <= 1'b1;
-                write_admitted <= write_permit;
-                write_data_done <= 1'b0;
-                write_protocol_error <= 1'b0;
-                denied_write_id <= s_awid;
-                write_beats_left <= {1'b0, s_awlen} + 1'b1;
-            end else if (write_busy) begin
-                if (s_wvalid && s_wready) begin
-                    if (s_wlast != (write_beats_left == 1))
-                        write_protocol_error <= 1'b1;
-                    if (write_beats_left != 0)
-                        write_beats_left <= write_beats_left - 1'b1;
-                    if (write_beats_left == 1)
-                        write_data_done <= 1'b1;
-                end
-                if (s_bvalid && s_bready) begin
-                    write_busy <= 1'b0;
+            case (write_state)
+                WR_EMPTY: begin
                     write_admitted <= 1'b0;
-                    write_data_done <= 1'b0;
+                    write_protocol_error <= 1'b0;
                     write_beats_left <= '0;
+                    if (s_awvalid && s_awready) begin
+                        awid_q <= s_awid;
+                        awaddr_q <= s_awaddr;
+                        awlen_q <= s_awlen;
+                        awsize_q <= s_awsize;
+                        awburst_q <= s_awburst;
+                        awprot_q <= s_awprot;
+                        awqos_q <= s_awqos;
+                        awcache_q <= s_awcache;
+                        awlock_q <= s_awlock;
+                        awregion_q <= s_awregion;
+                        awuser_q <= s_awuser;
+                        write_beats_left <= {1'b0, s_awlen} + 1'b1;
+                        write_state <= WR_CLASSIFY;
+                    end
                 end
-            end
+                WR_CLASSIFY: begin
+                    if (write_decision_valid) begin
+                        write_admitted <= write_decision_grant;
+                        write_state <= write_decision_grant ?
+                                       WR_SEND_AW : WR_DATA;
+                    end
+                end
+                WR_SEND_AW: begin
+                    if (m_awvalid && m_awready)
+                        write_state <= WR_DATA;
+                end
+                WR_DATA: begin
+                    if (s_wvalid && s_wready) begin
+                        if (s_wlast != (write_beats_left == 1))
+                            write_protocol_error <= 1'b1;
+                        if (write_beats_left != 0)
+                            write_beats_left <= write_beats_left - 1'b1;
+                        if (write_beats_left == 1)
+                            write_state <= WR_RESPONSE;
+                    end
+                end
+                WR_RESPONSE: begin
+                    if (s_bvalid && s_bready) begin
+                        write_state <= WR_EMPTY;
+                        write_admitted <= 1'b0;
+                        write_protocol_error <= 1'b0;
+                        write_beats_left <= '0;
+                    end
+                end
+                default: write_state <= WR_EMPTY;
+            endcase
         end
     end
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            read_busy <= 1'b0;
+            read_state <= RD_EMPTY;
             read_admitted <= 1'b0;
-            denied_read_id <= '0;
             read_beats_left <= '0;
+            arid_q <= '0;
+            araddr_q <= '0;
+            arlen_q <= '0;
+            arsize_q <= '0;
+            arburst_q <= '0;
+            arprot_q <= '0;
+            arqos_q <= '0;
+            arcache_q <= '0;
+            arlock_q <= '0;
+            arregion_q <= '0;
+            aruser_q <= '0;
         end else begin
-            if (!read_busy && s_arvalid && s_arready) begin
-                read_busy <= 1'b1;
-                read_admitted <= read_permit;
-                denied_read_id <= s_arid;
-                read_beats_left <= {1'b0, s_arlen} + 1'b1;
-            end else if (read_busy && s_rvalid && s_rready) begin
-                if (read_beats_left != 0)
-                    read_beats_left <= read_beats_left - 1'b1;
-                if ((!read_admitted && read_beats_left == 1) ||
-                    (read_admitted && (m_rlast || read_beats_left == 1))) begin
-                    read_busy <= 1'b0;
+            case (read_state)
+                RD_EMPTY: begin
                     read_admitted <= 1'b0;
                     read_beats_left <= '0;
+                    if (s_arvalid && s_arready) begin
+                        arid_q <= s_arid;
+                        araddr_q <= s_araddr;
+                        arlen_q <= s_arlen;
+                        arsize_q <= s_arsize;
+                        arburst_q <= s_arburst;
+                        arprot_q <= s_arprot;
+                        arqos_q <= s_arqos;
+                        arcache_q <= s_arcache;
+                        arlock_q <= s_arlock;
+                        arregion_q <= s_arregion;
+                        aruser_q <= s_aruser;
+                        read_beats_left <= {1'b0, s_arlen} + 1'b1;
+                        read_state <= RD_CLASSIFY;
+                    end
                 end
-            end
+                RD_CLASSIFY: begin
+                    if (read_decision_valid) begin
+                        read_admitted <= read_decision_grant;
+                        read_state <= read_decision_grant ?
+                                      RD_SEND_AR : RD_RESPONSE;
+                    end
+                end
+                RD_SEND_AR: begin
+                    if (m_arvalid && m_arready)
+                        read_state <= RD_RESPONSE;
+                end
+                RD_RESPONSE: begin
+                    if (s_rvalid && s_rready) begin
+                        if (read_beats_left != 0)
+                            read_beats_left <= read_beats_left - 1'b1;
+                        if ((!read_admitted && read_beats_left == 1) ||
+                            (read_admitted &&
+                             (m_rlast || read_beats_left == 1))) begin
+                            read_state <= RD_EMPTY;
+                            read_admitted <= 1'b0;
+                            read_beats_left <= '0;
+                        end
+                    end
+                end
+                default: read_state <= RD_EMPTY;
+            endcase
         end
     end
 
 `ifndef SYNTHESIS
-    property forwarded_aw_was_permitted;
-        @(posedge clk) m_awvalid |-> (s_awvalid && write_permit && !write_busy);
+    property forwarded_aw_is_registered;
+        @(posedge clk) m_awvalid |->
+            (write_state == WR_SEND_AW && write_admitted);
     endproperty
-    assert property (forwarded_aw_was_permitted);
+    assert property (forwarded_aw_is_registered);
 
-    property forwarded_ar_was_permitted;
-        @(posedge clk) m_arvalid |-> (s_arvalid && read_permit && !read_busy);
+    property forwarded_ar_is_registered;
+        @(posedge clk) m_arvalid |->
+            (read_state == RD_SEND_AR && read_admitted);
     endproperty
-    assert property (forwarded_ar_was_permitted);
+    assert property (forwarded_ar_is_registered);
 
     property no_write_data_without_admission;
-        @(posedge clk) m_wvalid |-> (write_busy && write_admitted);
+        @(posedge clk) m_wvalid |->
+            (write_state == WR_DATA && write_admitted);
     endproperty
     assert property (no_write_data_without_admission);
 `endif
