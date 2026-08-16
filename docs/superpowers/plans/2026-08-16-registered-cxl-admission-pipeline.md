@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Remove the measured CXL-BBS-to-IOPMP-to-CXL-BBS combinational feedback path by capturing each AW/AR transaction, classifying it through fixed registered IOPMP stages, and dispatching or denying it without changing transaction ordering or fail-closed behavior.
+**Goal:** Remove the measured CXL-BBS-to-IOPMP-to-CXL-BBS combinational feedback path, then inventory the wider 400 MHz CXL domain so every remaining editable timing-stress family is either cut by a registered boundary or explicitly proven above the signoff margin.
 
 **Architecture:** Separate read and write IOPMP instances accept one-cycle request pulses generated only by CXL address handshakes. Each instance snapshots mutable trust predicates, registers the inclusive request end, then registers a four-entry parallel range decision. The admission gate holds the corresponding AXI metadata until that decision arrives, forwards admitted requests from captured registers, and completes denied requests locally with `DECERR`; CXL-facing READY depends only on registered local state.
 
@@ -15,6 +15,8 @@
 **Files:**
 - Modify: `hardware_test_design/common/rv64/tb/tb_cxltee_iopmp.sv`
 - Modify: `hardware_test_design/common/rv64/cxltee_iopmp.sv`
+- Modify: `hardware_test_design/common/rv64/cxltee_security_boundary.sv`
+- Modify: `hardware_test_design/common/rv64/tb/tb_cxltee_security_boundary.sv`
 
 - [ ] **Step 1: Rewrite the test request helper for a fixed two-stage result**
 
@@ -207,6 +209,22 @@ a combinational grant fallback.
 
 - [ ] **Step 5: Run focused and full RTL tests**
 
+Before the full suite, adapt the existing security-boundary consumer to the
+registered decision. It must connect `decision_valid`, expose a public grant
+only when that registered decision is valid and the current lifecycle remains
+usable, and preserve an immediate fail-closed public deny while a request is
+waiting for classification or a session is revoked:
+
+```systemverilog
+assign request_grant = iopmp_decision_valid && iopmp_grant &&
+                       bulk_data_enable && keys_ready && !security_zeroize;
+assign request_deny = req_valid && !request_grant;
+```
+
+The boundary test must require deny during the N+2 classification interval,
+grant only with the matching registered decision, and immediate deny on
+reset/revocation. Do not add a combinational grant fallback to the IOPMP.
+
 Run the focused command from Step 3, then:
 
 ```bash
@@ -219,7 +237,9 @@ Expected: the IOPMP group and all existing RTL groups pass.
 
 ```bash
 git add hardware_test_design/common/rv64/cxltee_iopmp.sv \
-        hardware_test_design/common/rv64/tb/tb_cxltee_iopmp.sv
+        hardware_test_design/common/rv64/tb/tb_cxltee_iopmp.sv \
+        hardware_test_design/common/rv64/cxltee_security_boundary.sv \
+        hardware_test_design/common/rv64/tb/tb_cxltee_security_boundary.sv
 git diff --cached --check
 git commit -m "rtl: pipeline IOPMP admission decisions"
 ```
@@ -412,7 +432,7 @@ git diff --cached --check
 git commit -m "rtl: integrate registered CXL policy admission"
 ```
 
-### Task 4: Require a targeted post-fit feedback-path audit
+### Task 4: Require targeted and whole-domain post-fit path audits
 
 **Files:**
 - Modify: `scripts/test_check_cxltee_ghash_timing.py`
@@ -421,7 +441,8 @@ git commit -m "rtl: integrate registered CXL policy admission"
 
 - [ ] **Step 1: Add the synthetic admission report fixture**
 
-Add `ADMISSION_SUFFIX = "sta.admission.rpt"` and a fixture containing:
+Add `ADMISSION_SUFFIX = "sta.admission.rpt"` and
+`CXL_DOMAIN_SUFFIX = "sta.cxl-domain.rpt"`. The admission fixture contains:
 
 ```text
 CXLTEE_ADMISSION_PATH_AUDIT_V1
@@ -442,6 +463,11 @@ Write it with the other fake reports. Add tests that reject:
 - any `u_hdm0_read_iopmp` or `u_hdm0_write_iopmp` path node;
 - `write_permit` or `read_permit` in a path node; and
 - a launcher that omits the targeted report command or signoff archive entry.
+
+Add a second fixture containing the 250 worst setup paths to the 400 MHz CXL
+core clock. Require a versioned start/end marker, the exact resolved clock
+name, a positive endpoint count, and at least 100 parseable rows when TimeQuest
+reports that many. Reject missing, stale, truncated, or empty evidence.
 
 - [ ] **Step 2: Run checker tests and observe RED**
 
@@ -482,6 +508,12 @@ The shell writes absolute braced paths into the Tcl script, as it already does
 for the UCP report. Add the final admission report to cleanup/freshness,
 `gated_artifacts`, and the signoff archive manifest.
 
+In the same final TimeQuest invocation, resolve the exact
+`rtile_cxl_ip.coreclkout_hip` clock and emit a second full-path report with
+`-setup -npaths 250 -detail full_path`. Fail if the clock collection is not
+exactly one clock. This report is the discovery net for timing families that
+the ordinary worst-ten table can hide.
+
 - [ ] **Step 4: Parse and reject the old feedback topology**
 
 Add `ADMISSION_SUFFIX` to `REPORT_SUFFIXES`. Implement a strict parser that
@@ -506,6 +538,14 @@ CXLTEE_ADMISSION_AUDIT sources=<N> targets=<N> feedback_paths=0
 
 only after validation passes.
 
+Add `CXL_DOMAIN_SUFFIX` to `REPORT_SUFFIXES` and classify every path that
+touches editable project hierarchy (`u_hdm0_admission`, either HDM0 IOPMP,
+`u_hdm0_secure_writer`, `u_mc_top`, or `u_rocket_tee`). Print one normalized
+record per unique source/cone/target family. The checker must fail if an
+editable path below the `+0.200 ns` setup margin is present, even if it is
+outside the ordinary worst-ten sample. Vendor-only paths remain subject to
+the same global slack gate but are not hidden with RTL timing exceptions.
+
 - [ ] **Step 5: Run the complete checker test suite**
 
 Run:
@@ -515,6 +555,12 @@ python3 scripts/test_check_cxltee_ghash_timing.py
 ```
 
 Expected: every checker, fake-build, two-seed, and launcher test passes.
+
+After the first fresh seed-1 report, inspect every classified editable family.
+If any family remains below `+0.200 ns`, return to RED with a focused
+protocol/latency test and insert the smallest safe elastic register at that
+module boundary before rerunning seed 1. Seed 17 starts only after this list
+is empty.
 
 - [ ] **Step 6: Commit Task 4**
 
