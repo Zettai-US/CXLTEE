@@ -132,10 +132,13 @@ module tb_ghash_gf128_mul_pipe;
         check($sformatf("zeroize offset %0d cancels done", offset), !done);
         check($sformatf("zeroize offset %0d clears result", offset),
               result == '0);
-        check($sformatf("zeroize offset %0d immediately restores ready",
-                        offset), ready);
+        check($sformatf("zeroize offset %0d blocks launch during scrub",
+                        offset), !ready);
         zeroize = 1'b0;
 
+        wait_until_ready(
+            $sformatf("zeroize offset %0d completes local scrub", offset));
+        @(negedge clk);
         run_case_from_negedge(
             $sformatf("fresh request after zeroize offset %0d", offset),
             cancel_y, cancel_x);

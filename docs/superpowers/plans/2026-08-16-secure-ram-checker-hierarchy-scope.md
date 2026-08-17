@@ -16,7 +16,7 @@
 - Modify: `scripts/test_check_cxltee_secure_datapath_structure.py`
 - Create: `scripts/test_check_cxltee_fitted_security_hierarchy.py`
 
-- [ ] **Step 1: Add an unrelated-decoder fixture to the structural checker**
+- [x] **Step 1: Add an unrelated-decoder fixture to the structural checker**
 
 Extend the synthetic fitter report builder with an optional literal report
 line and add a test containing:
@@ -28,7 +28,7 @@ line and add a test containing:
 The expected result is checker success because the line is outside
 `u_hdm0_secure_writer`.
 
-- [ ] **Step 2: Add focused legacy-checker tests**
+- [x] **Step 2: Add focused legacy-checker tests**
 
 Run `check_cxltee_fitted_security_hierarchy.py` against temporary synthesis and
 fit reports.  Include the five required physical RAM rows, security hierarchy
@@ -36,7 +36,7 @@ tokens, resource rows for both AES instances, and writer-state tokens.  Assert
 that the unrelated mailbox decoder passes and
 `top|u_hdm0_secure_writer|Decoder_2~0` fails.
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 ```bash
 python3 -m unittest \
@@ -53,13 +53,13 @@ global `Decoder_2~` search.
 - Modify: `scripts/check_cxltee_secure_datapath_structure.py`
 - Modify: `scripts/check_cxltee_fitted_security_hierarchy.py`
 
-- [ ] **Step 1: Implement line-scoped matching**
+- [x] **Step 1: Implement line-scoped matching**
 
 For every forbidden pattern, inspect only fitter-report lines containing
 `u_hdm0_secure_writer`.  Keep the existing labels and error messages so the
 gate remains diagnosable and existing tests remain stable.
 
-- [ ] **Step 2: Verify GREEN**
+- [x] **Step 2: Verify GREEN**
 
 ```bash
 python3 -m unittest \
@@ -69,7 +69,7 @@ python3 -m unittest \
 
 Expected: all acceptance and genuine-fallback rejection cases pass.
 
-- [ ] **Step 3: Run the complete checker regression suite**
+- [x] **Step 3: Run the complete checker regression suite**
 
 ```bash
 python3 -m unittest scripts.test_check_cxltee_ghash_timing -v
@@ -87,7 +87,7 @@ post-fit hierarchy gate.
 - Generate: `hardware_test_design/quartus_cxltee_20260816_fanout_seed1_retry.status`
 - Generate: `hardware_test_design/output_files/cxltyp2_ed.sof`
 
-- [ ] **Step 1: Launch detached**
+- [x] **Step 1: Launch detached**
 
 ```bash
 CXLTEE_FITTER_SEED=1 \
@@ -99,10 +99,88 @@ setsid nohup bash scripts/run_detached_cxltee_build.sh \
   </dev/null >/dev/null 2>&1 &
 ```
 
-- [ ] **Step 2: Verify launch survival**
+- [x] **Step 2: Verify launch survival**
 
 Confirm the wrapper has a distinct session ID, parent PID 1, status
 `state=running`, and fresh log growth.  Completion requires fit, STA, all
 security/timing gates, assembler, and a newly timestamped SOF; no earlier SOF
 is accepted as evidence.
 
+### Task 4: Normalize exact fitter duplicate names
+
+**Files:**
+- Modify: `scripts/test_check_cxltee_ghash_timing.py`
+- Modify: `scripts/check_cxltee_ghash_timing.py`
+
+- [x] **Step 1: Add positive and negative duplicate-name regressions**
+
+For each of the three approved `crypto_ready` roles, prove that appending the
+exact terminal `~DUPLICATE` suffix is accepted.  Prove that `~SynDup`,
+`~DUPLICATE_EXTRA`, and `~DUPLICATE|unreviewed` remain rejected.
+
+- [x] **Step 2: Verify RED**
+
+```bash
+python3 -m unittest \
+  scripts.test_check_cxltee_ghash_timing.TimingGateTest.test_accepts_exact_crypto_source_fitter_duplicates \
+  -v
+```
+
+Expected: FAIL with `source is not approved for crypto_ready`.
+
+- [x] **Step 3: Implement exact optional suffixes**
+
+Add `(?:~DUPLICATE)?$` only to the three `crypto_ready` source-role patterns.
+Do not change the role count, target set, source-equation audit, or any timing
+margin.
+
+- [x] **Step 4: Verify the complete gate and real reports**
+
+```bash
+python3 -m unittest scripts.test_check_cxltee_ghash_timing -v
+python3 scripts/check_cxltee_ghash_timing.py \
+  --build-log hardware_test_design/quartus_cxltee_20260816_fanout_seed1_retry.log
+```
+
+Expected: all tests pass.  The real report proceeds beyond virtual-output
+source validation to the next independent signoff decision.
+
+### Task 5: Materialize lifecycle fanout registers
+
+**Files:**
+- Modify: `scripts/run_cxltee_security_rtl_tests.py`
+- Modify: `hardware_test_design/common/rv64/aes_gcm_256.sv`
+- Modify: `hardware_test_design/common/rv64/ghash4_lookahead.sv`
+- Modify: `hardware_test_design/common/rv64/ghash_gf128_mul_pipe.sv`
+
+- [x] **Step 1: Make the structural audit reject wire aliases**
+
+Require actual `logic` declarations, named registered fanout blocks, and
+`DONT_RETIME ON` for the AES branch bank, GHASH lane bank, and multiplier
+stage-local bank.  Explicitly reject `wire ... zeroize_* = zeroize` aliases.
+
+- [x] **Step 2: Verify RED**
+
+Run `audit_zeroize_fanout_structure()` directly.  Expected: failure reporting
+that the AES local zeroize branches are not physical registers.
+
+- [x] **Step 3: Implement local registered fanout**
+
+Capture raw AES zeroize into five independent preserved registers using
+asynchronous assertion and synchronous release.  Capture
+each GHASH lane zeroize into a non-retimable lane register, then capture it
+again into one multiplier control register and six stage-local registers.
+Reset each cancellation register to asserted.  Keep raw zeroize gating public
+interfaces in the same cycle and hold multiplier `ready` low until local scrub
+release, preventing a request from being acknowledged and discarded.
+
+- [x] **Step 4: Verify RTL behavior and cryptographic correctness**
+
+```bash
+python3 scripts/run_cxltee_security_rtl_tests.py
+python3 -m unittest scripts.test_check_cxltee_ghash_timing -v
+git diff --check
+```
+
+Expected: all 22 RTL groups and all timing-checker tests pass.  A fresh fit/STA
+is still required to prove physical timing closure.

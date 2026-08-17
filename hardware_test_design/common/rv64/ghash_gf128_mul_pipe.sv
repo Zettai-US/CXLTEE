@@ -13,6 +13,8 @@ module ghash_gf128_mul_pipe (
 );
 
     logic [5:0] valid_pipe;
+    logic       done_q;
+    logic [127:0] result_q;
 
     logic [31:0] s0_a_lo  [0:2];
     logic [31:0] s0_a_hi  [0:2];
@@ -29,6 +31,26 @@ module ghash_gf128_mul_pipe (
     logic [255:0] s3_product;
     logic [127:0] s4_fold;
     logic [6:0]   s4_overflow;
+
+    // Replicate the cancellation request at the multiplier boundary.  Each
+    // preserved register drives only one pipeline cluster, preventing a
+    // single lifecycle net from spanning every arithmetic register.
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 16" *)
+    logic       zeroize_control_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic [5:0] zeroize_stage_q;
+
+    always_ff @(posedge clk or negedge rst_n or posedge zeroize) begin : register_zeroize_branches
+        if (!rst_n || zeroize) begin
+            zeroize_control_q <= 1'b1;
+            zeroize_stage_q   <= '1;
+        end else begin
+            zeroize_control_q <= 1'b0;
+            zeroize_stage_q   <= '0;
+        end
+    end
 
     function automatic logic [127:0] reflect128(input logic [127:0] value);
         for (int bit_index = 0; bit_index < 128; bit_index++)
@@ -58,7 +80,12 @@ module ghash_gf128_mul_pipe (
         clmul32 = l4[0] ^ l4[1];
     endfunction
 
-    assign ready = !(|valid_pipe);
+    // Raw zeroize closes the public interface immediately.  The registered
+    // control branch keeps it closed until every local scrub branch has
+    // observed the request; no launch can be acknowledged and then discarded.
+    assign ready  = rst_n && !zeroize && !zeroize_control_q && !(|valid_pipe);
+    assign done   = rst_n && !zeroize && !zeroize_control_q && done_q;
+    assign result = (rst_n && !zeroize && !zeroize_control_q) ? result_q : '0;
 
     // rst_n intentionally resets valid/done asynchronously but arithmetic
     // pipeline data synchronously, avoiding async clears that inhibit retiming.
@@ -67,14 +94,14 @@ module ghash_gf128_mul_pipe (
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             valid_pipe <= '0;
-            done       <= 1'b0;
-        end else if (zeroize) begin
+            done_q     <= 1'b0;
+        end else if (zeroize_control_q) begin
             valid_pipe <= '0;
-            done       <= 1'b0;
+            done_q     <= 1'b0;
         end else begin
             valid_pipe[5:1] <= valid_pipe[4:0];
             valid_pipe[0]   <= start && ready;
-            done            <= valid_pipe[5];
+            done_q          <= valid_pipe[5];
         end
     end
 
@@ -98,7 +125,7 @@ module ghash_gf128_mul_pipe (
         logic [127:0] overflow_x7;
         logic [127:0] reduced_reflected;
 
-        if (!rst_n || zeroize) begin
+        if (!rst_n || zeroize_stage_q[0]) begin
             for (int product_index = 0; product_index < 3;
                  product_index++) begin
                 s0_a_lo[product_index]  <= '0;
@@ -107,15 +134,7 @@ module ghash_gf128_mul_pipe (
                 s0_b_lo[product_index]  <= '0;
                 s0_b_hi[product_index]  <= '0;
                 s0_b_xor[product_index] <= '0;
-                s1_z0[product_index]    <= '0;
-                s1_z2[product_index]    <= '0;
-                s1_z1[product_index]    <= '0;
-                s2_product[product_index] <= '0;
             end
-            s3_product  <= '0;
-            s4_fold     <= '0;
-            s4_overflow <= '0;
-            result      <= '0;
         end else begin
             // S0: reflect to little-endian polynomial coefficients and form
             // both levels of Karatsuba operands.
@@ -144,7 +163,16 @@ module ghash_gf128_mul_pipe (
                         outer_b[product_index][63:32];
                 end
             end
+        end
 
+        if (!rst_n || zeroize_stage_q[1]) begin
+            for (int product_index = 0; product_index < 3;
+                 product_index++) begin
+                s1_z0[product_index] <= '0;
+                s1_z2[product_index] <= '0;
+                s1_z1[product_index] <= '0;
+            end
+        end else begin
             // S1: evaluate nine balanced carry-less 32x32 products.
             if (valid_pipe[0]) begin
                 for (int product_index = 0; product_index < 3;
@@ -160,7 +188,13 @@ module ghash_gf128_mul_pipe (
                                 s0_b_xor[product_index]);
                 end
             end
+        end
 
+        if (!rst_n || zeroize_stage_q[2]) begin
+            for (int product_index = 0; product_index < 3;
+                 product_index++)
+                s2_product[product_index] <= '0;
+        end else begin
             // S2: assemble three 64x64 Karatsuba products.
             if (valid_pipe[1]) begin
                 for (int product_index = 0; product_index < 3;
@@ -174,7 +208,11 @@ module ghash_gf128_mul_pipe (
                         {32'b0, middle64, 32'b0};
                 end
             end
+        end
 
+        if (!rst_n || zeroize_stage_q[3]) begin
+            s3_product <= '0;
+        end else begin
             // S3: assemble the 128x128 carry-less product.
             if (valid_pipe[2]) begin
                 middle128 = s2_product[0] ^ s2_product[1] ^
@@ -184,7 +222,12 @@ module ghash_gf128_mul_pipe (
                      {s2_product[1], 128'b0}) ^
                     {64'b0, middle128, 64'b0};
             end
+        end
 
+        if (!rst_n || zeroize_stage_q[4]) begin
+            s4_fold     <= '0;
+            s4_overflow <= '0;
+        end else begin
             // S4: fold the upper half modulo x^128 + x^7 + x^2 + x + 1.
             if (valid_pipe[3]) begin
                 low_term  = {7'b0, s3_product[127:0]};
@@ -197,7 +240,11 @@ module ghash_gf128_mul_pipe (
                 s4_fold     <= first_fold[127:0];
                 s4_overflow <= first_fold[134:128];
             end
+        end
 
+        if (!rst_n || zeroize_stage_q[5]) begin
+            result_q <= '0;
+        end else begin
             // S5: fold the seven overflow coefficients, then return to the
             // NIST/GCM bit ordering.
             if (valid_pipe[4]) begin
@@ -208,7 +255,7 @@ module ghash_gf128_mul_pipe (
                 reduced_reflected = s4_fold ^
                     ((overflow_term ^ overflow_x1) ^
                      (overflow_x2 ^ overflow_x7));
-                result <= reflect128(reduced_reflected);
+                result_q <= reflect128(reduced_reflected);
             end
         end
     end

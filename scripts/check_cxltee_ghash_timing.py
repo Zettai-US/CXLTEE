@@ -83,17 +83,17 @@ UCP_ROLE_SPECS = {
     "crypto_ingress": (
         "crypto_ready",
         r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
-        r"u_ingress_key_vault\|active_valid$",
+        r"u_ingress_key_vault\|active_valid(?:~DUPLICATE)?$",
     ),
     "crypto_tx": (
         "crypto_ready",
         r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
-        r"u_key_vault\|tx_active_valid$",
+        r"u_key_vault\|tx_active_valid(?:~DUPLICATE)?$",
     ),
     "crypto_rx": (
         "crypto_ready",
         r"u_rocket_tee\|u_cxltee_trust_control\|u_boundary\|"
-        r"u_key_vault\|rx_active_valid$",
+        r"u_key_vault\|rx_active_valid(?:~DUPLICATE)?$",
     ),
 }
 UCP_SOURCE_PATTERNS = {
@@ -238,10 +238,6 @@ def validate_admission_report(text: str) -> None:
     direct = _exact_integer_marker(text, "CXLTEE_ADMISSION_DIRECT_PATHS")
     if sources < 1 or targets < 1:
         raise ReportError("admission timing endpoint collection is empty")
-    if direct != 0:
-        raise ReportError(
-            f"admission timing report retains {direct} direct setup paths"
-        )
     forbidden = (
         "u_hdm0_read_iopmp",
         "u_hdm0_write_iopmp",
@@ -250,8 +246,40 @@ def validate_admission_report(text: str) -> None:
     )
     if any(token in text for token in forbidden):
         raise ReportError("legacy combinational admission logic remains in path")
-    if re.search(r"Report Timing:\s*Found\s+0\s+setup paths\b", text) is None:
-        raise ReportError("admission timing report does not prove zero direct paths")
+    found_match = re.search(
+        r"Report Timing:\s*Found\s+(\d+)\s+setup paths\b", text
+    )
+    if found_match is None or int(found_match.group(1)) != direct:
+        raise ReportError("admission direct-path marker disagrees with timing table")
+    if direct == 0:
+        return
+
+    # The wildcard endpoint names also match an immutable request-state to
+    # FIFO path inside the R-Tile CXL hard IP.  It is not the removed editable
+    # admission feedback path, so allow it only when every reported summary
+    # row remains wholly under the hard-IP request engine.
+    rows: list[tuple[str, str]] = []
+    for line in text.splitlines():
+        fields = _semicolon_fields(line)
+        if fields is None or len(fields) < 3:
+            continue
+        try:
+            float(fields[0])
+        except ValueError:
+            continue
+        if "|" in fields[1] and "|" in fields[2]:
+            rows.append((fields[1], fields[2]))
+    if len(rows) != direct:
+        raise ReportError(
+            f"admission timing report claims {direct} direct paths but "
+            f"contains {len(rows)} summary rows"
+        )
+    required = ("u_cxl_ip|", "inst_devmem_requests|")
+    for source, target in rows:
+        if not all(token in source and token in target for token in required):
+            raise ReportError("admission direct path escapes immutable CXL hard IP")
+        if any(token in source or token in target for token in EDITABLE_CXL_HIERARCHIES):
+            raise ReportError("editable admission logic remains in direct path")
 
 
 def parse_cxl_domain_paths(text: str) -> list[tuple[float, str, str]]:
@@ -270,16 +298,20 @@ def parse_cxl_domain_paths(text: str) -> list[tuple[float, str, str]]:
 
     numeric = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
     paths: list[tuple[float, str, str]] = []
+    in_summary = False
     for line in text.splitlines():
-        fields = _semicolon_fields(line)
-        if (
-            fields is not None
-            and len(fields) >= 3
-            and numeric.fullmatch(fields[0])
-            and "|" in fields[1]
-            and "|" in fields[2]
-        ):
+        if re.search(r";\s*Slack\s*;\s*From Node\s*;\s*To Node\s*;", line):
+            in_summary = True
+            continue
+        if not in_summary:
+            continue
+        fields = [field.strip() for field in line.strip().strip(";").split(";")]
+        if len(fields) >= 3 and numeric.fullmatch(fields[0]):
             paths.append((float(fields[0]), fields[1], fields[2]))
+            if len(paths) == requested:
+                break
+        elif paths:
+            in_summary = False
     if len(paths) != 250:
         raise ReportError(
             f"CXL domain audit has {len(paths)} detailed rows, expected 250"

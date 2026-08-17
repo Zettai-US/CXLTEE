@@ -215,6 +215,27 @@ def admission_timing_report(*, forbidden: str = "") -> str:
     )
 
 
+def hard_ip_admission_timing_report() -> str:
+    source = (
+        "u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type2_top|"
+        "cxl_t2ip_sip_top|inst_devmem_requests|aw_req_state.AW_IDLE"
+    )
+    target = (
+        "u_cxl_ip|intel_rtile_cxl_top_0|inst_cxl_type2_top|"
+        "cxl_t2ip_sip_top|inst_devmem_requests|"
+        "fifo_requests_to_mc_top|valid[1]"
+    )
+    return (
+        "CXLTEE_ADMISSION_SOURCE_COUNT=14\n"
+        "CXLTEE_ADMISSION_TARGET_COUNT=12\n"
+        "CXLTEE_ADMISSION_DIRECT_PATHS=1\n"
+        "Report Timing: Found 1 setup paths (0 violated).  "
+        "Worst case slack is 0.492\n"
+        "; Slack ; From Node ; To Node ;\n"
+        f"; 0.492 ; {source} ; {target} ;\n"
+    )
+
+
 def cxl_domain_timing_report(
     *, slack: float = 0.250, editable: bool = False, found: int = 250
 ) -> str:
@@ -561,6 +582,13 @@ class TimingGateTest(unittest.TestCase):
         os.utime(report, (200, 200))
         self.assert_rejected("legacy combinational admission logic")
 
+    def test_accepts_hard_ip_internal_admission_path(self) -> None:
+        report = self.report_dir / f"{PREFIX}.{ADMISSION_SUFFIX}"
+        report.write_text(hard_ip_admission_timing_report(), encoding="utf-8")
+        os.utime(report, (200, 200))
+        result = self.run_checker()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_rejects_editable_cxl_path_below_margin(self) -> None:
         report = self.report_dir / f"{PREFIX}.{CXL_DOMAIN_SUFFIX}"
         report.write_text(
@@ -760,6 +788,37 @@ class TimingGateTest(unittest.TestCase):
         )
         self.write_reports(ucp_pairs=tuple(pairs))
         self.assert_rejected("unconstrained role set mismatch")
+
+    def test_accepts_exact_crypto_source_fitter_duplicates(self) -> None:
+        crypto_indexes = tuple(
+            index
+            for index, (_, target) in enumerate(ALLOWED_UCP_PAIRS)
+            if target == "crypto_ready"
+        )
+        for index in crypto_indexes:
+            with self.subTest(index=index):
+                pairs = list(ALLOWED_UCP_PAIRS)
+                source, target = pairs[index]
+                pairs[index] = (source + "~DUPLICATE", target)
+                self.write_reports(ucp_pairs=tuple(pairs))
+                result = self.run_checker()
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
+
+    def test_rejects_near_match_crypto_source_duplicate_suffixes(self) -> None:
+        crypto_index = next(
+            index
+            for index, (_, target) in enumerate(ALLOWED_UCP_PAIRS)
+            if target == "crypto_ready"
+        )
+        for suffix in ("~SynDup", "~DUPLICATE_EXTRA", "~DUPLICATE|unreviewed"):
+            with self.subTest(suffix=suffix):
+                pairs = list(ALLOWED_UCP_PAIRS)
+                source, target = pairs[crypto_index]
+                pairs[crypto_index] = (source + suffix, target)
+                self.write_reports(ucp_pairs=tuple(pairs))
+                self.assert_rejected("source is not approved for crypto_ready")
 
     def test_rejects_allowlisted_port_assigned_virtual_pin_off(self) -> None:
         self.qsf.write_text(

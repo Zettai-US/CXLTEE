@@ -165,6 +165,17 @@ module aes_gcm_256 #(
     logic         key_expand_active;
     logic         key_schedule_usable;
     logic         ready_q;
+    typedef enum logic [1:0] {
+        KEY_EXPAND_IDLE,
+        KEY_EXPAND_EVEN,
+        KEY_EXPAND_ODD,
+        KEY_SCRUB
+    } key_expand_phase_t;
+    key_expand_phase_t key_expand_phase;
+    logic [127:0] key_prev_even;
+    logic [127:0] key_prev_odd;
+    logic [127:0] key_pending_even;
+    logic [3:0]   key_scrub_index;
 
     // Counter for CTR mode
     logic [127:0] counter;
@@ -179,6 +190,14 @@ module aes_gcm_256 #(
 
     // Round processing
     logic [3:0]   round_cnt;
+    typedef enum logic {
+        AES_ROUND_SUBSHIFT,
+        AES_ROUND_MIXKEY
+    } aes_round_phase_t;
+    aes_round_phase_t aes_round_phase;
+    logic [127:0] sub_shift_state [0:3];
+    logic [127:0] round_key_q;
+    logic         round_is_last_q;
 
     // Latched control signals
     logic         mode_encrypt;
@@ -213,6 +232,46 @@ module aes_gcm_256 #(
     logic         ghash_fault;
     logic         ghash_zeroize;
 
+    // The parent cancellation request is captured into physically independent
+    // local branches.  Raw zeroize gates public handshakes immediately, while
+    // these preserved registers erase only their nearby private state cluster.
+    // The input is already a registered request in each encrypt/decrypt owner.
+    // Materialize independent branches here.  Assertion is asynchronous so a
+    // zeroize request already drives every local clear branch at the next
+    // active clock edge; release is synchronous and the public interface stays
+    // closed until the registered scrub request drains.
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic       zeroize_control_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic       zeroize_secret_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic       zeroize_buffer_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic [3:0] zeroize_lane_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+    logic       zeroize_ghash_q;
+
+    always_ff @(posedge clk or negedge rst_n or posedge zeroize) begin : register_zeroize_branches
+        if (!rst_n || zeroize) begin
+            zeroize_control_q <= 1'b1;
+            zeroize_secret_q  <= 1'b1;
+            zeroize_buffer_q  <= 1'b1;
+            zeroize_lane_q    <= '1;
+            zeroize_ghash_q   <= 1'b1;
+        end else begin
+            zeroize_control_q <= 1'b0;
+            zeroize_secret_q  <= 1'b0;
+            zeroize_buffer_q  <= 1'b0;
+            zeroize_lane_q    <= '0;
+            zeroize_ghash_q   <= 1'b0;
+        end
+    end
+
     assign aad_ready = rst_n && !zeroize && (state == PROC_AAD) &&
                        (aad_count < 3'd4) && !ghash_fault;
     assign data_ready = rst_n && !zeroize && (state == WAIT_DATA) &&
@@ -222,7 +281,7 @@ module aes_gcm_256 #(
 
     // A key replacement cancels any old H table before the new operation can
     // load its freshly computed hash subkey.
-    assign ghash_zeroize = zeroize || key_valid;
+    assign ghash_zeroize = zeroize_ghash_q || key_valid;
     assign ghash_h_valid = rst_n && !ghash_zeroize &&
                            (state == LOAD_H);
 
@@ -327,76 +386,184 @@ module aes_gcm_256 #(
             mix_columns[127-i*8 -: 8] = r[i];
     endfunction
 
-    function automatic [127:0] aes_round(input [127:0] state_in, input [127:0] rkey, input logic is_last);
-        logic [127:0] after_sub, after_shift, after_mix;
-        after_sub = sub_bytes(state_in);
-        after_shift = shift_rows(after_sub);
+    function automatic [127:0] aes_mix_key(
+        input [127:0] shifted_state,
+        input [127:0] rkey,
+        input logic is_last
+    );
         if (is_last)
-            return after_shift ^ rkey;
-        else begin
-            after_mix = mix_columns(after_shift);
-            return after_mix ^ rkey;
-        end
+            return shifted_state ^ rkey;
+        return mix_columns(shifted_state) ^ rkey;
+    endfunction
+
+    function automatic [127:0] expand_even_key(
+        input [127:0] previous_even,
+        input [31:0] previous_odd_last_word,
+        input [7:0] round_constant
+    );
+        logic [31:0] w0, w1, w2, w3, temp_word;
+        logic [31:0] n0, n1, n2, n3;
+        w0 = previous_even[127:96];
+        w1 = previous_even[95:64];
+        w2 = previous_even[63:32];
+        w3 = previous_even[31:0];
+        temp_word = {sbox[previous_odd_last_word[23:16]],
+                     sbox[previous_odd_last_word[15:8]],
+                     sbox[previous_odd_last_word[7:0]],
+                     sbox[previous_odd_last_word[31:24]]};
+        n0 = w0 ^ temp_word ^ {round_constant, 24'h0};
+        n1 = w1 ^ n0;
+        n2 = w2 ^ n1;
+        n3 = w3 ^ n2;
+        return {n0, n1, n2, n3};
+    endfunction
+
+    function automatic [127:0] expand_odd_key(
+        input [127:0] previous_odd,
+        input [31:0] current_even_last_word
+    );
+        logic [31:0] w4, w5, w6, w7, sub_w3;
+        logic [31:0] n4, n5, n6, n7;
+        w4 = previous_odd[127:96];
+        w5 = previous_odd[95:64];
+        w6 = previous_odd[63:32];
+        w7 = previous_odd[31:0];
+        sub_w3 = {sbox[current_even_last_word[31:24]],
+                  sbox[current_even_last_word[23:16]],
+                  sbox[current_even_last_word[15:8]],
+                  sbox[current_even_last_word[7:0]]};
+        n4 = w4 ^ sub_w3;
+        n5 = w5 ^ n4;
+        n6 = w6 ^ n5;
+        n7 = w7 ^ n6;
+        return {n4, n5, n6, n7};
     endfunction
 
     // =========================================================================
-    // Key Expansion Logic (unchanged from original)
+    // Key Expansion Logic
+    //
+    // AES-256 alternates an even-key transform and an odd-key transform.  The
+    // old implementation performed both in one cycle and dynamically read a
+    // 15x128-bit register bank.  This rolling schedule registers that natural
+    // boundary: one S-box layer and one fixed bank write per cycle.
     // =========================================================================
     always_ff @(posedge clk) begin
-        if (!rst_n || zeroize) begin
+        if (!rst_n) begin
             key_expanded <= 1'b0;
             key_expand_active <= 1'b0;
             key_round <= 4'd0;
+            key_expand_phase <= KEY_EXPAND_IDLE;
+            key_prev_even <= '0;
+            key_prev_odd <= '0;
+            key_pending_even <= '0;
+            key_scrub_index <= '0;
             for (int i = 0; i < 15; i++) round_keys[i] <= '0;
-        end else if (key_valid) begin
+        end else if (zeroize && key_expand_phase != KEY_SCRUB) begin
+            // Invalidate the complete schedule immediately.  Physical erasure
+            // is deliberately serialized to avoid a 1920-bit zeroize mux and
+            // completes in a fixed 15-cycle bound.
+            key_expanded <= 1'b0;
+            key_expand_active <= 1'b0;
+            key_round <= 4'd0;
+            key_expand_phase <= KEY_SCRUB;
+            key_prev_even <= '0;
+            key_prev_odd <= '0;
+            key_pending_even <= '0;
+            round_keys[0] <= '0;
+            key_scrub_index <= 4'd1;
+        end else if (key_valid && !zeroize) begin
             round_keys[0] <= key[255:128];
             round_keys[1] <= key[127:0];
-            for (int i = 2; i < 15; i++) round_keys[i] <= '0;
+            key_prev_even <= key[255:128];
+            key_prev_odd <= key[127:0];
+            key_pending_even <= '0;
             key_round <= 4'd2;
             key_expanded <= 1'b0;
             key_expand_active <= 1'b1;
-        end else if (key_expand_active) begin
-            logic [31:0] w0, w1, w2, w3, w4, w5, w6, w7;
-            logic [31:0] new_w0, new_w1, new_w2, new_w3, temp_word;
-
-            w0 = round_keys[key_round-2][127:96];
-            w1 = round_keys[key_round-2][95:64];
-            w2 = round_keys[key_round-2][63:32];
-            w3 = round_keys[key_round-2][31:0];
-            w4 = round_keys[key_round-1][127:96];
-            w5 = round_keys[key_round-1][95:64];
-            w6 = round_keys[key_round-1][63:32];
-            w7 = round_keys[key_round-1][31:0];
-
-            temp_word = {sbox[w7[23:16]], sbox[w7[15:8]], sbox[w7[7:0]], sbox[w7[31:24]]};
-            new_w0 = w0 ^ temp_word ^ {rcon[key_round/2 - 1], 24'h0};
-            new_w1 = w1 ^ new_w0;
-            new_w2 = w2 ^ new_w1;
-            new_w3 = w3 ^ new_w2;
-
-            round_keys[key_round] <= {new_w0, new_w1, new_w2, new_w3};
-
-            if (key_round < 4'd14) begin
-                logic [31:0] sub_w3;
-                sub_w3 = {sbox[new_w3[31:24]], sbox[new_w3[23:16]],
-                          sbox[new_w3[15:8]], sbox[new_w3[7:0]]};
-                round_keys[key_round+1] <= {w4 ^ sub_w3,
-                                            w5 ^ w4 ^ sub_w3,
-                                            w6 ^ w5 ^ w4 ^ sub_w3,
-                                            w7 ^ w6 ^ w5 ^ w4 ^ sub_w3};
-                key_round <= key_round + 4'd2;
-            end else begin
-                key_round <= key_round + 4'd1;
-                key_expanded <= 1'b1;
-                key_expand_active <= 1'b0;
+            key_expand_phase <= KEY_EXPAND_EVEN;
+        end else case (key_expand_phase)
+            KEY_EXPAND_EVEN: begin : expand_even_phase
+                logic [127:0] next_even;
+                next_even = expand_even_key(key_prev_even,
+                                            key_prev_odd[31:0],
+                                            rcon[key_round/2 - 1]);
+                unique case (key_round)
+                    4'd2:  round_keys[2]  <= next_even;
+                    4'd4:  round_keys[4]  <= next_even;
+                    4'd6:  round_keys[6]  <= next_even;
+                    4'd8:  round_keys[8]  <= next_even;
+                    4'd10: round_keys[10] <= next_even;
+                    4'd12: round_keys[12] <= next_even;
+                    4'd14: round_keys[14] <= next_even;
+                    default: begin end
+                endcase
+                key_pending_even <= next_even;
+                if (key_round == 4'd14) begin
+                    key_prev_even <= next_even;
+                    key_round <= 4'd15;
+                    key_expanded <= 1'b1;
+                    key_expand_active <= 1'b0;
+                    key_expand_phase <= KEY_EXPAND_IDLE;
+                end else begin
+                    key_expand_phase <= KEY_EXPAND_ODD;
+                end
             end
-        end
+
+            KEY_EXPAND_ODD: begin : expand_odd_phase
+                logic [127:0] next_odd;
+                next_odd = expand_odd_key(key_prev_odd,
+                                          key_pending_even[31:0]);
+                unique case (key_round)
+                    4'd2:  round_keys[3]  <= next_odd;
+                    4'd4:  round_keys[5]  <= next_odd;
+                    4'd6:  round_keys[7]  <= next_odd;
+                    4'd8:  round_keys[9]  <= next_odd;
+                    4'd10: round_keys[11] <= next_odd;
+                    4'd12: round_keys[13] <= next_odd;
+                    default: begin end
+                endcase
+                key_prev_even <= key_pending_even;
+                key_prev_odd <= next_odd;
+                key_round <= key_round + 4'd2;
+                key_expand_phase <= KEY_EXPAND_EVEN;
+            end
+
+            KEY_SCRUB: begin
+                unique case (key_scrub_index)
+                    4'd0:  round_keys[0]  <= '0;
+                    4'd1:  round_keys[1]  <= '0;
+                    4'd2:  round_keys[2]  <= '0;
+                    4'd3:  round_keys[3]  <= '0;
+                    4'd4:  round_keys[4]  <= '0;
+                    4'd5:  round_keys[5]  <= '0;
+                    4'd6:  round_keys[6]  <= '0;
+                    4'd7:  round_keys[7]  <= '0;
+                    4'd8:  round_keys[8]  <= '0;
+                    4'd9:  round_keys[9]  <= '0;
+                    4'd10: round_keys[10] <= '0;
+                    4'd11: round_keys[11] <= '0;
+                    4'd12: round_keys[12] <= '0;
+                    4'd13: round_keys[13] <= '0;
+                    4'd14: round_keys[14] <= '0;
+                    default: begin end
+                endcase
+                if (key_scrub_index == 4'd14) begin
+                    key_scrub_index <= '0;
+                    key_expand_phase <= KEY_EXPAND_IDLE;
+                end else begin
+                    key_scrub_index <= key_scrub_index + 4'd1;
+                end
+            end
+
+            default: begin
+            end
+        endcase
     end
 
     // =========================================================================
     // Main State Machine
     // =========================================================================
-    always_ff @(posedge clk or negedge rst_n) begin
+    always_ff @(posedge clk) begin
         if (!rst_n) begin
             state <= IDLE;
             ready_q <= 1'b0;
@@ -413,6 +580,9 @@ module aes_gcm_256 #(
             aad_len <= '0;
             cipher_len <= '0;
             round_cnt <= '0;
+            aes_round_phase <= AES_ROUND_SUBSHIFT;
+            round_key_q <= '0;
+            round_is_last_q <= 1'b0;
             is_last_block <= 1'b0;
             data_reg <= '0;
             mode_encrypt <= 1'b1;
@@ -427,39 +597,31 @@ module aes_gcm_256 #(
             for (int i = 0; i < 4; i++) begin
                 aes_state[i] <= '0;
                 aes_out[i] <= '0;
+                sub_shift_state[i] <= '0;
             end
-        end else if (zeroize) begin
+        end else begin
+          if (zeroize_control_q) begin
             state <= IDLE;
             ready_q <= 1'b0;
             done <= 1'b0;
             auth_fail <= 1'b0;
             auth_valid <= 1'b0;
-            data_out <= '0;
             data_out_valid <= 1'b0;
-            tag_out <= '0;
             tag_valid <= 1'b0;
-            counter <= '0;
-            ghash_state <= '0;
-            hash_subkey <= '0;
             aad_len <= '0;
             cipher_len <= '0;
             round_cnt <= '0;
+            aes_round_phase <= AES_ROUND_SUBSHIFT;
+            round_is_last_q <= 1'b0;
             is_last_block <= 1'b0;
-            data_reg <= '0;
             mode_encrypt <= 1'b1;
-            aad_buffer <= '0;
             aad_count <= '0;
             aad_batch_count <= '0;
             aad_batch_last <= 1'b0;
-            hash_blocks_reg <= '0;
             hash_block_count_reg <= '0;
             data_hash_req_issued <= 1'b0;
             data_hash_done <= 1'b0;
-            for (int i = 0; i < 4; i++) begin
-                aes_state[i] <= '0;
-                aes_out[i] <= '0;
-            end
-        end else begin
+          end else begin
             // Default outputs
             data_out_valid <= 1'b0;
             tag_valid <= 1'b0;
@@ -486,6 +648,9 @@ module aes_gcm_256 #(
                 aad_len <= '0;
                 cipher_len <= '0;
                 round_cnt <= '0;
+                aes_round_phase <= AES_ROUND_SUBSHIFT;
+                round_key_q <= '0;
+                round_is_last_q <= 1'b0;
                 is_last_block <= 1'b0;
                 data_reg <= '0;
                 aad_buffer <= '0;
@@ -499,6 +664,7 @@ module aes_gcm_256 #(
                 for (int i = 0; i < 4; i++) begin
                     aes_state[i] <= '0;
                     aes_out[i] <= '0;
+                    sub_shift_state[i] <= '0;
                 end
             end else if (ghash_fault) begin
                 // A GHASH protocol fault is sticky inside u_ghash4.  Suppress
@@ -524,6 +690,7 @@ module aes_gcm_256 #(
                         aad_len <= '0;
                         cipher_len <= '0;
                         round_cnt <= '0;
+                        aes_round_phase <= AES_ROUND_SUBSHIFT;
                         aes_state[0] <= round_keys[0];
                         aad_buffer <= '0;
                         aad_count <= '0;
@@ -539,13 +706,27 @@ module aes_gcm_256 #(
 
                 KEY_EXPAND: begin
                     // Compute H = AES_K(0^128)
-                    if (round_cnt < 4'd14) begin
-                        aes_state[0] <= aes_round(aes_state[0], round_keys[round_cnt+1], (round_cnt == 4'd13));
-                        round_cnt <= round_cnt + 1;
+                    if (aes_round_phase == AES_ROUND_SUBSHIFT) begin
+                        sub_shift_state[0] <=
+                            shift_rows(sub_bytes(aes_state[0]));
+                        round_key_q <= round_keys[round_cnt+1];
+                        round_is_last_q <= (round_cnt == 4'd13);
+                        aes_round_phase <= AES_ROUND_MIXKEY;
                     end else begin
-                        hash_subkey <= aes_state[0];
-                        round_cnt <= '0;
-                        state <= LOAD_H;
+                        logic [127:0] next_state;
+                        next_state = aes_mix_key(sub_shift_state[0],
+                                                 round_key_q,
+                                                 round_is_last_q);
+                        if (round_is_last_q) begin
+                            hash_subkey <= next_state;
+                            round_cnt <= '0;
+                            aes_round_phase <= AES_ROUND_SUBSHIFT;
+                            state <= LOAD_H;
+                        end else begin
+                            aes_state[0] <= next_state;
+                            round_cnt <= round_cnt + 4'd1;
+                            aes_round_phase <= AES_ROUND_SUBSHIFT;
+                        end
                     end
                 end
 
@@ -626,20 +807,33 @@ module aes_gcm_256 #(
                         end
                         counter <= counter + 128'(data_blocks);
                         round_cnt <= 4'd1;
+                        aes_round_phase <= AES_ROUND_SUBSHIFT;
                         state <= mode_encrypt ? ENCRYPT_DATA : DECRYPT_DATA;
                         end
                     end
                 end
 
                 ENCRYPT_DATA: begin
-                    if (round_cnt < 4'd14) begin
-                        for (int i = 0; i < 4; i++)
-                            aes_state[i] <= aes_round(aes_state[i], round_keys[round_cnt], 1'b0);
-                        round_cnt <= round_cnt + 1;
-                    end else if (round_cnt == 4'd14) begin
-                        for (int i = 0; i < 4; i++)
-                            aes_out[i] <= aes_round(aes_state[i], round_keys[14], 1'b1);
-                        round_cnt <= round_cnt + 1;
+                    if (round_cnt <= 4'd14) begin
+                        if (aes_round_phase == AES_ROUND_SUBSHIFT) begin
+                            for (int i = 0; i < 4; i++)
+                                sub_shift_state[i] <=
+                                    shift_rows(sub_bytes(aes_state[i]));
+                            round_key_q <= round_keys[round_cnt];
+                            round_is_last_q <= (round_cnt == 4'd14);
+                            aes_round_phase <= AES_ROUND_MIXKEY;
+                        end else begin
+                            for (int i = 0; i < 4; i++) begin
+                                if (round_is_last_q)
+                                    aes_out[i] <= aes_mix_key(
+                                        sub_shift_state[i], round_key_q, 1'b1);
+                                else
+                                    aes_state[i] <= aes_mix_key(
+                                        sub_shift_state[i], round_key_q, 1'b0);
+                            end
+                            round_cnt <= round_cnt + 4'd1;
+                            aes_round_phase <= AES_ROUND_SUBSHIFT;
+                        end
                     end else begin
                         logic [511:0] keystream;
                         logic [511:0] ciphertext;
@@ -651,6 +845,7 @@ module aes_gcm_256 #(
                         hash_blocks_reg <= ciphertext;
                         data_hash_req_issued <= 1'b0;
                         round_cnt <= '0;
+                        aes_round_phase <= AES_ROUND_SUBSHIFT;
                         state <= ISSUE_DATA_HASH;
                     end
                 end
@@ -665,14 +860,26 @@ module aes_gcm_256 #(
                         data_hash_done <= 1'b1;
                     end
 
-                    if (round_cnt < 4'd14) begin
-                        for (int i = 0; i < 4; i++)
-                            aes_state[i] <= aes_round(aes_state[i], round_keys[round_cnt], 1'b0);
-                        round_cnt <= round_cnt + 1;
-                    end else if (round_cnt == 4'd14) begin
-                        for (int i = 0; i < 4; i++)
-                            aes_out[i] <= aes_round(aes_state[i], round_keys[14], 1'b1);
-                        round_cnt <= round_cnt + 1;
+                    if (round_cnt <= 4'd14) begin
+                        if (aes_round_phase == AES_ROUND_SUBSHIFT) begin
+                            for (int i = 0; i < 4; i++)
+                                sub_shift_state[i] <=
+                                    shift_rows(sub_bytes(aes_state[i]));
+                            round_key_q <= round_keys[round_cnt];
+                            round_is_last_q <= (round_cnt == 4'd14);
+                            aes_round_phase <= AES_ROUND_MIXKEY;
+                        end else begin
+                            for (int i = 0; i < 4; i++) begin
+                                if (round_is_last_q)
+                                    aes_out[i] <= aes_mix_key(
+                                        sub_shift_state[i], round_key_q, 1'b1);
+                                else
+                                    aes_state[i] <= aes_mix_key(
+                                        sub_shift_state[i], round_key_q, 1'b0);
+                            end
+                            round_cnt <= round_cnt + 4'd1;
+                            aes_round_phase <= AES_ROUND_SUBSHIFT;
+                        end
                     end else begin
                         logic [511:0] keystream;
                         logic [511:0] plaintext;
@@ -682,6 +889,7 @@ module aes_gcm_256 #(
                         data_out <= plaintext;
                         data_out_valid <= 1'b1;
                         round_cnt <= '0;
+                        aes_round_phase <= AES_ROUND_SUBSHIFT;
 
                         if (data_hash_done ||
                             (ghash_rsp_valid && ghash_rsp_ready)) begin
@@ -729,17 +937,29 @@ module aes_gcm_256 #(
                         ghash_state <= ghash_rsp_y_out;
                         aes_state[0] <= {iv, 32'h00000001} ^ round_keys[0];
                         round_cnt <= 4'd1;
+                        aes_round_phase <= AES_ROUND_SUBSHIFT;
                         state <= CALC_TAG;
                     end
                 end
 
                 CALC_TAG: begin
-                    if (round_cnt < 4'd14) begin
-                        aes_state[0] <= aes_round(aes_state[0], round_keys[round_cnt], 1'b0);
-                        round_cnt <= round_cnt + 1;
-                    end else if (round_cnt == 4'd14) begin
-                        aes_out[0] <= aes_round(aes_state[0], round_keys[14], 1'b1);
-                        round_cnt <= round_cnt + 1;
+                    if (round_cnt <= 4'd14) begin
+                        if (aes_round_phase == AES_ROUND_SUBSHIFT) begin
+                            sub_shift_state[0] <=
+                                shift_rows(sub_bytes(aes_state[0]));
+                            round_key_q <= round_keys[round_cnt];
+                            round_is_last_q <= (round_cnt == 4'd14);
+                            aes_round_phase <= AES_ROUND_MIXKEY;
+                        end else begin
+                            if (round_is_last_q)
+                                aes_out[0] <= aes_mix_key(
+                                    sub_shift_state[0], round_key_q, 1'b1);
+                            else
+                                aes_state[0] <= aes_mix_key(
+                                    sub_shift_state[0], round_key_q, 1'b0);
+                            round_cnt <= round_cnt + 4'd1;
+                            aes_round_phase <= AES_ROUND_SUBSHIFT;
+                        end
                     end else begin
                         tag_out <= ghash_state ^ aes_out[0];
                         tag_valid <= 1'b1;
@@ -771,14 +991,48 @@ module aes_gcm_256 #(
 
                 default: state <= IDLE;
             endcase
+          end
+
+          // The raw request suppresses externally visible completion in the
+          // assertion cycle.  Wide secret state is erased one cycle later by
+          // the local low-fanout branches below.
+          if (zeroize) begin
+              ready_q <= 1'b0;
+              done <= 1'b0;
+              auth_valid <= 1'b0;
+              data_out_valid <= 1'b0;
+              tag_valid <= 1'b0;
+          end
+
+          if (zeroize_secret_q) begin
+              data_out <= '0;
+              tag_out <= '0;
+              counter <= '0;
+              ghash_state <= '0;
+              hash_subkey <= '0;
+              round_key_q <= '0;
+              data_reg <= '0;
+          end
+
+          if (zeroize_buffer_q) begin
+              aad_buffer <= '0;
+              hash_blocks_reg <= '0;
+          end
+
+          for (int i = 0; i < 4; i++) begin
+              if (zeroize_lane_q[i]) begin
+                  aes_state[i] <= '0;
+                  aes_out[i] <= '0;
+                  sub_shift_state[i] <= '0;
+              end
+          end
         end
     end
 
 `ifndef SYNTHESIS
     assert property (@(posedge clk) zeroize |=>
         !key_expanded && !key_expand_active && !ready &&
-        round_keys[0] == '0 &&
-        round_keys[14] == '0 && data_out == '0 && tag_out == '0);
+        data_out == '0 && tag_out == '0);
 `endif
 
 endmodule

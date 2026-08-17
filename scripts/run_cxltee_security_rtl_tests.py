@@ -267,7 +267,7 @@ def audit_reset_structure() -> None:
 
 
 def audit_aes_key_schedule_structure() -> None:
-    """Keep the wide AES key bank off reset/zeroize async-clear trees."""
+    """Enforce the registered 400 MHz AES schedule/round boundaries."""
     source = (RV64 / "aes_gcm_256.sv").read_text()
     start = source.index("// Key Expansion Logic")
     end = source.index("// Main State Machine", start)
@@ -283,6 +283,121 @@ def audit_aes_key_schedule_structure() -> None:
     for marker in required:
         if marker not in source:
             raise RuntimeError(f"AES key usability gate missing: {marker}")
+    forbidden = (
+        "round_keys[key_round-2]",
+        "round_keys[key_round-1]",
+        "round_keys[key_round] <=",
+        "round_keys[key_round+1] <=",
+    )
+    for pattern in forbidden:
+        if pattern in key_schedule:
+            raise RuntimeError(
+                f"AES key schedule retains dynamic wide-bank access: {pattern}"
+            )
+    pipeline_markers = (
+        "KEY_EXPAND_EVEN",
+        "KEY_EXPAND_ODD",
+        "KEY_SCRUB",
+        "key_prev_even",
+        "key_prev_odd",
+        "sub_shift_state",
+        "AES_ROUND_SUBSHIFT",
+        "AES_ROUND_MIXKEY",
+    )
+    for marker in pipeline_markers:
+        if marker not in source:
+            raise RuntimeError(f"AES 400 MHz pipeline marker missing: {marker}")
+    main_state = source[source.index("// Main State Machine"):]
+    if "always_ff @(posedge clk or negedge rst_n)" in main_state:
+        raise RuntimeError("AES main state retains asynchronous-clear fanout")
+
+
+def audit_zeroize_fanout_structure() -> None:
+    """Keep lifecycle cancellation local to small physical register clusters."""
+    aes = (RV64 / "aes_gcm_256.sv").read_text()
+    ghash = (RV64 / "ghash4_lookahead.sv").read_text()
+    multiplier = (RV64 / "ghash_gf128_mul_pipe.sv").read_text()
+
+    required_aes = (
+        "zeroize_control_q",
+        "zeroize_secret_q",
+        "zeroize_buffer_q",
+        "zeroize_lane_q",
+        "preserve, dont_merge",
+        "MAX_FANOUT 64",
+    )
+    for marker in required_aes:
+        if marker not in aes:
+            raise RuntimeError(f"AES local zeroize fanout marker missing: {marker}")
+    required_aes_registers = (
+        "logic       zeroize_control_q;",
+        "logic       zeroize_secret_q;",
+        "logic       zeroize_buffer_q;",
+        "logic [3:0] zeroize_lane_q;",
+        "logic       zeroize_ghash_q;",
+        "begin : register_zeroize_branches",
+        "or posedge zeroize",
+        "if (!rst_n || zeroize)",
+        "DONT_RETIME ON",
+    )
+    for marker in required_aes_registers:
+        if marker not in aes:
+            raise RuntimeError(
+                f"AES local zeroize branch is not a physical register: {marker}"
+            )
+    if re.search(r"\bwire\b[^;]*zeroize_(?:control|secret|buffer|lane|ghash)_q", aes):
+        raise RuntimeError("AES local zeroize branch remains a wire alias")
+
+    required_ghash = (
+        "lane_zeroize_q",
+        ".zeroize (lane_zeroize_q[lane])",
+        "preserve, dont_merge",
+        "MAX_FANOUT 96",
+    )
+    for marker in required_ghash:
+        if marker not in ghash:
+            raise RuntimeError(
+                f"GHASH lane-local zeroize marker missing: {marker}"
+            )
+    if "DONT_RETIME ON" not in ghash:
+        raise RuntimeError("GHASH lane-local zeroize register may be retimed")
+
+    required_multiplier = (
+        "zeroize_control_q",
+        "zeroize_stage_q",
+        "preserve, dont_merge",
+    )
+    for marker in required_multiplier:
+        if marker not in multiplier:
+            raise RuntimeError(
+                f"GHASH multiplier zeroize marker missing: {marker}"
+            )
+    required_multiplier_registers = (
+        "logic       zeroize_control_q;",
+        "logic [5:0] zeroize_stage_q;",
+        "begin : register_zeroize_branches",
+        "or posedge zeroize",
+        "if (!rst_n || zeroize)",
+        "DONT_RETIME ON",
+    )
+    for marker in required_multiplier_registers:
+        if marker not in multiplier:
+            raise RuntimeError(
+                "GHASH multiplier zeroize branch is not a physical register: "
+                f"{marker}"
+            )
+    if re.search(r"\bwire\b[^;]*zeroize_(?:control|stage)_q", multiplier):
+        raise RuntimeError("GHASH multiplier zeroize branch remains a wire alias")
+    ready_contract = (
+        "assign ready  = rst_n && !zeroize && !zeroize_control_q",
+        "assign done   = rst_n && !zeroize && !zeroize_control_q",
+        "assign result = (rst_n && !zeroize && !zeroize_control_q)",
+    )
+    for marker in ready_contract:
+        if marker not in multiplier:
+            raise RuntimeError(
+                f"GHASH public scrub-busy contract missing: {marker}"
+            )
 
 
 def main() -> int:
@@ -290,6 +405,7 @@ def main() -> int:
         raise RuntimeError(f"expected 22 RTL groups, found {len(TESTS)}")
     audit_reset_structure()
     audit_aes_key_schedule_structure()
+    audit_zeroize_fanout_structure()
     if not pathlib.Path(VERILATOR).is_file():
         print(f"ERROR: Verilator not found: {VERILATOR}")
         return 2

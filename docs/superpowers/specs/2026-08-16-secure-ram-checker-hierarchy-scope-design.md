@@ -41,3 +41,33 @@ preflight, synthesis, fit, post-fit gate, STA, timing/security gates, and
 assembler.  A manually assembled artifact from a partially accepted run is not
 considered signoff evidence.
 
+## Fitter-generated copies of reviewed virtual-output sources
+
+Quartus may physically duplicate a reviewed source register to reduce fanout.
+The unconstrained-output report then appends the exact terminal suffix
+`~DUPLICATE` even though the logical source and its hierarchy are unchanged.
+The `crypto_ready` policy therefore accepts that suffix only after each of the
+three complete approved key-vault source paths.  The hierarchy, leaf signal,
+role count, target, and end-of-string anchor remain mandatory.  Other suffixes,
+additional hierarchy components, unreviewed sources, or extra/missing roles
+remain failures.  This is report-name normalization, not an RTL timing
+exception or a relaxation of the security equation.
+
+## Physical lifecycle fanout boundary
+
+The fitted timing report revealed that several objects described as local
+zeroize registers were Verilog wire aliases.  `keep`, `preserve`, and
+`MAX_FANOUT` on a wire do not create a sequential timing boundary.  As a
+result, lifecycle state directly selected the clear muxes of hundreds of GHASH
+arithmetic registers.
+
+AES therefore captures raw zeroize into separate control, secret, buffer,
+lane, and GHASH branch registers with asynchronous assertion and synchronous
+release.  Each GHASH multiplier similarly
+captures its lane cancellation into one control register and six stage-local
+registers.  These registers are preserved, not merged, and marked
+`DONT_RETIME`; each stage-local bit drives only its nearby pipeline cluster.
+Raw zeroize continues to close public ready/valid outputs in the assertion
+cycle, while asynchronous assertion ensures every private clear branch is
+active at the next clock edge.  Ready stays low until the registered scrub
+request releases, so a post-zeroize request cannot be acknowledged and lost.

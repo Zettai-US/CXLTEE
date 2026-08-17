@@ -48,8 +48,12 @@ module ghash4_lookahead (
     logic         legal_count;
     logic         data_start;
     logic         lane_zeroize;
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 96" *)
+    logic [3:0] lane_zeroize_q;
     logic [3:0]   lane_start;
     logic [3:0]   lane_ready;
+    logic [3:0]   lane_launch_ready;
     logic [3:0]   lane_done;
     logic [3:0]   data_lane_enable;
     logic [127:0] lane_x [0:3];
@@ -71,14 +75,25 @@ module ghash4_lookahead (
                          (block_count <= 3'd4);
     // Deasserting ready when H is presented makes the H-priority rule an
     // unambiguous ready/valid handshake at the module boundary.
+    assign lane_launch_ready = lane_ready & ~lane_zeroize_q;
     assign req_ready = rst_n && !zeroize && powers_valid &&
-                       (state == READY) && !h_valid && (&lane_ready);
+                       (state == READY) && !h_valid && (&lane_launch_ready);
     assign req_accept = req_valid && req_ready;
     assign data_start = req_accept && legal_count;
 
     // Loading a new H cancels any in-flight power-generation multiply before
     // the replacement H2_START state launches the new calculation.
     assign lane_zeroize = zeroize || h_accept;
+
+    // Give each multiplier a physically local cancellation source.  The raw
+    // request still closes this module's public interfaces immediately; these
+    // replicas only drive private lane state and are intentionally preserved.
+    always_ff @(posedge clk) begin
+        if (!rst_n)
+            lane_zeroize_q <= '1;
+        else
+            lane_zeroize_q <= {4{lane_zeroize}};
+    end
 
     always_comb begin
         lane_start = '0;
@@ -89,17 +104,17 @@ module ghash4_lookahead (
 
         unique case (state)
             H2_START: begin
-                lane_start[0] = lane_ready[0] && !h_valid;
+                lane_start[0] = lane_launch_ready[0] && !h_valid;
                 lane_x[0] = h_reg;
                 lane_y[0] = h_reg;
             end
             H3_START: begin
-                lane_start[0] = lane_ready[0] && !h_valid;
+                lane_start[0] = lane_launch_ready[0] && !h_valid;
                 lane_x[0] = h2_reg;
                 lane_y[0] = h_reg;
             end
             H4_START: begin
-                lane_start[0] = lane_ready[0] && !h_valid;
+                lane_start[0] = lane_launch_ready[0] && !h_valid;
                 lane_x[0] = h2_reg;
                 lane_y[0] = h2_reg;
             end
@@ -143,7 +158,7 @@ module ghash4_lookahead (
         ghash_gf128_mul_pipe u_mul (
             .clk     (clk),
             .rst_n   (rst_n),
-            .zeroize (lane_zeroize),
+            .zeroize (lane_zeroize_q[lane]),
             .start   (lane_start[lane]),
             .ready   (lane_ready[lane]),
             .x       (lane_x[lane]),
@@ -183,7 +198,7 @@ module ghash4_lookahead (
                     EMPTY: begin
                     end
                     H2_START: begin
-                        if (lane_ready[0])
+                        if (lane_launch_ready[0])
                             state <= H2_WAIT;
                     end
                     H2_WAIT: begin
@@ -191,7 +206,7 @@ module ghash4_lookahead (
                             state <= H3_START;
                     end
                     H3_START: begin
-                        if (lane_ready[0])
+                        if (lane_launch_ready[0])
                             state <= H3_WAIT;
                     end
                     H3_WAIT: begin
@@ -199,7 +214,7 @@ module ghash4_lookahead (
                             state <= H4_START;
                     end
                     H4_START: begin
-                        if (lane_ready[0])
+                        if (lane_launch_ready[0])
                             state <= H4_WAIT;
                     end
                     H4_WAIT: begin
