@@ -48,7 +48,7 @@ module emif (
 		input  wire          calbus_clk            //    emif_calbus_clk.clk,                  EMIF Calibration component bus for the clock
 	);
 
-	emif_altera_emif_fm_277_ybkgfay emif (
+	emif_altera_emif_fm_277_kzvn24q emif (
 		.local_reset_req      (local_reset_req),      //   input,     width = 1,    local_reset_req.local_reset_req
 		.local_reset_done     (local_reset_done),     //  output,     width = 1, local_reset_status.local_reset_done
 		.pll_ref_clk          (pll_ref_clk),          //   input,     width = 1,        pll_ref_clk.clk

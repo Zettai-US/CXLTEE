@@ -338,7 +338,9 @@ def audit_zeroize_fanout_structure() -> None:
         "begin : register_zeroize_branches",
         "or posedge zeroize",
         "if (!rst_n || zeroize)",
-        "DONT_RETIME ON",
+        "ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW",
+        "DONT_MERGE_REGISTER ON",
+        "PRESERVE_REGISTER ON",
     )
     for marker in required_aes_registers:
         if marker not in aes:
@@ -359,8 +361,16 @@ def audit_zeroize_fanout_structure() -> None:
             raise RuntimeError(
                 f"GHASH lane-local zeroize marker missing: {marker}"
             )
-    if "DONT_RETIME ON" not in ghash:
-        raise RuntimeError("GHASH lane-local zeroize register may be retimed")
+    for marker in (
+        "ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW",
+        "DONT_MERGE_REGISTER ON",
+        "PRESERVE_REGISTER ON",
+    ):
+        if marker not in ghash:
+            raise RuntimeError(
+                "GHASH lane-local zeroize register may be retimed: "
+                f"missing {marker}"
+            )
 
     required_multiplier = (
         "zeroize_control_q",
@@ -378,7 +388,9 @@ def audit_zeroize_fanout_structure() -> None:
         "begin : register_zeroize_branches",
         "or posedge zeroize",
         "if (!rst_n || zeroize)",
-        "DONT_RETIME ON",
+        "ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW",
+        "DONT_MERGE_REGISTER ON",
+        "PRESERVE_REGISTER ON",
     )
     for marker in required_multiplier_registers:
         if marker not in multiplier:

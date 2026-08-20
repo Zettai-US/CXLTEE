@@ -1,0 +1,29 @@
+	component sdm_mailbox_hw_sdm_endpoint is
+		generic (
+			READY_LATENCY  : integer := 0;
+			HAS_URGENT     : integer := 0;
+			HAS_STATUS     : integer := 1;
+			HAS_STREAM     : integer := 0;
+			MAX_SIZE       : integer := 256;
+			STREAM_WIDTH   : integer := 32;
+			TYPE_NAME      : integer := 0;
+			INSTANCE_NAME  : integer := 0;
+			CLOCK_RATE_CLK : integer := 100000000
+		);
+		port (
+			clk                    : in  std_logic                     := 'X';             -- clk
+			reset                  : in  std_logic                     := 'X';             -- reset
+			command_ready          : out std_logic;                                        -- ready
+			command_valid          : in  std_logic                     := 'X';             -- valid
+			command_data           : in  std_logic_vector(31 downto 0) := (others => 'X'); -- data
+			command_startofpacket  : in  std_logic                     := 'X';             -- startofpacket
+			command_endofpacket    : in  std_logic                     := 'X';             -- endofpacket
+			command_invalid        : out std_logic;                                        -- invalid
+			response_ready         : in  std_logic                     := 'X';             -- ready
+			response_valid         : out std_logic;                                        -- valid
+			response_data          : out std_logic_vector(31 downto 0);                    -- data
+			response_startofpacket : out std_logic;                                        -- startofpacket
+			response_endofpacket   : out std_logic                                         -- endofpacket
+		);
+	end component sdm_mailbox_hw_sdm_endpoint;
+

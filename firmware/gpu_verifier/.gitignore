@@ -1,0 +1,13 @@
+# build artifacts
+/kat_*
+fuzz_report
+*.o
+*.a
+# fuzzer state
+corpus/
+crash-*
+leak-*
+timeout-*
+fuzz.log
+fuzz_build.err
+/third_party/BearSSL/build/

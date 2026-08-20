@@ -15,6 +15,7 @@ module secure_boot_mmio (
     output logic [7:0]  cmd,
     input  logic [2:0]  policy_state,
     input  logic [7:0]  error_code,
+    input  logic        root_of_trust_ready,
     input  logic        zeroize,
     input  logic        control_plane_enable,
     input  logic        bulk_data_enable,
@@ -44,7 +45,7 @@ module secure_boot_mmio (
             BOOT_STATUS: rdata = {27'h0, runtime_exec_enable,
                                   bulk_data_enable,
                                   control_plane_enable,
-                                  1'b0, zeroize};
+                                  root_of_trust_ready, zeroize};
             BOOT_ERROR:  rdata = {24'h0, error_code};
             default:     rdata = 32'h0;
         endcase

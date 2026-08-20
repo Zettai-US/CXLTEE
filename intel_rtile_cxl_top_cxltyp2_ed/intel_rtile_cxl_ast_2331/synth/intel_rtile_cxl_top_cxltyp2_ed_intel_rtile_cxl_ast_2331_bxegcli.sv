@@ -10095,6 +10095,64 @@ localparam REV_C0                  = (hssi_ctr_silicon_rev == "10nm4arnrc") ? 1 
     assign `MYZPATH.i_phy_14_pipe_RxBitSlip_Ack         =       i_phy_14_pipe_RxBitSlip_Ack;
     assign `MYZPATH.i_phy_15_pipe_RxBitSlip_Ack         =       i_phy_15_pipe_RxBitSlip_Ack;
     `endif
+
+    `ifndef RTILE_PIPE_MODE
+    // Hardware PIPE tie-off for non-RTILE_PIPE_MODE builds.
+    // These exported PIPE signals are only used by PIPE/link-training simulation.
+    assign phy_sys_ial_0__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_1__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_2__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_3__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_4__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_5__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_6__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_7__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_8__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_9__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_10__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_11__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_12__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_13__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_14__pipe_Reset_l = 1'b0;
+    assign phy_sys_ial_15__pipe_Reset_l = 1'b0;
+`define RTILE_PIPE_TIEOFF_LANE(lane) \
+    assign o_phy_``lane``_pipe_TxDataValid = 1'b0; \
+    assign o_phy_``lane``_pipe_TxData = 40'h0; \
+    assign o_phy_``lane``_pipe_TxDetRxLpbk = 1'b0; \
+    assign o_phy_``lane``_pipe_TxElecIdle = 4'h0; \
+    assign o_phy_``lane``_pipe_PowerDown = 4'h0; \
+    assign o_phy_``lane``_pipe_Rate = 3'h0; \
+    assign o_phy_``lane``_pipe_PclkChangeAck = 1'b0; \
+    assign o_phy_``lane``_pipe_PCLKRate = 3'h0; \
+    assign o_phy_``lane``_pipe_Width = 2'h0; \
+    assign o_phy_``lane``_pipe_PCLK = 1'b0; \
+    assign o_phy_``lane``_pipe_rxelecidle_disable = 1'b0; \
+    assign o_phy_``lane``_pipe_txcmnmode_disable = 1'b0; \
+    assign o_phy_``lane``_pipe_srisenable = 1'b0; \
+    assign o_phy_``lane``_pipe_RxStandby = 1'b0; \
+    assign o_phy_``lane``_pipe_RxTermination = 1'b0; \
+    assign o_phy_``lane``_pipe_RxWidth = 2'h0; \
+    assign o_phy_``lane``_pipe_M2P_MessageBus = 8'h0; \
+    assign o_phy_``lane``_pipe_rxbitslip_req = 1'b0; \
+    assign o_phy_``lane``_pipe_rxbitslip_va = 5'h0;
+    `RTILE_PIPE_TIEOFF_LANE(0)
+    `RTILE_PIPE_TIEOFF_LANE(1)
+    `RTILE_PIPE_TIEOFF_LANE(2)
+    `RTILE_PIPE_TIEOFF_LANE(3)
+    `RTILE_PIPE_TIEOFF_LANE(4)
+    `RTILE_PIPE_TIEOFF_LANE(5)
+    `RTILE_PIPE_TIEOFF_LANE(6)
+    `RTILE_PIPE_TIEOFF_LANE(7)
+    `RTILE_PIPE_TIEOFF_LANE(8)
+    `RTILE_PIPE_TIEOFF_LANE(9)
+    `RTILE_PIPE_TIEOFF_LANE(10)
+    `RTILE_PIPE_TIEOFF_LANE(11)
+    `RTILE_PIPE_TIEOFF_LANE(12)
+    `RTILE_PIPE_TIEOFF_LANE(13)
+    `RTILE_PIPE_TIEOFF_LANE(14)
+    `RTILE_PIPE_TIEOFF_LANE(15)
+`undef RTILE_PIPE_TIEOFF_LANE
+    `endif
     //-------------------------------------------------CXL Sim Time Reduction Assignment---------------------------------------------//
 
     //------------------------------------CXL Sim Time Reduction end----------------------------------------------------------------//
@@ -22739,4 +22797,3 @@ module  altera_s10_configuration_clock
 
      assign clkout = wire_clkout;
 endmodule //altera_int_osc
-

@@ -13,6 +13,8 @@ module tb_cxltee_attestation_mailbox;
     logic avmm_readdatavalid;
     logic req_pending;
     logic [11:0] req_length;
+    logic [15:0] req_offset, req_total;
+    logic [1:0] req_flags;
     logic [11:0] req_read_address;
     logic [63:0] req_read_data;
     logic req_consume;
@@ -22,6 +24,8 @@ module tb_cxltee_attestation_mailbox;
     logic [7:0] resp_write_byteenable;
     logic resp_publish;
     logic [11:0] resp_publish_length;
+    logic [15:0] resp_publish_offset, resp_publish_total;
+    logic [1:0] resp_publish_flags;
     logic resp_pending;
     logic mailbox_error;
 
@@ -53,7 +57,8 @@ module tb_cxltee_attestation_mailbox;
         req_read_address = 0; req_consume = 0;
         resp_write = 0; resp_write_address = 0; resp_write_data = 0;
         resp_write_byteenable = 8'hff; resp_publish = 0;
-        resp_publish_length = 0;
+        resp_publish_length = 0; resp_publish_offset = 0;
+        resp_publish_total = 0; resp_publish_flags = 0;
         repeat (3) @(negedge clk); rst_n = 1;
 
         host_write(12'h000, 64'hfeedfacecafebeef, 8'hff);
@@ -82,6 +87,8 @@ module tb_cxltee_attestation_mailbox;
         #1;
         check(req_pending && req_length == 8 && !resp_pending,
               "host publishes one bounded request");
+        check(req_offset == 0 && req_total == 8 && req_flags == 2'b11,
+              "legacy single-frame request normalizes to FIRST|LAST");
         req_read_address = 0; #1;
         check(req_read_data == 64'h0807060504030201,
               "Rocket reads request payload directly from mailbox BRAM");
@@ -102,6 +109,9 @@ module tb_cxltee_attestation_mailbox;
         resp_write = 1;
         @(negedge clk); resp_write = 0;
         resp_publish_length = 8;
+        resp_publish_offset = 3840;
+        resp_publish_total = 3848;
+        resp_publish_flags = 2'b10;
         resp_publish = 1;
         @(negedge clk); resp_publish = 0;
         #1;
@@ -114,6 +124,15 @@ module tb_cxltee_attestation_mailbox;
                   "host reads only published response bytes");
             host_read(12'hf10, value);
             check(value[11:0] == 8, "host reads response length");
+            host_read(12'hf40, value);
+            check(value[15:0] == 3840,
+                  "host reads response fragment offset");
+            host_read(12'hf48, value);
+            check(value[15:0] == 3848,
+                  "host reads response logical total");
+            host_read(12'hf50, value);
+            check(value[1:0] == 2'b10,
+                  "host reads response final-fragment flag");
             host_read(12'hff0, value);
             check(value[1:0] == 2'b10, "status reports response ownership");
         end
@@ -131,6 +150,16 @@ module tb_cxltee_attestation_mailbox;
         #1;
         check(mailbox_error && !req_pending,
               "oversized request fails without changing ownership");
+
+        repeat (482) @(posedge clk);
+        host_write(12'hf00, 64'd281, 8'h0f);
+        host_write(12'hf28, 64'd3841, 8'h0f);
+        host_write(12'hf30, 64'd4121, 8'h0f);
+        host_write(12'hf38, 64'd2, 8'h01);
+        host_write(12'hf08, 1, 8'h01);
+        #1;
+        check(mailbox_error && !req_pending,
+              "noncontiguous fragment metadata fails closed");
 
         repeat (482) @(posedge clk);
         host_write(12'h000, 64'h0123456789abcdef, 8'hff);

@@ -279,8 +279,8 @@ scfifo writedata_fifo
    /// Pre-processing incomming header to pre-calcalulate AVMM transaction parameters                  
    intel_pcie_bam_v2_cmd_preproc 
    # (
-  //.PFNUM_WIDTH(PFNUM_WIDTH),
-  //.VFNUM_WIDTH(VFNUM_WIDTH),
+  .PFNUM_WIDTH(PFNUM_WIDTH),
+  .VFNUM_WIDTH(VFNUM_WIDTH),
   .BAM_DATAWIDTH(BAM_DATAWIDTH),
   .pf0_bar0_address_width_hwtcl(pf0_bar0_address_width_hwtcl),
   .pf0_bar1_address_width_hwtcl(pf0_bar1_address_width_hwtcl),
@@ -465,7 +465,7 @@ module intel_pcie_bam_v2_cmd_preproc
    input logic           rst_n,
 
    input logic           rx_hdr_valid_i,
-   input logic [145:0]   rx_hdr_i,
+   input logic [PFNUM_WIDTH+VFNUM_WIDTH+131:0] rx_hdr_i,
    
    input  logic          preproc_cmd_fifo_read_i,
    output logic [430:0]  preproc_cmd_fifo_data_o,
@@ -514,7 +514,7 @@ logic   [63:0]     pf3_bar5_address_mask     =  { {(64-pf3_bar5_address_width_hw
     //--------------------------------------------
     // 1st stage of pipeline signals
 
-    logic [145:0]        rx_hdr_fifo_rdata_reg1;
+    logic [PFNUM_WIDTH+VFNUM_WIDTH+131:0] rx_hdr_fifo_rdata_reg1;
         
     // header decode, done at the 1st stage of pipeline
 
@@ -834,8 +834,8 @@ always_ff @(posedge clk)
     assign tlp_addr_reg1    = tlp_hdr_4dw_reg1 ? {rx_hdr_fifo_rdata_reg1[95:64], rx_hdr_fifo_rdata_reg1[127:96]}: {32'h0, rx_hdr_fifo_rdata_reg1[95:64]};
     assign tlp_bar_reg1     = rx_hdr_fifo_rdata_reg1[130:128];
     assign tlp_vfactive_reg1= rx_hdr_fifo_rdata_reg1[131];
-    assign tlp_pfnum_reg1   = rx_hdr_fifo_rdata_reg1[133:132];
-    assign tlp_vfnum_reg1   = rx_hdr_fifo_rdata_reg1[145:135];
+    assign tlp_pfnum_reg1   = rx_hdr_fifo_rdata_reg1[132+PFNUM_WIDTH-1:132];
+    assign tlp_vfnum_reg1   = rx_hdr_fifo_rdata_reg1[132+PFNUM_WIDTH+VFNUM_WIDTH-1:132+PFNUM_WIDTH];
         
     //read request info
     assign tlp_tag_reg1     = (rx_hdr_fifo_rdata_reg1[23] || rx_hdr_fifo_rdata_reg1[19]) ? {rx_hdr_fifo_rdata_reg1[23], rx_hdr_fifo_rdata_reg1[19], rx_hdr_fifo_rdata_reg1[47:40]} : {2'b0, rx_hdr_fifo_rdata_reg1[47:40]};
@@ -1319,7 +1319,7 @@ if(BAM_DATAWIDTH == 1024) begin
                                   tlp_tag_reg7,      //10
                                   pcie_lines_reg7,   // 4
                                   tlp_vfactive_reg7,   //1
-                                  tlp_pfnum_reg7,      // 2
+                                  tlp_pfnum_reg7[1:0], // 2
                                   tlp_vfnum_reg7,       // 12
                                   tlp_is_wr_reg7,      // 1
                                   tlp_bar_reg7,       // 3
@@ -1376,7 +1376,7 @@ end else if(BAM_DATAWIDTH == 512) begin
                                   tlp_tag_reg7,      //10
                                   pcie_lines_reg7,   // 4
                                   tlp_vfactive_reg7,   //1
-                                  tlp_pfnum_reg7,      // 2
+                                  tlp_pfnum_reg7[1:0], // 2
                                   tlp_vfnum_reg7,       // 12
                                   tlp_is_wr_reg7,      // 1
                                   tlp_bar_reg7,       // 3
@@ -1437,7 +1437,7 @@ end else if(BAM_DATAWIDTH == 256) begin
                                   tlp_tag_reg7,      //10
                                   pcie_lines_reg7,   // 4
                                   tlp_vfactive_reg7,   //1
-                                  tlp_pfnum_reg7,      // 2
+                                  tlp_pfnum_reg7[1:0], // 2
                                   tlp_vfnum_reg7,       // 12
                                   tlp_is_wr_reg7,      // 1
                                   tlp_bar_reg7,       // 3

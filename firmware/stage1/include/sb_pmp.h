@@ -9,6 +9,7 @@
 #define SB_PMP_W   0x02u
 #define SB_PMP_X   0x04u
 #define SB_PMP_RW  (SB_PMP_R | SB_PMP_W)
+#define SB_PMP_RX  (SB_PMP_R | SB_PMP_X)
 #define SB_PMP_RWX (SB_PMP_R | SB_PMP_W | SB_PMP_X)
 
 typedef enum {

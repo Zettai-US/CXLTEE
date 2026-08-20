@@ -1,0 +1,90 @@
+Fitter Finalize Stage Report for cxltyp2_ed
+Sun Jun 28 19:04:38 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Routing Usage Summary
+  3. Finalize Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++--------------------------------------------------------------+
+; Routing Usage Summary                                        ;
++-----------------------------+--------------------------------+
+; Routing Resource Type       ; Usage                          ;
++-----------------------------+--------------------------------+
+; Block Input Mux Wrapbacks   ; 963 / 705,200 ( < 1 % )        ;
+; Block Input Muxes           ; 1,363,992 / 8,081,920 ( 17 % ) ;
+; Block interconnects         ; 1,002,343 / 8,659,200 ( 12 % ) ;
+; C1 interconnects            ; 533,888 / 3,921,600 ( 14 % )   ;
+; C4 interconnects            ; 304,304 / 3,739,200 ( 8 % )    ;
+; C8 interconnects            ; 31,330 / 373,920 ( 8 % )       ;
+; DCM_muxes                   ; 54 / 1,024 ( 5 % )             ;
+; DELAY_CHAINs                ; 31 / 15,240 ( < 1 % )          ;
+; Direct links                ; 140,931 / 8,659,200 ( 2 % )    ;
+; HIO Buffers                 ; 1,931 / 73,472 ( 3 % )         ;
+; Programmable Invert Buffers ; 30 / 480 ( 6 % )               ;
+; Programmable Invert Inputs  ; 38,316 / 699,048 ( 5 % )       ;
+; Programmable Inverts        ; 38,316 / 699,048 ( 5 % )       ;
+; R0 interconnects            ; 682,155 / 6,543,600 ( 10 % )   ;
+; R1 interconnects            ; 416,073 / 3,739,200 ( 11 % )   ;
+; R12 interconnects           ; 28,755 / 560,880 ( 5 % )       ;
+; R2 interconnects            ; 186,488 / 1,876,160 ( 10 % )   ;
+; R4 interconnects            ; 147,858 / 1,889,280 ( 8 % )    ;
+; R6 interconnects            ; 202,565 / 1,895,840 ( 11 % )   ;
+; Redundancy Muxes            ; 3,671 / 145,248 ( 3 % )        ;
+; Row Clock Tap-Offs          ; 30,060 / 560,880 ( 5 % )       ;
+; Switchbox_clock_muxes       ; 257 / 17,280 ( 1 % )           ;
+; VIO Buffers                 ; 524 / 19,200 ( 3 % )           ;
+; Vertical_seam_tap_muxes     ; 248 / 9,216 ( 3 % )            ;
++-----------------------------+--------------------------------+
+
+
++-------------------+
+; Finalize Messages ;
++-------------------+
+Info (24087): The active revision settings file will be modified to remove errors. A backup is written to: /home/5iri/ia780i_type2_vortex/hardware_test_design/cxltyp2_ed.qsf.backup.
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_RETIMING" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_EFFORT" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Info (20030): Parallel compilation is enabled and will use 24 of the 44 processors detected
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Sun Jun 28 18:10:49 2026
+    Info: System process ID: 406595
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off cxltyp2_ed -c cxltyp2_ed
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = cxltyp2_ed
+Info: Revision = cxltyp2_ed
+Info (21077): Low junction temperature is 0 degrees C
+Info (21077): High junction temperature is 100 degrees C
+Info (18258): Fitter Physical Synthesis operations beginning
+Info (18259): Fitter Physical Synthesis operations ending: elapsed time is 00:00:45
+Info (16557): Fitter post-fit operations ending: elapsed time is 00:03:01
+
+

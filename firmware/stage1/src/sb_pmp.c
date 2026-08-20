@@ -46,7 +46,7 @@ sb_pmp_status_t sb_pmp_build_plan(const sb_pmp_policy_t *policy,
 {
     const sb_pmp_region_t *regions[4];
     const uint8_t permissions[4] = {
-        SB_PMP_RWX, SB_PMP_RW, SB_PMP_RW, SB_PMP_RW
+        SB_PMP_RX, SB_PMP_RW, SB_PMP_RW, SB_PMP_RW
     };
     sb_pmp_status_t status;
 

@@ -113,6 +113,8 @@ logic     [1:0] pio0_pio_master_response;                    // mm_interconnect_
 logic           pio0_pio_master_write;                       // pio0:pio_write_o -> mm_interconnect_0:pio0_pio_master_write
 logic  [1023:0] pio0_pio_master_writedata;                   // pio0:pio_writedata_o -> mm_interconnect_0:pio0_pio_master_writedata
 logic     [3:0] pio0_pio_master_burstcount;                  // pio0:pio_burstcount_o -> mm_interconnect_0:pio0_pio_master_burstcount
+logic  [BAM_DATAWIDTH-1:0] pio_rx_payload_full;
+logic  [BAM_DATAWIDTH-1:0] pio_txc_payload_full;
 
 logic pio_rst_n;
 logic pio_clk;
@@ -126,9 +128,11 @@ end
 
 
 
-assign pio_rx_pfnum 	= 2'h1;//2'b0;
+assign pio_rx_pfnum 	= {{(PFNUM_WIDTH-1){1'b0}}, 1'b1};//2'b0;
 assign pio_rx_vfactive  = 1'b0;
 assign pio_rx_vfnum     = {VFNUM_WIDTH{1'b0}};
+assign pio_rx_payload_full = {{(BAM_DATAWIDTH-512){1'b0}}, pio_rx_payload};
+assign pio_txc_payload = pio_txc_payload_full[255:0];
 
 assign  pio_rx_bus_number       =  ed_rx_bus_number;                                                                                       
 assign  pio_rx_device_number    =  ed_rx_device_number;                                                                                    
@@ -146,7 +150,11 @@ begin: PIO_AVST
 
 // pio top module
 //
-intel_cxl_pio  #(.pf1_bar0_address_width_hwtcl (PF1_BAR01_SIZE_VALUE))
+intel_cxl_pio  #(
+		.PFNUM_WIDTH                  (PFNUM_WIDTH),
+		.BAM_DATAWIDTH                (BAM_DATAWIDTH),
+		.pf1_bar0_address_width_hwtcl (PF1_BAR01_SIZE_VALUE)
+)
             pio(
 		.clk                       (             pio_clk                        ),
 		.rst_n                     (             pio_rst_n                      ),
@@ -154,7 +162,7 @@ intel_cxl_pio  #(.pf1_bar0_address_width_hwtcl (PF1_BAR01_SIZE_VALUE))
 		.bam_rx_bar_i              (             pio_rx_bar[2:0]                ),
 		.bam_rx_eop_i              (             pio_rx_eop                     ),
 		.bam_rx_header_i           (             pio_rx_header[127:0]           ),
-		.bam_rx_payload_i          (             pio_rx_payload                 ),
+		.bam_rx_payload_i          (             pio_rx_payload_full            ),
 		.bam_rx_pfnum_i            (             pio_rx_pfnum                   ),
 		.bam_rx_sop_i              (             pio_rx_sop                     ),
 		.bam_rx_valid_i            (             pio_rx_valid                   ),
@@ -163,7 +171,7 @@ intel_cxl_pio  #(.pf1_bar0_address_width_hwtcl (PF1_BAR01_SIZE_VALUE))
 		.bam_rx_ready_o            (             pio_rx_ready                   ),
 		.bam_txc_eop_o             (             pio_txc_eop                    ),
 		.bam_txc_header_o          (             pio_txc_header[127:0]          ),
-		.bam_txc_payload_o         (             pio_txc_payload                ),
+		.bam_txc_payload_o         (             pio_txc_payload_full           ),
 		.bam_txc_sop_o             (             pio_txc_sop                    ),
 		.bam_txc_valid_o           (             pio_txc_valid                  ),
 		.dev_mps                   (             3'b0                           ),

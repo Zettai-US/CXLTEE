@@ -17,6 +17,8 @@ module cxltee_key_vault (
     input  logic         rotate_valid,
     input  logic         rotate_direction,
     output logic         rotate_accepted,
+    input  logic         rotate_pair_valid,
+    output logic         rotate_pair_accepted,
     output logic         rotation_error,
 
     input  logic         security_zeroize,
@@ -24,6 +26,10 @@ module cxltee_key_vault (
     input  logic         crypto_direction,
     output logic [255:0] active_key_to_crypto,
     output logic         active_key_valid,
+    output logic [255:0] active_tx_key,
+    output logic [255:0] active_rx_key,
+    output logic         active_tx_valid,
+    output logic         active_rx_valid,
     output logic         any_key_valid,
     output logic         both_active_valid
 );
@@ -44,10 +50,12 @@ module cxltee_key_vault (
             rx_next_valid <= 1'b0;
             install_accepted <= 1'b0;
             rotate_accepted <= 1'b0;
+            rotate_pair_accepted <= 1'b0;
             rotation_error <= 1'b0;
         end else begin
             install_accepted <= 1'b0;
             rotate_accepted <= 1'b0;
+            rotate_pair_accepted <= 1'b0;
 
             if (security_zeroize) begin
                 tx_active_key <= '0;
@@ -59,6 +67,20 @@ module cxltee_key_vault (
                 rx_active_valid <= 1'b0;
                 rx_next_valid <= 1'b0;
                 rotation_error <= 1'b0;
+            end else if (rotate_pair_valid) begin
+                if (tx_next_valid && rx_next_valid) begin
+                    tx_active_key <= tx_next_key;
+                    rx_active_key <= rx_next_key;
+                    tx_active_valid <= 1'b1;
+                    rx_active_valid <= 1'b1;
+                    tx_next_key <= '0;
+                    rx_next_key <= '0;
+                    tx_next_valid <= 1'b0;
+                    rx_next_valid <= 1'b0;
+                    rotate_pair_accepted <= 1'b1;
+                end else begin
+                    rotation_error <= 1'b1;
+                end
             end else if (rotate_valid) begin
                 if (!rotate_direction && tx_next_valid) begin
                     tx_active_key <= tx_next_key;
@@ -102,6 +124,10 @@ module cxltee_key_vault (
             active_key_valid = rx_active_valid;
             active_key_to_crypto = rx_active_valid ? rx_active_key : '0;
         end
+        active_tx_valid = tx_active_valid;
+        active_rx_valid = rx_active_valid;
+        active_tx_key = tx_active_valid ? tx_active_key : '0;
+        active_rx_key = rx_active_valid ? rx_active_key : '0;
         any_key_valid = tx_active_valid || tx_next_valid ||
                         rx_active_valid || rx_next_valid;
         both_active_valid = tx_active_valid && rx_active_valid;
@@ -117,5 +143,12 @@ module cxltee_key_vault (
         @(posedge clk) security_zeroize |=> !any_key_valid;
     endproperty
     assert property (zeroize_clears_all_slots);
+
+    property pair_rotation_is_atomic;
+        @(posedge clk) rotate_pair_accepted |=>
+            tx_active_valid && rx_active_valid &&
+            !tx_next_valid && !rx_next_valid;
+    endproperty
+    assert property (pair_rotation_is_atomic);
 `endif
 endmodule

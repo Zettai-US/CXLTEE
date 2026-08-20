@@ -215,8 +215,43 @@ set pld_clk      [get_clocks *|cxl_ip|rtile_cxl_ip.coreclkout_hip]
 set side_hip_clk [get_clocks *|cxl_ip|rtile_cxl_ip.pld_clkout_slow]
 set cam_clk      [get_clocks *|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk]
 set sbr_clk      [get_clocks *|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk]
-set emif_usr_clk_0 [get_clocks ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_NOT_REVB[0].emif_inst|emif_core_usr_clk] 
-set emif_usr_clk_1 [get_clocks ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_NOT_REVB[1].emif_inst|emif_core_usr_clk]
+set sys_clk        [get_clocks *|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_refclk]
+set emif_usr_clk_0 [get_clocks -nowarn {*|GEN_CHAN_COUNT_EMIF_IA780I\[0\].emif_inst|*core_usr_clk}]
+set emif_usr_clk_1 [get_clocks -nowarn {*|GEN_CHAN_COUNT_EMIF_IA780I\[1\].emif_inst|*core_usr_clk}]
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   set emif_usr_clk_0 [get_clocks -nowarn {*|GEN_CHAN_COUNT_EMIF_NOT_REVB\[0\].emif_inst|*core_usr_clk}]
+}
+if { [get_collection_size $emif_usr_clk_1] == 0 } {
+   set emif_usr_clk_1 [get_clocks -nowarn {*|GEN_CHAN_COUNT_EMIF_NOT_REVB\[1\].emif_inst|*core_usr_clk}]
+}
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   set emif_usr_clk_0 [get_clocks -nowarn {*|emif_inst_0|*core_usr_clk}]
+}
+if { [get_collection_size $emif_usr_clk_1] == 0 } {
+   set emif_usr_clk_1 [get_clocks -nowarn {*|emif_inst_1|*core_usr_clk}]
+}
+# The staged Rocket/CXLTEE top instantiates the active one-slice EMIF directly
+# as u_emif_0 rather than through the legacy GEN_CHAN_COUNT wrapper hierarchy.
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   set emif_usr_clk_0 [get_clocks -nowarn {*|u_emif_0|*core_usr_clk}]
+}
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   set emif_usr_clk_0 [get_clocks -nowarn {*|emif_inst|*core_usr_clk}]
+}
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   # The generated EMIF clock name is not guaranteed to retain the parent
+   # instance path.  A one-slice build must expose exactly one primary user
+   # clock with this suffix; refuse an ambiguous multi-clock match.
+   set emif_usr_clk_candidates [get_clocks -nowarn {*core_usr_clk}]
+   if { [get_collection_size $emif_usr_clk_candidates] == 1 } {
+      set emif_usr_clk_0 $emif_usr_clk_candidates
+   } elseif { [get_collection_size $emif_usr_clk_candidates] > 1 } {
+      post_message -type error "Ambiguous EMIF DDR4 user clocks for CXL async clock grouping"
+   }
+}
+if { [get_collection_size $emif_usr_clk_0] == 0 } {
+   post_message -type error "Unable to match EMIF DDR4 user clock for CXL async clock grouping"
+}
 set tck [get_clocks altera_reserved_tck]
 
 #-----------------------------------------------
@@ -249,7 +284,11 @@ derive_clock_uncertainty
 # Set Clock groups
 #-----------------------------------------------
 
-set_clock_groups -asynchronous -group $pld_clk -group $cam_clk -group $sbr_clk -group $tck -group $emif_usr_clk_0 -group $emif_usr_clk_1 -group $side_hip_clk 
+if { [get_collection_size $emif_usr_clk_1] > 0 } {
+   set_clock_groups -asynchronous -group $pld_clk -group $cam_clk -group $sbr_clk -group $sys_clk -group $tck -group $emif_usr_clk_0 -group $emif_usr_clk_1 -group $side_hip_clk
+} else {
+   set_clock_groups -asynchronous -group $pld_clk -group $cam_clk -group $sbr_clk -group $sys_clk -group $tck -group $emif_usr_clk_0 -group $side_hip_clk
+}
 
 
 #-----------------------------------------------
@@ -261,9 +300,10 @@ set_clock_groups -asynchronous -group $pld_clk -group $cam_clk -group $sbr_clk -
 #-----------------------------------------------
 
 if {![is_post_route]} {
-   # fitter; 15% 
-   set_clock_uncertainty -setup -add -from $pld_clk 0.2ns
-
+   # Overconstraint during fitter — forces tighter placement/routing
+   # pld_clk (coreclkout_hip) is the tightest domain (+8ps post-route)
+   set_clock_uncertainty -setup -add -from $pld_clk 0.4ns
+   set_clock_uncertainty -setup -add -from $sys_clk 0.3ns
 }
 
 #-----------------------------------------------
@@ -342,4 +382,35 @@ foreach each_inst $inst_list {
 }
 #apply_sdc_pre_dcfifo ccv_afu_cdc_fifo_vcd*
 
+#-----------------------------------------------
+# AVMM CDC bridge handshaked payload constraints
+#-----------------------------------------------
 
+proc apply_sdc_avmm_cdc_transfer {from_node_list to_node_list constrain_skew} {
+set num_from_node_list [get_collection_size $from_node_list]
+set num_to_node_list [get_collection_size $to_node_list]
+
+if { $num_from_node_list > 0 && $num_to_node_list > 0 } {
+if { $constrain_skew } {
+set_max_skew -from $from_node_list -to $to_node_list -get_skew_value_from_clock_period min_clock_period -skew_value_multiplier 0.8
+}
+set_data_delay -from $from_node_list -to $to_node_list -get_value_from_clock_period dst_clock_period -value_multiplier 0.8
+}
+}
+
+proc apply_sdc_avmm_cdc_bridge {hier_path hdm_inst} {
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_addr_r\[*\]]  [get_registers -nowarn ${hier_path}|s_address\[*\]]    1
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_wdata_r\[*\]] [get_registers -nowarn ${hier_path}|s_writedata\[*\]]  1
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_be_r\[*\]]    [get_registers -nowarn ${hier_path}|s_byteenable\[*\]] 1
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_burst_r\[*\]] [get_registers -nowarn ${hier_path}|s_burstcount\[*\]] 1
+
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_read_r]        [get_registers -nowarn ${hier_path}|s_read]            0
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_write_r]       [get_registers -nowarn ${hier_path}|s_write]           0
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_read_r]        [get_registers -nowarn ${hier_path}|s_state*]          0
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|req_read_r]        [get_registers -nowarn ${hier_path}|ack_toggle_s]      0
+
+apply_sdc_avmm_cdc_transfer [get_registers -nowarn ${hier_path}|rdata_cap\[*\]]    [get_registers -nowarn ${hdm_inst}|axi_rdata\[*\]]    1
+}
+
+apply_sdc_avmm_cdc_bridge u_cdc0 u_hdm0_adapter
+apply_sdc_avmm_cdc_bridge u_cdc1 u_hdm1_adapter

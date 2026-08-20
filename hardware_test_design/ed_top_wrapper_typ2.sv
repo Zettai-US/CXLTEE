@@ -47,7 +47,16 @@ import ddr_mc_top_common_pkg::*;
 import afu_axi_if_pkg::*;
 #(
 
-   localparam T1IP_ENABLE              = 1'b0 
+`ifdef DIAG_MASK_DVSEC_HDM
+   localparam T1IP_ENABLE              = 1'b1,
+`else
+   localparam T1IP_ENABLE              = 1'b0,
+`endif
+`ifdef CXL_SECURED_VFIO_ONLY
+   localparam VFIO_ONLY_ENABLE         = 1'b1
+`else
+   localparam VFIO_ONLY_ENABLE         = 1'b0
+`endif
 )
 (
 
@@ -618,35 +627,35 @@ import afu_axi_if_pkg::*;
 
 
 // DDR interface pins 
-  input  [1:0]        mem_refclk     ,            // EMIF PLL reference clock
-  output [1:0][0:0]   mem_ck         ,  // DDR4 interface signals
-  output [1:0][0:0]   mem_ck_n       ,  //
-  output [1:0][16:0]  mem_a          ,  //
-  output [1:0]        mem_act_n      ,             //
-  output [1:0][1:0]   mem_ba         ,  //
-  output [1:0][1:0]   mem_bg         ,  //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_refclk     ,            // EMIF PLL reference clock
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_ck         ,  // DDR4 interface signals
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_ck_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][16:0]  mem_a          ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_act_n      ,             //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_ba         ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_bg         ,  //
 `ifdef HDM_64G
-  output [1:0][1:0]   mem_cke        ,  //
-  output [1:0][1:0]   mem_cs_n       ,  //
-  output [1:0][1:0]   mem_odt        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_cke        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_cs_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_odt        ,  //
 `else
-  output [1:0][0:0]   mem_cke        ,  //
-  output [1:0][0:0]   mem_cs_n       ,  //
-  output [1:0][0:0]   mem_odt        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_cke        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_cs_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_odt        ,  //
 `endif
-  output [1:0]        mem_reset_n    ,           //
-  output [1:0]        mem_par        ,               //
-  input  [1:0]        mem_oct_rzqin  ,         //
-  input  [1:0]        mem_alert_n    ,
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_reset_n    ,           //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_par        ,               //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_oct_rzqin  ,         //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_alert_n    ,
 `ifdef ENABLE_DDR_DBI_PINS              //Micron DIMM
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs        ,  //
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs_n      ,  //
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dbi_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs        ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dbi_n      ,  //
 `else
-  inout  [1:0][17:0]  mem_dqs        ,  //
-  inout  [1:0][17:0]  mem_dqs_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][17:0]  mem_dqs        ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][17:0]  mem_dqs_n      ,  //
 `endif  
-  inout  [1:0][`DDR_MEM_DQ_W-1:0]  mem_dq            //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQ_W-1:0]  mem_dq            //
 
 
 );
@@ -678,10 +687,10 @@ import afu_axi_if_pkg::*;
     logic                                        ed_rx_st1_vfactive_i                 ;                                                    
     logic                                        ed_rx_st2_vfactive_i                 ;                                                    
     logic                                        ed_rx_st3_vfactive_i                 ;                                                    
-    logic                                        ed_tx_st0_chnum                      ;                                                    
-    logic                                        ed_tx_st1_chnum                      ;                                                    
-    logic                                        ed_tx_st2_chnum                      ;                                                    
-    logic                                        ed_tx_st3_chnum                      ;                                                    
+    logic                 [2:0]                  ed_tx_st0_chnum                      ;
+    logic                 [2:0]                  ed_tx_st1_chnum                      ;
+    logic                 [2:0]                  ed_tx_st2_chnum                      ;
+    logic                 [2:0]                  ed_tx_st3_chnum                      ;
     logic                 [2:0]                  ed_tx_st0_pfnum                      ;                                                    
     logic                 [2:0]                  ed_tx_st1_pfnum                      ;                                                    
     logic                 [2:0]                  ed_tx_st2_pfnum                      ;                                                    
@@ -805,8 +814,8 @@ import afu_axi_if_pkg::*;
      t_cafu_axi4_wr_addr_ready                         afu_cache_axi_awready                ;
      t_cafu_axi4_wr_data_ch                            afu_cache_axi_w                      ;
      t_cafu_axi4_wr_data_ready                         afu_cache_axi_wready                 ;
-     t_cafu_axi4_wr_resp_ch                            afu_cache_axi_b                      ;
-     t_cafu_axi4_wr_resp_ready                         afu_cache_axi_bready                 ;
+    t_cafu_axi4_wr_resp_ch                            afu_cache_axi_b                      ;
+    t_cafu_axi4_wr_resp_ready                         afu_cache_axi_bready                 ;
     //--to/from afu_io                                                                                                  
      t_cafu_axi4_rd_addr_ch                            afu_io_axi_ar                        ;
      t_cafu_axi4_rd_addr_ready                         afu_io_axi_arready                   ;
@@ -830,6 +839,18 @@ import afu_axi_if_pkg::*;
     logic                 [3:0]                  afu_axi_arqos                        ;                                                    
     logic                 [3:0]                  afu_axi_arcache                      ;                                                    
     logic                 [1:0]                  afu_axi_arlock                       ;                                                    
+    logic                 [11:0]                 axi1_wid_unused                      ;
+    logic                 [1023:0]               default_config_rx_payload_full       ;
+    logic                 [1023:0]               default_config_txc_payload_full      ;
+    logic                 [511:0]                pio_rx_payload_full                  ;
+    logic                 [3:0]                  tx_st0_prefix_narrow                 ;
+    logic                 [3:0]                  tx_st1_prefix_narrow                 ;
+    logic                                        tx_st2_prefix_narrow                 ;
+    logic                 [3:0]                  tx_st3_prefix_narrow                 ;
+    logic                 [1:0]                  tx_st0_pvalid_bus                    ;
+    logic                 [1:0]                  tx_st1_pvalid_bus                    ;
+    logic                 [1:0]                  tx_st2_pvalid_bus                    ;
+    logic                 [1:0]                  tx_st3_pvalid_bus                    ;
     logic                                        cafu_user_enabled_cxl_io             ;  //Asserts 1 when user configured AFU to IO mode
     logic                 [2:0]                  ed_rx_bar                            ;  //AVST4to1 outputs                                                  
     logic                                        ed_rx_eop[1-1:0]                     ;                                                    
@@ -1216,17 +1237,30 @@ assign  afu_axi_aw.awprot                        =   t_cafu_axi4_prot_encoding'(
 assign  afu_axi_aw.awqos                         =   t_cafu_axi4_qos_encoding'(afu_axi_awqos)          ;
 assign  afu_axi_aw.awcache                       =   t_cafu_axi4_awcache_encoding'(afu_axi_awcache)    ;
 assign  afu_axi_aw.awlock                        =   t_cafu_axi4_lock_encoding'(afu_axi_awlock)        ;
+assign  afu_axi_aw.awatop                        =   '0                                                ;
 assign  afu_axi_ar.arsize                        =   t_cafu_axi4_burst_size_encoding'(afu_axi_arsize)  ;
 assign  afu_axi_ar.arburst                       =   t_cafu_axi4_burst_encoding'(afu_axi_arburst)      ;
 assign  afu_axi_ar.arprot                        =   t_cafu_axi4_prot_encoding'(afu_axi_arprot)        ;
 assign  afu_axi_ar.arqos                         =   t_cafu_axi4_qos_encoding'(afu_axi_arqos)          ;
 assign  afu_axi_ar.arcache                       =   t_cafu_axi4_arcache_encoding'(afu_axi_arcache)    ;
 assign  afu_axi_ar.arlock                        =   t_cafu_axi4_lock_encoding'(afu_axi_arlock)        ;
+assign  default_config_rx_payload_full           =   {768'h0, default_config_rx_payload}                ;
+assign  default_config_txc_payload               =   default_config_txc_payload_full[255:0]             ;
+assign  pio_rx_payload_full                      =   {256'h0, pio_rx_payload}                           ;
+assign  ed_tx_st0_prefix_o                       =   {28'h0, tx_st0_prefix_narrow}                     ;
+assign  ed_tx_st1_prefix_o                       =   {28'h0, tx_st1_prefix_narrow}                     ;
+assign  ed_tx_st2_prefix_o                       =   {31'h0, tx_st2_prefix_narrow}                     ;
+assign  ed_tx_st3_prefix_o                       =   {28'h0, tx_st3_prefix_narrow}                     ;
+assign  ed_tx_st0_pvalid_o                       =   |tx_st0_pvalid_bus                                ;
+assign  ed_tx_st1_pvalid_o                       =   |tx_st1_pvalid_bus                                ;
+assign  ed_tx_st2_pvalid_o                       =   |tx_st2_pvalid_bus                                ;
+assign  ed_tx_st3_pvalid_o                       =   |tx_st3_pvalid_bus                                ;
 
 assign  cafu2ip_quiesce_ack                      =  ip2cafu_quiesce_req_ff                       ; 
 
 assign  afu_cache_io_select                      =  cafu_user_enabled_cxl_io                     ;
 assign  afu_pio_select                           =  afu_cache_io_select                          ;
+assign  afu_rx_ready                             =  1'b1                                         ;
      
 assign  avst4to1_rx_data_avail[0]                =  1'b1                                         ;
 assign  avst4to1_rx_hdr_avail[0]                 =  1'b1                                         ;
@@ -1440,11 +1474,8 @@ assign  ed_rx_header_update                      = {ed_rx_header[0][103:96], ed_
 //  (etc.)      (etc.)
 
 
-`ifdef HDM_64G
-      assign hdm_size_256mb = 36'h100;// HDM_64G
-`else
-      assign hdm_size_256mb = 36'h40; // HDM_16G
-`endif
+// IA-780i one-slice DDR-backed HDM: 4 GiB expressed in 256 MiB units.
+      assign hdm_size_256mb = 36'h010;
 
 
 
@@ -1495,7 +1526,7 @@ assign emif_avmm_1_axi_0 = 1'b1;
   endgenerate
 
 
-  always_comb // Size (in bytes) of memory exposed to BIOS (assigned constant value)
+  always_comb // Size (in bytes) of memory exposed to BIOS.
   begin
     mc2ip_memsize = 0;
     for (int i=0; i < ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL ; i=i+1)
@@ -1503,7 +1534,7 @@ assign emif_avmm_1_axi_0 = 1'b1;
 `ifndef DRAM_DISABLE
       mc2ip_memsize = mc2ip_memsize + mc_chan_memsize[i];
 `else
-      mc2ip_memsize = 64'h2_0000_0000;
+      mc2ip_memsize = 64'h1_0000_0000;
 `endif
     end
   end
@@ -1521,6 +1552,24 @@ assign emif_avmm_1_axi_0 = 1'b1;
   assign noc2hdm_aximm_rlast_emifclk     = '0 ;  
   assign noc2hdm_aximm_ruser_emifclk     = '0 ;
   assign noc2hdm_aximm_rvalid_emifclk    = '0 ;
+
+`ifdef DRAM_DISABLE
+  assign mc_status             = {ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL{5'b11110}};
+  assign mc_err_cnt            = '0;
+  assign hdm2ip_aximm_awready  = '1;
+  assign hdm2ip_aximm_wready   = '1;
+  assign hdm2ip_aximm_bvalid   = '0;
+  assign hdm2ip_aximm_bid      = '0;
+  assign hdm2ip_aximm_buser    = '0;
+  assign hdm2ip_aximm_bresp    = '0;
+  assign hdm2ip_aximm_arready  = '1;
+  assign hdm2ip_aximm_rvalid   = '0;
+  assign hdm2ip_aximm_rlast    = '0;
+  assign hdm2ip_aximm_rid      = '0;
+  assign hdm2ip_aximm_rdata    = '0;
+  assign hdm2ip_aximm_ruser    = '0;
+  assign hdm2ip_aximm_rresp    = '0;
+`endif
 
 
 always @(posedge ip2hdm_clk ) begin                 
@@ -1558,24 +1607,10 @@ always_ff@(posedge ip2hdm_clk) ip2hdm_reset_n_ff <= ip2hdm_reset_n_f ;
   //-------------------------------------------------------
 
   //-------------------------------------------------------
-  // AVMM address decode: split GPU CSR (0x30_0000-0x30_0FFF) from CAFU CSR
+  // CAFU AVMM CSR split.
   //-------------------------------------------------------
-  logic gpu_csr_addr_hit;
-  assign gpu_csr_addr_hit = (ip2cafu_avmm_address[21:12] == 10'h300);
+  localparam logic [21:0] CAFU_GPU_CSR_BASE = 22'h1c0000;
 
-  // Signals to cafu_csr0_avmm_wrapper (filtered: not GPU CSR range)
-  logic        cafu_avmm_write_gated;
-  logic        cafu_avmm_read_gated;
-  assign cafu_avmm_write_gated = ip2cafu_avmm_write && !gpu_csr_addr_hit;
-  assign cafu_avmm_read_gated  = ip2cafu_avmm_read  && !gpu_csr_addr_hit;
-
-  // Signals to afu_top GPU CSR interface (filtered: GPU CSR range only)
-  logic        gpu_avmm_write_gated;
-  logic        gpu_avmm_read_gated;
-  assign gpu_avmm_write_gated = ip2cafu_avmm_write && gpu_csr_addr_hit;
-  assign gpu_avmm_read_gated  = ip2cafu_avmm_read  && gpu_csr_addr_hit;
-
-  // Response mux: waitrequest, readdata, readdatavalid
   logic        gpu_avmm_waitrequest;
   logic [63:0] gpu_avmm_readdata;
   logic        gpu_avmm_readdatavalid;
@@ -1583,14 +1618,39 @@ always_ff@(posedge ip2hdm_clk) ip2hdm_reset_n_ff <= ip2hdm_reset_n_f ;
   logic [63:0] cafu_avmm_readdata_int;
   logic        cafu_avmm_readdatavalid_int;
 
-  assign cafu2ip_avmm_waitrequest   = gpu_csr_addr_hit ? gpu_avmm_waitrequest   : cafu_avmm_waitrequest_int;
-  assign cafu2ip_avmm_readdata      = gpu_csr_addr_hit ? gpu_avmm_readdata      : cafu_avmm_readdata_int;
-  assign cafu2ip_avmm_readdatavalid = gpu_csr_addr_hit ? gpu_avmm_readdatavalid : cafu_avmm_readdatavalid_int;
+  wire cafu_csr_is_gpu =
+      !ip2cafu_avmm_address[21] &&
+       ip2cafu_avmm_address[20:18] == 3'b111;
+
+  logic cafu_gpu_sel_q;
+  always_ff @(posedge ip2cafu_avmm_clk or negedge ip2cafu_avmm_rstn) begin
+      if (!ip2cafu_avmm_rstn)
+          cafu_gpu_sel_q <= 1'b0;
+      else if (ip2cafu_avmm_read)
+          cafu_gpu_sel_q <= cafu_csr_is_gpu;
+  end
+
+  logic        cafu_avmm_write_gated;
+  logic        cafu_avmm_read_gated;
+  logic        gpu_avmm_write_gated;
+  logic        gpu_avmm_read_gated;
+  assign cafu_avmm_write_gated = ip2cafu_avmm_write && !cafu_csr_is_gpu;
+  assign cafu_avmm_read_gated  = ip2cafu_avmm_read  && !cafu_csr_is_gpu;
+  assign gpu_avmm_write_gated  = ip2cafu_avmm_write &&  cafu_csr_is_gpu;
+  assign gpu_avmm_read_gated   = ip2cafu_avmm_read  &&  cafu_csr_is_gpu;
+
+  assign cafu2ip_avmm_waitrequest   = cafu_csr_is_gpu ? gpu_avmm_waitrequest
+                                                       : cafu_avmm_waitrequest_int;
+  assign cafu2ip_avmm_readdata      = cafu_gpu_sel_q ? gpu_avmm_readdata
+                                                      : cafu_avmm_readdata_int;
+  assign cafu2ip_avmm_readdatavalid = cafu_gpu_sel_q ? gpu_avmm_readdatavalid
+                                                      : cafu_avmm_readdatavalid_int;
 
 
 cafu_csr0_avmm_wrapper
 #(
-  .T1IP_ENABLE            (T1IP_ENABLE        )
+  .T1IP_ENABLE            (T1IP_ENABLE        ),
+  .VFIO_ONLY_ENABLE       (VFIO_ONLY_ENABLE   )
 )
 cafu_csr0_avmm_wrapper_inst
 (
@@ -1622,7 +1682,7 @@ cafu_csr0_avmm_wrapper_inst
         .awburst                            (        afu_axi_awburst                    ),                                  
         .awprot                             (        afu_axi_awprot                     ),                                  
         .awqos                              (        afu_axi_awqos                      ),                                  
-        .awuser                             (        afu_axi_aw.awuser                  ),                                  
+        .awuser                             (        afu_axi_aw.awuser                  ),
         .awvalid                            (        afu_axi_aw.awvalid                 ),                                  
         .awcache                            (        afu_axi_awcache                    ),                                  
         .awlock                             (        afu_axi_awlock                     ),                                  
@@ -1660,7 +1720,7 @@ cafu_csr0_avmm_wrapper_inst
         .rdata                              (        afu_axi_r.rdata                    ),                                  
         .rresp                              (        afu_axi_r.rresp                    ),                                  
         .rlast                              (        afu_axi_r.rlast                    ),                                  
-        .ruser                              (        afu_axi_r.ruser                    ),                                  
+        .ruser                              (        afu_axi_r.ruser                    ),
         .rvalid                             (        afu_axi_r.rvalid                   ),                                  
         .rready                             (        afu_axi_rready                     ),                                  
         // cfg signals
@@ -1805,7 +1865,7 @@ afu_atomic_test_engine afu_atomic_test_engine(
    .awvalid (axi1_awvalid  ),
                       
    .wdata   (axi1_wdata    ),
-   .wid     (axi1_wid      ),
+   .wid     (axi1_wid_unused),
    .wlast   (axi1_wlast    ),
    .wready  (axi1_wready   ),
    .wstrb   (axi1_wstrb    ),
@@ -2052,7 +2112,7 @@ intel_cxl_default_config inst_cxl_default_config  (
         .default_config_rx_sop_i            (  default_config_rx_sop                ),
         .default_config_rx_eop_i            (  default_config_rx_eop                ),
         .default_config_rx_header_i         (  default_config_rx_header             ),
-        .default_config_rx_payload_i        (  default_config_rx_payload            ),
+        .default_config_rx_payload_i        (  default_config_rx_payload_full       ),
         .default_config_rx_valid_i          (  default_config_rx_hvalid             ),
         .default_config_rx_st_ready_o       (  default_config_rx_ready              ),
         .default_config_tx_st_ready_i       (  pio_txc_ready                        ),
@@ -2061,7 +2121,7 @@ intel_cxl_default_config inst_cxl_default_config  (
         .default_config_rx_function_number  (  ed_rx_function_number                ),
         .default_config_txc_eop             (  default_config_txc_eop               ),
         .default_config_txc_header          (  default_config_txc_header            ),
-        .default_config_txc_payload         (  default_config_txc_payload           ),
+        .default_config_txc_payload         (  default_config_txc_payload_full      ),
         .default_config_txc_sop             (  default_config_txc_sop               ),
         .default_config_txc_valid           (  default_config_txc_valid             ),
         .ed_tx_st0_passthrough_o            (  default_config_tx_st0_passthrough_i  )
@@ -2113,7 +2173,7 @@ intel_cxl_pio_ed_top #(.PF1_BAR01_SIZE_VALUE (PF1_BAR01_SIZE_VALUE ))
 		.pio_rx_bar                (     pio_rx_bar                ),  
 		.pio_rx_eop                (     pio_rx_eop                ),  
 		.pio_rx_header             (     pio_rx_header             ),  
-		.pio_rx_payload            (     pio_rx_payload            ),  
+		.pio_rx_payload            (     pio_rx_payload_full       ),
 		.pio_rx_sop                (     pio_rx_sop                ),  
 		.pio_rx_valid              (     pio_rx_hvalid             ),  
 		.pio_rx_ready              (     pio_rx_ready              ),  
@@ -2251,6 +2311,7 @@ axi_to_avst_bridge      inst_axi_to_avst_bridge  (
 		.tx_st_dvalid           (    afu_tx_st0_dvalid_o    ),                              
 		.tx_st_sop              (    afu_tx_st0_sop_o       ),                              
 		.tx_st_eop              (    afu_tx_st0_eop_o       ),                              
+		.tx_st_passthrough      (    afu_tx_st0_passthrough_o ),
 		.tx_st_data             (    afu_tx_st0_data_o      ),                              
 		.tx_st_hdr              (    afu_tx_st0_hdr_o       ),                              
                 .wr_last                (    wr_last                ),
@@ -2317,11 +2378,11 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
         .tx_st0_hdr                  (  ed_tx_st0_header_o                  ),
         .tx_st0_hdr_parity           (  ed_tx_st0_hdr_parity                ),
         .tx_st0_hvalid               (  ed_tx_st0_hvalid_o                  ),
-        .tx_st0_prefix               (  ed_tx_st0_prefix_o                  ),
+        .tx_st0_prefix               (  tx_st0_prefix_narrow                ),
         .tx_st0_prefix_parity        (  ed_tx_st0_prefix_parity             ),
         .tx_st0_RSSAI_prefix         (                                      ),
         .tx_st0_RSSAI_prefix_parity  (                                      ),
-        .tx_st0_pvalid               (  ed_tx_st0_pvalid_o                  ),
+        .tx_st0_pvalid               (  tx_st0_pvalid_bus                   ),
         .tx_st0_vfactive             (  ed_tx_st0_vfactive                  ),
         .tx_st0_vfnum                (  ed_tx_st0_vfnum                     ),
         .tx_st0_pfnum                (  ed_tx_st0_pfnum                     ),
@@ -2337,11 +2398,11 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
         .tx_st1_hdr                  (  ed_tx_st1_header_o                  ),
         .tx_st1_hdr_parity           (  ed_tx_st1_hdr_parity                ),
         .tx_st1_hvalid               (  ed_tx_st1_hvalid_o                  ),
-        .tx_st1_prefix               (  ed_tx_st1_prefix_o                  ),
+        .tx_st1_prefix               (  tx_st1_prefix_narrow                ),
         .tx_st1_prefix_parity        (  ed_tx_st1_prefix_parity             ),
         .tx_st1_RSSAI_prefix         (                                      ),
         .tx_st1_RSSAI_prefix_parity  (                                      ),
-        .tx_st1_pvalid               (  ed_tx_st1_pvalid_o                  ),
+        .tx_st1_pvalid               (  tx_st1_pvalid_bus                   ),
         .tx_st1_vfactive             (  ed_tx_st1_vfactive                  ),
         .tx_st1_vfnum                (  ed_tx_st1_vfnum                     ),
         .tx_st1_pfnum                (  ed_tx_st1_pfnum                     ),
@@ -2357,11 +2418,11 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
         .tx_st2_hdr                  (  ed_tx_st2_header_o                  ),
         .tx_st2_hdr_parity           (  ed_tx_st2_hdr_parity                ),
         .tx_st2_hvalid               (  ed_tx_st2_hvalid_o                  ),
-        .tx_st2_prefix               (  ed_tx_st2_prefix_o                  ),
+        .tx_st2_prefix               (  tx_st2_prefix_narrow                ),
         .tx_st2_prefix_parity        (  ed_tx_st2_prefix_parity             ),
         .tx_st2_RSSAI_prefix         (                                      ),
         .tx_st2_RSSAI_prefix_parity  (                                      ),
-        .tx_st2_pvalid               (  ed_tx_st2_pvalid_o                  ),
+        .tx_st2_pvalid               (  tx_st2_pvalid_bus                   ),
         .tx_st2_vfactive             (  ed_tx_st2_vfactive_o                ),
         .tx_st2_vfnum                (  ed_tx_st2_vfnum                     ),
         .tx_st2_pfnum                (  ed_tx_st2_pfnum                     ),
@@ -2377,11 +2438,11 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
         .tx_st3_hdr                  (  ed_tx_st3_header_o                  ),
         .tx_st3_hdr_parity           (  ed_tx_st3_hdr_parity                ),
         .tx_st3_hvalid               (  ed_tx_st3_hvalid_o                  ),
-        .tx_st3_prefix               (  ed_tx_st3_prefix_o                  ),
+        .tx_st3_prefix               (  tx_st3_prefix_narrow                ),
         .tx_st3_prefix_parity        (  ed_tx_st3_prefix_parity             ),
         .tx_st3_RSSAI_prefix         (                                      ),
         .tx_st3_RSSAI_prefix_parity  (                                      ),
-        .tx_st3_pvalid               (  ed_tx_st3_pvalid_o                  ),
+        .tx_st3_pvalid               (  tx_st3_pvalid_bus                   ),
         .tx_st3_vfactive             (  ed_tx_st3_vfactive                  ),
         .tx_st3_vfnum                (  ed_tx_st3_vfnum                     ),
         .tx_st3_pfnum                (  ed_tx_st3_pfnum                     ),
@@ -2453,26 +2514,27 @@ always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n_f) begin
     end
 end
 
- // Tie off dead ip2csr_avmm bus back to CXL IP (never driven for user BAR)
- assign csr2ip_avmm_waitrequest   = 1'b0;
- assign csr2ip_avmm_readdata      = 64'h0;
- assign csr2ip_avmm_readdatavalid = 1'b0;
+ logic        defcsr_waitrequest;
+ logic [63:0] defcsr_readdata;
+ logic        defcsr_readdatavalid;
 
- // CSR register file now driven by PIO bridge (same clock domain as PIO: ip2hdm_clk)
- ex_default_csr_top ex_default_csr_top_inst(
-    .csr_avmm_clk                        ( ip2hdm_clk                        ),
-    .csr_avmm_rstn                       ( ip2hdm_reset_n_f                  ),
-    .csr_avmm_waitrequest                ( pio_csr_avmm_waitrequest          ),
-    .csr_avmm_readdata                   ( pio_csr_avmm_readdata             ),
-    .csr_avmm_readdatavalid              ( pio_csr_avmm_readdatavalid        ),
-    .csr_avmm_writedata                  ( pio_csr_avmm_writedata            ),
-    .csr_avmm_poison                     ( pio_csr_avmm_poison               ),
-    .csr_avmm_address                    ( pio_csr_avmm_address              ),
-    .csr_avmm_write                      ( pio_csr_avmm_write                ),
-    .csr_avmm_read                       ( pio_csr_avmm_read                 ),
-    .csr_avmm_byteenable                 ( pio_csr_avmm_byteenable           ),
+ assign csr2ip_avmm_waitrequest   = defcsr_waitrequest;
+ assign csr2ip_avmm_readdata      = defcsr_readdata;
+ assign csr2ip_avmm_readdatavalid = defcsr_readdatavalid;
+
+ ex_default_csr_top ex_default_csr_inst(
+    .csr_avmm_clk                        ( ip2csr_avmm_clk                   ),
+    .csr_avmm_rstn                       ( ip2csr_avmm_rstn                  ),
+    .csr_avmm_waitrequest                ( defcsr_waitrequest                 ),
+    .csr_avmm_readdata                   ( defcsr_readdata                    ),
+    .csr_avmm_readdatavalid              ( defcsr_readdatavalid               ),
+    .csr_avmm_writedata                  ( ip2csr_avmm_writedata             ),
+    .csr_avmm_poison                     ( 1'b0                               ),
+    .csr_avmm_address                    ( ip2csr_avmm_address               ),
+    .csr_avmm_write                      ( ip2csr_avmm_write                 ),
+    .csr_avmm_read                       ( ip2csr_avmm_read                  ),
+    .csr_avmm_byteenable                 ( ip2csr_avmm_byteenable            ),
     .read_delay                          ( read_delay                        ),
-    // Vortex GPU CSR interface
     .vx_launch_trigger                   ( vx_launch_trigger                 ),
     .vx_kernel_addr                      ( vx_kernel_addr                    ),
     .vx_kernel_args                      ( vx_kernel_args                    ),
@@ -2644,7 +2706,7 @@ end
     // GPU CSR via CAFU AVMM
    .gpu_avmm_clk            ( ip2cafu_avmm_clk         ),
    .gpu_avmm_rstn           ( ip2cafu_avmm_rstn        ),
-   .gpu_avmm_address        ( ip2cafu_avmm_address      ),
+   .gpu_avmm_address        ( ip2cafu_avmm_address - CAFU_GPU_CSR_BASE ),
    .gpu_avmm_writedata      ( ip2cafu_avmm_writedata    ),
    .gpu_avmm_write          ( gpu_avmm_write_gated      ),
    .gpu_avmm_read           ( gpu_avmm_read_gated       ),
@@ -2917,4 +2979,3 @@ endmodule
 //------------------------------------------------------------------------------------
 //set foldmethod=marker
 //set foldmarker=<<<,>>>
-

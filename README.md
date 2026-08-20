@@ -269,15 +269,20 @@ in the DVSEC control register. The RTL fix forces `mem_enable=1` at reset:
 
 ## Kernel Driver
 
-`cxl_type2_accel.c` registers the device as both CXL cache device and memory
-device. Probe sequence:
+`cxl_type2_accel.c` registers the device as a CXL memory device. CXL.cache
+registration is optional and disabled by default for CXL-Secured; the secured
+data path uses TD CXL.mem writes plus a CXL.io/BAR GPU-pull aperture, not
+device-side CXL.cache. Only load with `enable_cache=1` on hosts whose ACPI CXL
+port topology has valid CHBS coverage for this device.
+
+Probe sequence:
 
 1. `pcim_enable_device()` + `pci_set_master()`
 2. Allocate `cxl_memdev_state` (embeds `cxl_dev_state` at offset 0)
 3. Detect RCiEP topology → set `cxlds->rcd = true`
 4. Read/enable DVSEC: Cache+ IO+ Mem+
 5. Map component registers (BAR0+0x150000) for RAS
-6. Register cache device: `devm_cxl_add_cachedev()` (128MB, 64B lines)
+6. Skip cache registration unless `enable_cache=1`
 7. Set memory size: 16GB volatile
 8. DPA partition setup: `cxl_mem_dpa_fetch()` + `cxl_dpa_setup()`
 9. Register memory device: `devm_cxl_add_memdev()`
@@ -355,6 +360,35 @@ g++ -O2 -std=c++17 -o tests/test_gemm_coherent tests/test_gemm_coherent.cpp -lpt
 
 ## Device Setup
 
+For the TDX/VFIO path, do not let the host consume the endpoint as a CXL memdev.
+The endpoint must enumerate normally, then the host should hand both functions to
+`vfio-pci`. Key exchange and secure-aperture enablement happen inside the guest.
+
+```bash
+sudo scripts/bind_cxl_secured_vfio.sh
+```
+
+Expected result for both endpoint functions:
+
+```text
+Kernel driver in use: vfio-pci
+```
+
+The secured RTL keeps enumeration public but locks the HDM data path until the
+guest has provisioned keys:
+
+| BAR page 0 offset | Use |
+|-------------------|-----|
+| `0x000..0x097` | 19 x 64-bit key-install payload words |
+| `0xFF0` | mailbox status, bit 0 = payload complete |
+| `0xFF8` | bootstrap control/status, read bit 0 = payload complete, read bit 1 = HDM armed |
+
+After validating/provisioning the key material, guest software writes bit 1 at
+`0xFF8` to arm HDM. Writing bit 0 at `0xFF8` clears the mailbox and disarms HDM.
+
+The host CXL driver path below is only for host-side CXL.mem/DAX bring-up and
+debug. It is not the normal TDX passthrough path.
+
 ```bash
 # Enable PCI device
 echo 1 > /sys/bus/pci/devices/0000:ad:00.0/enable
@@ -362,7 +396,7 @@ echo 1 > /sys/bus/pci/devices/0000:ad:00.0/enable
 # Enable bus master
 setpci -s ad:00.0 COMMAND=0x0146
 
-# Load kernel modules
+# Load kernel modules. CXL.cache registration defaults off for CXL-Secured.
 modprobe cxl_acpi cxl_type2_accel
 
 # Switch DAX to devdax mode (default may be system-ram)

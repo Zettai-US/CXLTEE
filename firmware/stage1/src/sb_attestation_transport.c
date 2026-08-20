@@ -69,6 +69,9 @@ sb_attestation_result_t sb_attestation_send_recv(
     uint32_t *response_len)
 {
     uint32_t capacity;
+    uint32_t tx_offset = 0u;
+    uint32_t rx_offset = 0u;
+    uint32_t rx_total = 0u;
     uint64_t status;
 
     if (response_len == 0)
@@ -92,40 +95,258 @@ sb_attestation_result_t sb_attestation_send_recv(
                    SB_ATTEST_STATUS_D2H_PENDING)) != 0u)
         return SB_ATTEST_BUSY;
 
-    for (uint32_t offset = 0; offset < request_len; offset += 8u) {
-        uint32_t remaining = request_len - offset;
-        uint32_t chunk = remaining < 8u ? remaining : 8u;
-        transport->write64(transport->ctx, offset,
-                           load_le64_padded(request + offset, chunk));
-    }
-    transport->write64(transport->ctx, SB_ATTEST_TX_LEN, request_len);
-    transport->write64(transport->ctx, SB_ATTEST_TX_SUBMIT, 1u);
+    while (tx_offset < request_len) {
+        uint32_t frame_len = request_len - tx_offset;
+        uint64_t flags = tx_offset == 0u ? SB_ATTEST_FRAME_FIRST : 0u;
+        int consumed = 0;
 
-    for (uint32_t poll = 0; poll < transport->max_polls; poll++) {
-        status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
-        if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
-            return SB_ATTEST_HW_ERROR;
-        if ((status & SB_ATTEST_STATUS_H2D_PENDING) != 0u) {
-            uint32_t length = (uint32_t)transport->read64(
-                transport->ctx, SB_ATTEST_RX_LEN);
-            if (length == 0u || length > SB_ATTEST_MAX_MESSAGE ||
-                length > capacity) {
-                transport->write64(transport->ctx,
-                                   SB_ATTEST_RX_CONSUME, 1u);
-                return SB_ATTEST_RESPONSE_SIZE;
+        if (frame_len > SB_ATTEST_FRAME_BYTES)
+            frame_len = SB_ATTEST_FRAME_BYTES;
+        if (tx_offset + frame_len == request_len)
+            flags |= SB_ATTEST_FRAME_LAST;
+        for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
+            uint32_t remaining = frame_len - offset;
+            uint32_t chunk = remaining < 8u ? remaining : 8u;
+            transport->write64(transport->ctx, offset,
+                               load_le64_padded(request + tx_offset + offset,
+                                                chunk));
+        }
+        transport->write64(transport->ctx, SB_ATTEST_TX_OFFSET, tx_offset);
+        transport->write64(transport->ctx, SB_ATTEST_TX_TOTAL, request_len);
+        transport->write64(transport->ctx, SB_ATTEST_TX_FLAGS, flags);
+        transport->write64(transport->ctx, SB_ATTEST_TX_LEN, frame_len);
+        transport->write64(transport->ctx, SB_ATTEST_TX_SUBMIT, 1u);
+
+        for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
+            status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u) {
+                secure_zero(response, capacity);
+                return SB_ATTEST_HW_ERROR;
             }
-            for (uint32_t offset = 0; offset < length; offset += 8u) {
-                uint32_t remaining = length - offset;
-                uint32_t chunk = remaining < 8u ? remaining : 8u;
-                uint64_t word = transport->read64(transport->ctx, offset);
-                store_le64_bounded(response + offset, chunk, word);
+            if ((status & SB_ATTEST_STATUS_D2H_PENDING) == 0u) {
+                consumed = 1;
+                break;
             }
+            if (transport->relax != 0)
+                transport->relax(transport->ctx);
+        }
+        if (!consumed)
+            return SB_ATTEST_TIMEOUT;
+        tx_offset += frame_len;
+    }
+
+    for (;;) {
+        int pending = 0;
+        for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
+            status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+                return SB_ATTEST_HW_ERROR;
+            if ((status & SB_ATTEST_STATUS_H2D_PENDING) != 0u) {
+                pending = 1;
+                break;
+            }
+            if (transport->relax != 0)
+                transport->relax(transport->ctx);
+        }
+        if (!pending) {
+            secure_zero(response, capacity);
+            return SB_ATTEST_TIMEOUT;
+        }
+
+        uint32_t frame_len = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_LEN);
+        uint32_t frame_offset = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_OFFSET);
+        uint32_t frame_total = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_TOTAL);
+        uint64_t frame_flags = transport->read64(
+            transport->ctx, SB_ATTEST_RX_FLAGS);
+        int first = (frame_flags & SB_ATTEST_FRAME_FIRST) != 0u;
+        int last = (frame_flags & SB_ATTEST_FRAME_LAST) != 0u;
+        int malformed = frame_len == 0u ||
+            frame_len > SB_ATTEST_FRAME_BYTES ||
+            frame_total == 0u || frame_total > SB_ATTEST_MAX_MESSAGE ||
+            frame_total > capacity || frame_offset != rx_offset ||
+            frame_offset + frame_len > frame_total ||
+            frame_offset + frame_len < frame_offset ||
+            first != (frame_offset == 0u) ||
+            last != (frame_offset + frame_len == frame_total) ||
+            (frame_flags & ~(SB_ATTEST_FRAME_FIRST |
+                             SB_ATTEST_FRAME_LAST)) != 0u ||
+            (rx_offset != 0u && frame_total != rx_total);
+
+        if (rx_offset == 0u)
+            rx_total = frame_total;
+        if (malformed) {
             transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
-            *response_len = length;
+            secure_zero(response, capacity);
+            return SB_ATTEST_RESPONSE_SIZE;
+        }
+        for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
+            uint32_t remaining = frame_len - offset;
+            uint32_t chunk = remaining < 8u ? remaining : 8u;
+            uint64_t word = transport->read64(transport->ctx, offset);
+            store_le64_bounded(response + rx_offset + offset, chunk, word);
+        }
+        transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
+        rx_offset += frame_len;
+        if (last) {
+            *response_len = rx_offset;
             return SB_ATTEST_OK;
         }
-        if (transport->relax != 0)
-            transport->relax(transport->ctx);
     }
-    return SB_ATTEST_TIMEOUT;
+}
+
+sb_attestation_result_t sb_attestation_receive(
+    const sb_attestation_transport_t *transport,
+    uint8_t *request,
+    uint32_t *request_len)
+{
+    uint32_t capacity;
+    uint32_t rx_offset = 0u;
+    uint32_t rx_total = 0u;
+    uint64_t status;
+
+    if (request_len == 0)
+        return SB_ATTEST_ARGUMENT;
+    capacity = *request_len;
+    if (request != 0)
+        secure_zero(request, capacity);
+    *request_len = 0u;
+    if (transport == 0 || transport->read64 == 0 ||
+        transport->write64 == 0 || transport->max_polls == 0u ||
+        request == 0 || capacity == 0u)
+        return SB_ATTEST_ARGUMENT;
+
+    for (;;) {
+        int pending = 0;
+        for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
+            status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+                return SB_ATTEST_HW_ERROR;
+            if ((status & SB_ATTEST_STATUS_H2D_PENDING) != 0u) {
+                pending = 1;
+                break;
+            }
+            if (transport->relax != 0)
+                transport->relax(transport->ctx);
+        }
+        if (!pending) {
+            secure_zero(request, capacity);
+            return SB_ATTEST_TIMEOUT;
+        }
+
+        uint32_t frame_len = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_LEN);
+        uint32_t frame_offset = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_OFFSET);
+        uint32_t frame_total = (uint32_t)transport->read64(
+            transport->ctx, SB_ATTEST_RX_TOTAL);
+        uint64_t frame_flags = transport->read64(
+            transport->ctx, SB_ATTEST_RX_FLAGS);
+        int first = (frame_flags & SB_ATTEST_FRAME_FIRST) != 0u;
+        int last = (frame_flags & SB_ATTEST_FRAME_LAST) != 0u;
+        int malformed = frame_len == 0u ||
+            frame_len > SB_ATTEST_FRAME_BYTES ||
+            frame_total == 0u || frame_total > SB_ATTEST_MAX_MESSAGE ||
+            frame_total > capacity || frame_offset != rx_offset ||
+            frame_offset + frame_len > frame_total ||
+            frame_offset + frame_len < frame_offset ||
+            first != (frame_offset == 0u) ||
+            last != (frame_offset + frame_len == frame_total) ||
+            (frame_flags & ~(SB_ATTEST_FRAME_FIRST |
+                             SB_ATTEST_FRAME_LAST)) != 0u ||
+            (rx_offset != 0u && frame_total != rx_total);
+
+        if (rx_offset == 0u)
+            rx_total = frame_total;
+        if (malformed) {
+            transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
+            secure_zero(request, capacity);
+            return SB_ATTEST_RESPONSE_SIZE;
+        }
+        for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
+            uint32_t remaining = frame_len - offset;
+            uint32_t chunk = remaining < 8u ? remaining : 8u;
+            uint64_t word = transport->read64(transport->ctx, offset);
+            store_le64_bounded(request + rx_offset + offset, chunk, word);
+        }
+        transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
+        rx_offset += frame_len;
+        if (last) {
+            *request_len = rx_offset;
+            return SB_ATTEST_OK;
+        }
+    }
+}
+
+sb_attestation_result_t sb_attestation_send(
+    const sb_attestation_transport_t *transport,
+    const uint8_t *response,
+    uint32_t response_len)
+{
+    uint32_t tx_offset = 0u;
+    uint64_t status;
+
+    if (transport == 0 || transport->read64 == 0 ||
+        transport->write64 == 0 || transport->max_polls == 0u ||
+        response == 0 || response_len == 0u ||
+        response_len > SB_ATTEST_MAX_MESSAGE)
+        return SB_ATTEST_ARGUMENT;
+    status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
+    if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+        return SB_ATTEST_HW_ERROR;
+    if ((status & SB_ATTEST_STATUS_D2H_PENDING) != 0u)
+        return SB_ATTEST_BUSY;
+
+    while (tx_offset < response_len) {
+        uint32_t frame_len = response_len - tx_offset;
+        uint64_t flags = tx_offset == 0u ? SB_ATTEST_FRAME_FIRST : 0u;
+        int consumed = 0;
+        if (frame_len > SB_ATTEST_FRAME_BYTES)
+            frame_len = SB_ATTEST_FRAME_BYTES;
+        if (tx_offset + frame_len == response_len)
+            flags |= SB_ATTEST_FRAME_LAST;
+        for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
+            uint32_t remaining = frame_len - offset;
+            uint32_t chunk = remaining < 8u ? remaining : 8u;
+            transport->write64(transport->ctx, offset,
+                               load_le64_padded(response + tx_offset + offset,
+                                                chunk));
+        }
+        transport->write64(transport->ctx, SB_ATTEST_TX_OFFSET, tx_offset);
+        transport->write64(transport->ctx, SB_ATTEST_TX_TOTAL, response_len);
+        transport->write64(transport->ctx, SB_ATTEST_TX_FLAGS, flags);
+        transport->write64(transport->ctx, SB_ATTEST_TX_LEN, frame_len);
+        transport->write64(transport->ctx, SB_ATTEST_TX_SUBMIT, 1u);
+        for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
+            status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+                return SB_ATTEST_HW_ERROR;
+            if ((status & SB_ATTEST_STATUS_D2H_PENDING) == 0u) {
+                consumed = 1;
+                break;
+            }
+            if (transport->relax != 0)
+                transport->relax(transport->ctx);
+        }
+        if (!consumed)
+            return SB_ATTEST_TIMEOUT;
+        tx_offset += frame_len;
+    }
+    return SB_ATTEST_OK;
+}
+
+sb_attestation_result_t sb_attestation_recv_send(
+    const sb_attestation_transport_t *transport,
+    uint8_t *request,
+    uint32_t *request_len,
+    const uint8_t *response,
+    uint32_t response_len)
+{
+    sb_attestation_result_t result =
+        sb_attestation_receive(transport, request, request_len);
+    if (result != SB_ATTEST_OK)
+        return result;
+    return sb_attestation_send(transport, response, response_len);
 }

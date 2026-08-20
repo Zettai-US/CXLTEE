@@ -262,6 +262,8 @@ logic           write_done;
 
  intel_pcie_bam_v2_avmm_intf
 #(
+    .PFNUM_WIDTH(PFNUM_WIDTH),
+    .VFNUM_WIDTH(VFNUM_WIDTH),
     .BAM_DATAWIDTH(BAM_DATAWIDTH),
     .pf1_bar0_address_width_hwtcl(pf1_bar0_address_width_hwtcl)
 

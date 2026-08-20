@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2025.09.15.12:31:45"
- outputDirectory="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/">
+ date="2026.05.13.07:38:42"
+ outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -63,28 +63,27 @@
  </perimeter>
  <entity kind="reqfifo" version="1.0" name="reqfifo">
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_UNIQUE_ID" value="" />
-  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="1" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/synth/reqfifo.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/synth/reqfifo.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/synth/reqfifo.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/synth/reqfifo.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo.ip" />
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo.ip" />
   </sourceFiles>
   <childSourceFiles>
-   <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
+   <file path="/opt/altera_pro/25.1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="reqfifo">"Generating: reqfifo"</message>
@@ -138,23 +137,22 @@
   <parameter name="GUI_Width" value="675" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.v"
        attributes="" />
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.v"
        attributes="" />
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </childGeneratedFiles>
   <sourceFiles>
-   <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
+   <file path="/opt/altera_pro/25.1/ip/altera/megafunctions/fifo/fifo_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
   <instantiator instantiator="reqfifo" as="fifo_0" />

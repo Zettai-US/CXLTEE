@@ -38,7 +38,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE">
     <type>java.lang.String</type>
-    <value>AGIB023R18A1E1V</value>
+    <value>AGIB023R18A1E2VR0</value>
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -936,7 +936,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="DEVICE_PART_NO">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -68004,7 +68004,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="part_trait_device">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -68041,7 +68041,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="device">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -156785,7 +156785,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="part_trait_device">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -156822,7 +156822,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="device">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -186975,7 +186975,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="gui_device_component">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>true</derived>
      <enabled>false</enabled>
      <visible>true</visible>
@@ -187208,7 +187208,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="system_info_device_component">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>
@@ -193951,7 +193951,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="gui_device_component">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>true</derived>
      <enabled>false</enabled>
      <visible>true</visible>
@@ -194184,7 +194184,7 @@ the requested settings for a module instance. -->
   </parameter>
     <parameter name="system_info_device_component">
      <type>java.lang.String</type>
-     <value>AGIB023R18A1E1V</value>
+     <value>AGIB023R18A1E2VR0</value>
      <derived>false</derived>
      <enabled>true</enabled>
      <visible>false</visible>

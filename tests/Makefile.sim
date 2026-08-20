@@ -86,6 +86,7 @@ VERILATOR_FLAGS := \
     -j 0 \
     --trace \
     --trace-fst \
+    --timing \
     -Wno-fatal \
     -Wno-DECLFILENAME \
     -Wno-UNUSEDSIGNAL \

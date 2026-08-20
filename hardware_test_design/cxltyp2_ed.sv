@@ -528,37 +528,39 @@ import afu_axi_if_pkg::*;
   input  wire [7:0]   i_phy_15_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,        
   input  wire         i_phy_15_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,         
 
-// DDR Memory Interface (2 Channel)
+// DDR Memory Interface
 
-  input  [1:0]        mem_refclk     ,            // EMIF PLL reference clock
-  output [1:0][0:0]   mem_ck         ,  // DDR4 interface signals
-  output [1:0][0:0]   mem_ck_n       ,  //
-  output [1:0][16:0]  mem_a          ,  //
-  output [1:0]        mem_act_n      ,             //
-  output [1:0][1:0]   mem_ba         ,  //
-  output [1:0][1:0]   mem_bg         ,  //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_refclk     ,            // EMIF PLL reference clock
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_ck         ,  // DDR4 interface signals
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_ck_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][16:0]  mem_a          ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_act_n      ,             //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_ba         ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_bg         ,  //
 `ifdef HDM_64G
-  output [1:0][1:0]   mem_cke        ,  //
-  output [1:0][1:0]   mem_cs_n       ,  //
-  output [1:0][1:0]   mem_odt        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_cke        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_cs_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][1:0]   mem_odt        ,  //
 `else
-  output [1:0][0:0]   mem_cke        ,  //
-  output [1:0][0:0]   mem_cs_n       ,  //
-  output [1:0][0:0]   mem_odt        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_cke        ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_cs_n       ,  //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][0:0]   mem_odt        ,  //
 `endif
-  output [1:0]        mem_reset_n    ,           //
-  output [1:0]        mem_par        ,               //
-  input  [1:0]        mem_oct_rzqin  ,         //
-  input  [1:0]        mem_alert_n    ,
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_reset_n    ,           //
+  output [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_par        ,               //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_oct_rzqin  ,         //
+  input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_alert_n    ,
 `ifdef ENABLE_DDR_DBI_PINS              //Micron DIMM
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs        ,  //
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs_n      ,  //
-  inout  [1:0][`DDR_MEM_DQS_W-1:0]   mem_dbi_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs        ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dqs_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQS_W-1:0]   mem_dbi_n      ,  //
 `else
-  inout  [1:0][17:0]  mem_dqs        ,  //
-  inout  [1:0][17:0]  mem_dqs_n      ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][17:0]  mem_dqs        ,  //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][17:0]  mem_dqs_n      ,  //
 `endif  
-  inout  [1:0][`DDR_MEM_DQ_W-1:0]  mem_dq            //
+  inout  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][`DDR_MEM_DQ_W-1:0]  mem_dq            , //
+
+  output logic       bmc_if_present_n
 );
 
   //-------------------------------------------------------
@@ -1499,11 +1501,13 @@ import afu_axi_if_pkg::*;
   // Intel Reset control                                 --
   //-------------------------------------------------------
 
-  wire nInit_done;        
+  wire nInit_done;
 
   intel_reset_release reset_release (
     .ninit_done (nInit_done)
-  );    
+  );
+
+  assign bmc_if_present_n = 1'b1;
  
 
 
@@ -3179,5 +3183,3 @@ endmodule
 // End cxltyp2_ed.sv
 //
 //------------------------------------------------------------------------------------
-
-

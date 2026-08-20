@@ -5,6 +5,7 @@
 
 module cxltee_attestation_mailbox #(
     parameter integer MAX_MESSAGE_BYTES = 3840,
+    parameter integer MAX_LOGICAL_MESSAGE_BYTES = 8192,
     parameter integer WORD_COUNT = MAX_MESSAGE_BYTES / 8
 ) (
     input  logic         clk,
@@ -22,6 +23,9 @@ module cxltee_attestation_mailbox #(
 
     output logic         req_pending,
     output logic [11:0]  req_length,
+    output logic [15:0]  req_offset,
+    output logic [15:0]  req_total,
+    output logic [1:0]   req_flags,
     input  logic [11:0]  req_read_address,
     output logic [63:0]  req_read_data,
     input  logic         req_consume,
@@ -32,6 +36,9 @@ module cxltee_attestation_mailbox #(
     input  logic [7:0]   resp_write_byteenable,
     input  logic         resp_publish,
     input  logic [11:0]  resp_publish_length,
+    input  logic [15:0]  resp_publish_offset,
+    input  logic [15:0]  resp_publish_total,
+    input  logic [1:0]   resp_publish_flags,
     output logic         resp_pending,
     output logic         mailbox_error
 );
@@ -40,8 +47,16 @@ module cxltee_attestation_mailbox #(
     localparam logic [11:0] RESP_LEN = 12'hf10;
     localparam logic [11:0] RESP_PENDING = 12'hf18;
     localparam logic [11:0] RESP_CONSUME = 12'hf20;
+    localparam logic [11:0] REQ_OFFSET = 12'hf28;
+    localparam logic [11:0] REQ_TOTAL = 12'hf30;
+    localparam logic [11:0] REQ_FLAGS = 12'hf38;
+    localparam logic [11:0] RESP_OFFSET = 12'hf40;
+    localparam logic [11:0] RESP_TOTAL = 12'hf48;
+    localparam logic [11:0] RESP_FLAGS = 12'hf50;
     localparam logic [11:0] STATUS = 12'hff0;
     localparam logic [11:0] MESSAGE_LIMIT = 12'(MAX_MESSAGE_BYTES);
+    localparam logic [15:0] LOGICAL_MESSAGE_LIMIT =
+        16'(MAX_LOGICAL_MESSAGE_BYTES);
     localparam logic [$clog2(WORD_COUNT)-1:0] LAST_WORD =
         $clog2(WORD_COUNT)'(WORD_COUNT-1);
 
@@ -51,12 +66,50 @@ module cxltee_attestation_mailbox #(
     logic [7:0] response_valid [0:WORD_COUNT-1];
     logic [11:0] staged_req_length;
     logic [11:0] response_length;
+    logic [15:0] staged_req_offset, staged_req_total;
+    logic [1:0] staged_req_flags;
+    logic [15:0] response_offset, response_total;
+    logic [1:0] response_flags;
     logic req_scrub_busy, resp_scrub_busy;
     logic [$clog2(WORD_COUNT)-1:0] req_scrub_index, resp_scrub_index;
     logic policy_was_enabled, clear_was_asserted, initial_scrub_done;
 
     wire host_data_access = avmm_address < MESSAGE_LIMIT;
     wire host_req_write_blocked = req_pending || resp_pending || req_scrub_busy;
+    wire legacy_req_metadata = staged_req_offset == 0 &&
+                               staged_req_total == 0 &&
+                               staged_req_flags == 0;
+    wire [15:0] effective_req_total = legacy_req_metadata ?
+                                      {4'h0, staged_req_length} :
+                                      staged_req_total;
+    wire [1:0] effective_req_flags = legacy_req_metadata ? 2'b11 :
+                                      staged_req_flags;
+    wire legacy_resp_metadata = resp_publish_offset == 0 &&
+                                resp_publish_total == 0 &&
+                                resp_publish_flags == 0;
+    wire [15:0] effective_resp_total = legacy_resp_metadata ?
+                                       {4'h0, resp_publish_length} :
+                                       resp_publish_total;
+    wire [1:0] effective_resp_flags = legacy_resp_metadata ? 2'b11 :
+                                       resp_publish_flags;
+
+    function automatic logic frame_metadata_valid(
+        input logic [11:0] length,
+        input logic [15:0] offset,
+        input logic [15:0] total,
+        input logic [1:0] flags
+    );
+        logic [16:0] frame_end;
+        begin
+            frame_end = {1'b0, offset} + {5'h0, length};
+            frame_metadata_valid =
+                length != 0 && length <= MESSAGE_LIMIT &&
+                total != 0 && total <= LOGICAL_MESSAGE_LIMIT &&
+                frame_end <= {1'b0, total} &&
+                flags[0] == (offset == 0) &&
+                flags[1] == (frame_end == {1'b0, total});
+        end
+    endfunction
 
     assign avmm_waitrequest = avmm_write && host_data_access &&
                               host_req_write_blocked;
@@ -79,9 +132,18 @@ module cxltee_attestation_mailbox #(
         if (!rst_n) begin
             req_pending <= 1'b0;
             req_length <= '0;
+            req_offset <= '0;
+            req_total <= '0;
+            req_flags <= '0;
             staged_req_length <= '0;
+            staged_req_offset <= '0;
+            staged_req_total <= '0;
+            staged_req_flags <= '0;
             resp_pending <= 1'b0;
             response_length <= '0;
+            response_offset <= '0;
+            response_total <= '0;
+            response_flags <= '0;
             mailbox_error <= 1'b0;
             req_scrub_busy <= 1'b0;
             resp_scrub_busy <= 1'b0;
@@ -117,9 +179,18 @@ module cxltee_attestation_mailbox #(
             if (!control_plane_enable || security_clear) begin
                 req_pending <= 1'b0;
                 req_length <= '0;
+                req_offset <= '0;
+                req_total <= '0;
+                req_flags <= '0;
                 staged_req_length <= '0;
+                staged_req_offset <= '0;
+                staged_req_total <= '0;
+                staged_req_flags <= '0;
                 resp_pending <= 1'b0;
                 response_length <= '0;
+                response_offset <= '0;
+                response_total <= '0;
+                response_flags <= '0;
                 if (policy_was_enabled || !initial_scrub_done ||
                     (security_clear && !clear_was_asserted)) begin
                     req_scrub_busy <= 1'b1;
@@ -139,15 +210,30 @@ module cxltee_attestation_mailbox #(
                         end
                 end else if (avmm_address == REQ_LEN) begin
                     staged_req_length <= avmm_writedata[11:0];
+                end else if (avmm_address == REQ_OFFSET) begin
+                    staged_req_offset <= avmm_writedata[15:0];
+                end else if (avmm_address == REQ_TOTAL) begin
+                    staged_req_total <= avmm_writedata[15:0];
+                end else if (avmm_address == REQ_FLAGS) begin
+                    staged_req_flags <= avmm_writedata[1:0];
                 end else if (avmm_address == REQ_SUBMIT &&
                              avmm_writedata[0]) begin
-                    if (staged_req_length == 0 ||
-                        staged_req_length > MESSAGE_LIMIT ||
+                    staged_req_length <= '0;
+                    staged_req_offset <= '0;
+                    staged_req_total <= '0;
+                    staged_req_flags <= '0;
+                    if (!frame_metadata_valid(staged_req_length,
+                                              staged_req_offset,
+                                              effective_req_total,
+                                              effective_req_flags) ||
                         req_pending || resp_pending || req_scrub_busy) begin
                         mailbox_error <= 1'b1;
                     end else begin
                         req_pending <= 1'b1;
                         req_length <= staged_req_length;
+                        req_offset <= staged_req_offset;
+                        req_total <= effective_req_total;
+                        req_flags <= effective_req_flags;
                     end
                 end else if (avmm_address == RESP_CONSUME &&
                              avmm_writedata[0]) begin
@@ -156,6 +242,9 @@ module cxltee_attestation_mailbox #(
                     end else begin
                         resp_pending <= 1'b0;
                         response_length <= '0;
+                        response_offset <= '0;
+                        response_total <= '0;
+                        response_flags <= '0;
                         resp_scrub_busy <= 1'b1;
                         resp_scrub_index <= '0;
                     end
@@ -168,7 +257,13 @@ module cxltee_attestation_mailbox #(
                 end else begin
                     req_pending <= 1'b0;
                     req_length <= '0;
+                    req_offset <= '0;
+                    req_total <= '0;
+                    req_flags <= '0;
                     staged_req_length <= '0;
+                    staged_req_offset <= '0;
+                    staged_req_total <= '0;
+                    staged_req_flags <= '0;
                     req_scrub_busy <= 1'b1;
                     req_scrub_index <= '0;
                 end
@@ -190,12 +285,17 @@ module cxltee_attestation_mailbox #(
             end
             if (control_plane_enable && resp_publish) begin
                 if (req_pending || resp_pending || resp_scrub_busy ||
-                    resp_publish_length == 0 ||
-                    resp_publish_length > MESSAGE_LIMIT) begin
+                    !frame_metadata_valid(resp_publish_length,
+                                          resp_publish_offset,
+                                          effective_resp_total,
+                                          effective_resp_flags)) begin
                     mailbox_error <= 1'b1;
                 end else begin
                     resp_pending <= 1'b1;
                     response_length <= resp_publish_length;
+                    response_offset <= resp_publish_offset;
+                    response_total <= effective_resp_total;
+                    response_flags <= effective_resp_flags;
                 end
             end
         end
@@ -221,6 +321,12 @@ module cxltee_attestation_mailbox #(
                     avmm_readdata <= {52'h0, response_length};
                 end else if (control_plane_enable && avmm_address == RESP_PENDING) begin
                     avmm_readdata <= {63'h0, resp_pending};
+                end else if (control_plane_enable && avmm_address == RESP_OFFSET) begin
+                    avmm_readdata <= {48'h0, response_offset};
+                end else if (control_plane_enable && avmm_address == RESP_TOTAL) begin
+                    avmm_readdata <= {48'h0, response_total};
+                end else if (control_plane_enable && avmm_address == RESP_FLAGS) begin
+                    avmm_readdata <= {62'h0, response_flags};
                 end else if (control_plane_enable && avmm_address == STATUS) begin
                     avmm_readdata <= {61'h0, mailbox_error,
                                       resp_pending, req_pending};

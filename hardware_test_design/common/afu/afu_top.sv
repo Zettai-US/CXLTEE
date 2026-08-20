@@ -1,10 +1,10 @@
-// afu_top.sv — minimal idle stub for the TEE design.
+// afu_top.sv - IA-780i HDM bridge for the CXL Type 2 shell.
 //
-// Replaces the original Vortex GPU AFU. ed_top_wrapper_typ2 still
-// instantiates afu_top, but in the TEE design RocketChip is the key
-// authority and afu_top has no functional role. All AXI master valids
-// are tied LOW; all slave readies are tied HIGH. This stub keeps the
-// link bring-up path correct while letting us defer real AFU work.
+// The bootable shell must not advertise CXL.mem unless host HDM requests have
+// a completion path.  For the one-slice IA-780i build, R-Tile HDM channel 0 is
+// wired directly into mc_top channel 0.  The wrapper-facing HDM channel 1 is
+// kept present for the generated R-Tile boundary, but it is not backed by the
+// one-slice memory-controller topology.
 
 module afu_top
 
@@ -14,6 +14,7 @@ import ddr_mc_top_common_pkg::*;
 `ifdef ENABLE_1_SLICE
 
     output  logic  [4:0]     mc2ip_0_sr_status,               //HDM controller status
+    output  logic  [4:0]     mc2ip_1_sr_status,               //HDM controller status
 //Channel-0
      /* write address channel
       */
@@ -67,9 +68,76 @@ import ddr_mc_top_common_pkg::*;
   output  logic  [7:0]   hdm2ip_aximm0_rid        ,
   output  logic  [511:0] hdm2ip_aximm0_rdata      ,
   output  logic          hdm2ip_aximm0_ruser      ,
-  output  logic  [1:0]   hdm2ip_aximm0_rresp      ,
-  input   logic          ip2hdm_aximm0_rready    ,
+	  output  logic  [1:0]   hdm2ip_aximm0_rresp      ,
+	  input   logic          ip2hdm_aximm0_rready    ,
 
+//Channel-1 is still present at the CXL wrapper boundary even for one MC slice.
+     /* write address channel
+      */
+  input logic          ip2hdm_aximm1_awvalid    ,
+  input logic  [7:0]  ip2hdm_aximm1_awid       ,
+  input logic  [51:0]  ip2hdm_aximm1_awaddr     ,
+  input logic  [9:0]   ip2hdm_aximm1_awlen      ,
+  input logic  [3:0]   ip2hdm_aximm1_awregion   ,
+  input logic          ip2hdm_aximm1_awuser     ,
+  input logic  [2:0]   ip2hdm_aximm1_awsize     ,
+  input logic  [1:0]   ip2hdm_aximm1_awburst    ,
+  input logic  [2:0]   ip2hdm_aximm1_awprot     ,
+  input logic  [3:0]   ip2hdm_aximm1_awqos      ,
+  input logic  [3:0]   ip2hdm_aximm1_awcache    ,
+  input logic  [1:0]   ip2hdm_aximm1_awlock     ,
+  output  logic          hdm2ip_aximm1_awready    ,
+     /* write data channel
+      */
+  input logic          ip2hdm_aximm1_wvalid     ,
+  input logic  [511:0] ip2hdm_aximm1_wdata      ,
+  input logic  [63:0]  ip2hdm_aximm1_wstrb      ,
+  input logic          ip2hdm_aximm1_wlast      ,
+  input logic          ip2hdm_aximm1_wuser      ,
+  output logic           hdm2ip_aximm1_wready     ,
+     /* write response channel
+      */
+  output  logic          hdm2ip_aximm1_bvalid     ,
+  output  logic [7:0]    hdm2ip_aximm1_bid        ,
+  output  logic          hdm2ip_aximm1_buser      ,
+  output  logic [1:0]    hdm2ip_aximm1_bresp      ,
+  input logic          ip2hdm_aximm1_bready     ,
+     /* read address channel
+      */
+  input logic          ip2hdm_aximm1_arvalid    ,
+  input logic  [7:0]  ip2hdm_aximm1_arid       ,
+  input logic  [51:0]  ip2hdm_aximm1_araddr     ,
+  input logic  [9:0]   ip2hdm_aximm1_arlen      ,
+  input logic  [3:0]   ip2hdm_aximm1_arregion   ,
+  input logic          ip2hdm_aximm1_aruser     ,
+  input logic  [2:0]   ip2hdm_aximm1_arsize     ,
+  input logic  [1:0]   ip2hdm_aximm1_arburst    ,
+  input logic  [2:0]   ip2hdm_aximm1_arprot     ,
+  input logic  [3:0]   ip2hdm_aximm1_arqos      ,
+  input logic  [3:0]   ip2hdm_aximm1_arcache    ,
+  input logic  [1:0]   ip2hdm_aximm1_arlock     ,
+  output logic          hdm2ip_aximm1_arready    ,
+     /* read response channel
+      */
+  output  logic          hdm2ip_aximm1_rvalid     ,
+  output  logic          hdm2ip_aximm1_rlast      ,
+  output  logic  [7:0]   hdm2ip_aximm1_rid        ,
+  output  logic  [511:0] hdm2ip_aximm1_rdata      ,
+  output  logic          hdm2ip_aximm1_ruser      ,
+  output  logic  [1:0]   hdm2ip_aximm1_rresp      ,
+  input   logic          ip2hdm_aximm1_rready    ,
+
+  // GPU CSR via CAFU AVMM (125 MHz domain)
+  input  logic        gpu_avmm_clk,
+  input  logic        gpu_avmm_rstn,
+  input  logic [21:0] gpu_avmm_address,
+  input  logic [63:0] gpu_avmm_writedata,
+  input  logic        gpu_avmm_write,
+  input  logic        gpu_avmm_read,
+  input  logic [7:0]  gpu_avmm_byteenable,
+  output logic        gpu_avmm_waitrequest,
+  output logic [63:0] gpu_avmm_readdata,
+  output logic        gpu_avmm_readdatavalid,
 
 `elsif ENABLE_4_SLICE   // MC_CHANNEL=4
 
@@ -509,13 +577,12 @@ import ddr_mc_top_common_pkg::*;
 );
 
 // =========================================================================
-// Minimal idle stub — all outputs driven to safe defaults.
+// HDM bridge.
 //
-// HDM slave-side ready signals are HIGH so the R-Tile never stalls.
-// HDM slave-side valid/response outputs are LOW (no responses generated).
-// Packed master AXI outputs (ip2hdm_aximm_*) are all zero (no traffic).
-// mc2ip_*_sr_status reflects mc_status passthrough (informational only).
-// gpu_avmm outputs: waitrequest LOW (not busy), readdata/readdatavalid 0.
+// In the IA-780i one-slice build, channel 0 is backed by mc_top. Channel 1 is
+// intentionally not accepted because no second MC slice is elaborated.
+// gpu_avmm outputs are kept harmless; this shell does not implement a GPU CSR
+// block or tmatmul accelerator.
 // =========================================================================
 
 `ifdef ENABLE_1_SLICE
@@ -523,20 +590,262 @@ import ddr_mc_top_common_pkg::*;
   // HDM controller status passthrough
   assign mc2ip_0_sr_status = mc_status[0];
 
-  // HDM AXI Ch0 slave-facing outputs: readies HIGH, valids/data LOW
-  assign hdm2ip_aximm0_awready = 1'b1;
-  assign hdm2ip_aximm0_wready  = 1'b1;
-  assign hdm2ip_aximm0_bvalid  = 1'b0;
-  assign hdm2ip_aximm0_bid     = 8'h0;
-  assign hdm2ip_aximm0_buser   = 1'b0;
-  assign hdm2ip_aximm0_bresp   = 2'b00;
-  assign hdm2ip_aximm0_arready = 1'b1;
-  assign hdm2ip_aximm0_rvalid  = 1'b0;
-  assign hdm2ip_aximm0_rlast   = 1'b0;
-  assign hdm2ip_aximm0_rid     = 8'h0;
-  assign hdm2ip_aximm0_rdata   = 512'h0;
-  assign hdm2ip_aximm0_ruser   = 1'b0;
-  assign hdm2ip_aximm0_rresp   = 2'b00;
+`ifdef CXL_SECURED_BOOTSTRAP
+  // CXL-Secured bootstrap mode:
+  //   BAR page 0 stays public for key-install payload writes.
+  //   BAR page 1 is the GPU-pull aperture, locked out of pattern mode at reset.
+  //   HDM0 writes are rejected until software explicitly arms the installed key.
+  logic        cafu_bar_key_hit;
+  logic        cafu_bar_pull_hit;
+  logic        kim_ctrl_hit;
+  logic        kim_avmm_waitrequest;
+  logic [63:0] kim_avmm_readdata;
+  logic        kim_avmm_readdatavalid;
+  logic        kim_msg_ready_avmm;
+  logic [18:0][63:0] kim_msg_data_unused;
+  logic        kim_msg_consume_avmm;
+  logic        bootstrap_keys_armed_avmm;
+  logic [63:0] bootstrap_ctrl_readdata;
+  logic        bootstrap_ctrl_readdatavalid;
+  logic [1:0]  bootstrap_keys_sync;
+  logic        bootstrap_keys_valid_hdm;
+
+  logic        hdm_stream_valid;
+  logic        hdm_stream_ready;
+  logic [63:0] hdm_stream_data;
+  logic [7:0]  hdm_ingress_error_status;
+
+  logic        hdm_stream_fifo_w_ready;
+  logic        hdm_stream_fifo_w_full;
+  logic [5:0]  hdm_stream_fifo_w_usedw;
+  logic        hdm_stream_fifo_r_req;
+  logic        hdm_stream_fifo_r_empty;
+  logic [5:0]  hdm_stream_fifo_r_usedw;
+  logic        hdm_stream_fifo_r_valid;
+  logic [63:0] hdm_stream_fifo_r_data;
+
+  logic        pull_avmm_waitrequest;
+  logic [63:0] pull_avmm_readdata;
+  logic        pull_avmm_readdatavalid;
+  logic        pull_stream_ready;
+  logic [31:0] pull_fifo_credits;
+  logic [31:0] pull_fifo_fill;
+  logic [7:0]  pull_error_status;
+
+  assign cafu_bar_key_hit  = (gpu_avmm_address[21:12] == 10'h000);
+  assign cafu_bar_pull_hit = (gpu_avmm_address[21:12] == 10'h001);
+  assign kim_ctrl_hit      = cafu_bar_key_hit && (gpu_avmm_address[11:0] == 12'hFF8);
+  assign kim_msg_consume_avmm = gpu_avmm_write && kim_ctrl_hit &&
+                                gpu_avmm_byteenable[0] && gpu_avmm_writedata[0];
+
+  key_install_mailbox u_key_install_mbox (
+      .clk                  (gpu_avmm_clk),
+      .rst_n                (gpu_avmm_rstn),
+      .avmm_address         (gpu_avmm_address),
+      .avmm_write           (gpu_avmm_write && cafu_bar_key_hit && !kim_ctrl_hit),
+      .avmm_read            (gpu_avmm_read && cafu_bar_key_hit && !kim_ctrl_hit),
+      .avmm_writedata       (gpu_avmm_writedata),
+      .avmm_byteenable      (gpu_avmm_byteenable),
+      .avmm_waitrequest     (kim_avmm_waitrequest),
+      .avmm_readdata        (kim_avmm_readdata),
+      .avmm_readdatavalid   (kim_avmm_readdatavalid),
+      .msg_ready            (kim_msg_ready_avmm),
+      .msg_data             (kim_msg_data_unused),
+      .msg_consume          (kim_msg_consume_avmm)
+  );
+
+  always_ff @(posedge gpu_avmm_clk or negedge gpu_avmm_rstn) begin
+      if (!gpu_avmm_rstn) begin
+          bootstrap_keys_armed_avmm <= 1'b0;
+          bootstrap_ctrl_readdata <= 64'h0;
+          bootstrap_ctrl_readdatavalid <= 1'b0;
+      end else begin
+          bootstrap_ctrl_readdatavalid <= gpu_avmm_read && kim_ctrl_hit;
+          if (gpu_avmm_read && kim_ctrl_hit) begin
+              bootstrap_ctrl_readdata <= {62'h0, bootstrap_keys_armed_avmm, kim_msg_ready_avmm};
+          end
+
+          if (kim_msg_consume_avmm) begin
+              bootstrap_keys_armed_avmm <= 1'b0;
+          end else if (gpu_avmm_write && kim_ctrl_hit &&
+                       gpu_avmm_byteenable[0] && gpu_avmm_writedata[1] &&
+                       kim_msg_ready_avmm) begin
+              bootstrap_keys_armed_avmm <= 1'b1;
+          end
+      end
+  end
+
+  always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n) begin
+      if (!ip2hdm_reset_n)
+          bootstrap_keys_sync <= 2'b00;
+      else
+          bootstrap_keys_sync <= {bootstrap_keys_sync[0], bootstrap_keys_armed_avmm};
+  end
+  assign bootstrap_keys_valid_hdm = bootstrap_keys_sync[1];
+
+  hdm_stream_ingress u_hdm0_ingress (
+      .clk          (ip2hdm_clk),
+      .rst_n        (ip2hdm_reset_n),
+      .keys_valid   (bootstrap_keys_valid_hdm),
+
+      .s_awvalid    (ip2hdm_aximm0_awvalid),
+      .s_awready    (hdm2ip_aximm0_awready),
+      .s_awid       (ip2hdm_aximm0_awid),
+      .s_awaddr     (ip2hdm_aximm0_awaddr),
+      .s_awlen      (ip2hdm_aximm0_awlen),
+      .s_awsize     (ip2hdm_aximm0_awsize),
+      .s_awburst    (ip2hdm_aximm0_awburst),
+
+      .s_wvalid     (ip2hdm_aximm0_wvalid),
+      .s_wready     (hdm2ip_aximm0_wready),
+      .s_wdata      (ip2hdm_aximm0_wdata),
+      .s_wstrb      (ip2hdm_aximm0_wstrb),
+      .s_wlast      (ip2hdm_aximm0_wlast),
+
+      .s_bvalid     (hdm2ip_aximm0_bvalid),
+      .s_bready     (ip2hdm_aximm0_bready),
+      .s_bid        (hdm2ip_aximm0_bid),
+      .s_bresp      (hdm2ip_aximm0_bresp),
+      .s_buser      (hdm2ip_aximm0_buser),
+
+      .s_arvalid    (ip2hdm_aximm0_arvalid),
+      .s_arready    (hdm2ip_aximm0_arready),
+      .s_arid       (ip2hdm_aximm0_arid),
+      .s_araddr     (ip2hdm_aximm0_araddr),
+      .s_arlen      (ip2hdm_aximm0_arlen),
+
+      .s_rvalid     (hdm2ip_aximm0_rvalid),
+      .s_rready     (ip2hdm_aximm0_rready),
+      .s_rid        (hdm2ip_aximm0_rid),
+      .s_rdata      (hdm2ip_aximm0_rdata),
+      .s_rresp      (hdm2ip_aximm0_rresp),
+      .s_rlast      (hdm2ip_aximm0_rlast),
+      .s_ruser      (hdm2ip_aximm0_ruser),
+
+      .stream_valid (hdm_stream_valid),
+      .stream_ready (hdm_stream_ready),
+      .stream_data  (hdm_stream_data),
+      .error_status (hdm_ingress_error_status)
+  );
+
+  assign hdm_stream_ready = hdm_stream_fifo_w_ready;
+
+  fifo2_top #(
+      .SCFIFO_MODE  (0),
+      .DATAWIDTH    (64),
+      .USEDWIDTH    (6)
+  ) u_hdm_stream_cdc (
+      .clk          (1'b0),
+      .aclr         (1'b0),
+      .sclr         (1'b0),
+      .w_clk        (ip2hdm_clk),
+      .w_aclr       (!ip2hdm_reset_n),
+      .w_sclr       (1'b0),
+      .w_req        (hdm_stream_valid && hdm_stream_ready),
+      .w_data       (hdm_stream_data),
+      .w_full       (hdm_stream_fifo_w_full),
+      .w_usedw      (hdm_stream_fifo_w_usedw),
+      .w_ready      (hdm_stream_fifo_w_ready),
+      .r_clk        (gpu_avmm_clk),
+      .r_aclr       (!gpu_avmm_rstn),
+      .r_sclr       (1'b0),
+      .r_req        (hdm_stream_fifo_r_req),
+      .r_data       (hdm_stream_fifo_r_data),
+      .r_empty      (hdm_stream_fifo_r_empty),
+      .r_usedw      (hdm_stream_fifo_r_usedw),
+      .r_valid      (hdm_stream_fifo_r_valid)
+  );
+
+  assign hdm_stream_fifo_r_req = hdm_stream_fifo_r_valid && pull_stream_ready;
+
+  cxl_gpu_pull_window #(
+      .RESET_PATTERN_MODE(1'b0)
+  ) u_gpu_pull_window (
+      .clk                 (gpu_avmm_clk),
+      .rst_n               (gpu_avmm_rstn),
+      .avmm_address        ({10'h0, gpu_avmm_address[11:0]}),
+      .avmm_write          (gpu_avmm_write && cafu_bar_pull_hit),
+      .avmm_read           (gpu_avmm_read && cafu_bar_pull_hit),
+      .avmm_writedata      (gpu_avmm_writedata),
+      .avmm_byteenable     (gpu_avmm_byteenable),
+      .avmm_waitrequest    (pull_avmm_waitrequest),
+      .avmm_readdata       (pull_avmm_readdata),
+      .avmm_readdatavalid  (pull_avmm_readdatavalid),
+      .stream_valid        (hdm_stream_fifo_r_valid && !hdm_stream_fifo_r_empty),
+      .stream_ready        (pull_stream_ready),
+      .stream_data         (hdm_stream_fifo_r_data),
+      .fifo_credits        (pull_fifo_credits),
+      .fifo_fill           (pull_fifo_fill),
+      .error_status        (pull_error_status)
+  );
+
+  assign gpu_avmm_waitrequest =
+      cafu_bar_key_hit  ? (kim_ctrl_hit ? 1'b0 : kim_avmm_waitrequest) :
+      cafu_bar_pull_hit ? pull_avmm_waitrequest :
+                          1'b0;
+
+  assign gpu_avmm_readdata =
+      (cafu_bar_key_hit && kim_ctrl_hit) ? bootstrap_ctrl_readdata :
+      cafu_bar_key_hit  ? kim_avmm_readdata :
+      cafu_bar_pull_hit ? pull_avmm_readdata :
+                          64'h0;
+
+  assign gpu_avmm_readdatavalid =
+      (cafu_bar_key_hit && kim_ctrl_hit) ? bootstrap_ctrl_readdatavalid :
+      cafu_bar_key_hit  ? kim_avmm_readdatavalid :
+      cafu_bar_pull_hit ? pull_avmm_readdatavalid :
+                          (gpu_avmm_read && !cafu_bar_key_hit && !cafu_bar_pull_hit);
+
+  wire unused_cxl_secured_bootstrap = ^{
+      ip2hdm_aximm0_awregion, ip2hdm_aximm0_awuser, ip2hdm_aximm0_awprot,
+      ip2hdm_aximm0_awqos, ip2hdm_aximm0_awcache, ip2hdm_aximm0_awlock,
+      ip2hdm_aximm0_wuser, ip2hdm_aximm0_arregion, ip2hdm_aximm0_aruser,
+      ip2hdm_aximm0_arsize, ip2hdm_aximm0_arburst, ip2hdm_aximm0_arprot,
+      ip2hdm_aximm0_arqos, ip2hdm_aximm0_arcache, ip2hdm_aximm0_arlock,
+      hdm_stream_fifo_w_full, hdm_stream_fifo_w_usedw, hdm_stream_fifo_r_usedw,
+      hdm_ingress_error_status, kim_msg_data_unused, pull_fifo_credits, pull_fifo_fill,
+      pull_error_status
+  };
+
+`else
+  // HDM AXI Ch0 slave-facing responses from mc_top channel 0.
+  assign hdm2ip_aximm0_awready = hdm2ip_aximm_awready[0];
+  assign hdm2ip_aximm0_wready  = hdm2ip_aximm_wready[0];
+  assign hdm2ip_aximm0_bvalid  = hdm2ip_aximm_bvalid[0];
+  assign hdm2ip_aximm0_bid     = hdm2ip_aximm_bid[0];
+  assign hdm2ip_aximm0_buser   = hdm2ip_aximm_buser[0][0];
+  assign hdm2ip_aximm0_bresp   = hdm2ip_aximm_bresp[0];
+  assign hdm2ip_aximm0_arready = hdm2ip_aximm_arready[0];
+  assign hdm2ip_aximm0_rvalid  = hdm2ip_aximm_rvalid[0];
+  assign hdm2ip_aximm0_rlast   = hdm2ip_aximm_rlast[0];
+  assign hdm2ip_aximm0_rid     = hdm2ip_aximm_rid[0];
+  assign hdm2ip_aximm0_rdata   = hdm2ip_aximm_rdata[0];
+  assign hdm2ip_aximm0_ruser   = hdm2ip_aximm_ruser[0][0];
+  assign hdm2ip_aximm0_rresp   = hdm2ip_aximm_rresp[0];
+`endif
+
+  // CXL HDM channel 1 is not backed by a second IA-780i MC slice.
+  assign mc2ip_1_sr_status     = 5'b0;
+  assign hdm2ip_aximm1_awready = 1'b0;
+  assign hdm2ip_aximm1_wready  = 1'b0;
+  assign hdm2ip_aximm1_bvalid  = 1'b0;
+  assign hdm2ip_aximm1_bid     = 8'h0;
+  assign hdm2ip_aximm1_buser   = 1'b0;
+  assign hdm2ip_aximm1_bresp   = 2'b00;
+  assign hdm2ip_aximm1_arready = 1'b0;
+  assign hdm2ip_aximm1_rvalid  = 1'b0;
+  assign hdm2ip_aximm1_rlast   = 1'b0;
+  assign hdm2ip_aximm1_rid     = 8'h0;
+  assign hdm2ip_aximm1_rdata   = 512'h0;
+  assign hdm2ip_aximm1_ruser   = 1'b0;
+  assign hdm2ip_aximm1_rresp   = 2'b00;
+
+`ifndef CXL_SECURED_BOOTSTRAP
+  // GPU AVMM outputs: not busy, no read data
+  assign gpu_avmm_waitrequest  = 1'b0;
+  assign gpu_avmm_readdata     = 64'h0;
+  assign gpu_avmm_readdatavalid = 1'b0;
+`endif
 
 `elsif ENABLE_4_SLICE
 
@@ -547,13 +856,13 @@ import ddr_mc_top_common_pkg::*;
   assign mc2ip_3_sr_status = mc_status[3];
 
   // HDM AXI Ch0 slave-facing outputs
-  assign hdm2ip_aximm0_awready = 1'b1;
-  assign hdm2ip_aximm0_wready  = 1'b1;
+  assign hdm2ip_aximm0_awready = 1'b0;
+  assign hdm2ip_aximm0_wready  = 1'b0;
   assign hdm2ip_aximm0_bvalid  = 1'b0;
   assign hdm2ip_aximm0_bid     = 8'h0;
   assign hdm2ip_aximm0_buser   = 1'b0;
   assign hdm2ip_aximm0_bresp   = 2'b00;
-  assign hdm2ip_aximm0_arready = 1'b1;
+  assign hdm2ip_aximm0_arready = 1'b0;
   assign hdm2ip_aximm0_rvalid  = 1'b0;
   assign hdm2ip_aximm0_rlast   = 1'b0;
   assign hdm2ip_aximm0_rid     = 8'h0;
@@ -562,13 +871,13 @@ import ddr_mc_top_common_pkg::*;
   assign hdm2ip_aximm0_rresp   = 2'b00;
 
   // HDM AXI Ch1 slave-facing outputs
-  assign hdm2ip_aximm1_awready = 1'b1;
-  assign hdm2ip_aximm1_wready  = 1'b1;
+  assign hdm2ip_aximm1_awready = 1'b0;
+  assign hdm2ip_aximm1_wready  = 1'b0;
   assign hdm2ip_aximm1_bvalid  = 1'b0;
   assign hdm2ip_aximm1_bid     = 8'h0;
   assign hdm2ip_aximm1_buser   = 1'b0;
   assign hdm2ip_aximm1_bresp   = 2'b00;
-  assign hdm2ip_aximm1_arready = 1'b1;
+  assign hdm2ip_aximm1_arready = 1'b0;
   assign hdm2ip_aximm1_rvalid  = 1'b0;
   assign hdm2ip_aximm1_rlast   = 1'b0;
   assign hdm2ip_aximm1_rid     = 8'h0;
@@ -577,13 +886,13 @@ import ddr_mc_top_common_pkg::*;
   assign hdm2ip_aximm1_rresp   = 2'b00;
 
   // HDM AXI Ch2 slave-facing outputs
-  assign hdm2ip_aximm2_awready = 1'b1;
-  assign hdm2ip_aximm2_wready  = 1'b1;
+  assign hdm2ip_aximm2_awready = 1'b0;
+  assign hdm2ip_aximm2_wready  = 1'b0;
   assign hdm2ip_aximm2_bvalid  = 1'b0;
   assign hdm2ip_aximm2_bid     = 8'h0;
   assign hdm2ip_aximm2_buser   = 1'b0;
   assign hdm2ip_aximm2_bresp   = 2'b00;
-  assign hdm2ip_aximm2_arready = 1'b1;
+  assign hdm2ip_aximm2_arready = 1'b0;
   assign hdm2ip_aximm2_rvalid  = 1'b0;
   assign hdm2ip_aximm2_rlast   = 1'b0;
   assign hdm2ip_aximm2_rid     = 8'h0;
@@ -592,13 +901,13 @@ import ddr_mc_top_common_pkg::*;
   assign hdm2ip_aximm2_rresp   = 2'b00;
 
   // HDM AXI Ch3 slave-facing outputs
-  assign hdm2ip_aximm3_awready = 1'b1;
-  assign hdm2ip_aximm3_wready  = 1'b1;
+  assign hdm2ip_aximm3_awready = 1'b0;
+  assign hdm2ip_aximm3_wready  = 1'b0;
   assign hdm2ip_aximm3_bvalid  = 1'b0;
   assign hdm2ip_aximm3_bid     = 8'h0;
   assign hdm2ip_aximm3_buser   = 1'b0;
   assign hdm2ip_aximm3_bresp   = 2'b00;
-  assign hdm2ip_aximm3_arready = 1'b1;
+  assign hdm2ip_aximm3_arready = 1'b0;
   assign hdm2ip_aximm3_rvalid  = 1'b0;
   assign hdm2ip_aximm3_rlast   = 1'b0;
   assign hdm2ip_aximm3_rid     = 8'h0;
@@ -613,13 +922,13 @@ import ddr_mc_top_common_pkg::*;
   assign mc2ip_1_sr_status = mc_status[1];
 
   // HDM AXI Ch0 slave-facing outputs
-  assign hdm2ip_aximm0_awready = 1'b1;
-  assign hdm2ip_aximm0_wready  = 1'b1;
+  assign hdm2ip_aximm0_awready = 1'b0;
+  assign hdm2ip_aximm0_wready  = 1'b0;
   assign hdm2ip_aximm0_bvalid  = 1'b0;
   assign hdm2ip_aximm0_bid     = 8'h0;
   assign hdm2ip_aximm0_buser   = 1'b0;
   assign hdm2ip_aximm0_bresp   = 2'b00;
-  assign hdm2ip_aximm0_arready = 1'b1;
+  assign hdm2ip_aximm0_arready = 1'b0;
   assign hdm2ip_aximm0_rvalid  = 1'b0;
   assign hdm2ip_aximm0_rlast   = 1'b0;
   assign hdm2ip_aximm0_rid     = 8'h0;
@@ -628,13 +937,13 @@ import ddr_mc_top_common_pkg::*;
   assign hdm2ip_aximm0_rresp   = 2'b00;
 
   // HDM AXI Ch1 slave-facing outputs
-  assign hdm2ip_aximm1_awready = 1'b1;
-  assign hdm2ip_aximm1_wready  = 1'b1;
+  assign hdm2ip_aximm1_awready = 1'b0;
+  assign hdm2ip_aximm1_wready  = 1'b0;
   assign hdm2ip_aximm1_bvalid  = 1'b0;
   assign hdm2ip_aximm1_bid     = 8'h0;
   assign hdm2ip_aximm1_buser   = 1'b0;
   assign hdm2ip_aximm1_bresp   = 2'b00;
-  assign hdm2ip_aximm1_arready = 1'b1;
+  assign hdm2ip_aximm1_arready = 1'b0;
   assign hdm2ip_aximm1_rvalid  = 1'b0;
   assign hdm2ip_aximm1_rlast   = 1'b0;
   assign hdm2ip_aximm1_rid     = 8'h0;
@@ -649,7 +958,10 @@ import ddr_mc_top_common_pkg::*;
 
 `endif
 
-// Packed MC master AXI outputs — all zero (no traffic to EMIF/MC)
+`ifdef ENABLE_1_SLICE
+`ifdef CXL_SECURED_BOOTSTRAP
+// Secured bootstrap consumes HDM0 locally and streams to the CXL.io pull BAR;
+// the DDR-backed MC channel is intentionally idle in this mode.
 assign ip2hdm_aximm_awvalid  = '0;
 assign ip2hdm_aximm_awid     = '0;
 assign ip2hdm_aximm_awaddr   = '0;
@@ -669,7 +981,7 @@ assign ip2hdm_aximm_wstrb    = '0;
 assign ip2hdm_aximm_wlast    = '0;
 assign ip2hdm_aximm_wuser    = '0;
 
-assign ip2hdm_aximm_bready   = '1;  // always ready to accept write responses
+assign ip2hdm_aximm_bready   = '1;
 
 assign ip2hdm_aximm_arvalid  = '0;
 assign ip2hdm_aximm_arid     = '0;
@@ -684,6 +996,82 @@ assign ip2hdm_aximm_arqos    = '0;
 assign ip2hdm_aximm_arcache  = '0;
 assign ip2hdm_aximm_arlock   = '0;
 
-assign ip2hdm_aximm_rready   = '1;  // always ready to accept read responses
+assign ip2hdm_aximm_rready   = '1;
+`else
+// Packed MC master AXI outputs: R-Tile HDM channel 0 -> mc_top channel 0.
+assign ip2hdm_aximm_awvalid[0]  = ip2hdm_aximm0_awvalid;
+assign ip2hdm_aximm_awid[0]     = ip2hdm_aximm0_awid;
+assign ip2hdm_aximm_awaddr[0]   = ip2hdm_aximm0_awaddr;
+assign ip2hdm_aximm_awlen[0]    = ip2hdm_aximm0_awlen;
+assign ip2hdm_aximm_awregion[0] = ip2hdm_aximm0_awregion;
+assign ip2hdm_aximm_awuser[0]   = ip2hdm_aximm0_awuser;
+assign ip2hdm_aximm_awsize[0]   = ip2hdm_aximm0_awsize;
+assign ip2hdm_aximm_awburst[0]  = ip2hdm_aximm0_awburst;
+assign ip2hdm_aximm_awprot[0]   = ip2hdm_aximm0_awprot;
+assign ip2hdm_aximm_awqos[0]    = ip2hdm_aximm0_awqos;
+assign ip2hdm_aximm_awcache[0]  = ip2hdm_aximm0_awcache;
+assign ip2hdm_aximm_awlock[0]   = ip2hdm_aximm0_awlock;
+
+assign ip2hdm_aximm_wvalid[0]   = ip2hdm_aximm0_wvalid;
+assign ip2hdm_aximm_wdata[0]    = ip2hdm_aximm0_wdata;
+assign ip2hdm_aximm_wstrb[0]    = ip2hdm_aximm0_wstrb;
+assign ip2hdm_aximm_wlast[0]    = ip2hdm_aximm0_wlast;
+assign ip2hdm_aximm_wuser[0]    = ip2hdm_aximm0_wuser;
+
+assign ip2hdm_aximm_bready[0]   = ip2hdm_aximm0_bready;
+
+assign ip2hdm_aximm_arvalid[0]  = ip2hdm_aximm0_arvalid;
+assign ip2hdm_aximm_arid[0]     = ip2hdm_aximm0_arid;
+assign ip2hdm_aximm_araddr[0]   = ip2hdm_aximm0_araddr;
+assign ip2hdm_aximm_arlen[0]    = ip2hdm_aximm0_arlen;
+assign ip2hdm_aximm_arregion[0] = ip2hdm_aximm0_arregion;
+assign ip2hdm_aximm_aruser[0]   = ip2hdm_aximm0_aruser;
+assign ip2hdm_aximm_arsize[0]   = ip2hdm_aximm0_arsize;
+assign ip2hdm_aximm_arburst[0]  = ip2hdm_aximm0_arburst;
+assign ip2hdm_aximm_arprot[0]   = ip2hdm_aximm0_arprot;
+assign ip2hdm_aximm_arqos[0]    = ip2hdm_aximm0_arqos;
+assign ip2hdm_aximm_arcache[0]  = ip2hdm_aximm0_arcache;
+assign ip2hdm_aximm_arlock[0]   = ip2hdm_aximm0_arlock;
+
+assign ip2hdm_aximm_rready[0]   = ip2hdm_aximm0_rready;
+`endif
+`else
+// Non-IA780I slice topologies are not the active boot path in this checkout.
+assign ip2hdm_aximm_awvalid  = '0;
+assign ip2hdm_aximm_awid     = '0;
+assign ip2hdm_aximm_awaddr   = '0;
+assign ip2hdm_aximm_awlen    = '0;
+assign ip2hdm_aximm_awregion = '0;
+assign ip2hdm_aximm_awuser   = '0;
+assign ip2hdm_aximm_awsize   = '0;
+assign ip2hdm_aximm_awburst  = '0;
+assign ip2hdm_aximm_awprot   = '0;
+assign ip2hdm_aximm_awqos    = '0;
+assign ip2hdm_aximm_awcache  = '0;
+assign ip2hdm_aximm_awlock   = '0;
+
+assign ip2hdm_aximm_wvalid   = '0;
+assign ip2hdm_aximm_wdata    = '0;
+assign ip2hdm_aximm_wstrb    = '0;
+assign ip2hdm_aximm_wlast    = '0;
+assign ip2hdm_aximm_wuser    = '0;
+
+assign ip2hdm_aximm_bready   = '1;
+
+assign ip2hdm_aximm_arvalid  = '0;
+assign ip2hdm_aximm_arid     = '0;
+assign ip2hdm_aximm_araddr   = '0;
+assign ip2hdm_aximm_arlen    = '0;
+assign ip2hdm_aximm_arregion = '0;
+assign ip2hdm_aximm_aruser   = '0;
+assign ip2hdm_aximm_arsize   = '0;
+assign ip2hdm_aximm_arburst  = '0;
+assign ip2hdm_aximm_arprot   = '0;
+assign ip2hdm_aximm_arqos    = '0;
+assign ip2hdm_aximm_arcache  = '0;
+assign ip2hdm_aximm_arlock   = '0;
+
+assign ip2hdm_aximm_rready   = '1;
+`endif
 
 endmodule

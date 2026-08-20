@@ -11,14 +11,36 @@ module tb_cxltee_stage1_mmio;
     logic [31:0] security_version;
     logic attestation_commit, attestation_allow;
     logic [63:0] attested_session_id;
+    logic root_evidence_commit;
+    logic root_configuration_authenticated;
+    logic root_production_lifecycle;
+    logic root_debug_locked;
+    logic [383:0] root_configuration_measurement;
     logic iopmp_cfg_write, iopmp_cfg_entry_enable, iopmp_cfg_lock;
     logic iopmp_cfg_allow_read, iopmp_cfg_allow_write;
     logic [1:0] iopmp_cfg_index;
     logic [63:0] iopmp_cfg_base, iopmp_cfg_limit;
     logic [15:0] iopmp_cfg_source_mask;
-    logic key_install_valid, key_install_direction, key_install_next;
+    logic key_install_valid, key_install_producer;
+    logic key_install_direction, key_install_next;
     logic [255:0] key_install_data;
-    logic key_rotate_valid, key_rotate_direction;
+    logic key_rotate_valid, key_rotate_producer, key_rotate_direction;
+    logic key_install_accepted = 0;
+    logic key_rotate_accepted = 0;
+    logic key_rotation_error = 0;
+    logic kdf_seed_valid, kdf_derive_valid, kdf_clear_error;
+    logic [255:0] kdf_seed_data;
+    logic kdf_seeded = 0;
+    logic kdf_busy = 0;
+    logic kdf_done = 0;
+    logic kdf_operation_error = 0;
+    logic kdf_seed_accepted = 0;
+    logic kdf_derive_accepted = 0;
+    logic [31:0] kdf_generation = 0;
+    logic root_of_trust_ready = 0;
+    logic root_evidence_seen = 0;
+    logic root_lost = 0;
+    logic security_zeroize = 0;
     logic runtime_measurement_valid = 1;
     logic debug_policy_ok = 1;
     logic attestation_authorized = 0;
@@ -39,6 +61,25 @@ module tb_cxltee_stage1_mmio;
     initial begin
         wr_en = 0; rd_en = 0; addr = 0; wdata = 0;
         repeat (2) @(negedge clk); rst_n = 1;
+
+        security_zeroize = 1;
+        for (int i = 0; i < 12; i++)
+            write32(12'h300 + 12'(i*4), 32'hd1ce0000 + 32'(i));
+        write32(12'h330, 32'h7);
+        write32(12'h334, 32'h1);
+        #1;
+        check(root_evidence_commit &&
+              root_configuration_authenticated &&
+              root_production_lifecycle && root_debug_locked &&
+              root_configuration_measurement[31:0] == 32'hd1ce0000 &&
+              root_configuration_measurement[383:352] == 32'hd1ce000b,
+              "non-secret root evidence can commit during zeroization");
+        write32(12'h200, 32'hfeedface);
+        write32(12'h220, 32'h1);
+        #1;
+        check(!key_install_valid && key_install_data == 0,
+              "key staging and install remain blocked during zeroization");
+        security_zeroize = 0;
 
         for (int i = 0; i < 12; i++)
             write32(12'h100 + 12'(i*4), 32'h1000 + 32'(i));
@@ -87,23 +128,92 @@ module tb_cxltee_stage1_mmio;
         addr = 12'h200; rd_en = 1; #1;
         check(rdata == 0, "key staging has no readback");
         rd_en = 0;
-        write32(12'h220, 32'b111);
+        write32(12'h220, 32'b1111);
         #1;
-        check(key_install_valid && key_install_direction && key_install_next &&
-              key_install_data[31:0] == 32'ha5a50000 &&
-              key_install_data[255:224] == 32'ha5a50007,
+        check(key_install_valid && key_install_producer &&
+              key_install_direction && key_install_next &&
+              key_install_data[255:224] == 32'ha5a50000 &&
+              key_install_data[31:0] == 32'ha5a50007,
               "write-only key install emits the complete key once");
         @(negedge clk);
         check(!key_install_valid && key_install_data == 0,
               "key handoff staging is erased after install");
-        write32(12'h220, 32'h300);
+        write32(12'h220, 32'h700);
         #1;
-        check(key_rotate_valid && key_rotate_direction,
-              "key rotation command carries direction only");
+        check(key_rotate_valid && key_rotate_producer &&
+              key_rotate_direction,
+              "key rotation command carries direction and domain");
+
+        key_install_accepted = 1;
+        @(negedge clk); key_install_accepted = 0;
+        addr = 12'h224; rd_en = 1; #1;
+        check(rdata[0], "key-install completion is sticky for firmware polling");
+        rd_en = 0;
+
+        for (int i = 0; i < 8; i++)
+            write32(12'h240 + 12'(i*4), 32'h00010203 + 32'(i*32'h04040404));
+        addr = 12'h240; rd_en = 1; #1;
+        check(rdata == 0, "fabric-KDF master-secret staging has no readback");
+        rd_en = 0;
+        write32(12'h260, 1);
+        #1;
+        check(kdf_seed_valid &&
+              kdf_seed_data ==
+              256'h000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f,
+              "seed command emits the complete write-only EMK once");
+        @(negedge clk);
+        check(!kdf_seed_valid && kdf_seed_data == 0,
+              "EMK staging is erased immediately after handoff");
+
+        kdf_seeded = 1;
+        kdf_seed_accepted = 1;
+        kdf_done = 1;
+        kdf_generation = 7;
+        @(negedge clk);
+        kdf_seed_accepted = 0;
+        kdf_done = 0;
+        addr = 12'h264; rd_en = 1; #1;
+        check(rdata[0] && rdata[2] && rdata[4] && !rdata[5],
+              "KDF seed completion remains visible after its pulse");
+        addr = 12'h268; #1;
+        check(rdata == 7, "KDF generation is the only ratchet state readable");
+        rd_en = 0;
+
+        write32(12'h260, 2);
+        #1;
+        check(kdf_derive_valid, "derive command emits one bounded pulse");
+        addr = 12'h264; rd_en = 1; #1;
+        check(!rdata[2] && !rdata[4],
+              "a new KDF command clears the old completion latch");
+        rd_en = 0;
+
+        kdf_operation_error = 1;
+        write32(12'h260, 4);
+        #1;
+        check(kdf_clear_error, "KDF error clear is an explicit command pulse");
+        kdf_operation_error = 0;
+
+        write32(12'h240, 32'hdeadc0de);
+        write32(12'h200, 32'hbad0cafe);
+        security_zeroize = 1;
+        @(negedge clk); security_zeroize = 0;
+        write32(12'h260, 1);
+        #1; check(kdf_seed_data == 0,
+                  "security zeroize clears a partially staged EMK");
+        write32(12'h220, 1);
+        #1; check(key_install_data == 0,
+                  "security zeroize clears a partially staged direct key");
 
         addr = 12'h000; rd_en = 1; #1;
         check(rdata[0] && rdata[1] && !rdata[2] && !rdata[3] && !rdata[4],
               "status exposes policy bits without secrets");
+        rd_en = 0;
+
+        root_of_trust_ready = 1;
+        root_evidence_seen = 1;
+        addr = 12'h000; rd_en = 1; #1;
+        check(rdata[5] && rdata[6] && !rdata[7],
+              "status exposes qualified root without measurement readback");
         rd_en = 0;
 
         $display("ALL cxltee_stage1_mmio TESTS PASSED");

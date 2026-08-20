@@ -11,7 +11,8 @@ uintptr_t __attribute__((noinline)) stage0_authorize_handoff(void)
 {
     if (CXLTEE_BOOT_STATE != CXLTEE_BOOT_RESET_LOCKED)
         return 0;
-    if ((CXLTEE_BOOT_STATUS & CXLTEE_BOOT_STATUS_ZEROIZED) == 0)
+    /* Stage 1 must run to obtain and verify the SDM root evidence. */
+    if ((CXLTEE_BOOT_STATUS & CXLTEE_BOOT_STATUS_ZEROIZED) == 0u)
         return 0;
 
     CXLTEE_BOOT_COMMAND = CXLTEE_BOOT_CMD_ENTER_STAGE1;

@@ -1,0 +1,651 @@
+Fitter Fastforward Stage Report for cxltyp2_ed
+Sun Jun 28 19:08:44 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Summary
+  3. Settings
+  4. Clock Fmax Summary
+  5. Clock Worst-Case Slack Summary
+  6. Fast Forward Summary for Clock Domain altera_reserved_tck
+  7. Critical Chain for Base Result
+  8. Reached analysis threshold limit because of hold: No further analysis performed.
+  9. Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip
+ 10. Critical Chain for Base Result
+ 11. Optimizations Analyzed for Fast Forward Step 1 (435 MHz)
+ 12. Meets timing requirements: No further analysis performed.
+ 13. Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow
+ 14. Critical Chain for Base Result
+ 15. Meets timing requirements: No further analysis performed.
+ 16. Fast Forward Summary for Clock Domain ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk
+ 17. Critical Chain for Base Result
+ 18. Meets timing requirements: No further analysis performed.
+ 19. Fast Forward Summary for Clock Domain altera_int_osc_clk
+ 20. Critical Chain for Base Result
+ 21. Meets timing requirements: No further analysis performed.
+ 22. Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk
+ 23. Critical Chain for Base Result
+ 24. Meets timing requirements: No further analysis performed.
+ 25. Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk
+ 26. Critical Chain for Base Result
+ 27. Meets timing requirements: No further analysis performed.
+ 28. Internal Retiming Statistics (Developer License only)
+ 29. Fastforward Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++---------------------------------------------------------------------------------+
+; Summary                                                                         ;
++-----------------------+---------------------------------------------------------+
+; Fast Forward Status   ; Successful - Sun Jun 28 19:08:43 2026                   ;
+; Quartus Prime Version ; 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition ;
+; Revision Name         ; cxltyp2_ed                                              ;
+; Top-level Entity Name ; cxltyp2_ed                                              ;
+; Family                ; Agilex 7                                                ;
+; Device                ; AGIB023R18A1E2VR0                                       ;
++-----------------------+---------------------------------------------------------+
+
+
++---------------------------------------------------------------------------------------------------+
+; Settings                                                                                          ;
++-------------------------------------------------------------------------+---------+---------------+
+; Option                                                                  ; Setting ; Default Value ;
++-------------------------------------------------------------------------+---------+---------------+
+; Enable Hyper-Retimer Fast Forward analysis during compilation           ; On      ; Off           ;
+; Enable Hyper-Retimer Fast Forward Hierarchy analysis during compilation ; On      ; On            ;
+; Fast Forward Compile Maximum Additional Pipeline Stages                 ; -1      ; -1            ;
+; Fast Forward Compile Asynchronous Clears                                ; Auto    ; Auto          ;
+; Fast Forward Compile User Preserve Directives                           ; Auto    ; Auto          ;
+; Fast Forward Compile Fully Register DSP blocks                          ; On      ; On            ;
+; Fast Forward Compile Fully Register RAM blocks                          ; On      ; On            ;
+; Enable Critical Chain Viewer                                            ; On      ; On            ;
++-------------------------------------------------------------------------+---------+---------------+
+To turn on Fast Forward analysis during Quartus compilation, edit the setting in the HyperFlex settings menu in the Quartus GUI or set_global_assignment -name FLOW_ENABLE_HYPER_RETIMER_FAST_FORWARD ON in your QSF
+
+
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Fmax Summary                                                                                                                                                                                                                                                                ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+---------+------------------------------+--------------------------------+----------------------------------+-----------------+
+; Clock Name                                                                                                                                         ; Fmax    ; Achieved with Hyper-Retiming ; Achieved with Hyper-Pipelining ; Achieved with Hyper-Optimization ; Restricted Fmax ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+---------+------------------------------+--------------------------------+----------------------------------+-----------------+
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                               ; 426 MHz ; 426 MHz                      ; 435 MHz                        ; 435 MHz                          ; 435 MHz         ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk                                             ; 377 MHz ; 377 MHz                      ; 377 MHz                        ; 377 MHz                          ; 377 MHz         ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk ; 176 MHz ; 176 MHz                      ; 176 MHz                        ; 176 MHz                          ; 176 MHz         ;
+; altera_int_osc_clk                                                                                                                                 ; 355 MHz ; 355 MHz                      ; 355 MHz                        ; 355 MHz                          ; 355 MHz         ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk ; 185 MHz ; 185 MHz                      ; 185 MHz                        ; 185 MHz                          ; 185 MHz         ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                              ; 298 MHz ; 298 MHz                      ; 298 MHz                        ; 298 MHz                          ; 298 MHz         ;
+; altera_reserved_tck                                                                                                                                ; 50 MHz  ; 50 MHz                       ; 50 MHz                         ; 50 MHz                           ; 50 MHz          ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+---------+------------------------------+--------------------------------+----------------------------------+-----------------+
+Fast Forward Compilation enabled: Post-place & route results are analyzed to provide step-by-step recommendations for suggested RTL changes and show the estimated performance improvement from making these changes
+- Fmax/Slack: Estimated performance from retiming existing registers in the design
+- Relationship: Timing relationship between launch and latch clock edge
+- Achieved with Hyper-Retiming: Estimated performance from analyzing optimizations to remove restrictions that prevent registers from retiming
+- Achieved with Hyper-Pipelining: Estimated performance from analyzing optimizations to add new registers to the design to pipeline paths better
+- Achieved with Hyper-Optimization: Estimated performance from analyzing optimizations to further improve the design
+
+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Clock Worst-Case Slack Summary                                                                                                                                                                                                                                                       ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------+------------------------------+--------------------------------+----------------------------------+
+; Clock Name                                                                                                                                         ; Slack                        ; Achieved with Hyper-Retiming ; Achieved with Hyper-Pipelining ; Achieved with Hyper-Optimization ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------+------------------------------+--------------------------------+----------------------------------+
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                               ; 0.153 (2.500 Relationship)   ; 0.153 (2.500 Relationship)   ; 0.201 (2.500 Relationship)     ; 0.201 (2.500 Relationship)       ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk                                             ; 0.679 (3.333 Relationship)   ; 0.679 (3.333 Relationship)   ; 0.679 (3.333 Relationship)     ; 0.679 (3.333 Relationship)       ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk ; 2.311 (8.000 Relationship)   ; 2.311 (8.000 Relationship)   ; 2.311 (8.000 Relationship)     ; 2.311 (8.000 Relationship)       ;
+; altera_int_osc_clk                                                                                                                                 ; 1.185 (4.000 Relationship)   ; 1.185 (4.000 Relationship)   ; 1.185 (4.000 Relationship)     ; 1.185 (4.000 Relationship)       ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk ; 1.261 (6.666 Relationship)   ; 1.261 (6.666 Relationship)   ; 1.261 (6.666 Relationship)     ; 1.261 (6.666 Relationship)       ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                              ; 0.639 (4.000 Relationship)   ; 0.639 (4.000 Relationship)   ; 0.639 (4.000 Relationship)     ; 0.639 (4.000 Relationship)       ;
+; altera_reserved_tck                                                                                                                                ; -49.236 (0.000 Relationship) ; -49.236 (0.000 Relationship) ; -49.236 (0.000 Relationship)   ; -49.236 (0.000 Relationship)     ;
++----------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------+------------------------------+--------------------------------+----------------------------------+
+Fast Forward Compilation enabled: Post-place & route results are analyzed to provide step-by-step recommendations for suggested RTL changes and show the estimated performance improvement from making these changes
+- Fmax/Slack: Estimated performance from retiming existing registers in the design
+- Relationship: Timing relationship between launch and latch clock edge
+- Achieved with Hyper-Retiming: Estimated performance from analyzing optimizations to remove restrictions that prevent registers from retiming
+- Achieved with Hyper-Pipelining: Estimated performance from analyzing optimizations to add new registers to the design to pipeline paths better
+- Achieved with Hyper-Optimization: Estimated performance from analyzing optimizations to further improve the design
+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain altera_reserved_tck                                                                                       ;
++--------------------+----------------------------------------------------------------------------------+----------------+---------+--------------+
+; Step               ; Fast Forward Optimizations Analyzed                                              ; Estimated Fmax ; Slack   ; Relationship ;
++--------------------+----------------------------------------------------------------------------------+----------------+---------+--------------+
+; Base Performance   ; None                                                                             ; 50 MHz         ; -49.236 ; 0.050        ;
+; Fast Forward Limit ; Reached analysis threshold limit because of hold: No further analysis performed. ; --             ; --      ; --           ;
++--------------------+----------------------------------------------------------------------------------+----------------+---------+--------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Reached analysis threshold limit because of hold: No further analysis performed.
+===============================================================================
++----------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                              ;
++----------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                              ;
++----------------------------------------------------------------------------------+
+; Reached analysis threshold limit because of hold: No further analysis performed. ;
++----------------------------------------------------------------------------------+
+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip  ;
++-----------------------------------------+-----------------------------------------------------------+----------------+-------+--------------+
+; Step                                    ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship ;
++-----------------------------------------+-----------------------------------------------------------+----------------+-------+--------------+
+; Base Performance                        ; None                                                      ; 426 MHz        ; 0.153 ; 2.500        ;
+; Fast Forward Step #1 (Hyper-Pipelining) ; Changed power-up state for 15 Registers to "DON'T CARE"   ; 435 MHz        ; 0.201 ; 2.500        ;
+; Fast Forward Limit                      ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --           ;
++-----------------------------------------+-----------------------------------------------------------+----------------+-------+--------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Optimizations Analyzed for Fast Forward Step 1 (435 MHz)
+===============================================================================
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                                                                                                                                                                                                                                     ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                                                                                                                                                                                                                                     ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Changed power-up state for 15 Registers to "DON'T CARE" (1 Domain)                                                                                                                                                                                                                      ;
+;  Changed power-up state for 15 Registers to "DON'T CARE" in Clock Domain 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip' (1 Entity)                                                                                              ;
+;   Changed power-up state for 15 Registers to "DON'T CARE" in Entity ddfc_ctrl (2 Instances)                                                                                                                                                                                             ;
+;    Changed power-up state for 10 Registers to "DON'T CARE" in Instance intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl                                       ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1 (5 signals) to "DON'T CARE"           ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1~DUPLICATE (5 signals) to "DON'T CARE" ;
+;    Changed power-up state for 5 Registers to "DON'T CARE" in Instance intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[1].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl                                        ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[1].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1 (5 signals) to "DON'T CARE"           ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                                                                                                                                                                                                                                     ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                                                                                                                                                                                                                                                     ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Changed power-up state for 15 Registers to "DON'T CARE" (1 Domain)                                                                                                                                                                                                                      ;
+;  Changed power-up state for 15 Registers to "DON'T CARE" in Clock Domain 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip' (1 Entity)                                                                                              ;
+;   Changed power-up state for 15 Registers to "DON'T CARE" in Entity ddfc_ctrl (2 Instances)                                                                                                                                                                                             ;
+;    Changed power-up state for 10 Registers to "DON'T CARE" in Instance intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl                                       ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1 (5 signals) to "DON'T CARE"           ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1~DUPLICATE (5 signals) to "DON'T CARE" ;
+;    Changed power-up state for 5 Registers to "DON'T CARE" in Instance intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[1].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl                                        ;
+;     Changed power-up state for bus intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[1].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1 (5 signals) to "DON'T CARE"           ;
++-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow ;
++--------------------+-----------------------------------------------------------+----------------+-------+-----------------------------------+
+; Step               ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship                      ;
++--------------------+-----------------------------------------------------------+----------------+-------+-----------------------------------+
+; Base Performance   ; None                                                      ; 298 MHz        ; 0.639 ; 4.000                             ;
+; Fast Forward Limit ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --                                ;
++--------------------+-----------------------------------------------------------+----------------+-------+-----------------------------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Meets timing requirements: No further analysis performed. ;
++-----------------------------------------------------------+
+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk ;
++--------------------+-----------------------------------------------------------+----------------+-------+------------------------------------+
+; Step               ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship                       ;
++--------------------+-----------------------------------------------------------+----------------+-------+------------------------------------+
+; Base Performance   ; None                                                      ; 377 MHz        ; 0.679 ; 3.333                              ;
+; Fast Forward Limit ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --                                 ;
++--------------------+-----------------------------------------------------------+----------------+-------+------------------------------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Meets timing requirements: No further analysis performed. ;
++-----------------------------------------------------------+
+
+
+
++------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain altera_int_osc_clk                                                               ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------+
+; Step               ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------+
+; Base Performance   ; None                                                      ; 355 MHz        ; 1.185 ; 4.000        ;
+; Fast Forward Limit ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --           ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Meets timing requirements: No further analysis performed. ;
++-----------------------------------------------------------+
+
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+; Step               ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship                                                                   ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+; Base Performance   ; None                                                      ; 185 MHz        ; 1.261 ; 6.666                                                                          ;
+; Fast Forward Limit ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --                                                                             ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Meets timing requirements: No further analysis performed. ;
++-----------------------------------------------------------+
+
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Fast Forward Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+; Step               ; Fast Forward Optimizations Analyzed                       ; Estimated Fmax ; Slack ; Relationship                                                                   ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+; Base Performance   ; None                                                      ; 176 MHz        ; 2.311 ; 8.000                                                                          ;
+; Fast Forward Limit ; Meets timing requirements: No further analysis performed. ; --             ; --    ; --                                                                             ;
++--------------------+-----------------------------------------------------------+----------------+-------+--------------------------------------------------------------------------------+
+
+
+Critical Chain for Base Result
+===============================================================================
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; Critical Chain for Base Result                                     ;
++--------------------------------------------------------------------+
+; See 'Retiming Limit Details' results in Fitter Retime Stage folder ;
++--------------------------------------------------------------------+
+
+
+
+Meets timing requirements: No further analysis performed.
+===============================================================================
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Optimizations Analyzed (Cumulative)                       ;
++-----------------------------------------------------------+
+; Meets timing requirements: No further analysis performed. ;
++-----------------------------------------------------------+
+
+
+
++-------------------------------------------------------------------------------------------+
+; Internal Retiming Statistics (Developer License only)                                     ;
++------------------------------------------------------------------------------+------------+
+; Statistic                                                                    ; Value      ;
++------------------------------------------------------------------------------+------------+
+; Number of iterations                                                         ; 9          ;
+; Number of BF clock transfers                                                 ; 7          ;
+; Number of all-clock-transfer BF calls                                        ; 0          ;
+; Number of single-clock-transfer BF calls                                     ; 0          ;
+; Number of BF iterations                                                      ; 0          ;
+; Number of dual graph edges                                                   ; 2461266    ;
+; Number of dual graph nodes                                                   ; 1382746    ;
+; Number of dual graph nodes that failed EA                                    ; 0          ;
+; Number of register moves                                                     ; 130        ;
+; Number of backward register moves attempted                                  ; 203        ;
+; Number of failed register moves due to initial condition                     ; 0          ;
+; Number of failed register moves due to backward reconvergent                 ; 0          ;
+; Number of failed register moves due to incompatibility                       ; 0          ;
+; Number of failed register moves due to unsupported high power-ups on ALM FFs ; 0          ;
+; Number of failed register moves due to power-up unknown buried slots         ; 0          ;
+; Number of cumulative register moves                                          ; 72         ;
+; Number of clock pairs with new timing paths                                  ; 0          ;
+; Number of dont_touch nodes                                                   ; 54140      ;
+; Number of dont_touch useless nodes                                           ; 0          ;
+; Number of traversed subdomains                                               ; 0          ;
+; Number of negative cycles found                                              ; 4          ;
+; Number of BF edges checked                                                   ; 0          ;
+; Number of constraints in the constraint graph                                ; 5021284    ;
+; Number of locations disabled due to clock overuse                            ; 0          ;
+; Number of dont_touch nodes to prevent self clock transfers                   ; 0          ;
+; Number of cut edges extended for variable latency by zero                    ; 14669      ;
+; Number of cut edges extended for variable latency by one                     ; 927        ;
+; Number of cut edges extended for variable latency by two                     ; 156        ;
+; Number of cut edges extended for variable latency by three                   ; 135        ;
+; Number of cut edges extended for variable latency by four or more            ; 280        ;
+; Number of cut edges extended for variable latency already used               ; 0          ;
+; Number of sclr/ena slots that can't be used because only one retimable       ; 0          ;
+; Number of sclr/ena slots that must be retimed together                       ; 0          ;
+; Number of dynamic hold constraint calls made                                 ; 0          ;
+; Number of dynamic hold constraint call failures                              ; 0          ;
+; Number of dynamic hold constraints added                                     ; 0          ;
+; Number of dynamic duplicate hold constraints skipped                         ; 0          ;
+; Number of dynamic hold clock conflict                                        ; 0          ;
+; Number of dynamic hold setup slack too small                                 ; 0          ;
+; Number of dynamic hold should already be fixed                               ; 0          ;
+; Number of dynamic hold fixed                                                 ; 0          ;
+; Number of setup constraints updated by setup constraints                     ; 8          ;
+; Number of setup constraints updated by heuristic constraints                 ; 0          ;
+; Number of heuristic constraints updated by setup constraints                 ; 0          ;
+; Number of heuristic constraints updated by heuristic constraints             ; 0          ;
+; Number of setup constraints not updated by setup constraints                 ; 0          ;
+; Number of setup constraints not updated by heuristic constraints             ; 0          ;
+; Number of heuristic constraints not updated by setup constraints             ; 0          ;
+; Number of heuristic constraints not updated by heuristic constraints         ; 0          ;
+; Number of heuristic constraints looser than setup constraints                ; 0          ;
+; Number of heuristic constraints tighter than setup constraints               ; 0          ;
+; Number of failing heuristic constraints that appear on final critical chains ; 0          ;
+; Number of clock legality calls                                               ; 0          ;
+; Number of clock legality call failures                                       ; 0          ;
+; Number of power-up legality calls                                            ; 2          ;
+; Number of power-up legality call failures                                    ; 0          ;
+; Number of ALM registers with power-up CARE                                   ; 21960      ;
+; Maximum number of forward register moves over a dual graph node              ; 1          ;
+; Maximum number of backward register moves over a dual graph node             ; 1          ;
+; Fraction of relaxed nodes in BF                                              ; 0.000000   ;
+; RTM report generation time (seconds)                                         ; 2.928207   ;
+; Average retiming depth                                                       ; 1.003565   ;
+; Total retimer cpu time                                                       ; 96.900002  ;
+; Total retimer wall-clock time                                                ; 29.167564  ;
+; Total retimer giga instructions                                              ; 190.444641 ;
++------------------------------------------------------------------------------+------------+
+
+
++----------------------+
+; Fastforward Messages ;
++----------------------+
+Info (24087): The active revision settings file will be modified to remove errors. A backup is written to: /home/5iri/ia780i_type2_vortex/hardware_test_design/cxltyp2_ed.qsf.backup.
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_RETIMING" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_EFFORT" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Info (16677): Loading routed database.
+Info (16734): Loading "routed" snapshot for partition "root_partition".
+Info (16734): Loading "routed" snapshot for partition "auto_fab_0".
+Info (16678): Successfully loaded routed database: elapsed time is 00:00:18.
+Info (16303): High Performance Effort optimization mode selected -- timing performance will be prioritized at the potential cost of increased compilation time
+Info (21077): Low junction temperature is 0 degrees C
+Info (21077): High junction temperature is 100 degrees C
+Info (21077): Low junction temperature is 0 degrees C
+Info (21077): High junction temperature is 100 degrees C
+Info (332164): Evaluating HDL-embedded SDC commands
+    Info (332165): Entity dcfifo_c1ed
+        Info (332166): set_false_path -from *rdptr_g* -to *ws_dgrp|dffpipe_73e52:dffpipe12|dffe13a* 
+        Info (332166): set_false_path -from *delayed_wrptr_g* -to *rs_dgwp|dffpipe_63e52:dffpipe9|dffe10a* 
+    Info (332165): Entity dcfifo_i9mb1
+        Info (332166): set_false_path -from *rdptr_g* -to *ws_dgrp|dffpipe_b3e52:dffpipe10|dffe11a* 
+        Info (332166): set_false_path -from *delayed_wrptr_g* -to *rs_dgwp|dffpipe_a3e52:dffpipe7|dffe8a* 
+    Info (332165): Entity dcfifo_in6d1
+        Info (332166): set_false_path -from *rdptr_g* -to *ws_dgrp|dffpipe_d3e52:dffpipe8|dffe9a* 
+        Info (332166): set_false_path -from *delayed_wrptr_g* -to *rs_dgwp|dffpipe_c3e52:dffpipe5|dffe6a* 
+    Info (332165): Entity dcfifo_oi432
+        Info (332166): set_false_path -from *rdptr_g* -to *ws_dgrp|dffpipe_93e52:dffpipe10|dffe11a* 
+        Info (332166): set_false_path -from *delayed_wrptr_g* -to *rs_dgwp|dffpipe_83e52:dffpipe7|dffe8a* 
+    Info (332165): Entity altera_std_synchronizer
+        Info (332166): set_false_path -to [get_keepers {*altera_std_synchronizer:*|din_s1}]
+Info (19539): Reading the HDL-embedded SDC files elapsed 00:00:04.
+Info (332104): Reading SDC File: 'common/cdc_fifos/cfg_to_iosf_fifo_vcd_ED/fifo_1940/synth/cfg_to_iosf_fifo_vcd_ED_fifo_1940_sy3r3pi.sdc'
+Info (332104): Reading SDC File: 'common/cdc_fifos/iosf_to_cfg_fifo_vcd_ED/fifo_1940/synth/iosf_to_cfg_fifo_vcd_ED_fifo_1940_jfkjnfa.sdc'
+Info (332104): Reading SDC File: 'common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc'
+Warning (332174): Ignored filter at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(54): ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe* could not be matched with a keeper File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 54
+Warning (332049): Ignored set_max_skew at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(30): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 30
+    Info (332050): set_max_skew -from $from_node_list -to $to_node_list -get_skew_value_from_clock_period src_clock_period -skew_value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 30
+Warning (332049): Ignored set_net_delay at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(33): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 33
+    Info (332050): set_net_delay -from $from_node_list -to $to_node_list -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 33
+Warning (332049): Ignored set_max_delay at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(36): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 36
+    Info (332050): set_max_delay -from $from_node_list -to $to_node_list 100 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 36
+Warning (332049): Ignored set_min_delay at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(37): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 37
+    Info (332050): set_min_delay -from $from_node_list -to $to_node_list -100 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 37
+Warning (332049): Ignored set_net_delay at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(45): Argument -from with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 45
+    Info (332050): set_net_delay -from $from_node_list -to $to_node_list -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 45
+Warning (332049): Ignored set_net_delay at rspfifo_580b_256w_fifo_1940_7hz7moa.sdc(45): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_rchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w/fifo_1940/synth/rspfifo_580b_256w_fifo_1940_7hz7moa.sdc Line: 45
+Info (332104): Reading SDC File: 'common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc'
+Warning (332174): Ignored filter at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(54): ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe* could not be matched with a keeper File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 54
+Warning (332049): Ignored set_max_skew at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(30): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 30
+    Info (332050): set_max_skew -from $from_node_list -to $to_node_list -get_skew_value_from_clock_period src_clock_period -skew_value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 30
+Warning (332049): Ignored set_net_delay at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(33): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 33
+    Info (332050): set_net_delay -from $from_node_list -to $to_node_list -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 33
+Warning (332049): Ignored set_max_delay at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(36): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 36
+    Info (332050): set_max_delay -from $from_node_list -to $to_node_list 100 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 36
+Warning (332049): Ignored set_min_delay at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(37): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 37
+    Info (332050): set_min_delay -from $from_node_list -to $to_node_list -100 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 37
+Warning (332049): Ignored set_net_delay at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(45): Argument -from with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 45
+    Info (332050): set_net_delay -from $from_node_list -to $to_node_list -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 45
+Warning (332049): Ignored set_net_delay at rspfifo_16b_256w_fifo_1940_xxldnmi.sdc(45): Argument -to with value [get_keepers {ed_top_wrapper_typ2_inst|mc_top|GENFOR_CHAN_COUNT[0].inst_rspfifo_bchan|fifo_0|dcfifo_component|auto_generated|ws_dgrp|dffpipe*|dffe*}] contains zero elements File: /home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w/fifo_1940/synth/rspfifo_16b_256w_fifo_1940_xxldnmi.sdc Line: 45
+Info (332104): Reading SDC File: 'common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo/fifo_1940/synth/reqfifo_fifo_1940_rqad7fa.sdc'
+Info (332104): Reading SDC File: 'common/intel_reset_release/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate_fm.sdc'
+Info: clock = _col79
+Info: number of internal_clk created = 1
+Info (18794): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_ast_2331/synth/intel_rtile_cxl.sdc' for instance: 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip'
+Info (332104): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/altera_iopll_2000/synth/intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_2000_u7qu56a.sdc'
+Info (332151): Clock uncertainty is not calculated until you update the timing netlist.
+Info (332104): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/fifo_1940/synth/intel_rtile_cxl_top_cxltyp2_ed_fifo_1940_sy3r3pi.sdc'
+Info (332104): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/fifo_1940/synth/intel_rtile_cxl_top_cxltyp2_ed_fifo_1940_jfkjnfa.sdc'
+Info (18794): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc' for instance: 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0'
+Warning (332174): Ignored filter at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(28): intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1 could not be matched with a register File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+Warning (332049): Ignored set_max_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(28): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+    Info (332050): set_max_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+Warning (332049): Ignored set_min_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(29): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+    Info (332050): set_min_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+Warning (332174): Ignored filter at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(31): intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1 could not be matched with a register File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+Warning (332049): Ignored set_max_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(31): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+    Info (332050): set_max_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+Warning (332049): Ignored set_min_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(32): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+    Info (332050): set_min_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+Warning (332049): Ignored set_net_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(34): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|in_wr_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}]  File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+Warning (332049): Ignored set_net_delay at ccl_master_st_dc_fifo_1953_3qfelpa.sdc(35): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|out_rd_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_master/st_dc_fifo_1953/synth/ccl_master_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+Info (18794): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc' for instance: 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0'
+Warning (332049): Ignored set_max_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(28): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+    Info (332050): set_max_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+Warning (332049): Ignored set_min_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(29): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+    Info (332050): set_min_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+Warning (332049): Ignored set_max_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(31): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+    Info (332050): set_max_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+Warning (332049): Ignored set_min_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(32): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+    Info (332050): set_min_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+Warning (332049): Ignored set_net_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(34): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|in_wr_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}]  File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+Warning (332049): Ignored set_net_delay at hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc(35): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|out_rd_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/hip_recfg_slave/st_dc_fifo_1953/synth/hip_recfg_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+Info (18794): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc' for instance: 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0'
+Warning (332049): Ignored set_max_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(28): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+    Info (332050): set_max_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 28
+Warning (332049): Ignored set_min_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(29): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+    Info (332050): set_min_delay -from [get_registers {*|in_wr_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 29
+Warning (332049): Ignored set_max_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(31): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+    Info (332050): set_max_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] 200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 31
+Warning (332049): Ignored set_min_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(32): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+    Info (332050): set_min_delay -from [get_registers {*|out_rd_ptr_gray[*]}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] -200 File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 32
+Warning (332049): Ignored set_net_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(34): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|in_wr_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:write_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}]  File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 34
+Warning (332049): Ignored set_net_delay at ccl_slave_st_dc_fifo_1953_3qfelpa.sdc(35): Argument -to with value [get_registers {intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] contains zero elements File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+    Info (332050): set_net_delay -max -get_value_from_clock_period dst_clock_period -value_multiplier 0.8 -from [get_pins -compatibility_mode {*|out_rd_ptr_gray[*]*}] -to [get_registers {*|altera_dcfifo_synchronizer_bundle:read_crosser|altera_std_synchronizer_nocut:sync[*].u|din_s1}] File: /home/5iri/ia780i_type2_vortex/intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/avmm_ic/ip/avmm_ic/ccl_slave/st_dc_fifo_1953/synth/ccl_slave_st_dc_fifo_1953_3qfelpa.sdc Line: 35
+Info (18794): Reading SDC File: '../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth/cxltyp2.sdc' for instance: 'intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0'
+Info (332151): Clock uncertainty is not calculated until you update the timing netlist.
+Info (332104): Reading SDC File: 'common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sdc'
+Info (332151): Clock uncertainty is not calculated until you update the timing netlist.
+Info (332104): Reading SDC File: 'constraints/cxltyp2_ed.sdc'
+Info (332151): Clock uncertainty is not calculated until you update the timing netlist.
+Warning (332054): Assignment create_clock is accepted but has some problems at cxltyp2_ed.sdc(98): Overwriting existing clock: altera_reserved_tck File: /home/5iri/ia780i_type2_vortex/hardware_test_design/constraints/cxltyp2_ed.sdc Line: 98
+    Info (332050): create_clock -name {altera_reserved_tck} -period $tck_t_period  [get_ports {altera_reserved_tck}] File: /home/5iri/ia780i_type2_vortex/hardware_test_design/constraints/cxltyp2_ed.sdc Line: 98
+Info (332151): Clock uncertainty is not calculated until you update the timing netlist.
+Info (332104): Reading SDC File: 'common/mc_top/cdc.sdc'
+Info (332104): Reading SDC File: '/home/5iri/ia780i_type2_vortex/hardware_test_design/qdb/_compiler/cxltyp2_ed/_flat/25.1.0/source/1/.temp/cpt_proxy/altera_internal_oscillator_atom.sdc'
+Info (332104): Reading SDC File: '/home/5iri/ia780i_type2_vortex/hardware_test_design/qdb/_compiler/cxltyp2_ed/_flat/25.1.0/source/1/.temp/cpt_proxy/altera_avalon_st_jtag_interface.sdc'
+Info (18794): Reading SDC File: '/home/5iri/ia780i_type2_vortex/hardware_test_design/qdb/_compiler/cxltyp2_ed/_flat/25.1.0/source/1/.temp/cpt_proxy/altera_reset_controller.sdc' for instance: 'auto_fab_0|alt_sld_fab_0|alt_sld_fab_0|stfabric|mgmt_rst_synch_0'
+Info (332104): Reading SDC File: '/home/5iri/ia780i_type2_vortex/hardware_test_design/qdb/_compiler/cxltyp2_ed/_flat/25.1.0/source/1/.temp/cpt_proxy/alt_sld_fab_0_st_dc_fifo_1953_phmrs5y.sdc'
+Info (332104): Reading SDC File: '/home/5iri/ia780i_type2_vortex/hardware_test_design/qdb/_compiler/cxltyp2_ed/_flat/25.1.0/source/1/.temp/cpt_proxy/default_jtag.sdc'
+Info (19449): Reading SDC files elapsed 00:00:10.
+Warning (332158): Clock uncertainty characteristics of the Agilex 7 device family are preliminary
+Info (332123): Deriving Clock Uncertainty. Please refer to report_sdc in the Timing Analyzer to see clock uncertainties.
+Info (332129): Detected timing requirements -- optimizing circuit to achieve only the specified requirements
+Info (332111): Found 44 clocks
+    Info (332111):   Period   Clock Name
+    Info (332111): ======== ============
+    Info (332111):    4.000 altera_int_osc_clk
+    Info (332111):   62.500 altera_reserved_tck
+    Info (332111):    3.333 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk
+    Info (332111):    1.666 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0
+    Info (332111):    1.666 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_1
+    Info (332111):    1.666 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_2
+    Info (332111):    3.333 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0
+    Info (332111):    3.333 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_1
+    Info (332111):    3.333 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_2
+    Info (332111):    3.333 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_ref_clock
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk_1
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk_2
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_0
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_1
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_2
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_3
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_4
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_5
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_6
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_7
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_8
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_9
+    Info (332111):    0.833 ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_10
+    Info (332111):    2.500 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip
+    Info (332111):    4.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow
+    Info (332111):    4.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.ref_clock_ch12
+    Info (332111):    1.250 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.ref_clock_ch15
+    Info (332111):    6.666 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk
+    Info (332111):  150.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_m_cnt_clk
+    Info (332111):   10.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_n_cnt_clk
+    Info (332111):   10.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_refclk
+    Info (332111):    8.000 intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk
+    Info (332111):   10.000 internal_clk
+    Info (332111):    0.833 mem_dqs[0][0]_IN
+    Info (332111):    0.833 mem_dqs[0][1]_IN
+    Info (332111):    0.833 mem_dqs[0][2]_IN
+    Info (332111):    0.833 mem_dqs[0][3]_IN
+    Info (332111):    0.833 mem_dqs[0][4]_IN
+    Info (332111):    0.833 mem_dqs[0][5]_IN
+    Info (332111):    0.833 mem_dqs[0][6]_IN
+    Info (332111):    0.833 mem_dqs[0][7]_IN
+    Info (332111):   10.000      refclk0
+    Info (332111):   10.000      refclk1
+Info (18747): Starting Fast Forward Timing Closure Recommendations analysis.
+Info (17959): Fast Forward step #1 completed.
+Info (18748): Completed Fast Forward Timing Closure Recommendations analysis.
+Info (18821): Fitter Hyper-Retimer operations ending: elapsed time is 00:01:34
+
+

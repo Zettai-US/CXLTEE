@@ -15,6 +15,14 @@ module cxltee_trust_control (
     input  logic [31:0]  trust_wdata,
     output logic [31:0]  trust_rdata,
 
+    // Authenticated hard-security evidence. These pins must not be driven by
+    // firmware or by a fabric constant in a production image.
+    input  logic         sdm_evidence_valid,
+    input  logic         configuration_authenticated,
+    input  logic         production_lifecycle,
+    input  logic         debug_locked,
+    input  logic [383:0] configuration_measurement,
+
     // Attestation courier host BAR view. Place avmm_cdc_bridge before this
     // port when the BAR clock differs from clk.
     input  logic [11:0]  attest_host_address,
@@ -43,6 +51,13 @@ module cxltee_trust_control (
     input  logic         crypto_direction,
     output logic [255:0] active_key_to_crypto,
     output logic         active_key_valid,
+    output logic [255:0] active_tx_key,
+    output logic [255:0] active_rx_key,
+    output logic         active_tx_valid,
+    output logic         active_rx_valid,
+    output logic [255:0] active_producer_key,
+    output logic         active_producer_valid,
+    output logic         gpu_keys_ready,
 
     input  logic         req_valid,
     input  logic         req_write,
@@ -62,7 +77,24 @@ module cxltee_trust_control (
     output logic         keys_ready,
     output logic [383:0] runtime_measurement_digest,
     output logic [31:0]  runtime_security_version,
-    output logic [63:0]  authorized_session_id
+    output logic [63:0]  authorized_session_id,
+    output logic         root_of_trust_ready,
+    output logic         sdm_evidence_seen,
+    output logic         sdm_root_lost,
+    output logic [383:0] configuration_measurement_latched,
+
+    // Ordered mirror of the Stage-1 IOPMP programming interface.  The live
+    // HDM path transfers these events into its own clock domain and enforces a
+    // second, identically configured lock-once filter at each AXI boundary.
+    output logic         iopmp_mirror_cfg_write,
+    output logic [1:0]   iopmp_mirror_cfg_index,
+    output logic         iopmp_mirror_entry_enable,
+    output logic         iopmp_mirror_allow_read,
+    output logic         iopmp_mirror_allow_write,
+    output logic [63:0]  iopmp_mirror_base,
+    output logic [63:0]  iopmp_mirror_limit,
+    output logic [15:0]  iopmp_mirror_source_mask,
+    output logic         iopmp_mirror_lock
 );
     logic measurement_commit;
     logic [383:0] measurement_digest;
@@ -80,17 +112,64 @@ module cxltee_trust_control (
     logic [1:0] iopmp_cfg_index;
     logic [63:0] iopmp_cfg_base, iopmp_cfg_limit;
     logic [15:0] iopmp_cfg_source_mask;
-    logic key_install_valid, key_install_direction, key_install_next;
+    logic key_install_valid, key_install_producer;
+    logic key_install_direction, key_install_next;
     logic [255:0] key_install_data;
-    logic key_rotate_valid, key_rotate_direction;
+    logic key_rotate_valid, key_rotate_producer, key_rotate_direction;
+    logic key_install_accepted, key_rotate_accepted, key_rotation_error;
+    logic kdf_seed_valid, kdf_derive_valid, kdf_clear_error;
+    logic [255:0] kdf_seed_data;
+    logic kdf_seeded, kdf_busy, kdf_done, kdf_operation_error;
+    logic kdf_seed_accepted, kdf_derive_accepted;
+    logic [31:0] kdf_generation;
     logic attest_req_pending, attest_req_consume;
     logic [11:0] attest_req_length, attest_req_read_address;
+    logic [15:0] attest_req_offset, attest_req_total;
+    logic [1:0] attest_req_flags;
     logic [63:0] attest_req_read_data;
     logic attest_resp_write, attest_resp_publish, attest_resp_pending;
     logic [11:0] attest_resp_write_address, attest_resp_publish_length;
+    logic [15:0] attest_resp_publish_offset, attest_resp_publish_total;
+    logic [1:0] attest_resp_publish_flags;
     logic [63:0] attest_resp_write_data;
     logic [7:0] attest_resp_write_byteenable;
     logic attest_mailbox_error;
+    logic stage1_root_commit;
+    logic stage1_configuration_authenticated;
+    logic stage1_production_lifecycle;
+    logic stage1_debug_locked;
+    logic [383:0] stage1_configuration_measurement;
+
+    assign iopmp_mirror_cfg_write = iopmp_cfg_write;
+    assign iopmp_mirror_cfg_index = iopmp_cfg_index;
+    assign iopmp_mirror_entry_enable = iopmp_cfg_entry_enable;
+    assign iopmp_mirror_allow_read = iopmp_cfg_allow_read;
+    assign iopmp_mirror_allow_write = iopmp_cfg_allow_write;
+    assign iopmp_mirror_base = iopmp_cfg_base;
+    assign iopmp_mirror_limit = iopmp_cfg_limit;
+    assign iopmp_mirror_source_mask = iopmp_cfg_source_mask;
+    assign iopmp_mirror_lock = iopmp_cfg_lock;
+
+    cxltee_sdm_root_gate u_sdm_root_gate (
+        .clk(clk), .rst_n(rst_n),
+        .sdm_evidence_valid(sdm_evidence_valid),
+        .configuration_authenticated(configuration_authenticated),
+        .production_lifecycle(production_lifecycle),
+        .debug_locked(debug_locked),
+        .configuration_measurement(configuration_measurement),
+        .stage1_evidence_commit(stage1_root_commit),
+        .stage1_configuration_authenticated(
+            stage1_configuration_authenticated),
+        .stage1_production_lifecycle(stage1_production_lifecycle),
+        .stage1_debug_locked(stage1_debug_locked),
+        .stage1_configuration_measurement(
+            stage1_configuration_measurement),
+        .root_of_trust_ready(root_of_trust_ready),
+        .evidence_seen(sdm_evidence_seen),
+        .root_lost(sdm_root_lost),
+        .configuration_measurement_latched(
+            configuration_measurement_latched)
+    );
 
     cxltee_stage1_mmio u_stage1_mmio (
         .clk(clk), .rst_n(rst_n),
@@ -103,6 +182,13 @@ module cxltee_trust_control (
         .attestation_commit(attestation_commit),
         .attestation_allow(attestation_allow),
         .attested_session_id(attested_session_id),
+        .root_evidence_commit(stage1_root_commit),
+        .root_configuration_authenticated(
+            stage1_configuration_authenticated),
+        .root_production_lifecycle(stage1_production_lifecycle),
+        .root_debug_locked(stage1_debug_locked),
+        .root_configuration_measurement(
+            stage1_configuration_measurement),
         .iopmp_cfg_write(iopmp_cfg_write),
         .iopmp_cfg_index(iopmp_cfg_index),
         .iopmp_cfg_entry_enable(iopmp_cfg_entry_enable),
@@ -113,16 +199,35 @@ module cxltee_trust_control (
         .iopmp_cfg_source_mask(iopmp_cfg_source_mask),
         .iopmp_cfg_lock(iopmp_cfg_lock),
         .key_install_valid(key_install_valid),
+        .key_install_producer(key_install_producer),
         .key_install_direction(key_install_direction),
         .key_install_next(key_install_next),
         .key_install_data(key_install_data),
         .key_rotate_valid(key_rotate_valid),
+        .key_rotate_producer(key_rotate_producer),
         .key_rotate_direction(key_rotate_direction),
+        .kdf_seed_valid(kdf_seed_valid),
+        .kdf_seed_data(kdf_seed_data),
+        .kdf_derive_valid(kdf_derive_valid),
+        .kdf_clear_error(kdf_clear_error),
         .runtime_measurement_valid(runtime_measurement_valid),
         .debug_policy_ok(debug_policy_ok),
         .attestation_authorized(attestation_authorized),
         .iopmp_locked(iopmp_locked),
-        .evidence_error(evidence_error)
+        .evidence_error(evidence_error),
+        .key_install_accepted(key_install_accepted),
+        .key_rotate_accepted(key_rotate_accepted),
+        .key_rotation_error(key_rotation_error),
+        .kdf_seeded(kdf_seeded), .kdf_busy(kdf_busy),
+        .kdf_done(kdf_done),
+        .kdf_operation_error(kdf_operation_error),
+        .kdf_seed_accepted(kdf_seed_accepted),
+        .kdf_derive_accepted(kdf_derive_accepted),
+        .kdf_generation(kdf_generation),
+        .root_of_trust_ready(root_of_trust_ready),
+        .root_evidence_seen(sdm_evidence_seen),
+        .root_lost(sdm_root_lost),
+        .security_zeroize(security_zeroize)
     );
 
     cxltee_stage1_evidence u_evidence (
@@ -156,6 +261,8 @@ module cxltee_trust_control (
         .fw_readdata(attest_fw_readdata),
         .fw_readdatavalid(attest_fw_readdatavalid),
         .req_pending(attest_req_pending), .req_length(attest_req_length),
+        .req_offset(attest_req_offset), .req_total(attest_req_total),
+        .req_flags(attest_req_flags),
         .req_read_address(attest_req_read_address),
         .req_read_data(attest_req_read_data),
         .req_consume(attest_req_consume),
@@ -165,6 +272,9 @@ module cxltee_trust_control (
         .resp_write_byteenable(attest_resp_write_byteenable),
         .resp_publish(attest_resp_publish),
         .resp_publish_length(attest_resp_publish_length),
+        .resp_publish_offset(attest_resp_publish_offset),
+        .resp_publish_total(attest_resp_publish_total),
+        .resp_publish_flags(attest_resp_publish_flags),
         .resp_pending(attest_resp_pending),
         .mailbox_error(attest_mailbox_error)
     );
@@ -181,6 +291,8 @@ module cxltee_trust_control (
         .avmm_readdata(attest_host_readdata),
         .avmm_readdatavalid(attest_host_readdatavalid),
         .req_pending(attest_req_pending), .req_length(attest_req_length),
+        .req_offset(attest_req_offset), .req_total(attest_req_total),
+        .req_flags(attest_req_flags),
         .req_read_address(attest_req_read_address),
         .req_read_data(attest_req_read_data),
         .req_consume(attest_req_consume),
@@ -190,6 +302,9 @@ module cxltee_trust_control (
         .resp_write_byteenable(attest_resp_write_byteenable),
         .resp_publish(attest_resp_publish),
         .resp_publish_length(attest_resp_publish_length),
+        .resp_publish_offset(attest_resp_publish_offset),
+        .resp_publish_total(attest_resp_publish_total),
+        .resp_publish_flags(attest_resp_publish_flags),
         .resp_pending(attest_resp_pending),
         .mailbox_error(attest_mailbox_error)
     );
@@ -202,12 +317,14 @@ module cxltee_trust_control (
         .boot_mmio_addr(boot_addr),
         .boot_mmio_wdata(boot_wdata),
         .boot_mmio_rdata(boot_rdata),
+        .root_of_trust_ready(root_of_trust_ready),
         .runtime_measurement_valid(runtime_measurement_valid),
         .debug_policy_ok(debug_policy_ok),
         .attestation_authorized(attestation_authorized),
         .session_ready(session_ready),
         .session_revoke(session_revoke),
-        .external_fatal_error(external_fatal_error || evidence_error),
+        .external_fatal_error(external_fatal_error || evidence_error ||
+                              sdm_root_lost),
         .iopmp_cfg_write(iopmp_cfg_write),
         .iopmp_cfg_index(iopmp_cfg_index),
         .iopmp_cfg_entry_enable(iopmp_cfg_entry_enable),
@@ -218,16 +335,36 @@ module cxltee_trust_control (
         .iopmp_cfg_source_mask(iopmp_cfg_source_mask),
         .iopmp_cfg_lock(iopmp_cfg_lock),
         .key_install_valid(key_install_valid),
+        .key_install_producer(key_install_producer),
         .key_install_direction(key_install_direction),
         .key_install_next(key_install_next),
         .key_install_data(key_install_data),
-        .key_install_accepted(),
+        .key_install_accepted(key_install_accepted),
         .key_rotate_valid(key_rotate_valid),
+        .key_rotate_producer(key_rotate_producer),
         .key_rotate_direction(key_rotate_direction),
-        .key_rotate_accepted(),
+        .key_rotate_accepted(key_rotate_accepted),
+        .key_rotation_error(key_rotation_error),
+        .kdf_seed_valid(kdf_seed_valid),
+        .kdf_seed_data(kdf_seed_data),
+        .kdf_derive_valid(kdf_derive_valid),
+        .kdf_clear_error(kdf_clear_error),
+        .kdf_seeded(kdf_seeded), .kdf_busy(kdf_busy),
+        .kdf_done(kdf_done),
+        .kdf_operation_error(kdf_operation_error),
+        .kdf_seed_accepted(kdf_seed_accepted),
+        .kdf_derive_accepted(kdf_derive_accepted),
+        .kdf_generation(kdf_generation),
         .crypto_direction(crypto_direction),
         .active_key_to_crypto(active_key_to_crypto),
         .active_key_valid(active_key_valid),
+        .active_tx_key(active_tx_key),
+        .active_rx_key(active_rx_key),
+        .active_tx_valid(active_tx_valid),
+        .active_rx_valid(active_rx_valid),
+        .active_producer_key(active_producer_key),
+        .active_producer_valid(active_producer_valid),
+        .gpu_keys_ready(gpu_keys_ready),
         .req_valid(req_valid), .req_write(req_write),
         .req_source(req_source),
         .req_address(req_address), .req_length_bytes(req_length_bytes),

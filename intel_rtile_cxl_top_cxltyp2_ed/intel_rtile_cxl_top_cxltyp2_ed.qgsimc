@@ -98,7 +98,7 @@
           </parameter>
           <parameter>
             <name>DEVICE_PART_NO</name>
-            <value>AGIB023R18A1E1V</value>
+            <value>AGIB023R18A1E2VR0</value>
           </parameter>
           <parameter>
             <name>DEVICE_SPEED_GRADE</name>
@@ -2765,7 +2765,7 @@
               </parameter>
               <parameter>
                 <name>gui_device_component</name>
-                <value>AGIB023R18A1E1V</value>
+                <value>AGIB023R18A1E2VR0</value>
               </parameter>
               <parameter>
                 <name>gui_device_family</name>
@@ -4489,7 +4489,7 @@
               </parameter>
               <parameter>
                 <name>system_info_device_component</name>
-                <value>AGIB023R18A1E1V</value>
+                <value>AGIB023R18A1E2VR0</value>
               </parameter>
               <parameter>
                 <name>system_info_device_family</name>
@@ -6085,7 +6085,7 @@
                   </parameter>
                   <parameter>
                     <name>gui_device_component</name>
-                    <value>AGIB023R18A1E1V</value>
+                    <value>AGIB023R18A1E2VR0</value>
                   </parameter>
                   <parameter>
                     <name>gui_device_family</name>
@@ -7809,7 +7809,7 @@
                   </parameter>
                   <parameter>
                     <name>system_info_device_component</name>
-                    <value>AGIB023R18A1E1V</value>
+                    <value>AGIB023R18A1E2VR0</value>
                   </parameter>
                   <parameter>
                     <name>system_info_device_family</name>
@@ -12395,7 +12395,7 @@
               </parameter>
               <parameter>
                 <name>device</name>
-                <value>AGIB023R18A1E1V</value>
+                <value>AGIB023R18A1E2VR0</value>
               </parameter>
               <parameter>
                 <name>device_die_revisions</name>
@@ -46679,7 +46679,7 @@
               </parameter>
               <parameter>
                 <name>part_trait_device</name>
-                <value>AGIB023R18A1E1V</value>
+                <value>AGIB023R18A1E2VR0</value>
               </parameter>
               <parameter>
                 <name>pf0_reset_entry_bypass_idle_check_engineer_mode_hwtcl</name>
@@ -51355,7 +51355,7 @@
                   </parameter>
                   <parameter>
                     <name>device</name>
-                    <value>AGIB023R18A1E1V</value>
+                    <value>AGIB023R18A1E2VR0</value>
                   </parameter>
                   <parameter>
                     <name>device_die_revisions</name>
@@ -85639,7 +85639,7 @@
                   </parameter>
                   <parameter>
                     <name>part_trait_device</name>
-                    <value>AGIB023R18A1E1V</value>
+                    <value>AGIB023R18A1E2VR0</value>
                   </parameter>
                   <parameter>
                     <name>pf0_reset_entry_bypass_idle_check_engineer_mode_hwtcl</name>

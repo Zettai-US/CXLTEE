@@ -8,7 +8,7 @@
  *   4. Cache coherence (clflush + read)
  *   5. Multi-page sweep
  *   6. Bandwidth measurement
- *   7. Shared buffer test (write pattern, then GPU reads via CXL.cache)
+ *   7. Shared buffer test for the CXL-Secured GPU-pull aperture
  *
  * Usage:
  *   g++ -std=c++17 -O2 -o test_cxl_mem test_cxl_mem.cpp -lrt
@@ -262,8 +262,9 @@ static void test_bandwidth(volatile uint8_t* base, size_t size, TestResult& r) {
 }
 
 // ========================================================================
-// Test 7: Shared buffer for GPU — write a GEMM-style data layout
-//   Host writes matrices A and B, later GPU reads via CXL.cache
+// Test 7: Shared buffer for GPU — write a GEMM-style data layout.
+//   CXL-Secured uses TD CXL.mem writes plus a CXL.io/BAR GPU-pull aperture,
+//   not device-side CXL.cache.
 // ========================================================================
 static void test_shared_buffer(volatile uint8_t* base, size_t size, TestResult& r) {
     printf("\n--- Test 7: Shared buffer layout (host-side) ---\n");
@@ -388,7 +389,7 @@ int main(int argc, char** argv) {
         printf("Host can read/write CXL device memory via /dev/dax12.0\n");
         printf("\nNext steps for GPU sharing:\n");
         printf("  1. Recompile bitstream with PIO-to-CSR bridge fix\n");
-        printf("  2. GPU reads same memory via CXL.cache/AXI HDM port\n");
+        printf("  2. GPU pulls output through the CXL.io/BAR aperture\n");
         printf("  3. Host writes kernel+data → GPU computes → host reads result\n");
     } else {
         printf("\nSome tests FAILED — CXL.mem path has issues.\n");

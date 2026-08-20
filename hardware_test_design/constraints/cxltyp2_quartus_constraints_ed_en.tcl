@@ -29,7 +29,7 @@
     # Fitter Assignments
     # ==================
     set_global_assignment -name FINAL_PLACEMENT_OPTIMIZATION ALWAYS
-    set_global_assignment -name ALM_REGISTER_PACKING_EFFORT LOW
+    set_global_assignment -name ALM_REGISTER_PACKING_EFFORT MEDIUM
     set_global_assignment -name QII_AUTO_PACKED_REGISTERS "NORMAL"
 
     set_global_assignment -name OPTIMIZATION_TECHNIQUE SPEED
@@ -37,8 +37,8 @@
     set_global_assignment -name MUX_RESTRUCTURE OFF
     set_global_assignment -name FLOW_ENABLE_HYPER_RETIMER_FAST_FORWARD ON
     set_global_assignment -name ADV_NETLIST_OPT_SYNTH_WYSIWYG_REMAP ON
-  	set_global_assignment -name MAX_FANOUT 100
-  	set_global_assignment -name SYNCHRONIZATION_REGISTER_CHAIN_LENGTH 2
+    set_global_assignment -name MAX_FANOUT 100
+    set_global_assignment -name SYNCHRONIZATION_REGISTER_CHAIN_LENGTH 2
 
     set_global_assignment -name SYNTH_TIMING_DRIVEN_SYNTHESIS ON
     set_global_assignment -name OPTIMIZE_POWER_DURING_SYNTHESIS OFF
@@ -46,6 +46,11 @@
     set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
     set_global_assignment -name PHYSICAL_SYNTHESIS ON
     set_global_assignment -name FITTER_AGGRESSIVE_ROUTABILITY_OPTIMIZATION ALWAYS
+
+    # Aggressive timing closure
+    set_global_assignment -name PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION ON
+    set_global_assignment -name PHYSICAL_SYNTHESIS_REGISTER_RETIMING ON
+    set_global_assignment -name PHYSICAL_SYNTHESIS_EFFORT EXTRA
     
 
     # Classic Timing Assignments

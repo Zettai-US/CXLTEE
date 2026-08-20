@@ -14,11 +14,17 @@ module tb_cxltee_key_vault;
     logic rotate_valid;
     logic rotate_direction;
     logic rotate_accepted;
+    logic rotate_pair_valid;
+    logic rotate_pair_accepted;
     logic rotation_error;
     logic security_zeroize;
     logic crypto_direction;
     logic [255:0] active_key_to_crypto;
     logic active_key_valid;
+    logic [255:0] active_tx_key;
+    logic [255:0] active_rx_key;
+    logic active_tx_valid;
+    logic active_rx_valid;
     logic any_key_valid;
     logic both_active_valid;
 
@@ -69,6 +75,7 @@ module tb_cxltee_key_vault;
         install_key = '0;
         rotate_valid = 0;
         rotate_direction = 0;
+        rotate_pair_valid = 0;
         security_zeroize = 0;
         crypto_direction = 0;
 
@@ -88,6 +95,9 @@ module tb_cxltee_key_vault;
         check(install_accepted && active_key_valid &&
               active_key_to_crypto == TX_KEY_1,
               "authorized TX active key installs");
+        check(active_tx_valid && active_tx_key == TX_KEY_1 &&
+              !active_rx_valid && active_rx_key == '0,
+              "dedicated datapath outputs expose only valid active banks");
 
         install(1, 0, 1, TX_KEY_2);
         #1;
@@ -107,12 +117,28 @@ module tb_cxltee_key_vault;
         #1;
         check(active_key_valid && active_key_to_crypto == RX_KEY_1,
               "RX active key installs independently");
+        check(active_tx_valid && active_tx_key == TX_KEY_2 &&
+              active_rx_valid && active_rx_key == RX_KEY_1,
+              "both dedicated datapath keys are available concurrently");
         check(both_active_valid, "both active directions satisfy key gate");
+
+        install(1, 0, 1, 256'haaaa);
+        install(1, 1, 1, 256'hbbbb);
+        @(negedge clk); rotate_pair_valid = 1;
+        @(negedge clk); rotate_pair_valid = 0;
+        #1;
+        check(rotate_pair_accepted && active_key_to_crypto == 256'hbbbb,
+              "pair rotation promotes RX next key");
+        crypto_direction = 0;
+        #1;
+        check(active_key_to_crypto == 256'haaaa,
+              "pair rotation promotes TX at the same edge");
+        crypto_direction = 1;
 
         rotate(1);
         #1;
         check(rotation_error && !rotate_accepted &&
-              active_key_to_crypto == RX_KEY_1,
+              active_key_to_crypto == 256'hbbbb,
               "rotation without next key fails without changing active key");
 
         security_zeroize = 1;
@@ -121,6 +147,9 @@ module tb_cxltee_key_vault;
         #1;
         check(!active_key_valid && !any_key_valid && active_key_to_crypto == '0,
               "security zeroize clears both directions and banks");
+        check(!active_tx_valid && active_tx_key == '0 &&
+              !active_rx_valid && active_rx_key == '0,
+              "security zeroize clears dedicated datapath outputs");
         crypto_direction = 0;
         #1;
         check(!active_key_valid && active_key_to_crypto == '0,

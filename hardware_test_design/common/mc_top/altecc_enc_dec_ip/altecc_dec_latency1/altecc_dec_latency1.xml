@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2025.09.15.12:31:05"
- outputDirectory="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1/">
+ date="2026.05.13.07:38:41"
+ outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -88,35 +88,35 @@
  </perimeter>
  <entity kind="altecc_dec_latency1" version="1.0" name="altecc_dec_latency1">
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_UNIQUE_ID" value="" />
-  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="1" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1/synth/altecc_dec_latency1.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/synth/altecc_dec_latency1.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1/synth/altecc_dec_latency1.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/synth/altecc_dec_latency1.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1.ip" />
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1.ip" />
   </sourceFiles>
   <childSourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/megafunctions/altecc/altecc_hw.tcl" />
+       path="/opt/altera_pro/25.1/ip/altera/megafunctions/altecc/altecc_hw.tcl" />
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="altecc_dec_latency1">"Generating: altecc_dec_latency1"</message>
    <message level="Info" culprit="altecc_dec_latency1">"Generating: altecc_dec_latency1_altecc_1917_qolpqra"</message>
    <message level="Info" culprit="altecc_0">Generating top-level entity altecc_dec_latency1_altecc_1917_qolpqra.</message>
-   <message level="Info" culprit="altecc_0">command = exec /home/steve/opt/unionfs/alt_25_1/quartus/linux64/clearbox ALTECC_DECODER -f /tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen/parameter_list CBX_FILE=\"altecc_dec_latency1_altecc_1917_qolpqra.v\" CBX_OUTPUT_DIRECTORY=\"/tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen\"</message>
-   <message level="Info" culprit="altecc_0">error = Output file name /tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen/altecc_dec_latency1_altecc_1917_qolpqra.v</message>
+   <message level="Info" culprit="altecc_0">command = exec /opt/altera_pro/25.1/quartus/linux64/clearbox ALTECC_DECODER -f /tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen/parameter_list CBX_FILE=\"altecc_dec_latency1_altecc_1917_qolpqra.v\" CBX_OUTPUT_DIRECTORY=\"/tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen\"</message>
+   <message level="Info" culprit="altecc_0">error = Output file name /tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen/altecc_dec_latency1_altecc_1917_qolpqra.v</message>
   </messages>
  </entity>
  <entity
@@ -135,25 +135,25 @@
   <parameter name="GUI_USE_ACLR" value="false" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1/altecc_1917/synth/altecc_dec_latency1_altecc_1917_qolpqra.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/altecc_1917/synth/altecc_dec_latency1_altecc_1917_qolpqra.v"
        attributes="" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/altecc_dec_latency1/altecc_1917/synth/altecc_dec_latency1_altecc_1917_qolpqra.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1/altecc_1917/synth/altecc_dec_latency1_altecc_1917_qolpqra.v"
        attributes="" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/megafunctions/altecc/altecc_hw.tcl" />
+       path="/opt/altera_pro/25.1/ip/altera/megafunctions/altecc/altecc_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
   <instantiator instantiator="altecc_dec_latency1" as="altecc_0" />
   <messages>
    <message level="Info" culprit="altecc_dec_latency1">"Generating: altecc_dec_latency1_altecc_1917_qolpqra"</message>
    <message level="Info" culprit="altecc_0">Generating top-level entity altecc_dec_latency1_altecc_1917_qolpqra.</message>
-   <message level="Info" culprit="altecc_0">command = exec /home/steve/opt/unionfs/alt_25_1/quartus/linux64/clearbox ALTECC_DECODER -f /tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen/parameter_list CBX_FILE=\"altecc_dec_latency1_altecc_1917_qolpqra.v\" CBX_OUTPUT_DIRECTORY=\"/tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen\"</message>
-   <message level="Info" culprit="altecc_0">error = Output file name /tmp/alt0346_10732412325827400747.dir/0003_altecc_0_gen/altecc_dec_latency1_altecc_1917_qolpqra.v</message>
+   <message level="Info" culprit="altecc_0">command = exec /opt/altera_pro/25.1/quartus/linux64/clearbox ALTECC_DECODER -f /tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen/parameter_list CBX_FILE=\"altecc_dec_latency1_altecc_1917_qolpqra.v\" CBX_OUTPUT_DIRECTORY=\"/tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen\"</message>
+   <message level="Info" culprit="altecc_0">error = Output file name /tmp/alt0586_12560075354416898110.dir/0001_altecc_0_gen/altecc_dec_latency1_altecc_1917_qolpqra.v</message>
   </messages>
  </entity>
 </deploy>

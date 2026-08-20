@@ -165,7 +165,7 @@ always @(posedge clk) begin
                 csr_test_reg <= (writedata[31:0] & mask[31:0]) | (csr_test_reg & ~mask[31:0]);
             end
             else if (address[20:0] == 21'h00E08 && config_access) begin
-                csr_test_reg <= writedata & mask;
+                csr_test_reg <= writedata[31:0] & mask[31:0];
             end
             // Vortex GPU CSR writes
             else if (!config_access) begin

@@ -1,0 +1,183 @@
+IP Upgrade report for cxltyp2_ed
+Thu Apr 30 14:41:09 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. IP Upgrade Summary
+  3. Failed Upgrade IP Components
+  4. IP Upgrade Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++---------------------------------------------------------------------------+
+; IP Upgrade Summary                                                        ;
++------------------------------+--------------------------------------------+
+; IP Components Upgrade Status ; Failed - Thu Apr 30 14:41:09 2026          ;
+; Quartus Prime Version        ; 25.1.0 Build 129 03/26/2025 SC Pro Edition ;
+; Revision Name                ; cxltyp2_ed                                 ;
+; Top-level Entity Name        ; rv64_cxl_fpga_top                          ;
+; Family                       ; Agilex 7                                   ;
++------------------------------+--------------------------------------------+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Failed Upgrade IP Components                                                                                                                                                                                                                                                     ;
++--------------------------------+---------------------+---------+------------------------------------------------------------------------+--------------------------------------+-----------------+-------------------------------------------------------------------------------+
+; Entity Name                    ; Component Name      ; Version ; Original Source File                                                   ; Generation File Path                 ; New Source File ; Message                                                                       ;
++--------------------------------+---------------------+---------+------------------------------------------------------------------------+--------------------------------------+-----------------+-------------------------------------------------------------------------------+
+; intel_rtile_cxl_top_cxltyp2_ed ; intel_rtile_cxl_top ; 1.16.0  ; ./../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip ; ../intel_rtile_cxl_top_cxltyp2_ed.ip ;                 ; Error upgrading Platform Designer file "../intel_rtile_cxl_top_cxltyp2_ed.ip" ;
++--------------------------------+---------------------+---------+------------------------------------------------------------------------+--------------------------------------+-----------------+-------------------------------------------------------------------------------+
+
+
++---------------------+
+; IP Upgrade Messages ;
++---------------------+
+Info (11902): Backing up file "../intel_rtile_cxl_top_cxltyp2_ed.ip" to "../intel_rtile_cxl_top_cxltyp2_ed.BAK.ip"
+Info (11902): Backing up file "../intel_rtile_cxl_top_cxltyp2_ed/synth/intel_rtile_cxl_top_cxltyp2_ed.v" to "../intel_rtile_cxl_top_cxltyp2_ed.BAK.v"
+Info (11837): Started upgrading IP component intel_rtile_cxl_top with file "../intel_rtile_cxl_top_cxltyp2_ed.ip"
+Info (20325): ***************************************************************
+Quartus is a registered trademark of Intel Corporation in the
+US and other countries.  Portions of the Quartus Prime software
+code, and other portions of the code included in this download
+or on this DVD, are licensed to Intel Corporation and are the
+copyrighted property of third parties. For license details,
+refer to the End User License Agreement at
+http://fpgasoftware.intel.com/eula.
+***************************************************************
+Info (20325): 2026.04.30.14:40:57 Info: Starting to upgrade the IP cores in the Platform Designer system
+Info (20325): 2026.04.30.14:40:57 Info: Finished upgrading the ip cores
+Info (20325): ***************************************************************
+Quartus is a registered trademark of Intel Corporation in the
+US and other countries.  Portions of the Quartus Prime software
+code, and other portions of the code included in this download
+or on this DVD, are licensed to Intel Corporation and are the
+copyrighted property of third parties. For license details,
+refer to the End User License Agreement at
+http://fpgasoftware.intel.com/eula.
+***************************************************************
+Error (20327): Error (22912): Unhandled exception: 
+Fatal Error: Assertion failed tools/cpp/ddm/ddm_assessor.cpp:53: DDM_T::verify_token(token) : Cannot identify the client
+ from function assertion_error in tools/cpp/ddm_report/ddm_report_msg.cpp@465
+
+*** Fatal Error: Program termination requested
+***
+*** Below is the stack trace at the time the error occurred.
+*** The lines beginning "Err Handler" represent frames relating
+*** to generating this report.
+*** The point at which the error occurred is somewhere after these lines.
+*** There may be a few frames representing standard/library code
+*** before the Quartus frames begin.
+*** The search for the error should begin with the Quartus frames.
+
+*** Unwinder: libunwind
+*** Stack depth: 73
+
+  Quartus          0x23dd9: err_terminator() + 0x1bc (ccl_err)
+  Quartus          0xb036a: __cxxabiv1::__terminate(void (*)()) + 0xa (stdc++)
+  Quartus          0xb03d5: (stdc++)
+  Quartus          0xb0628: (stdc++)
+  Quartus          0x1684d: void ddm_throw<DDM_RUNTIME_ERROR>(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) + 0x26d (ddm_report)
+  Quartus          0x13f3e: DDM_REPORT::DDM_ASSERTION_HANDLER::assertion_error(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) const + 0xde (ddm_report)
+  Quartus          0x129e2: DDM_REPORT::ASSERTION_HANDLER::error(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x72 (ddm_report)
+  Quartus          0x13df4: DDM_REPORT::detail::assert_at_line(char const*, char const*, int, char const*, ...) + 0x1b4 (ddm_report)
+  Quartus         0x1db160: ddm_set_lassessor(DDM_T_ASSESSOR*, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) + 0x60 (ddm)
+  Quartus          0xeae1b: DMS_MANAGER::DMS_MANAGER() + 0x5c5 (dni_dms)
+  Quartus          0xeaf88: DMS_MANAGER::get() + 0x7a (dni_dms)
+  Quartus          0xed661: _GLOBAL__sub_I_dms_manager.cpp + 0x58 (dni_dms)
+  Quartus           0x54af: (ld-linux-x86-64)
+  Quartus           0x55c4: (ld-linux-x86-64)
+  Quartus           0x2552: _dl_catch_exception + 0x132 (ld-linux-x86-64)
+  Quartus           0xcb89: (ld-linux-x86-64)
+  Quartus           0x24bc: _dl_catch_exception + 0x9c (ld-linux-x86-64)
+  Quartus           0xcfb4: (ld-linux-x86-64)
+  System           0x9e684: (c)
+  Quartus           0x24bc: _dl_catch_exception + 0x9c (ld-linux-x86-64)
+  Quartus           0x2609: (ld-linux-x86-64)
+  System           0x9e173: (c)
+  System           0x9e73f: dlopen + 0x6f (c)
+  Quartus          0x1e8e5: thr_drl_load_internal + 0xce5 (ccl_thr)
+  Quartus          0x213a0: thr_drl_load + 0x920 (ccl_thr)
+  Quartus            0xdab: thr_drl_dyn_load(char const*) + 0x15 (db_lampas_tcl)
+  Quartus            0xfea: Lampas_Init + 0x44 (db_lampas_tcl)
+  Quartus          0xf990f: Tcl_LoadObjCmd + 0x68f (tcl8.6)
+  Quartus          0x4bb47: TclNRRunCallbacks + 0x67 (tcl8.6)
+  Quartus          0x4cf29: TclEvalEx + 0x599 (tcl8.6)
+  Quartus          0x4d646: Tcl_EvalEx + 0x16 (tcl8.6)
+  Quartus         0x10c0f3: PkgRequireCore + 0x2e3 (tcl8.6)
+  Quartus         0x10c9d9: Tcl_PkgRequireProc + 0x9 (tcl8.6)
+  Quartus         0x10d22f: Tcl_PackageObjCmd + 0x6ff (tcl8.6)
+  Quartus          0x4bb47: TclNRRunCallbacks + 0x67 (tcl8.6)
+  Quartus          0x4cf29: TclEvalEx + 0x599 (tcl8.6)
+  Quartus          0x4d646: Tcl_EvalEx + 0x16 (tcl8.6)
+  Quartus          0x4d66d: Tcl_Eval + 0x1d (tcl8.6)
+  Quartus           0x2f85: Java_com_altera_tcl_interpreter_NativeTclWrapper_eval1 + 0x76 (qsys_tcl_jni_bridge)
+  Other        0x7f6e9319453a:
+  Other        0x7f6e93190397:
+  Other        0x7f6e93190397:
+  Other        0x7f6e9319023e:
+  Other        0x7f6e9319023e:
+  Other        0x7f6e8c64311c:
+  Quartus         0x829895: JavaCalls::call_helper(JavaValue*, methodHandle const&, JavaCallArguments*, JavaThread*) + 0x315 (jvm)
+  Quartus         0x8c04df: jni_invoke_nonstatic(JNIEnv_*, JavaValue*, _jobject*, JNICallType, _jmethodID*, JNI_ArgumentPusher*, JavaThread*) [clone .constprop.1] + 0x1ef (jvm)
+  Quartus         0x8c1260: jni_CallObjectMethod + 0x180 (jvm)
+  Quartus           0x2619: ProxyProc1 + 0xcf (qsys_tcl_jni_bridge)
+  Quartus          0x4753b: TclInvokeStringCommand + 0x7b (tcl8.6)
+  Quartus          0x4bb47: TclNRRunCallbacks + 0x67 (tcl8.6)
+  Quartus          0x4cf29: TclEvalEx + 0x599 (tcl8.6)
+  Quartus          0x4d646: Tcl_EvalEx + 0x16 (tcl8.6)
+  Quartus          0x4d66d: Tcl_Eval + 0x1d (tcl8.6)
+  Quartus           0x2f85: Java_com_altera_tcl_interpreter_NativeTclWrapper_eval1 + 0x76 (qsys_tcl_jni_bridge)
+  Other        0x7f6e9319453a:
+  Other        0x7f6e93190397:
+  Other        0x7f6e93190397:
+  Other        0x7f6e9319023e:
+  Other        0x7f6e9319023e:
+  Other        0x7f6e931906a2:
+  Other        0x7f6e8c64311c:
+  Other        0x7f6e9319023e:
+  Other        0x7f6e931906a2:
+  Other        0x7f6e93187cc9:
+  Quartus         0x829895: JavaCalls::call_helper(JavaValue*, methodHandle const&, JavaCallArguments*, JavaThread*) + 0x315 (jvm)
+  Quartus         0x82b08b: JavaCalls::call_virtual(JavaValue*, Handle, Klass*, Symbol*, Symbol*, JavaThread*) + 0x1cb (jvm)
+  Quartus         0x8f78e3: thread_entry(JavaThread*, JavaThread*) + 0xa3 (jvm)
+  Quartus         0xe5fa16: JavaThread::thread_main_inner() + 0x196 (jvm)
+  Quartus         0xe633b8: Thread::call_run() + 0xa8 (jvm)
+  Quartus         0xc24791: thread_native_entry(Thread*) + 0xe1 (jvm)
+  System           0xa27f1: (c)
+  System          0x133b5c: (c)
+Info (11904): Restoring file "../intel_rtile_cxl_top_cxltyp2_ed.BAK.ip" to "../intel_rtile_cxl_top_cxltyp2_ed.ip"
+Error (14923): Error upgrading Platform Designer file "../intel_rtile_cxl_top_cxltyp2_ed.ip"
+Error (11133): IP component intel_rtile_cxl_top with file "../intel_rtile_cxl_top_cxltyp2_ed.ip" upgrade failed
+Info (24087): The active revision settings file will be modified to remove errors. A backup is written to: /home/5iri/ia780i_type2_vortex/hardware_test_design/cxltyp2_ed.qsf.backup.
+Error (23031): Evaluation of Tcl script /opt/altera_pro/25.1/quartus/common/tcl/internal/ip_regen/ip_regen.tcl unsuccessful
+Error: Quartus Prime Shell was unsuccessful. 4 errors, 6 warnings
+    Error: Peak virtual memory: 1452 megabytes
+    Error: Processing ended: Thu Apr 30 14:41:10 2026
+    Error: Elapsed time: 00:00:40
+    Error: System process ID: 1299577
+
+

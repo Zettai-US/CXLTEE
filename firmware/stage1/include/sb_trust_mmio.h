@@ -3,7 +3,9 @@
 
 #include <stdint.h>
 
-/* Stage 1-only trust-control page; keep outside the S-mode PMP whitelist. */
+/* Trust-control page shared across the measured boot lifecycle. Stage 1 locks
+ * root/runtime/IOPMP state; the admitted S-mode Runtime may then commit the
+ * verified GPU session and use write-only fabric key/KDF commands. */
 #define SB_TRUST_STATUS                 0x000u
 #define SB_TRUST_MEASUREMENT_WORD0      0x100u
 #define SB_TRUST_MEASUREMENT_WORDS      12u
@@ -25,6 +27,19 @@
 #define SB_TRUST_KEY_WORD0              0x200u
 #define SB_TRUST_KEY_WORDS              8u
 #define SB_TRUST_KEY_COMMAND            0x220u
+#define SB_TRUST_KEY_STATUS             0x224u
+
+#define SB_TRUST_KDF_EMK_WORD0          0x240u
+#define SB_TRUST_KDF_EMK_WORDS          8u
+#define SB_TRUST_KDF_COMMAND            0x260u
+#define SB_TRUST_KDF_STATUS             0x264u
+#define SB_TRUST_KDF_GENERATION         0x268u
+
+/* Verified SDM/configuration evidence. Non-secret, write-once at COMMIT. */
+#define SB_TRUST_ROOT_MEASUREMENT_WORD0 0x300u
+#define SB_TRUST_ROOT_MEASUREMENT_WORDS 12u
+#define SB_TRUST_ROOT_POLICY            0x330u
+#define SB_TRUST_ROOT_COMMIT            0x334u
 
 #define SB_TRUST_EVIDENCE_MEASUREMENT   (UINT32_C(1) << 0)
 #define SB_TRUST_EVIDENCE_DEBUG_COMMIT  (UINT32_C(1) << 1)
@@ -41,8 +56,36 @@
 #define SB_TRUST_KEY_INSTALL            (UINT32_C(1) << 0)
 #define SB_TRUST_KEY_DIRECTION_RX       (UINT32_C(1) << 1)
 #define SB_TRUST_KEY_NEXT               (UINT32_C(1) << 2)
+#define SB_TRUST_KEY_PRODUCER_DOMAIN    (UINT32_C(1) << 3)
 #define SB_TRUST_KEY_ROTATE             (UINT32_C(1) << 8)
 #define SB_TRUST_KEY_ROTATE_RX           (UINT32_C(1) << 9)
+#define SB_TRUST_KEY_ROTATE_PRODUCER     (UINT32_C(1) << 10)
+#define SB_TRUST_KEY_STATUS_INSTALL_DONE (UINT32_C(1) << 0)
+#define SB_TRUST_KEY_STATUS_ROTATE_DONE  (UINT32_C(1) << 1)
+#define SB_TRUST_KEY_STATUS_ERROR        (UINT32_C(1) << 2)
+
+#define SB_TRUST_KDF_SEED                (UINT32_C(1) << 0)
+#define SB_TRUST_KDF_DERIVE              (UINT32_C(1) << 1)
+#define SB_TRUST_KDF_CLEAR_ERROR         (UINT32_C(1) << 2)
+#define SB_TRUST_KDF_STATUS_SEEDED       (UINT32_C(1) << 0)
+#define SB_TRUST_KDF_STATUS_BUSY         (UINT32_C(1) << 1)
+#define SB_TRUST_KDF_STATUS_DONE         (UINT32_C(1) << 2)
+#define SB_TRUST_KDF_STATUS_ERROR        (UINT32_C(1) << 3)
+#define SB_TRUST_KDF_STATUS_SEED_DONE    (UINT32_C(1) << 4)
+#define SB_TRUST_KDF_STATUS_DERIVE_DONE  (UINT32_C(1) << 5)
+
+#define SB_TRUST_STATUS_ROOT_READY        (UINT32_C(1) << 5)
+#define SB_TRUST_STATUS_ROOT_SEEN         (UINT32_C(1) << 6)
+#define SB_TRUST_STATUS_ROOT_LOST         (UINT32_C(1) << 7)
+#define SB_TRUST_STATUS_RUNTIME_VALID      (UINT32_C(1) << 0)
+#define SB_TRUST_STATUS_DEBUG_POLICY_OK    (UINT32_C(1) << 1)
+#define SB_TRUST_STATUS_ATTESTATION_AUTHORIZED (UINT32_C(1) << 2)
+#define SB_TRUST_STATUS_IOPMP_LOCKED       (UINT32_C(1) << 3)
+#define SB_TRUST_STATUS_EVIDENCE_ERROR      (UINT32_C(1) << 4)
+#define SB_TRUST_ROOT_AUTHENTICATED       (UINT32_C(1) << 0)
+#define SB_TRUST_ROOT_PRODUCTION          (UINT32_C(1) << 1)
+#define SB_TRUST_ROOT_DEBUG_LOCKED        (UINT32_C(1) << 2)
+#define SB_TRUST_ROOT_COMMIT_VALID        (UINT32_C(1) << 0)
 
 static inline uint32_t sb_trust_iopmp_control(int enable,
                                               int allow_read,

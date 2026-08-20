@@ -13,8 +13,14 @@
 
 ## Used for Example design on Devkit RNR-B0##
 
-# reset interface
-set_location_assignment PIN_CD58 -to resetn
+# reset interface — PERST# from PCIe slot.
+# PIN_CY30 is the main PCIe slot's PERST# (port 0 / U22 / BANK 15C).
+# PIN_CD58 is the secondary MCIO port's PERST# (port 1 / RNR-only, no GPIO).
+# For a single-port design wired to the main PCIe slot, PERST must come in
+# via CY30, not CD58. With CD58 the PHY never sees PERST and never trains —
+# FPGA configures fine but never enumerates over PCIe.
+# (Mirror of cxl_t2_dual_port_new's `p0_resetn` PIN_CY30 assignment.)
+set_location_assignment PIN_CY30 -to resetn
 set_instance_assignment -name IO_STANDARD "1.0 V" -to resetn
 
 # fabric PLL refclk

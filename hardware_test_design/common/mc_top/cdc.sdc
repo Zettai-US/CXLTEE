@@ -54,4 +54,4 @@ proc apply_sdc_dcfifo_aclr {entity_name} {
    }
 
 apply_sdc_dcfifo_aclr reqfifo
-apply_sdc_dcfifo_aclr rspfifo
+apply_sdc_dcfifo_aclr rspfifo*

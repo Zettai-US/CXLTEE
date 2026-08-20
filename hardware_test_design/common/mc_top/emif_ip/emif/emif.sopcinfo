@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <EnsembleReport name="emif" kind="emif" version="1.0" fabric="QSYS">
  <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
- <!-- 2025.09.15.12:31:28 -->
+ <!-- 2026.05.13.07:38:58 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -32,7 +32,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE">
   <type>java.lang.String</type>
-  <value>AGIB023R18A1E1V</value>
+  <value>AGIB023R18A1E2VR0</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -41,7 +41,7 @@
  </parameter>
  <parameter name="AUTO_DEVICE_SPEEDGRADE">
   <type>java.lang.String</type>
-  <value>1</value>
+  <value>2</value>
   <derived>false</derived>
   <enabled>true</enabled>
   <visible>false</visible>
@@ -148,7 +148,7 @@
    name="emif"
    kind="altera_emif_fm"
    version="2.7.7"
-   entity="emif_altera_emif_fm_277_ybkgfay"
+   entity="emif_altera_emif_fm_277_kzvn24q"
    library="altera_emif_fm_277"
    path="emif"
    hpath="emif"
@@ -166,7 +166,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE">
    <type>java.lang.String</type>
-   <value>AGIB023R18A1E1V</value>
+   <value>AGIB023R18A1E2VR0</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -175,7 +175,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>1</value>
+   <value>2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -204,7 +204,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_DIE_REVISIONS">
    <type>[Ljava.lang.String;</type>
-   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -292,7 +292,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_FPGA_SPEEDGRADE_GUI">
    <type>java.lang.String</type>
-   <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+   <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -300,7 +300,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_TARGET_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>E1V</value>
+   <value>E2V</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20244,7 +20244,7 @@ parameters are a RESULT of the module parameters. -->
    name="emif_arch"
    kind="altera_emif_arch_fm"
    version="19.1"
-   entity="emif_altera_emif_arch_fm_191_gs4kwha"
+   entity="emif_altera_emif_arch_fm_191_zuusooa"
    library="altera_emif_arch_fm_191"
    path="emif.arch"
    hpath="emif|arch"
@@ -20261,7 +20261,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE">
    <type>java.lang.String</type>
-   <value>AGIB023R18A1E1V</value>
+   <value>AGIB023R18A1E2VR0</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20269,7 +20269,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>1</value>
+   <value>2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20293,7 +20293,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SYS_INFO_DEVICE_DIE_REVISIONS">
    <type>[Ljava.lang.String;</type>
-   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+   <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20373,7 +20373,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_FPGA_SPEEDGRADE_GUI">
    <type>java.lang.String</type>
-   <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+   <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20381,7 +20381,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_TARGET_SPEEDGRADE">
    <type>java.lang.String</type>
-   <value>E1V</value>
+   <value>E2V</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>

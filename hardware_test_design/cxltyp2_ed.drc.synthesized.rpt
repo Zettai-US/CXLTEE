@@ -1,0 +1,205 @@
+Design Assistant report for cxltyp2_ed
+Sun Jun 28 18:10:46 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Design Assistant (Synthesized) Results - 1 of 13 Rules Failed
+  3. LNT-30010 - Nets Driving both Reset and Clock Enable Signals
+  4. LNT-30011 - Design Contains Combinational Loops
+  5. LNT-30017 - Register Output Driving Its Own Asynchronous Control Signal Directly or Through Combinational Logic
+  6. LNT-30023 - Reset Nets with Polarity Conflict
+  7. RES-30132 - Registers May Not Be Properly Reset
+  8. RES-30133 - Embedded Memory Blocks with Initialized Content That Might be Modified Before the FPGA Enters User Mode
+  9. RES-30134 - Registers Not Reachable from Reset Release IP
+ 10. TMC-20052 - Paths with Post Synthesis Inferred Latches
+ 11. FLP-10500 - Non Driving Top Level Inputs Found
+ 12. LNT-50006 - DSP Control Signal Registers Reset Mode Mismatch
+ 13. TMC-20053 - DSP Inputs Driven by High Fan-Out Net
+ 14. TMC-20500 - Hierarchical Tree Duplication was Shallower than Possible
+ 15. TMC-20501 - Hierarchical Tree Duplication was Shallower than Requested
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Design Assistant (Synthesized) Results - 1 of 13 Rules Failed                                                                                                                          ;
++---------------------------------------------------------------------------------------------------------------------+----------+------------+--------+---------------------------------+
+; Rule                                                                                                                ; Severity ; Violations ; Waived ; Tags                            ;
++---------------------------------------------------------------------------------------------------------------------+----------+------------+--------+---------------------------------+
+; LNT-30010 - Nets Driving both Reset and Clock Enable Signals                                                        ; Low      ; 9          ; 0      ; reset-usage                     ;
+; LNT-30011 - Design Contains Combinational Loops                                                                     ; High     ; 0          ; 0      ; nonstandard-timing              ;
+; LNT-30017 - Register Output Driving Its Own Asynchronous Control Signal Directly or Through Combinational Logic     ; Medium   ; 0          ; 0      ; nonstandard-timing              ;
+; LNT-30023 - Reset Nets with Polarity Conflict                                                                       ; Medium   ; 0          ; 0      ; reset-usage                     ;
+; RES-30132 - Registers May Not Be Properly Reset                                                                     ; Medium   ; 0          ; 0      ; reset-usage, reset-reachability ;
+; RES-30133 - Embedded Memory Blocks with Initialized Content That Might be Modified Before the FPGA Enters User Mode ; Medium   ; 0          ; 0      ; ram, reset-usage                ;
+; RES-30134 - Registers Not Reachable from Reset Release IP                                                           ; Medium   ; 0          ; 0      ; reset-usage, reset-reachability ;
+; TMC-20052 - Paths with Post Synthesis Inferred Latches                                                              ; Medium   ; 0          ; 0      ; nonstandard-timing, latch       ;
+; FLP-10500 - Non Driving Top Level Inputs Found                                                                      ; Low      ; 0          ; 0      ; system                          ;
+; LNT-50006 - DSP Control Signal Registers Reset Mode Mismatch                                                        ; Low      ; 0          ; 0      ; dsp, reset-usage                ;
+; TMC-20053 - DSP Inputs Driven by High Fan-Out Net                                                                   ; Low      ; 0          ; 0      ; dsp                             ;
+; TMC-20500 - Hierarchical Tree Duplication was Shallower than Possible                                               ; Low      ; 0          ; 0      ; register-duplication, synthesis ;
+; TMC-20501 - Hierarchical Tree Duplication was Shallower than Requested                                              ; Low      ; 0          ; 0      ; register-duplication, synthesis ;
++---------------------------------------------------------------------------------------------------------------------+----------+------------+--------+---------------------------------+
+
+
+Status:		FAIL
+Severity:		Low
+Number of violations: 	9
+Rule Parameters:      	max_violations = 5000
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; LNT-30010 - Nets Driving both Reset and Clock Enable Signals                                                                                                                                                                                                                                                                                                                                                                                                                    ;
++------------------------------------------------------+---------------------------+---------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+-------------------------------------+--------------------------------+--------+
+; Driver                                               ; Asynchronous Reset Signal ; Synchronous Reset Signal                                                                                                              ; Clock Enable Signal                                                                                                           ; Number of Asynchronous Reset Signals ; Number of Synchronous Reset Signals ; Number of Clock Enable Signals ; Waived ;
++------------------------------------------------------+---------------------------+---------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+-------------------------------------+--------------------------------+--------+
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_45  ; --                        ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|awready|SCLR                                                                         ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|write_tlp_data_strobe_f[41]|ENA                                              ; 0                                    ; 76                                  ; 24                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_44  ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_hdr_rd_en_s0|SCLR                 ; ed_top_wrapper_typ2_inst|inst_cxl_tx_crdt_intf|bam_tx_signal_ready_o|ENA                                                      ; 0                                    ; 58                                  ; 42                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_106 ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|pld_rx_p_crdup[2]|SCLR                                                   ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|write_tlp_header_address_f[6]|ENA                                            ; 0                                    ; 29                                  ; 69                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_31  ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_hdr_din_s2_f[111]|SCLR            ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_data_din_s2_f[0][244]|ENA ; 0                                    ; 79                                  ; 21                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_68  ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_hdr_din_s3_f[111]|SCLR            ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_data_din_s3_f[0][248]|ENA ; 0                                    ; 83                                  ; 17                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_37  ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|avst4to1_rx_data_dw_valid_ii_f[0]|SCLR ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|write_tlp_data_f[435]|ENA                                                    ; 0                                    ; 23                                  ; 77                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_32  ; --                        ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_hdr_din_s2_f[26]|SCLR             ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|write_tlp_data_f[0]|ENA                                                      ; 0                                    ; 65                                  ; 35                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_60  ; --                        ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|axi_wr_tlp|auto_generated|dffe_af|SCLR                                               ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_data_din_s3_f[2][0]|ENA   ; 0                                    ; 27                                  ; 72                             ;        ;
+; ed_top_wrapper_typ2_inst|ip2hdm_reset_n_f~SynDup_7   ; --                        ; ed_top_wrapper_typ2_inst|inst_axi_to_avst_bridge|tx_st_data[0]|SCLR                                                                   ; ed_top_wrapper_typ2_inst|rx_side_inst|rx_hdr_data_fifos_inst|rx_core_fifos_logic.rx_core_fifos|fifo_data_din_s0_f[2][0]|ENA   ; 0                                    ; 54                                  ; 46                             ;        ;
++------------------------------------------------------+---------------------------+---------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------+--------------------------------------+-------------------------------------+--------------------------------+--------+
+
+
+Status:		PASS
+Severity:		High
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-------------------------------------------------+
+; LNT-30011 - Design Contains Combinational Loops ;
++-------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-----------------------------------------------------------------------------------------------------------------+
+; LNT-30017 - Register Output Driving Its Own Asynchronous Control Signal Directly or Through Combinational Logic ;
++-----------------------------------------------------------------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-----------------------------------------------+
+; LNT-30023 - Reset Nets with Polarity Conflict ;
++-----------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-------------------------------------------------+
+; RES-30132 - Registers May Not Be Properly Reset ;
++-------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	
+		max_violations = 5000
+		exclude_ram_blocks_without_mif = True
++---------------------------------------------------------------------------------------------------------------------+
+; RES-30133 - Embedded Memory Blocks with Initialized Content That Might be Modified Before the FPGA Enters User Mode ;
++---------------------------------------------------------------------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-----------------------------------------------------------+
+; RES-30134 - Registers Not Reachable from Reset Release IP ;
++-----------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Medium
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++--------------------------------------------------------+
+; TMC-20052 - Paths with Post Synthesis Inferred Latches ;
++--------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Low
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++------------------------------------------------+
+; FLP-10500 - Non Driving Top Level Inputs Found ;
++------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Low
+Number of violations: 	0
+Rule Parameters:      	
+		max_violations = 5000
+		DSP_Chain_Threshold = 2
+		DSP_Check_User_WYSIWYGs = True
++--------------------------------------------------------------+
+; LNT-50006 - DSP Control Signal Registers Reset Mode Mismatch ;
++--------------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Low
+Number of violations: 	0
+Rule Parameters:      	
+		max_violations = 5000
+		DSP_High_Fanout_Net_Threshold = 500
+		DSP_Chain_Threshold = 2
+		DSP_Check_User_WYSIWYGs = True
++---------------------------------------------------+
+; TMC-20053 - DSP Inputs Driven by High Fan-Out Net ;
++---------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Low
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++-----------------------------------------------------------------------+
+; TMC-20500 - Hierarchical Tree Duplication was Shallower than Possible ;
++-----------------------------------------------------------------------+
+
+
+Status:		PASS
+Severity:		Low
+Number of violations: 	0
+Rule Parameters:      	max_violations = 5000
++------------------------------------------------------------------------+
+; TMC-20501 - Hierarchical Tree Duplication was Shallower than Requested ;
++------------------------------------------------------------------------+
+
+

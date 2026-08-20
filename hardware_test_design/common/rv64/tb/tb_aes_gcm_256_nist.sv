@@ -134,6 +134,12 @@ module tb_aes_gcm_256_nist;
         end
     endtask
 
+    function automatic logic round_key_bank_is_zero;
+        round_key_bank_is_zero = 1'b1;
+        for (int round_index = 0; round_index < 15; round_index++)
+            round_key_bank_is_zero &= (dut.round_keys[round_index] == '0);
+    endfunction
+
     task automatic report_pass(
         input string name,
         input int error_count_at_entry
@@ -166,6 +172,41 @@ module tb_aes_gcm_256_nist;
         @(negedge clk);
         key_valid = 1'b0;
         wait_ready("key expansion");
+    endtask
+
+    // Timing contract for the 400 MHz implementation.  E0 accepts the key,
+    // E1 produces round key 2, and the alternating even/odd schedule produces
+    // exactly one 128-bit key per cycle through round key 14 at E13.
+    task automatic test_key_expansion_latency(input logic [255:0] new_key);
+        int error_count_at_entry;
+
+        error_count_at_entry = errors;
+        key = new_key;
+        @(negedge clk);
+        key_valid = 1'b1;
+        @(posedge clk); // E0: key acceptance
+        #1;
+        check("key expansion E0 remains unusable",
+              !dut.key_expanded && dut.key_expand_active && !ready);
+        @(negedge clk);
+        key_valid = 1'b0;
+
+        for (int expansion_cycle = 1; expansion_cycle <= 12;
+             expansion_cycle++) begin
+            @(posedge clk);
+            #1;
+            check($sformatf("key expansion E%0d remains unusable",
+                            expansion_cycle),
+                  !dut.key_expanded && dut.key_expand_active && !ready);
+        end
+
+        @(posedge clk); // E13: round key 14 is committed
+        #1;
+        check("key expansion completes exactly at E13",
+              dut.key_expanded && !dut.key_expand_active);
+        wait_ready("post-E13 H preparation");
+        report_pass("two-phase AES-256 key expansion latency",
+                    error_count_at_entry);
     endtask
 
     task automatic pulse_start(
@@ -364,8 +405,7 @@ module tb_aes_gcm_256_nist;
               dut.ghash_state == '0);
         check({ctx, ": key and H table invalidate"},
               !dut.key_expanded && !dut.u_ghash4.powers_valid);
-        check({ctx, ": key/H material and output storage erase"},
-              dut.round_keys[0] == '0 && dut.round_keys[14] == '0 &&
+        check({ctx, ": H material and output storage erase"},
               dut.hash_subkey == '0 && data_out == '0 && tag_out == '0);
         @(negedge clk);
         zeroize = 1'b0;
@@ -382,6 +422,8 @@ module tb_aes_gcm_256_nist;
             check({ctx, ": ready remains low before rekey"}, !ready);
         end
         @(negedge clk);
+        check({ctx, ": round-key bank erased within 15 cycles"},
+              round_key_bank_is_zero());
         check({ctx, ": no post-cancel data pulse"},
               data_event_count == data_before);
         check({ctx, ": no post-cancel tag pulse"},
@@ -535,7 +577,6 @@ module tb_aes_gcm_256_nist;
         int unsigned done_before;
         int unsigned auth_before;
         logic expansion_clear_held;
-        logic round_keys_clear_held;
         logic powers_invalid_held;
         logic public_quiet_held;
 
@@ -545,7 +586,6 @@ module tb_aes_gcm_256_nist;
         done_before = done_event_count;
         auth_before = auth_event_count;
         expansion_clear_held = 1'b1;
-        round_keys_clear_held = 1'b1;
         powers_invalid_held = 1'b1;
         public_quiet_held = 1'b1;
 
@@ -574,8 +614,6 @@ module tb_aes_gcm_256_nist;
         #1;
         check("simultaneous zeroize wins immediate key priority",
               !dut.key_expanded && !dut.key_expand_active && !ready);
-        check("simultaneous zeroize clears representative round keys",
-              dut.round_keys[0] == '0 && dut.round_keys[14] == '0);
         check("simultaneous zeroize invalidates H powers",
               !dut.u_ghash4.powers_valid);
         check("simultaneous zeroize hides every public result",
@@ -598,8 +636,6 @@ module tb_aes_gcm_256_nist;
             #1;
             expansion_clear_held &=
                 !dut.key_expanded && !dut.key_expand_active && !ready;
-            round_keys_clear_held &=
-                dut.round_keys[0] == '0 && dut.round_keys[14] == '0;
             powers_invalid_held &= !dut.u_ghash4.powers_valid;
             public_quiet_held &=
                 !data_out_valid && !tag_valid && !done && !auth_valid;
@@ -607,8 +643,8 @@ module tb_aes_gcm_256_nist;
         @(negedge clk);
         check("simultaneous zeroize prevents 32-cycle latent expansion",
               expansion_clear_held);
-        check("simultaneous zeroize keeps round keys clear for 32 cycles",
-              round_keys_clear_held);
+        check("simultaneous zeroize scrubs round keys within 15 cycles",
+              round_key_bank_is_zero());
         check("simultaneous zeroize keeps H powers invalid for 32 cycles",
               powers_invalid_held);
         check("simultaneous zeroize keeps public results quiet for 32 cycles",
@@ -623,7 +659,7 @@ module tb_aes_gcm_256_nist;
               auth_event_count == auth_before);
         report_pass("simultaneous zeroize priority", error_count_at_entry);
 
-        load_key(KAT_KEY);
+        test_key_expansion_latency(KAT_KEY);
         run_nist_encrypt("simultaneous zeroize priority: recovery NIST");
     endtask
 
@@ -652,10 +688,12 @@ module tb_aes_gcm_256_nist;
         check("mid-expansion zeroize clears expansion state on next edge",
               !dut.key_expanded && !dut.key_expand_active &&
               dut.key_round == 4'd0);
-        check("mid-expansion zeroize scrubs representative round keys",
-              dut.round_keys[0] == '0 && dut.round_keys[14] == '0);
         @(negedge clk);
         zeroize = 1'b0;
+        repeat (15) @(posedge clk);
+        #1;
+        check("mid-expansion zeroize scrubs all round keys by cycle 15",
+              round_key_bank_is_zero());
         report_pass("mid-expansion synchronous key scrub",
                     error_count_at_entry);
 

@@ -14,4 +14,28 @@ test_*
 *.vcd
 work
 *.bin
+
+# Local Quartus/session artifacts; source RTL, firmware, tests, and checked-in
+# IP descriptions remain visible to version control.
+/IpUpgradeLog.xml
+/serv_req_info.txt
+/implementation.log
+/synthesis.log
+/quartus_*.log
+/quartus_nohup*.pid
+/build.nohup*.log
+/cxltyp2_ed.done
+/cxltyp2_ed.*.rpt
+/sdm_mailbox_hw.qsys.legacy
+/_archive/
+/vm_images/
+/scripts/__pycache__/
+/firmware/tools/__pycache__/
+/hardware_test_design/.quartus_nohup_guard_*
+/hardware_test_design/*.log
+/hardware_test_design/*.pid
+/hardware_test_design/*.status
+/hardware_test_design/.codex_generated_backup_*/
+/hardware_test_design/_quartus_artifacts_before_local_*/
+/hardware_test_design/tmp-clearbox/
 *.elf

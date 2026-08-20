@@ -21,7 +21,7 @@ static void expect(int condition, const char *name)
 static sb_pmp_policy_t valid_policy(void)
 {
     sb_pmp_policy_t policy = {
-        .runtime = { UINT64_C(0x80040000), UINT64_C(0x40000), SB_PMP_RWX },
+        .runtime = { UINT64_C(0x80040000), UINT64_C(0x40000), SB_PMP_RX },
         .workspace = { UINT64_C(0x80080000), UINT64_C(0x10000), SB_PMP_RW },
         .shared_ciphertext = {
             UINT64_C(0x100000000), UINT64_C(0x40000000), SB_PMP_RW
@@ -46,8 +46,8 @@ static void test_policy_encoding(void)
            "shared ciphertext NAPOT encoding is exact");
     expect(plan.pmpaddr[3] == UINT64_C(0x11fff9fff),
            "safe MMIO NAPOT encoding is exact");
-    expect(plan.pmpcfg0 == UINT64_C(0x000000009b9b9b9f),
-           "permissions are locked and non-executable outside runtime");
+    expect(plan.pmpcfg0 == UINT64_C(0x000000009b9b9b9d),
+           "runtime is RX while all other regions are locked NX");
     expect(plan.active_entries == 4, "only declared regions are exposed");
 
     policy = valid_policy(); policy.runtime.size = UINT64_C(0x30000);

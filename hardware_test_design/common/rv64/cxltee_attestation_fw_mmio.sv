@@ -19,6 +19,9 @@ module cxltee_attestation_fw_mmio #(
 
     input  logic         req_pending,
     input  logic [11:0]  req_length,
+    input  logic [15:0]  req_offset,
+    input  logic [15:0]  req_total,
+    input  logic [1:0]   req_flags,
     output logic [11:0]  req_read_address,
     input  logic [63:0]  req_read_data,
     output logic         req_consume,
@@ -29,6 +32,9 @@ module cxltee_attestation_fw_mmio #(
     output logic [7:0]   resp_write_byteenable,
     output logic         resp_publish,
     output logic [11:0]  resp_publish_length,
+    output logic [15:0]  resp_publish_offset,
+    output logic [15:0]  resp_publish_total,
+    output logic [1:0]   resp_publish_flags,
     input  logic         resp_pending,
     input  logic         mailbox_error
 );
@@ -38,9 +44,17 @@ module cxltee_attestation_fw_mmio #(
     localparam logic [11:0] RX_CONSUME = 12'hf10;
     localparam logic [11:0] TX_LEN = 12'hf18;
     localparam logic [11:0] TX_SUBMIT = 12'hf20;
+    localparam logic [11:0] RX_OFFSET = 12'hf28;
+    localparam logic [11:0] RX_TOTAL = 12'hf30;
+    localparam logic [11:0] RX_FLAGS = 12'hf38;
+    localparam logic [11:0] TX_OFFSET = 12'hf40;
+    localparam logic [11:0] TX_TOTAL = 12'hf48;
+    localparam logic [11:0] TX_FLAGS = 12'hf50;
     localparam logic [11:0] STATUS = 12'hff0;
 
     logic [11:0] staged_tx_length;
+    logic [15:0] staged_tx_offset, staged_tx_total;
+    logic [1:0] staged_tx_flags;
     wire data_access = fw_address < MESSAGE_LIMIT;
 
     assign fw_waitrequest = 1'b0;
@@ -54,14 +68,32 @@ module cxltee_attestation_fw_mmio #(
     assign resp_publish = fw_write && fw_address == TX_SUBMIT &&
                           fw_byteenable[0] && fw_writedata[0];
     assign resp_publish_length = staged_tx_length;
+    assign resp_publish_offset = staged_tx_offset;
+    assign resp_publish_total = staged_tx_total;
+    assign resp_publish_flags = staged_tx_flags;
 
     always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n)
+        if (!rst_n) begin
             staged_tx_length <= '0;
-        else if (fw_write && fw_address == TX_LEN)
-            staged_tx_length <= fw_writedata[11:0];
-        else if (resp_publish)
-            staged_tx_length <= '0;
+            staged_tx_offset <= '0;
+            staged_tx_total <= '0;
+            staged_tx_flags <= '0;
+        end else begin
+            if (fw_write && fw_address == TX_LEN)
+                staged_tx_length <= fw_writedata[11:0];
+            else if (fw_write && fw_address == TX_OFFSET)
+                staged_tx_offset <= fw_writedata[15:0];
+            else if (fw_write && fw_address == TX_TOTAL)
+                staged_tx_total <= fw_writedata[15:0];
+            else if (fw_write && fw_address == TX_FLAGS)
+                staged_tx_flags <= fw_writedata[1:0];
+            else if (resp_publish) begin
+                staged_tx_length <= '0;
+                staged_tx_offset <= '0;
+                staged_tx_total <= '0;
+                staged_tx_flags <= '0;
+            end
+        end
     end
 
     always_comb begin
@@ -74,6 +106,12 @@ module cxltee_attestation_fw_mmio #(
                 fw_readdata = {52'h0, req_length};
             else if (fw_address == RX_PENDING)
                 fw_readdata = {63'h0, req_pending};
+            else if (fw_address == RX_OFFSET)
+                fw_readdata = {48'h0, req_offset};
+            else if (fw_address == RX_TOTAL)
+                fw_readdata = {48'h0, req_total};
+            else if (fw_address == RX_FLAGS)
+                fw_readdata = {62'h0, req_flags};
             else if (fw_address == STATUS)
                 fw_readdata = {61'h0, mailbox_error,
                                resp_pending, req_pending};

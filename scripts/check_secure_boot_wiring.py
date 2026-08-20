@@ -10,17 +10,113 @@ REQUIREMENTS = {
         "output logic        bulk_data_enable",
         "output logic        control_plane_enable",
         "output logic        security_zeroize",
-        "secure_boot_control u_secure_boot_control",
+        "cxltee_trust_control u_cxltee_trust_control",
+        "rv64_stage1_tcm u_stage1_tcm",
+        "rv64_secure_local_ram",
+        "mmio_reg_addr <= rocket_mmio_aw_addr[11:0]",
+        "mmio_reg_addr <= rocket_mmio_ar_addr[11:0]",
+        ".mmio_axi4_0_aw_bits_addr",
+        ".active_tx_key",
+        ".active_rx_key",
+        ".active_producer_key",
+        "assign k1_aes_key     = trust_producer_key",
+        "assign k2_aes_key     = trust_tx_key",
     ],
     "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv": [
         ".bulk_data_enable        (secure_bulk_data_enable)",
         ".control_plane_enable    (secure_control_plane_enable)",
         ".security_zeroize        (secure_zeroize)",
+        ".attest_host_address",
+        "cafu_bar_attest_hit",
+        "avmm_cdc_bridge #(",
+        "cxltee_axi_admission_gate u_hdm0_admission",
+        "cxltee_hdm_record_axi_writer #(",
+        "cxltee_iopmp_policy_cdc #(",
+        "u_hdm0_write_iopmp",
+        "u_hdm0_read_iopmp",
+        ".write_decision_valid     (iopmp_write_decision_valid_cxl)",
+        ".write_decision_grant     (iopmp_write_grant_cxl)",
+        ".read_decision_valid      (iopmp_read_decision_valid_cxl)",
+        ".read_decision_grant      (iopmp_read_grant_cxl)",
+        "assign iopmp_write_req_valid_cxl = hdm0_awvalid && hdm0_awready;",
+        "assign iopmp_read_req_valid_cxl  = hdm0_arvalid && hdm0_arready;",
+        "sdm_mailbox_hw u_sdm_mbox",
     ],
     "hardware_test_design/cxltyp2_ed.qsf": [
         "secure_boot_policy.sv",
         "secure_boot_mmio.sv",
         "secure_boot_control.sv",
+        "cxltee_sdm_root_gate.sv",
+        "cxltee_stage1_mmio.sv",
+        "cxltee_attestation_mailbox.sv",
+        "cxltee_iopmp.sv",
+        "cxltee_axi_admission_gate.sv",
+        "cxltee_hdm_record_axi_writer.sv",
+        "cxltee_iopmp_policy_cdc.sv",
+        "cxltee_key_vault.sv",
+        "cxltee_ingress_key_vault.sv",
+        "cxltee_cc_fabric_kdf.sv",
+        "cxltee_trust_control.sv",
+        "rv64_stage1_tcm.sv",
+        "rv64_secure_local_ram.sv",
+        "set_global_assignment -name QSYS_FILE common/rv64/sdm_mailbox_hw.qsys",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge_0.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge_0.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_mailbox.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_private_workspace.ip",
+    ],
+    "hardware_test_design/common/rv64/gen_sdm_mailbox.tcl": [
+        "add_instance mailbox altera_s10_mailbox_client",
+        "HAS_OFFLOAD 1",
+        "CRYPTO_MEMORY_TIMEOUT_VALUE 100000",
+        "add_instance private_workspace intel_onchip_memory",
+        "memorySize 65536",
+        "dualPort 0",
+        "allowInSystemMemoryContentEditor 0",
+        "add_connection mailbox.axi_target private_workspace.axi_s1",
+    ],
+    "hardware_test_design/common/rv64/sdm_mailbox_hw/synth/sdm_mailbox_hw.v": [
+        "module sdm_mailbox_hw (",
+        "sdm_mailbox_hw_mailbox mailbox (",
+        "sdm_mailbox_hw_private_workspace private_workspace (",
+        "mailbox_axi_target_awaddr",
+        "mm_interconnect_0_private_workspace_axi_s1_awaddr",
+    ],
+    "firmware/runtime/main.c": [
+        '#include "cc_responder.h"',
+        '#include "device_identity.h"',
+        '#include "producer_key.h"',
+        "cxltee_device_identity_load(&device_identity)",
+        "sb_cc_platform_open_device_signer(",
+        "cc_responder_init(&td_responder",
+        "sb_attestation_receive(",
+        "responder_status = cc_responder_handle(",
+        "sb_attestation_send(",
+        "cxltee_install_producer_key(",
+        "SB_CC_SLOT_PRODUCER_ACTIVE",
+    ],
+    "scripts/build_cxltee_sof.sh": [
+        "flock -n",
+        "scripts/check_secure_boot_wiring.py",
+        "scripts/check_stage1_tcm.py",
+        "scripts/check_secure_local_memory.py",
+        "scripts/run_cxltee_security_rtl_tests.py",
+        "scripts/check_one_slice_pin_contract.py",
+        "scripts/check_secure_session_control.py",
+        "quartus_ipgenerate",
+        "quartus_syn",
+        "quartus_fit",
+        "quartus_sta",
+        "quartus_asm",
+        "--write_settings_files=off",
+        "make -C \"${repo_root}/firmware\" all",
+    ],
+    "firmware/stage1/start.S": [
+        "stage1_trap:",
+        "li      t0, 0x47fff0084",
+        "li      t1, 0x7f",
+        "sw      t1, 0(t0)",
+        "fence   iorw, iorw",
     ],
 }
 
@@ -28,10 +124,107 @@ REQUIREMENTS = {
 def main() -> int:
     missing = []
     for filename, needles in REQUIREMENTS.items():
-        text = Path(filename).read_text(encoding="utf-8")
+        path = Path(filename)
+        if not path.is_file():
+            missing.append(f"missing required file: {filename}")
+            continue
+        text = path.read_text(encoding="utf-8")
         for needle in needles:
             if needle not in text:
                 missing.append(f"{filename}: missing {needle!r}")
+
+    launcher = Path("scripts/build_cxltee_sof.sh")
+    if launcher.is_file() and "quartus_sh --flow compile" in launcher.read_text(
+        encoding="utf-8"
+    ):
+        missing.append(
+            "scripts/build_cxltee_sof.sh: mutating quartus_sh flow wrapper is forbidden"
+        )
+
+    fpga_top = Path(
+        "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv"
+    ).read_text(encoding="utf-8")
+    for bypass in (
+        "assign mc_ip2hdm_awvalid[0]  = hdm0_awvalid;",
+        "assign mc_ip2hdm_arvalid[0]  = hdm0_arvalid;",
+        ".write_permit            (hdm0_write_permit_cxl)",
+        ".read_permit             (hdm0_read_permit_cxl)",
+        "assign hdm0_awready",
+        "assign hdm0_arready",
+    ):
+        if bypass in fpga_top:
+            missing.append(
+                "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv: "
+                f"HDM0 bypasses admission gate via {bypass!r}"
+            )
+
+    if "sdm_mailbox u_sdm_mbox" in fpga_top:
+        missing.append(
+            "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv: "
+            "legacy SDM mailbox shim is instantiated instead of generated hardware IP"
+        )
+
+    mailbox_generator = Path(
+        "hardware_test_design/common/rv64/gen_sdm_mailbox.tcl"
+    ).read_text(encoding="utf-8")
+    if "EXPORT_OF mailbox.axi_target" in mailbox_generator:
+        missing.append(
+            "hardware_test_design/common/rv64/gen_sdm_mailbox.tcl: "
+            "private SDM crypto workspace is exported outside the mailbox subsystem"
+        )
+
+    runtime = Path("firmware/runtime/main.c").read_text(encoding="utf-8")
+    runtime_order = (
+        "cxltee_device_identity_load(&device_identity)",
+        "sb_cc_platform_open_device_signer(",
+        "cc_responder_init(&td_responder",
+        "cc_session_open(&cc_session",
+        "cc_session_cc_keys(&cc_session",
+        "cxltee_install_producer_key(",
+        "cxltee_runtime_activate_data_plane(",
+    )
+    runtime_positions = [runtime.find(item) for item in runtime_order]
+    if any(position < 0 for position in runtime_positions) or runtime_positions != sorted(runtime_positions):
+        missing.append(
+            "firmware/runtime/main.c: identity, signer, responder, GPU trust, "
+            "producer key, and data-plane activation are not fail-closed ordered"
+        )
+
+    qsf_lines = {
+        line.strip()
+        for line in Path("hardware_test_design/cxltyp2_ed.qsf").read_text(
+            encoding="utf-8"
+        ).splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+    for stale_assignment in (
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge.ip",
+        "set_global_assignment -name IP_FILE ../ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge.ip",
+        "set_global_assignment -name IP_FILE ../ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge.ip",
+        "set_global_assignment -name IP_FILE ../ip/sdm_mailbox_hw/sdm_mailbox_hw_mailbox_core.ip",
+        "set_global_assignment -name IP_FILE ../ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_mailbox_core.ip",
+        "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint.ip",
+        "set_global_assignment -name QSYS_FILE ../sdm_mailbox_hw.qsys",
+    ):
+        if stale_assignment in qsf_lines:
+            missing.append(
+                "hardware_test_design/cxltyp2_ed.qsf: stale SDM assignment "
+                f"{stale_assignment!r}"
+            )
+    for assignment in (
+        "set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_fpga_top",
+        "set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files",
+        "set_global_assignment -name ACTIVE_SERIAL_CLOCK AS_FREQ_115MHZ_IOSC",
+        "set_global_assignment -name VERILOG_MACRO ENABLE_1_SLICE",
+        "set_global_assignment -name VERILOG_MACRO DRAM_DISABLE",
+        "set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* -entity rv64_cxl_fpga_top",
+        "set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_* -entity rv64_cxl_fpga_top",
+        "set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_* -entity rv64_cxl_fpga_top",
+    ):
+        if assignment not in qsf_lines:
+            missing.append(f"hardware_test_design/cxltyp2_ed.qsf: inactive {assignment!r}")
 
     firmware_hex = Path("firmware/stage0.hex")
     hardware_hex = Path("hardware_test_design/common/rv64/stage0.hex")

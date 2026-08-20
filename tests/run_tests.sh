@@ -10,9 +10,12 @@
 #   all      - Run all tests (default)
 
 set -e
+set -o pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+export CCACHE_DISABLE="${CCACHE_DISABLE:-1}"
 
 # Colors for output
 RED='\033[0;31m'
@@ -136,6 +139,8 @@ run_rtl_test() {
         verilator --cc --exe --build \
             -j 0 \
             --trace \
+            --trace-fst \
+            --timing \
             -Wno-fatal \
             -Wno-DECLFILENAME \
             -Wno-UNUSEDSIGNAL \
@@ -144,11 +149,11 @@ run_rtl_test() {
             --Mdir work/verilator \
             -o tb_vortex_gpu_wrapper \
             -CFLAGS "-std=c++17 -O2" \
-            ../hardware_test_design/common/rv64/cxl_memuring_pkg.sv \
-            ../hardware_test_design/common/rv64/cxl_memuring_vortex_pkg.sv \
-            ../hardware_test_design/common/rv64/vortex_dcoh_writeback.sv \
-            tb_vortex_gpu_wrapper.sv \
-            sim_main.cpp \
+            "$SCRIPT_DIR/../hardware_test_design/common/rv64/cxl_memuring_pkg.sv" \
+            "$SCRIPT_DIR/../hardware_test_design/common/rv64/cxl_memuring_vortex_pkg.sv" \
+            "$SCRIPT_DIR/../hardware_test_design/common/rv64/vortex_dcoh_writeback.sv" \
+            "$SCRIPT_DIR/tb_vortex_gpu_wrapper.sv" \
+            "$SCRIPT_DIR/sim_main.cpp" \
             2>&1 | tee work/verilator_build.log
     else
         echo "Full Vortex RTL found, building complete design..."

@@ -8,6 +8,7 @@ module secure_boot_policy (
     input  logic       rst_n,
     input  logic       cmd_valid,
     input  logic [7:0] cmd,
+    input  logic       root_of_trust_ready,
     input  logic       runtime_measurement_valid,
     input  logic       iopmp_locked,
     input  logic       debug_policy_ok,
@@ -43,18 +44,28 @@ module secure_boot_policy (
     logic persistent_preconditions;
     logic run_preconditions;
 
-    assign persistent_preconditions = runtime_measurement_valid &&
+    assign persistent_preconditions = root_of_trust_ready &&
+                                      runtime_measurement_valid &&
                                       iopmp_locked && debug_policy_ok;
     assign run_preconditions = persistent_preconditions &&
                                attestation_authorized &&
                                keys_valid && session_ready;
 
-    assign runtime_exec_enable = (state == POLICY_LOCKED) || (state == RUN);
-    assign control_plane_enable = (state == POLICY_LOCKED) || (state == RUN);
+    assign runtime_exec_enable = root_of_trust_ready &&
+                                 ((state == POLICY_LOCKED) || (state == RUN));
+    assign control_plane_enable = root_of_trust_ready &&
+                                  ((state == POLICY_LOCKED) || (state == RUN));
     assign bulk_data_enable = (state == RUN) && run_preconditions &&
                               !session_revoke && !fatal_security_error;
-    assign zeroize = (state == RESET_LOCKED) || (state == FAIL_STOP) ||
-                     session_revoke || fatal_security_error;
+    /*
+     * Stage 1 is the component that obtains and verifies SDM evidence, so it
+     * must be allowed to execute before root_of_trust_ready can exist.  That
+     * bootstrap permission is not data-path admission: key state remains
+     * continuously zeroized until the verified runtime reaches POLICY_LOCKED.
+     */
+    assign zeroize = ((state != POLICY_LOCKED) && (state != RUN)) ||
+                     !root_of_trust_ready || session_revoke ||
+                     fatal_security_error;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -63,6 +74,10 @@ module secure_boot_policy (
         end else if (fatal_security_error) begin
             state <= FAIL_STOP;
             error_code <= ERR_FATAL;
+        end else if (((state == POLICY_LOCKED) || (state == RUN)) &&
+                     !root_of_trust_ready) begin
+            state <= FAIL_STOP;
+            error_code <= ERR_PRECONDITION;
         end else begin
             case (state)
                 RESET_LOCKED: begin

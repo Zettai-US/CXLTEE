@@ -1,0 +1,36 @@
+	component sdm_mailbox_hw_mailbox_core is
+		generic (
+			CMD_FIFO_DEPTH        : integer := 16;
+			CMD_USE_MEMORY_BLOCKS : integer := 1;
+			RSP_FIFO_DEPTH        : integer := 16;
+			RSP_USE_MEMORY_BLOCKS : integer := 1;
+			URG_FIFO_DEPTH        : integer := 4;
+			URG_USE_MEMORY_BLOCKS : integer := 1;
+			HAS_URGENT            : integer := 0;
+			HAS_STATUS            : integer := 1
+		);
+		port (
+			clk                    : in  std_logic                     := 'X';             -- clk
+			reset                  : in  std_logic                     := 'X';             -- reset
+			command_ready          : in  std_logic                     := 'X';             -- ready
+			command_valid          : out std_logic;                                        -- valid
+			command_data           : out std_logic_vector(31 downto 0);                    -- data
+			command_startofpacket  : out std_logic;                                        -- startofpacket
+			command_endofpacket    : out std_logic;                                        -- endofpacket
+			response_ready         : out std_logic;                                        -- ready
+			response_valid         : in  std_logic                     := 'X';             -- valid
+			response_data          : in  std_logic_vector(31 downto 0) := (others => 'X'); -- data
+			response_startofpacket : in  std_logic                     := 'X';             -- startofpacket
+			response_endofpacket   : in  std_logic                     := 'X';             -- endofpacket
+			command_invalid        : in  std_logic                     := 'X';             -- invalid
+			avmm_address           : in  std_logic_vector(3 downto 0)  := (others => 'X'); -- address
+			avmm_write             : in  std_logic                     := 'X';             -- write
+			avmm_writedata         : in  std_logic_vector(31 downto 0) := (others => 'X'); -- writedata
+			avmm_read              : in  std_logic                     := 'X';             -- read
+			avmm_readdata          : out std_logic_vector(31 downto 0);                    -- readdata
+			avmm_readdatavalid     : out std_logic;                                        -- readdatavalid
+			avmm_waitrequest       : out std_logic;                                        -- waitrequest
+			irq                    : out std_logic                                         -- irq
+		);
+	end component sdm_mailbox_hw_mailbox_core;
+

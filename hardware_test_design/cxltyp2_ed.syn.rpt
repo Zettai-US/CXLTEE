@@ -1,0 +1,84 @@
+Synthesis report
+Tue Aug 11 11:50:59 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Design Analysis Summary
+  3. General Warnings
+  4. Design Analysis Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++------------------------------------------------------------+
+; Design Analysis Summary                                    ;
++------------------------+-----------------------------------+
+; Design Analysis Status ; Failed - Tue Aug 11 11:50:54 2026 ;
+; Revision Name          ; cxltyp2_ed                        ;
+; Top-level Entity Name  ; cxltyp2_ed                        ;
++------------------------+-----------------------------------+
+
+
++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; General Warnings                                                                                                                                                                            ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Message ID ; Severity ; Count ; Sample Warning                                                                                                                                              ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; 125060     ; Warning  ; 3     ; Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored ;
+;     125060 ;          ;       ; Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored ;
+;     125060 ;          ;       ; Assignment "PHYSICAL_SYNTHESIS_REGISTER_RETIMING" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored    ;
+;     125060 ;          ;       ; Assignment "PHYSICAL_SYNTHESIS_EFFORT" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored               ;
++------------+----------+-------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+
++--------------------------+
+; Design Analysis Messages ;
++--------------------------+
+Info (24087): The active revision settings file will be modified to remove errors. A backup is written to: /home/5iri/ia780i_type2_vortex/hardware_test_design/cxltyp2_ed.qsf.backup.
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_RETIMING" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_EFFORT" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Info: *******************************************************************
+Info: Running Quartus Prime Synthesis
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Tue Aug 11 11:50:52 2026
+    Info: System process ID: 2377392
+Info: Command: quartus_syn --read_settings_files=on --write_settings_files=off cxltyp2_ed -c cxltyp2_ed --quick_elab
+Info: qis_default_flow_script.tcl version: #1
+Info: Initializing Synthesis...
+Info: Project = "cxltyp2_ed"
+Info: Revision = "cxltyp2_ed"
+Info: Running Design Analysis for tile IP
+Info: Analyzing source files for Design Analysis mode for tile IP
+Info (21958): Initialized Quartus Message Database
+Error (19286): No license for family Agilex 7, for self-service licensing visit the Intel FPGA Licensing Support Center at https://www.intel.com/content/www/us/en/support/programmable/licensing/support-center.html
+Error: Quartus Prime Synthesis was unsuccessful. 1 error, 3 warnings
+    Error: Peak virtual memory: 1285 megabytes
+    Error: Processing ended: Tue Aug 11 11:50:59 2026
+    Error: Elapsed time: 00:00:07
+    Error: System process ID: 2377392
+
+

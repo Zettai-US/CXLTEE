@@ -36,10 +36,10 @@ module ghash_gf128_mul_pipe (
     // preserved register drives only one pipeline cluster, preventing a
     // single lifecycle net from spanning every arithmetic register.
     (* preserve, dont_merge,
-       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 16" *)
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 16" *)
     logic       zeroize_control_q;
     (* preserve, dont_merge,
-       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 64" *)
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 64" *)
     logic [5:0] zeroize_stage_q;
 
     always_ff @(posedge clk or negedge rst_n or posedge zeroize) begin : register_zeroize_branches

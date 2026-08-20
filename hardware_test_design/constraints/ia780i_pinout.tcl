@@ -10,7 +10,13 @@
 # Intel or its authorized distributors.  Please refer to the applicable 
 # agreement for further details.
 
-set_global_assignment -name DEVICE AGIB023R18A1E1V
+# IA-780i populated part: AGIB023R18A1E2VR0 (E2VR0 silicon, MAIN_FM7 die).
+# VID/SmartVID: BittWare card's BMC drives the regulators, FPGA is PMBUS SLAVE
+# @ address 0x01 (Altera doc 683501 §3.1 + firesim_qts rv64_cxl_pinout.tcl).
+# Setting PMBUS MASTER + LTM4677 slave-addresses here (legacy R2-devkit setup)
+# corrupts the SDM SmartVID handshake and prevents core voltages from settling
+# correctly — transceiver PHY then never locks and PCIe/CXL never trains.
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
 set_global_assignment -name BOARD default
 set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 1
 set_global_assignment -name ENABLE_ED_CRC_CHECK ON
@@ -20,15 +26,15 @@ set_global_assignment -name AUTO_RESTART_CONFIGURATION OFF
 set_global_assignment -name STRATIXV_CONFIGURATION_SCHEME "AVST X8"
 set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
 set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
+set_global_assignment -name USE_PWRMGT_ALERT SDM_IO9
 set_global_assignment -name USE_CONF_DONE SDM_IO16
 set_global_assignment -name USE_INIT_DONE SDM_IO5
-set_global_assignment -name USE_PWRMGT_ALERT SDM_IO9
 set_global_assignment -name USE_HPS_COLD_RESET SDM_IO7
 set_global_assignment -name VID_OPERATION_MODE "PMBUS SLAVE"
 set_global_assignment -name PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01
-set_global_assignment -name GENERATE_PR_RBF_FILE ON
 set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
 set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-12"
+set_global_assignment -name GENERATE_PR_RBF_FILE ON
 set_global_assignment -name GENERATE_COMPRESSED_SOF ON
 
 ## Used for Example design on Devkit ##
@@ -247,6 +253,10 @@ set_location_assignment PIN_CK30 -to mem_par[0]
 set_location_assignment PIN_CC23 -to mem_refclk[0]
 set_location_assignment PIN_CH28 -to mem_reset_n[0]
 
+# DDR4 channel 0 ECC byte lane — pins below are NOT VALID on the AGIB023R18A1E2VR0
+# package (Fitter Error 171016: "illegal location assignment"). The IA-780i board
+# variant with this populated silicon does not expose these pads, so FPGA-level
+# ECC is not achievable. Pin numbers retained for reference / larger packages.
 #set_location_assignment PIN_AT60 -to mem_dqs_n[0][8]
 #set_location_assignment PIN_AV59 -to mem_dqs[0][8]
 #set_location_assignment PIN_BC59 -to mem_dbi_n[0][8]
@@ -275,7 +285,13 @@ set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V POD" -to mem_dqs[0
 set_instance_assignment -name IO_STANDARD "DIFFERENTIAL 1.2-V POD" -to mem_dqs_n[0][*]
 set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_a[0][*]
 
-#-------DDR4 COMP CH1 PIN ASSIGNMENT--------# 
+#-------DDR4 COMP CH1 PIN ASSIGNMENT--------#
+#
+# Disabled for this IA-780i one-slice project. The active QSF defines
+# ENABLE_1_SLICE, so the wrapper exposes only mem_*[0]. Leaving channel-1
+# assignments active makes Quartus apply locations to nonexistent mem_*[1]
+# nodes and produces misleading fitter warnings.
+if {0} {
 
 
 set_location_assignment PIN_CE1  -to mem_a[1][0]
@@ -399,6 +415,7 @@ set_location_assignment PIN_CH6  -to mem_par[1]
 set_location_assignment PIN_CA1  -to mem_refclk[1]
 set_location_assignment PIN_CK2  -to mem_reset_n[1]
 
+# DDR4 channel 1 ECC byte lane — same illegal-location story as channel 0.
 #set_location_assignment PIN_BC29 -to mem_dbi_n[1][8]
 #set_location_assignment PIN_AV29 -to mem_dqs[1][8]
 #set_location_assignment PIN_AT30 -to mem_dqs_n[1][8]
@@ -425,3 +442,4 @@ set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_cs_n[1][0]
 set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_odt[1][0]
 set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_par[1]
 set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to mem_refclk[1] -entity ddr4
+}

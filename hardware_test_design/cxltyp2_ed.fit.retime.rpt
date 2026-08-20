@@ -1,0 +1,436 @@
+Fitter Retime Stage Report for cxltyp2_ed
+Sun Jun 28 19:01:10 2026
+Quartus Prime Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+
+
+---------------------
+; Table of Contents ;
+---------------------
+  1. Legal Notice
+  2. Hyper-Retimer Settings
+  3. Reset Sequence Requirement
+  4. Retiming Limit Summary
+  5. Clock Domain altera_reserved_tck (Reached analysis threshold limit because of hold: No further analysis performed.)
+  6. Critical Chain Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip
+  7. Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow (Meets timing requirements: No further analysis performed.)
+  8. Clock Domain ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+  9. Clock Domain altera_int_osc_clk (Meets timing requirements: No further analysis performed.)
+ 10. Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 (Meets timing requirements: No further analysis performed.)
+ 11. Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk (Meets timing requirements: No further analysis performed.)
+ 12. Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+ 13. Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk (Meets timing requirements: No further analysis performed.)
+ 14. Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0 (Meets timing requirements: No further analysis performed.)
+ 15. Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+ 16. Internal Retiming Statistics (Developer License only)
+ 17. Hyper-Retimer INI Usage
+ 18. Retime Messages
+
+
+
+----------------
+; Legal Notice ;
+----------------
+Copyright (C) 2025  Altera Corporation. All rights reserved.
+Your use of Altera Corporation's design tools, logic functions 
+and other software and tools, and any partner logic 
+functions, and any output files from any of the foregoing 
+(including device programming or simulation files), and any 
+associated documentation or information are expressly subject 
+to the terms and conditions of the Altera Program License 
+Subscription Agreement, the Altera Quartus Prime License Agreement,
+the Altera IP License Agreement, or other applicable license
+agreement, including, without limitation, that your use is for
+the sole purpose of programming logic devices manufactured by
+Altera and sold by Altera or its authorized distributors.  Please
+refer to the Altera Software License Subscription Agreements 
+on the Quartus Prime software download page.
+
+
+
++--------------------------------------------------+
+; Hyper-Retimer Settings                           ;
++------------------------+---------+---------------+
+; Option                 ; Setting ; Default Value ;
++------------------------+---------+---------------+
+; Enable Auto-Pipelining ; On      ; On            ;
++------------------------+---------+---------------+
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Reset Sequence Requirement                                                                                                                                                         ;
++------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------+
+; Clock Name                                                                                                                                           ; Number of additional cycles ;
++------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------+
+; internal_clk                                                                                                                                         ; 0                           ;
+; refclk0                                                                                                                                              ; 0                           ;
+; refclk1                                                                                                                                              ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.ref_clock_ch15                                                 ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                                 ; 4                           ;
+; altera_int_osc_clk                                                                                                                                   ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.ref_clock_ch12                                                 ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                                ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_refclk    ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_n_cnt_clk ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_m_cnt_clk ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk   ; 0                           ;
+; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk   ; 0                           ;
+; altera_reserved_tck                                                                                                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_ref_clock                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk                                                    ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk_1                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_vco_clk_2                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk                                               ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_1                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_2                                                  ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0                                                ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_1                                                ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_2                                                ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_0                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_1                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_2                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_3                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_4                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_5                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_6                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_7                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_8                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_9                                                   ; 0                           ;
+; ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_wf_clk_10                                                  ; 0                           ;
+; mem_dqs[0][0]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][1]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][2]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][3]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][4]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][5]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][6]_IN                                                                                                                                     ; 0                           ;
+; mem_dqs[0][7]_IN                                                                                                                                     ; 0                           ;
++------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------+
+Note: Due to retiming optimizations, a clock domain may require a longer reset sequence to ensure correct functionality.  The table above indicates the minimum number of additional reset sequence cycles needed for each clock domain.
+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Retiming Limit Summary                                                                                                                                                                                                                                                                                                                                                                                                                               ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+; Clock Transfer                                                                                                                                                                                                                ; Limiting Reason                                                                  ; Recommendation                                                                                                                    ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+; Clock Domain altera_reserved_tck                                                                                                                                                                                              ; Reached analysis threshold limit because of hold: No further analysis performed. ; None                                                                                                                              ;
+; Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip                                                                                                             ; Insufficient Registers                                                           ; See the Fast Forward Timing Closure Recommendations report for step-by-step suggestions for RTL changes and estimated performance ;
+; Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow                                                                                                            ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Clock Domain ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk                                                                                                           ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Clock Domain altera_int_osc_clk                                                                                                                                                                                               ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk                                                               ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk                                                               ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0   ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
+; Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk   ; Meets timing requirements: No further analysis performed.                        ; None                                                                                                                              ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------+
+
+
+Clock Domain altera_reserved_tck (Reached analysis threshold limit because of hold: No further analysis performed.)
+===============================================================================
+
+
+Critical Chain Summary for Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.coreclkout_hip
+===============================================================================
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Recommendations for Critical Chain                                                                                                                                                                                                                                ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Recommendation                                                                                                                                                                                                                                                    ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; The critical chain is limited by: Insufficient Registers                                                                                                                                                                                                          ;
+;                                                                                                                                                                                                                                                                   ;
+; Reduce the delay of 'Long Paths' in the chain                                                                                                                                                                                                                     ;
+;   or insert more pipeline stages for 'Long Paths' in the chain                                                                                                                                                                                                    ;
+;   or remove retiming restrictions                                                                                                                                                                                                                                 ;
+;    Refer to <a href='https://www.intel.com/content/www/us/en/docs/programmable/683353/current/insufficient-registers.html'>Insufficient Registers</a> in the <i>Intel Hyperflex Architecture High-Performance Design Handbook</i> for more information.           ;
+;                                                                                                                                                                                                                                                                   ;
+; Retiming Restriction: Power-Up Restriction                                                                                                                                                                                                                        ;
+;  Remove power-up initial conditions from the register                                                                                                                                                                                                             ;
+;  or apply Quartus setting IGNORE_REGISTER_POWER_UP_INITIALIZATION ON to the register                                                                                                                                                                              ;
+;   Unable to retime registers forward while preserving register power-up state:                                                                                                                                                                                    ;
+;    intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0                                                                 ;
+;   Unable to retime registers backward while preserving register power-up state:                                                                                                                                                                                   ;
+;    intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]                                              ;
+;    intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]~DUPLICATE                                    ;
+;    Refer to <a href='https://www.intel.com/content/www/us/en/docs/programmable/683353/current/initial-power-up-conditions.html'>Initial Power-Up Conditions</a> in the <i>Intel Hyperflex Architecture High-Performance Design Handbook</i> for more information. ;
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
++-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Critical Chain Details                                                                                                                                                                                                                                                                                                                          ;
++----------------------+-------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Path Info            ; Register                ; Register ID ; Element                                                                                                                                                                                                                                                                          ;
++----------------------+-------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Power-up Restriction ; ALM Register            ; #1          ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0                                                                                   ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0|q                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0~_LAB_RE_X166_Y154_N0_I90                                                          ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0~_LOCAL_INTERCONNECT_X166_Y154_N0_I12                                              ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0~_BLOCK_INPUT_MUX_PASSTHROUGH_X166_Y154_N0_I61                                     ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0~_LAB_RE_X166_Y154_N0_I60                                                          ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0|datab                                                                                               ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0|combout                                                                                             ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_LAB_RE_X166_Y154_N0_I146                                                                           ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R1_X167_Y154_N0_I28                                                                                ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_C8_X167_Y146_N0_I2                                                                                 ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R12_X156_Y146_N0_I3                                                                                ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R0_X155_Y146_N0_I40                                                                                ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_C1_X155_Y145_N0_I3                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R2_X154_Y145_N0_I1                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R1_X153_Y145_N0_I3                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_R2_X151_Y145_N0_I1                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_LOCAL_INTERCONNECT_X150_Y145_N0_I16                                                                ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_BLOCK_INPUT_MUX_PASSTHROUGH_X150_Y145_N0_I11                                                       ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i306~0~_LAB_RE_X150_Y145_N0_I15                                                                            ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0|dataf                                                                                  ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0|combout                                                                                ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0~cw_la_lab/lab_lut6outt[1]                                                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0~_LAB_RE_X150_Y145_N0_I135                                                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0~_LOCAL_INTERCONNECT_X150_Y145_N0_I17                                                   ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0~_BLOCK_INPUT_MUX_PASSTHROUGH_X150_Y145_N0_I27                                          ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i190~0~_LAB_RE_X150_Y145_N0_I31                                                               ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup|dataf                                                                             ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup|combout                                                                           ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~cw_la_lab/lab_lut6outt[3]                                                         ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_LAB_RE_X150_Y145_N0_I137                                                         ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_R1_X151_Y145_N0_I12                                                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_C1_X151_Y144_N0_I13                                                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_LOCAL_INTERCONNECT_X151_Y144_N0_I27                                              ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_BLOCK_INPUT_MUX_PASSTHROUGH_X151_Y144_N0_I35                                     ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|i354~SynDup~_LAB_RE_X151_Y144_N0_I39                                                          ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn|datah                                                                      ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn|combout                                                                    ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn~cw_ml_mlab/lab_lut6outt[4]                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn~_LAB_RE_X151_Y144_N0_I138                                                  ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn~_LOCAL_INTERCONNECT_X151_Y144_N0_I24                                       ;
+; Long Path            ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn~_BLOCK_INPUT_MUX_PASSTHROUGH_X151_Y144_N0_I31                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ucc_dfc_fifo|fifo_out[6]~23xsyn~_LAB_RE_X151_Y144_N0_I25                                                   ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~0xsyn|datad                                                                           ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~0xsyn|combout                                                                         ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM|d                                                                                 ;
+; Long Path            ; Bypassed ALM Register   ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~.comb                                                                             ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM|q                                                                                 ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~_LAB_RE_X151_Y144_N0_I102                                                         ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~_LOCAL_INTERCONNECT_X151_Y144_N0_I34                                              ;
+; Long Path            ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM_Duplicate|d                                                                       ;
+; Long Path (Critical) ; Hyper-Register          ; #2          ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM_Duplicate                                                                         ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM_Duplicate|q                                                                       ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~_BLOCK_INPUT_MUX_PASSTHROUGH_X151_Y144_N0_I20                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~_LAB_RE_X151_Y144_N0_I19                                                          ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn|dataa                                                                           ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn|combout                                                                         ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~cw_ml_mlab/laboutt[9]                                                           ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_LAB_RE_X151_Y144_N0_I98                                                        ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_R4_X148_Y144_N0_I12                                                            ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_LOCAL_INTERCONNECT_X147_Y144_N0_I22                                            ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_BLOCK_INPUT_MUX_PASSTHROUGH_X147_Y144_N0_I29                                   ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_LAB_RE_X147_Y144_N0_I28                                                        ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5|datab                                                                        ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5|combout                                                                      ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~cw_ml_mlab/lab_lut6outt[3]                                                   ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_LAB_RE_X147_Y144_N0_I137                                                    ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_C1_X147_Y143_N0_I13                                                         ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_R0_X147_Y143_N0_I20                                                         ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_R2_X146_Y143_N0_I1                                                          ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_LOCAL_INTERCONNECT_X145_Y143_N0_I12                                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_BLOCK_INPUT_MUX_PASSTHROUGH_X145_Y143_N0_I11                                ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdStallFifoUccDfc~1xsyn_5~_LAB_RE_X145_Y143_N0_I15                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn|dataf                                                        ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn|combout                                                      ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn~cw_ml_mlab/laboutt[6]                                        ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn~_LAB_RE_X145_Y143_N0_I95                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn~_LOCAL_INTERCONNECT_X145_Y143_N0_I18                         ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn~_BLOCK_INPUT_MUX_PASSTHROUGH_X145_Y143_N0_I77                ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|dfc_move_req.Attr.atomic_attr.awatop[0]~7xsyn~_LAB_RE_X145_Y143_N0_I76                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2|datab                                                                                  ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2|combout                                                                                ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~cw_ml_mlab/lab_lut6outb[4]                                                             ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~_LAB_RE_X145_Y143_N0_I148                                                              ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~_C1_X145_Y142_N0_I37                                                                   ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~_LOCAL_INTERCONNECT_X145_Y142_N0_I74                                                   ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~_BLOCK_INPUT_MUX_PASSTHROUGH_X145_Y142_N0_I67                                          ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|reduce_or_19~xsyn_2~_LAB_RE_X145_Y142_N0_I71                                                               ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup|datae                                                                                         ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup|combout                                                                                       ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup~_LAB_RE_X145_Y142_N0_I142                                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup~_LOCAL_INTERCONNECT_X145_Y142_N0_I71                                                          ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup~_BLOCK_INPUT_MUX_PASSTHROUGH_X145_Y142_N0_I19                                                 ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|i3234~SynDup~_LAB_RE_X145_Y142_N0_I23                                                                      ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup|datae                                                                                    ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup|combout                                                                                  ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~cw_ml_mlab/laboutt[11]                                                                   ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_LAB_RE_X145_Y142_N0_I100                                                                ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_C1_X145_Y142_N0_I8                                                                      ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_R12_X134_Y143_N0_I1                                                                     ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_R12_X122_Y143_N0_I1                                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_R0_X121_Y143_N0_I13                                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_R0_X121_Y143_N0_I65                                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_C1_X121_Y143_N0_I26                                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_LOCAL_INTERCONNECT_X121_Y144_N0_I58                                                     ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_BLOCK_INPUT_MUX_PASSTHROUGH_X121_Y144_N0_I81                                            ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|start_ddfc~SynDup~_LAB_RE_X121_Y144_N0_I81                                                                 ;
+; Long Path (Critical) ; Bypassed Hyper-Register ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]~xtophalf/xale1/xcw_la_le_regctrl/xcw_la_le_regctrl_reg/nce_out ;
+; Long Path (Critical) ;                         ;             ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]|ena                                                            ;
+; Power-up Restriction ; ALM Register            ; #3          ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]                                                                ;
++----------------------+-------------------------+-------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
++------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+; Internal Negative Cycle Information (Developer License only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ;
++------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+-----------------------+
+; Negative Cycle Info                                                                                  ; TDB Node1                                                                                                                                                                                                                                        ; DebugID  ; TDB Node2                                                                                                                                                                                                             ; DebugID ; Extra Constraint Info ;
++------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+-----------------------+
+; 0 --> 317870  edge1(4294967295) edge2(4294967295)  w(0) type(power_up)                               ; -1                                                                                                                                                                                                                                               ; -1       ; -1                                                                                                                                                                                                                    ; -1      ; N/A                   ;
+; 284388 --> 0  edge1(4294967295) edge2(4294967295)  w(0) type(power_up)                               ; -1                                                                                                                                                                                                                                               ; -1       ; -1                                                                                                                                                                                                                    ; -1      ; N/A                   ;
+; 1057570 --> 284388  edge1(1456907) edge2(849194)  w(-1) slack((154, 0.0616)) super_ct(0) type(setup) ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdTrk_Q[1].Valid~RTM~_BLOCK_INPUT_MUX_PASSTHROUGH_X151_Y144_N0_I20_dff ; 11404412 ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|ctrl|ddfc_move_req_S1.Sequence.ReqTrans1[4]     ; 2165519 ; N/A                   ;
+; 317870 --> 1057570  edge1(959400) edge2(2249240)  w(0) slack((55, 0.022)) super_ct(0) type(setup)    ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|ucc_top|dcc_top|dcc8DfcReqType_Q[3]~ERTM0                                                   ; 2394229  ; intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|cxl_t2ip_sip_inst|bbs|bbs|GenBBSSlice[0].bbs_slice_wrap|bbs_slice|dfc_top|ddfc_top|rawHzdIdxMatchStg[1]~2xsyn~_R4_X148_Y143_N0_I10 ; 6541729 ; N/A                   ;
++------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------+-----------------------+
+
+
+
+Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_ip|rtile_cxl_ip.pld_clkout_slow (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Clock Domain ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Clock Domain altera_int_osc_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_cam_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_l_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Clock Domain intel_rtile_cxl_top_inst|intel_rtile_cxl_top_0|inst_cxl_type2_top|cxl_t2ip_sip_top|gen_clkrst|cxl_memexp_sip_clkgen|rnr_ial_sip_clkgen_pll_sbr_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0 (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
+Transfer from ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_phy_clk_0 to ed_top_wrapper_typ2_inst|inst_emif_avmm|GEN_CHAN_COUNT_EMIF_IA780I[0].emif_inst|emif_ddr4_core_usr_clk (Meets timing requirements: No further analysis performed.)
+===============================================================================
+
+
++-------------------------------------------------------------------------------------------+
+; Internal Retiming Statistics (Developer License only)                                     ;
++------------------------------------------------------------------------------+------------+
+; Statistic                                                                    ; Value      ;
++------------------------------------------------------------------------------+------------+
+; Number of iterations                                                         ; 10         ;
+; Number of BF clock transfers                                                 ; 11         ;
+; Number of all-clock-transfer BF calls                                        ; 0          ;
+; Number of single-clock-transfer BF calls                                     ; 0          ;
+; Number of BF iterations                                                      ; 0          ;
+; Number of dual graph edges                                                   ; 2460226    ;
+; Number of dual graph nodes                                                   ; 1380650    ;
+; Number of dual graph nodes that failed EA                                    ; 0          ;
+; Number of register moves                                                     ; 74442      ;
+; Number of backward register moves attempted                                  ; 76908      ;
+; Number of failed register moves due to initial condition                     ; 0          ;
+; Number of failed register moves due to backward reconvergent                 ; 0          ;
+; Number of failed register moves due to incompatibility                       ; 0          ;
+; Number of failed register moves due to unsupported high power-ups on ALM FFs ; 0          ;
+; Number of failed register moves due to power-up unknown buried slots         ; 0          ;
+; Number of cumulative register moves                                          ; 29580      ;
+; Number of clock pairs with new timing paths                                  ; 0          ;
+; Number of dont_touch nodes                                                   ; 55794      ;
+; Number of dont_touch useless nodes                                           ; 0          ;
+; Number of traversed subdomains                                               ; 0          ;
+; Number of negative cycles found                                              ; 2          ;
+; Number of BF edges checked                                                   ; 0          ;
+; Number of constraints in the constraint graph                                ; 5205848    ;
+; Number of locations disabled due to clock overuse                            ; 0          ;
+; Number of dont_touch nodes to prevent self clock transfers                   ; 0          ;
+; Number of cut edges extended for variable latency by zero                    ; 2472       ;
+; Number of cut edges extended for variable latency by one                     ; 933        ;
+; Number of cut edges extended for variable latency by two                     ; 157        ;
+; Number of cut edges extended for variable latency by three                   ; 138        ;
+; Number of cut edges extended for variable latency by four or more            ; 284        ;
+; Number of cut edges extended for variable latency already used               ; 0          ;
+; Number of sclr/ena slots that can't be used because only one retimable       ; 0          ;
+; Number of sclr/ena slots that must be retimed together                       ; 0          ;
+; Number of dynamic hold constraint calls made                                 ; 10         ;
+; Number of dynamic hold constraint call failures                              ; 10         ;
+; Number of dynamic hold constraints added                                     ; 5960       ;
+; Number of dynamic duplicate hold constraints skipped                         ; 0          ;
+; Number of dynamic hold clock conflict                                        ; 0          ;
+; Number of dynamic hold setup slack too small                                 ; 0          ;
+; Number of dynamic hold should already be fixed                               ; 0          ;
+; Number of dynamic hold fixed                                                 ; 0          ;
+; Number of setup constraints updated by setup constraints                     ; 4904       ;
+; Number of setup constraints updated by heuristic constraints                 ; 0          ;
+; Number of heuristic constraints updated by setup constraints                 ; 0          ;
+; Number of heuristic constraints updated by heuristic constraints             ; 1217       ;
+; Number of setup constraints not updated by setup constraints                 ; 3175       ;
+; Number of setup constraints not updated by heuristic constraints             ; 818        ;
+; Number of heuristic constraints not updated by setup constraints             ; 0          ;
+; Number of heuristic constraints not updated by heuristic constraints         ; 506        ;
+; Number of heuristic constraints looser than setup constraints                ; 638        ;
+; Number of heuristic constraints tighter than setup constraints               ; 226        ;
+; Number of failing heuristic constraints that appear on final critical chains ; 0          ;
+; Number of clock legality calls                                               ; 1          ;
+; Number of clock legality call failures                                       ; 0          ;
+; Number of power-up legality calls                                            ; 1          ;
+; Number of power-up legality call failures                                    ; 0          ;
+; Number of ALM registers with power-up CARE                                   ; 21960      ;
+; Maximum number of forward register moves over a dual graph node              ; 1          ;
+; Maximum number of backward register moves over a dual graph node             ; 1          ;
+; Fraction of relaxed nodes in BF                                              ; 0.000000   ;
+; RTM report generation time (seconds)                                         ; 1.550191   ;
+; Average retiming depth                                                       ; 1.233086   ;
+; Total retimer cpu time                                                       ; 425.529999 ;
+; Total retimer wall-clock time                                                ; 88.070534  ;
+; Total retimer giga instructions                                              ; 250.256744 ;
++------------------------------------------------------------------------------+------------+
+
+
++--------------------------------------------------+
+; Hyper-Retimer INI Usage                          ;
++------------------------------------------+-------+
+; Option                                   ; Usage ;
++------------------------------------------+-------+
+;                                          ;       ;
+; Internally Set INI's:                    ;       ;
+; dap_load_complete_state                  ; on    ;
+; dap_temperatures_between_timing_analyses ; 2     ;
+; qcu_vpr_cbe_placement_inner_num_mult     ; 2.0   ;
+; vpr_dap_high_effort_delay_budgets        ; on    ;
++------------------------------------------+-------+
+
+
++-----------------+
+; Retime Messages ;
++-----------------+
+Info (24087): The active revision settings file will be modified to remove errors. A backup is written to: /home/5iri/ia780i_type2_vortex/hardware_test_design/cxltyp2_ed.qsf.backup.
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_DUPLICATION" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_REGISTER_RETIMING" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Warning (125060): Assignment "PHYSICAL_SYNTHESIS_EFFORT" is no longer supported. The assignment in the Intel Quartus Prime Settings file (.qsf) will be ignored
+Info (20030): Parallel compilation is enabled and will use 24 of the 44 processors detected
+Info: *******************************************************************
+Info: Running Quartus Prime Fitter
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Processing started: Sun Jun 28 18:10:49 2026
+    Info: System process ID: 406595
+Info: Command: quartus_fit --read_settings_files=on --write_settings_files=off cxltyp2_ed -c cxltyp2_ed
+Info: qfit2_default_script.tcl version: #1
+Info: Project  = cxltyp2_ed
+Info: Revision = cxltyp2_ed
+Info (17966): Starting Hyper-Retimer operations.
+Info (17968): Completed Hyper-Retimer operations.
+Info (18821): Fitter Hyper-Retimer operations ending: elapsed time is 00:02:55
+Info: clock = _col79
+Info: number of internal_clk created = 1
+
+

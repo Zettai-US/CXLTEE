@@ -50,7 +50,8 @@ import tmp_cafu_csr0_cfg_pkg::*;
 module cafu_csr0_avmm_wrapper
     import cafu_common_pkg::*;
 #(
-   parameter T1IP_ENABLE              = 0 
+   parameter T1IP_ENABLE              = 0,
+   parameter VFIO_ONLY_ENABLE         = 0
 )
 
 (
@@ -86,7 +87,7 @@ module cafu_csr0_avmm_wrapper
   output logic [1:0]                awburst,
   output logic [2:0]                awprot,
   output logic [3:0]                awqos,
-  output logic [5:0]                awuser,
+  output logic [cafu_common_pkg::CAFU_AFU_AXI_AWUSER_WIDTH-1:0] awuser,
   output logic                      awvalid,
   output logic [3:0]                awcache,
   output logic [1:0]                awlock,
@@ -137,7 +138,7 @@ module cafu_csr0_avmm_wrapper
    input [511:0]                    rdata,
    input [1:0]                      rresp,
    input                            rlast,
-   input                            ruser,
+   input [cafu_common_pkg::CAFU_AFU_AXI_RUSER_WIDTH-1:0] ruser,
    input                            rvalid,
   output logic                      rready,
    
@@ -224,6 +225,9 @@ cafu_common_pkg::cafu_cfg_req_64bit_t                    treg_req_fifo;   //from
 cafu_common_pkg::cafu_cfg_ack_64bit_t                    treg_ack_fifo;   //from FIFO
  
 logic doe_poisoned_wr_err; 
+logic [31:0] ccv_afu_conf_base_addr_low_ext;
+
+assign ccv_afu_conf_base_addr_low_ext = {4'h0, ccv_afu_conf_base_addr_low};
 
    ccv_afu_csr_avmm_slave ccv_afu_csr_avmm_slave_inst(
        .clk                 (csr_avmm_clk),
@@ -268,7 +272,8 @@ ccv_afu_cdc_fifo ccv_afu_cdc_fifo_inst (
 
 cafu_csr0_wrapper  
 #(
-  .T1IP_ENABLE            (T1IP_ENABLE        )
+  .T1IP_ENABLE            (T1IP_ENABLE        ),
+  .VFIO_ONLY_ENABLE       (VFIO_ONLY_ENABLE   )
 )
 inst_cafu_csr0_wrapper 
 (
@@ -375,13 +380,13 @@ inst_cafu_csr0_wrapper
   `ifndef ORIGINAL_CCV_AFU_MODE
  .cafu_csr0_conf_base_addr_high       ( ccv_afu_conf_base_addr_high       ),
  .cafu_csr0_conf_base_addr_high_valid ( ccv_afu_conf_base_addr_high_valid ),
- .cafu_csr0_conf_base_addr_low        ( ccv_afu_conf_base_addr_low        ),
+ .cafu_csr0_conf_base_addr_low        ( ccv_afu_conf_base_addr_low_ext    ),
  .cafu_csr0_conf_base_addr_low_valid  ( ccv_afu_conf_base_addr_low_valid  ),
 
   `else
  .ccv_afu_conf_base_addr_high       ( ccv_afu_conf_base_addr_high       ),
  .ccv_afu_conf_base_addr_high_valid ( ccv_afu_conf_base_addr_high_valid ),
- .ccv_afu_conf_base_addr_low        ( ccv_afu_conf_base_addr_low        ),
+ .ccv_afu_conf_base_addr_low        ( ccv_afu_conf_base_addr_low_ext    ),
  .ccv_afu_conf_base_addr_low_valid  ( ccv_afu_conf_base_addr_low_valid  ),
   `endif
   
@@ -440,6 +445,3 @@ inst_cafu_csr0_wrapper
 
 
 endmodule
-
-
-

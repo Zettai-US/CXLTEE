@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deploy
+ date="2026.08.11.18:14:36"
+ outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint/">
+ <perimeter>
+  <parameter
+     name="AUTO_GENERATION_ID"
+     type="Integer"
+     defaultValue="0"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_UNIQUE_ID"
+     type="String"
+     defaultValue=""
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE_FAMILY"
+     type="String"
+     defaultValue="Agilex 7"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE"
+     type="String"
+     defaultValue="AGIB023R18A1E2VR0"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_DEVICE_SPEEDGRADE"
+     type="String"
+     defaultValue="2"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_BOARD"
+     type="String"
+     defaultValue="default"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CLK_CLOCK_RATE"
+     type="Long"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CLK_CLOCK_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <parameter
+     name="AUTO_CLK_RESET_DOMAIN"
+     type="Integer"
+     defaultValue="-1"
+     onHdl="0"
+     affectsHdl="1" />
+  <interface name="clk" kind="clock" start="0">
+   <property name="clockRate" value="0" />
+   <property name="externallyDriven" value="false" />
+   <property name="ptfSchematicName" value="" />
+   <port name="clk" direction="input" role="clk" width="1" />
+  </interface>
+  <interface name="reset" kind="reset" start="0">
+   <property name="associatedClock" value="clk" />
+   <property name="synchronousEdges" value="DEASSERT" />
+   <port name="reset" direction="input" role="reset" width="1" />
+  </interface>
+  <interface name="command" kind="avalon_streaming" start="0">
+   <property name="associatedClock" value="clk" />
+   <property name="associatedReset" value="reset" />
+   <property name="beatsPerCycle" value="1" />
+   <property name="dataBitsPerSymbol" value="32" />
+   <property name="emptyWithinPacket" value="false" />
+   <property name="errorDescriptor" value="" />
+   <property name="firstSymbolInHighOrderBits" value="true" />
+   <property name="highOrderSymbolAtMSB" value="false" />
+   <property name="maxChannel" value="0" />
+   <property name="packetDescription" value="" />
+   <property name="prSafe" value="false" />
+   <property name="readyAllowance" value="0" />
+   <property name="readyLatency" value="0" />
+   <property name="symbolsPerBeat" value="1" />
+   <port name="command_ready" direction="output" role="ready" width="1" />
+   <port name="command_valid" direction="input" role="valid" width="1" />
+   <port name="command_data" direction="input" role="data" width="32" />
+   <port
+       name="command_startofpacket"
+       direction="input"
+       role="startofpacket"
+       width="1" />
+   <port
+       name="command_endofpacket"
+       direction="input"
+       role="endofpacket"
+       width="1" />
+  </interface>
+  <interface name="command_status" kind="conduit" start="0">
+   <property name="associatedClock" value="clk" />
+   <property name="associatedReset" value="reset" />
+   <property name="prSafe" value="false" />
+   <port name="command_invalid" direction="output" role="invalid" width="1" />
+  </interface>
+  <interface name="response" kind="avalon_streaming" start="1">
+   <property name="associatedClock" value="clk" />
+   <property name="associatedReset" value="reset" />
+   <property name="beatsPerCycle" value="1" />
+   <property name="dataBitsPerSymbol" value="32" />
+   <property name="emptyWithinPacket" value="false" />
+   <property name="errorDescriptor" value="" />
+   <property name="firstSymbolInHighOrderBits" value="true" />
+   <property name="highOrderSymbolAtMSB" value="false" />
+   <property name="maxChannel" value="0" />
+   <property name="packetDescription" value="" />
+   <property name="prSafe" value="false" />
+   <property name="readyAllowance" value="0" />
+   <property name="readyLatency" value="0" />
+   <property name="symbolsPerBeat" value="1" />
+   <port name="response_ready" direction="input" role="ready" width="1" />
+   <port name="response_valid" direction="output" role="valid" width="1" />
+   <port name="response_data" direction="output" role="data" width="32" />
+   <port
+       name="response_startofpacket"
+       direction="output"
+       role="startofpacket"
+       width="1" />
+   <port
+       name="response_endofpacket"
+       direction="output"
+       role="endofpacket"
+       width="1" />
+  </interface>
+ </perimeter>
+ <entity
+   kind="sdm_mailbox_hw_sdm_endpoint"
+   version="1.0"
+   name="sdm_mailbox_hw_sdm_endpoint">
+  <parameter name="AUTO_CLK_CLOCK_RATE" value="-1" />
+  <parameter name="AUTO_GENERATION_ID" value="0" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
+  <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
+  <parameter name="AUTO_BOARD" value="default" />
+  <parameter name="AUTO_CLK_RESET_DOMAIN" value="-1" />
+  <parameter name="AUTO_CLK_CLOCK_DOMAIN" value="-1" />
+  <parameter name="AUTO_UNIQUE_ID" value="" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
+  <generatedFiles>
+   <file
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint/synth/sdm_mailbox_hw_sdm_endpoint.v"
+       attributes="CONTAINS_INLINE_CONFIGURATION" />
+  </generatedFiles>
+  <childGeneratedFiles>
+   <file
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint/synth/sdm_mailbox_hw_sdm_endpoint.v"
+       attributes="CONTAINS_INLINE_CONFIGURATION" />
+  </childGeneratedFiles>
+  <sourceFiles>
+   <file
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint.ip" />
+  </sourceFiles>
+  <childSourceFiles>
+   <file
+       path="/opt/altera_pro/25.1/ip/altera/sld/core/endpoint_wrappers/altera_config_stream_endpoint_hw.tcl" />
+  </childSourceFiles>
+  <messages>
+   <message level="Info" culprit="sdm_mailbox_hw_sdm_endpoint">"Generating: sdm_mailbox_hw_sdm_endpoint"</message>
+   <message level="Info" culprit="sdm_mailbox_hw_sdm_endpoint">"Generating: altera_config_stream_endpoint_wrapper"</message>
+  </messages>
+ </entity>
+ <entity
+   kind="altera_config_stream_endpoint"
+   version="19.2.0"
+   name="altera_config_stream_endpoint_wrapper">
+  <generatedFiles>
+   <file
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint/altera_config_stream_endpoint_1920/synth/altera_config_stream_endpoint_wrapper.sv"
+       attributes="" />
+  </generatedFiles>
+  <childGeneratedFiles>
+   <file
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_sdm_endpoint/altera_config_stream_endpoint_1920/synth/altera_config_stream_endpoint_wrapper.sv"
+       attributes="" />
+  </childGeneratedFiles>
+  <sourceFiles>
+   <file
+       path="/opt/altera_pro/25.1/ip/altera/sld/core/endpoint_wrappers/altera_config_stream_endpoint_hw.tcl" />
+  </sourceFiles>
+  <childSourceFiles/>
+  <instantiator instantiator="sdm_mailbox_hw_sdm_endpoint" as="sdm_endpoint" />
+  <messages>
+   <message level="Info" culprit="sdm_mailbox_hw_sdm_endpoint">"Generating: altera_config_stream_endpoint_wrapper"</message>
+  </messages>
+ </entity>
+</deploy>

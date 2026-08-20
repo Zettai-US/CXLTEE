@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2025.09.15.12:30:30"
- outputDirectory="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/">
+ date="2026.05.13.07:38:41"
+ outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/">
  <perimeter>
   <parameter
      name="AUTO_GENERATION_ID"
@@ -48,28 +48,28 @@
  </perimeter>
  <entity kind="intel_reset_release" version="1.0" name="intel_reset_release">
   <parameter name="AUTO_GENERATION_ID" value="0" />
-  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E1V" />
+  <parameter name="AUTO_DEVICE" value="AGIB023R18A1E2VR0" />
   <parameter name="AUTO_DEVICE_FAMILY" value="Agilex 7" />
   <parameter name="AUTO_BOARD" value="default" />
   <parameter name="AUTO_UNIQUE_ID" value="" />
-  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="1" />
+  <parameter name="AUTO_DEVICE_SPEEDGRADE" value="2" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/synth/intel_reset_release.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/synth/intel_reset_release.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/synth/intel_reset_release.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/synth/intel_reset_release.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release.ip" />
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release.ip" />
   </sourceFiles>
   <childSourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/pgm/altera_s10_user_rst_clkgate/altera_s10_user_rst_clkgate_hw.tcl" />
+       path="/opt/altera_pro/25.1/ip/altera/pgm/altera_s10_user_rst_clkgate/altera_s10_user_rst_clkgate_hw.tcl" />
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="intel_reset_release">"Generating: intel_reset_release"</message>
@@ -85,23 +85,23 @@
   <parameter name="outputType" value="Conduit Interface" />
   <generatedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate.sv"
        attributes="TOP_LEVEL_FILE" />
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate_fm.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate_fm.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate.sv"
        attributes="TOP_LEVEL_FILE" />
    <file
-       path="/tmp/alt0346_2011223127210310732.dir/0001_intel_rtile_cxl_top_0_gen/hardware_test_design/common/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate_fm.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/intel_reset_release/intel_reset_release/altera_s10_user_rst_clkgate_1948/synth/altera_s10_user_rst_clkgate_fm.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
   </childGeneratedFiles>
   <sourceFiles>
    <file
-       path="/home/steve/opt/unionfs/alt_25_1/ip/altera/pgm/altera_s10_user_rst_clkgate/altera_s10_user_rst_clkgate_hw.tcl" />
+       path="/opt/altera_pro/25.1/ip/altera/pgm/altera_s10_user_rst_clkgate/altera_s10_user_rst_clkgate_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
   <instantiator instantiator="intel_reset_release" as="s10_user_rst_clkgate_0" />

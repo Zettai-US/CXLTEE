@@ -14,24 +14,24 @@ package cxl_memuring_pkg;
     // Global Parameters
     // ============================================================================
 
-    parameter int SQE_SIZE_BYTES = 256;          // Submission queue entry size
-    parameter int CQE_SIZE_BYTES = 64;           // Completion queue entry size
-    parameter int MAX_SQ_ENTRIES = 256;          // Maximum SQ depth
-    parameter int MAX_CQ_ENTRIES = 256;          // Maximum CQ depth
-    parameter int MAX_OUTSTANDING_OPS = 16;      // Max concurrent operations
-    parameter int PREFETCH_DEPTH = 8;            // Speculative prefetch depth
+    localparam int SQE_SIZE_BYTES = 256;          // Submission queue entry size
+    localparam int CQE_SIZE_BYTES = 64;           // Completion queue entry size
+    localparam int MAX_SQ_ENTRIES = 256;          // Maximum SQ depth
+    localparam int MAX_CQ_ENTRIES = 256;          // Maximum CQ depth
+    localparam int MAX_OUTSTANDING_OPS = 16;      // Max concurrent operations
+    localparam int PREFETCH_DEPTH = 8;            // Speculative prefetch depth
 
     // Address widths
-    parameter int PHYS_ADDR_WIDTH = 52;          // CXL physical address width
-    parameter int AXI_ADDR_WIDTH = 64;           // AXI address (zero-extended)
-    parameter int AXI_DATA_WIDTH = 512;          // AXI data width (64 bytes)
-    parameter int AXI_ID_WIDTH = 12;             // AXI transaction ID width
+    localparam int PHYS_ADDR_WIDTH = 52;          // CXL physical address width
+    localparam int AXI_ADDR_WIDTH = 64;           // AXI address (zero-extended)
+    localparam int AXI_DATA_WIDTH = 512;          // AXI data width (64 bytes)
+    localparam int AXI_ID_WIDTH = 12;             // AXI transaction ID width
 
     // BAR sizes
-    parameter longint BAR0_SIZE = 4096;          // CSR space (4KB)
-    parameter longint BAR1_SIZE = 65536;         // SQ window (64KB)
-    parameter longint BAR2_SIZE = 16384;         // CQ window (16KB)
-    parameter longint BAR3_SIZE = 1048576;       // Loader window (1MB)
+    localparam longint BAR0_SIZE = 4096;          // CSR space (4KB)
+    localparam longint BAR1_SIZE = 65536;         // SQ window (64KB)
+    localparam longint BAR2_SIZE = 16384;         // CQ window (16KB)
+    localparam longint BAR3_SIZE = 1048576;       // Loader window (1MB)
 
     // ============================================================================
     // Opcode Definitions

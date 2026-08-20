@@ -104,6 +104,8 @@ module hdm_record_encrypt #(
     logic scrub_active;
     logic scrub_return_ready;
     logic zeroize_seen;
+    (* preserve, dont_merge,
+       altera_attribute = "-name MAX_FANOUT 64" *)
     logic zeroize_request;
     logic zeroize_armed;
 

@@ -49,7 +49,7 @@ module ghash4_lookahead (
     logic         data_start;
     logic         lane_zeroize;
     (* preserve, dont_merge,
-       altera_attribute = "-name DONT_RETIME ON; -name MAX_FANOUT 96" *)
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 96" *)
     logic [3:0] lane_zeroize_q;
     logic [3:0]   lane_start;
     logic [3:0]   lane_ready;

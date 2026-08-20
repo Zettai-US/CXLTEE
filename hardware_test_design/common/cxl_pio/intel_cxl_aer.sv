@@ -111,7 +111,7 @@ module intel_cxl_aer (
     logic           ca_eop;
     logic           ca_hvalid;
     logic           ca_dvalid;
-    logic [128:0]   ca_hdr;
+    logic [127:0]   ca_hdr;
     logic [255:0]   ca_data;
 
     logic [31:0]    rx_prefix_sel;
@@ -124,7 +124,7 @@ assign Mem_Wr_tlp = (rx_header_reorder[127:125]==3'b010 || rx_header_reorder[127
 assign Mem_Rd_tlp = (rx_header_reorder[127:125]==3'b000 || rx_header_reorder[127:125]==3'b001) && (rx_header_reorder[124:120] == 5'h0);
 assign AER_gen = rx_header_reorder[105:96] > 'h8;
 assign aer_fifo_wr_en = AER_gen & rx_hvalid ;
-assign aer_fifo_din = {rx_prefix,rx_header_reorder};
+assign aer_fifo_din = {rx_prefix[11:0],rx_header_reorder};
 
 //form CA tlp
 assign rx_b0_dw  = rx_header_reorder[127:96]; 

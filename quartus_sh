@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export QUARTUS_ROOTDIR_OVERRIDE=/opt/altera_pro/25.1/quartus
+exec /opt/altera_pro/25.1/quartus/bin/quartus_sh "$@"

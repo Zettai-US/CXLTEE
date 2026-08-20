@@ -272,7 +272,7 @@ begin
 	default_config_rx_st_bar_o                  <=  ed_rx_st_bar_i;
 	default_config_rx_st_eop_o                  <=  ed_rx_st_eop_i;
 	default_config_rx_st_header_o               <=  ed_rx_st_header_i;
-	default_config_rx_st_payload_o              <=  ed_rx_st_payload_i; 
+	default_config_rx_st_payload_o              <=  ed_rx_st_payload_i[255:0];
 	default_config_rx_st_sop_o                  <=  ed_rx_st_sop_i;
 	default_config_rx_st_hvalid_o               <=  ed_rx_st_hvalid_i;
 	default_config_rx_st_dvalid_o               <=  ed_rx_st_dvalid_i;
@@ -296,7 +296,7 @@ begin
 	default_config_rx_st_bar_o                  <=  ed_rx_st_bar_i;
 	default_config_rx_st_eop_o                  <=  ed_rx_st_eop_i;
 	default_config_rx_st_header_o               <=  ed_rx_st_header_i;
-	default_config_rx_st_payload_o              <=  ed_rx_st_payload_i; 
+	default_config_rx_st_payload_o              <=  ed_rx_st_payload_i[255:0];
 	default_config_rx_st_sop_o                  <=  ed_rx_st_sop_i;
 	default_config_rx_st_hvalid_o               <=  ed_rx_st_hvalid_i;
 	default_config_rx_st_dvalid_o               <=  ed_rx_st_dvalid_i;
@@ -355,7 +355,7 @@ begin
 	     default_config_rx_st_bar_o                 <=    ed_rx_st_bar_i;                          
 	     default_config_rx_st_eop_o                 <=    ed_rx_st_eop_i;      
 	     default_config_rx_st_header_o              <=    ed_rx_st_header_i;   
-	     default_config_rx_st_payload_o             <=    ed_rx_st_payload_i;  
+	     default_config_rx_st_payload_o             <=    ed_rx_st_payload_i[255:0];
 	     default_config_rx_st_sop_o                 <=    ed_rx_st_sop_i;      
 	     default_config_rx_st_hvalid_o              <=    ed_rx_st_hvalid_i;   
 	     default_config_rx_st_dvalid_o              <=    ed_rx_st_dvalid_i;   
@@ -391,7 +391,7 @@ begin
 	     pio_rx_st_bar_o                 <=    ed_rx_st_bar_i;                          
 	     pio_rx_st_eop_o                 <=    ed_rx_st_eop_i;      
 	     pio_rx_st_header_o              <=    ed_rx_st_header_i;   
-	     pio_rx_st_payload_o             <=    ed_rx_st_payload_i;  
+	     pio_rx_st_payload_o             <=    ed_rx_st_payload_i[255:0];
 	     pio_rx_st_sop_o                 <=    ed_rx_st_sop_i;      
 	     pio_rx_st_hvalid_o              <=    ed_rx_st_hvalid_i;   
 	     pio_rx_st_dvalid_o              <=    ed_rx_st_dvalid_i;   

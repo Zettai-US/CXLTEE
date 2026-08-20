@@ -1,0 +1,37 @@
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TOOL_NAME "QsysPrimePro"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TOOL_VERSION "25.1"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TOOL_ENV "QsysPrimePro"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TOOL_VENDOR_NAME "Intel Corporation"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TOP_LEVEL_COMPONENT_NAME "altera_config_stream_endpoint"
+set_global_assignment -library "sdm_mailbox_hw_sdm_endpoint" -name SOPCINFO_FILE [file join $::quartus(qip_path) "sdm_mailbox_hw_sdm_endpoint.sopcinfo"]
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name SLD_INFO "QSYS_NAME sdm_mailbox_hw_sdm_endpoint HAS_SOPCINFO 1 GENERATION_ID 0"
+set_global_assignment -library "sdm_mailbox_hw_sdm_endpoint" -name MISC_FILE [file join $::quartus(qip_path) "sdm_mailbox_hw_sdm_endpoint.cmp"]
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_TARGETED_DEVICE_FAMILY "Agilex 7"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_GENERATED_DEVICE_FAMILY "{Agilex 7}"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_QSYS_MODE "STANDALONE"
+set_global_assignment -name SYNTHESIS_ONLY_QIP ON
+set_global_assignment -library "sdm_mailbox_hw_sdm_endpoint" -name MISC_FILE [file join $::quartus(qip_path) "../sdm_mailbox_hw_sdm_endpoint.ip"]
+
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_NAME "YWx0ZXJhX2NvbmZpZ19zdHJlYW1fZW5kcG9pbnRfd3JhcHBlcg=="
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_DISPLAY_NAME "SW50ZWwgRlBHQSBDb25maWcgU3RyZWFtIEVuZHBvaW50"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_REPORT_HIERARCHY "Off"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_INTERNAL "On"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_AUTHOR "SW50ZWwgQ29ycG9yYXRpb24="
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_VERSION "MTkuMi4w"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_COMPONENT_GROUP "VmVyaWZpY2F0aW9uL0RlYnVnICYgUGVyZm9ybWFuY2U="
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_NAME "c2RtX21haWxib3hfaHdfc2RtX2VuZHBvaW50"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_DISPLAY_NAME "c3lzdGVt"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_REPORT_HIERARCHY "On"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_INTERNAL "Off"
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_AUTHOR "SW50ZWwgQ29ycG9yYXRpb24="
+set_global_assignment -entity "sdm_mailbox_hw_sdm_endpoint" -library "sdm_mailbox_hw_sdm_endpoint" -name IP_COMPONENT_VERSION "MS4w"
+
+
+set_global_assignment -library "altera_config_stream_endpoint_1920" -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) "altera_config_stream_endpoint_1920/synth/altera_config_stream_endpoint_wrapper.sv"]
+set_global_assignment -library "sdm_mailbox_hw_sdm_endpoint" -name VERILOG_FILE [file join $::quartus(qip_path) "synth/sdm_mailbox_hw_sdm_endpoint.v"]
+
+
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_TOOL_NAME "altera_config_stream_endpoint"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_TOOL_VERSION "19.2.0"
+set_global_assignment -entity "altera_config_stream_endpoint_wrapper" -library "altera_config_stream_endpoint_1920" -name IP_TOOL_ENV "QsysPrimePro"
+

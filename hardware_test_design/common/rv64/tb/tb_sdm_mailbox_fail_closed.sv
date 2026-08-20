@@ -18,7 +18,10 @@ module tb_sdm_mailbox_fail_closed;
         .avmm_readdata(prod_readdata), .avmm_readdatavalid(prod_valid),
         .avmm_waitrequest(prod_wait), .irq_irq(prod_irq)
     );
-    sdm_mailbox #(.ALLOW_INSECURE_SIMULATION(1)) sim (
+    sdm_mailbox #(
+        .ALLOW_SIMULATION_MODEL(1),
+        .SIM_IDCODE(32'h1234_abcd)
+    ) sim (
         .clk_clk(clk), .reset_reset(reset), .avmm_address(address),
         .avmm_write(write), .avmm_read(read), .avmm_writedata(writedata),
         .avmm_readdata(sim_readdata), .avmm_readdatavalid(sim_valid),
@@ -34,22 +37,45 @@ module tb_sdm_mailbox_fail_closed;
         address = 0; write = 0; read = 0; writedata = 0;
         repeat (2) @(negedge clk);
         reset = 0;
-        @(negedge clk); address = 3; read = 1;
+        @(negedge clk); address = 2; read = 1;
         @(negedge clk); read = 0;
-        check(prod_valid && prod_readdata == 32'h2 &&
+        check(prod_valid && prod_readdata == 0 &&
               !prod_wait && !prod_irq && !sim_wait && !sim_irq,
-              "production default reports entropy unavailable");
+              "production shim advertises no command FIFO space");
+        @(negedge clk); address = 6; read = 1;
+        @(negedge clk); read = 0;
+        check(prod_valid && prod_readdata == 0,
+              "production shim never fabricates an SDM response");
 
-        @(negedge clk); address = 0; writedata = 32'h10; write = 1;
+        @(negedge clk); address = 2; read = 1;
+        @(negedge clk); read = 0;
+        check(sim_valid && sim_readdata == 1,
+              "simulation model exposes one command slot");
+
+        // Header-only GET_IDCODE request: write the command header to CMD_EOP.
+        @(negedge clk); address = 1; writedata = 32'h10; write = 1;
         @(negedge clk); write = 0;
-        repeat (5) @(negedge clk);
-        address = 3; read = 1;
+        repeat (2) @(negedge clk);
+        address = 6; read = 1;
         @(negedge clk); read = 0;
-        check(sim_valid && sim_readdata[0] && !sim_readdata[1],
-              "simulation-only model completes explicit random command");
-        @(negedge clk); address = 4; read = 1;
+        check(sim_valid && sim_readdata == 32'h0000_0009,
+              "response FIFO reports header SOP and two words");
+
+        @(negedge clk); address = 5; read = 1;
         @(negedge clk); read = 0;
-        check(sim_readdata != 0, "simulation-only model returns a test word");
+        check(sim_valid && sim_readdata == 32'h0000_1000,
+              "simulation response header reports one payload word");
+        @(negedge clk); address = 6; read = 1;
+        @(negedge clk); read = 0;
+        check(sim_readdata == 32'h0000_0006,
+              "response FIFO marks IDCODE payload as EOP");
+        @(negedge clk); address = 5; read = 1;
+        @(negedge clk); read = 0;
+        check(sim_valid && sim_readdata == 32'h1234_abcd,
+              "simulation model returns only the configured test IDCODE");
+        @(negedge clk); address = 6; read = 1;
+        @(negedge clk); read = 0;
+        check(sim_readdata == 0, "reading EOP drains the response FIFO");
 
         $display("ALL sdm_mailbox fail-closed TESTS PASSED");
         $finish;

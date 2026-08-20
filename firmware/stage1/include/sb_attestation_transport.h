@@ -3,7 +3,8 @@
 
 #include <stdint.h>
 
-#define SB_ATTEST_MAX_MESSAGE          3840u
+#define SB_ATTEST_FRAME_BYTES          3840u
+#define SB_ATTEST_MAX_MESSAGE          8192u
 
 /* Rocket view: reads are H2D, writes are D2H. */
 #define SB_ATTEST_RX_LEN               0x0f00u
@@ -11,11 +12,19 @@
 #define SB_ATTEST_RX_CONSUME           0x0f10u
 #define SB_ATTEST_TX_LEN               0x0f18u
 #define SB_ATTEST_TX_SUBMIT            0x0f20u
+#define SB_ATTEST_RX_OFFSET            0x0f28u
+#define SB_ATTEST_RX_TOTAL             0x0f30u
+#define SB_ATTEST_RX_FLAGS             0x0f38u
+#define SB_ATTEST_TX_OFFSET            0x0f40u
+#define SB_ATTEST_TX_TOTAL             0x0f48u
+#define SB_ATTEST_TX_FLAGS             0x0f50u
 #define SB_ATTEST_STATUS               0x0ff0u
 
 #define SB_ATTEST_STATUS_H2D_PENDING   (UINT64_C(1) << 0)
 #define SB_ATTEST_STATUS_D2H_PENDING   (UINT64_C(1) << 1)
 #define SB_ATTEST_STATUS_ERROR         (UINT64_C(1) << 2)
+#define SB_ATTEST_FRAME_FIRST          (UINT64_C(1) << 0)
+#define SB_ATTEST_FRAME_LAST           (UINT64_C(1) << 1)
 
 typedef uint64_t (*sb_attestation_read64_fn)(void *ctx, uint32_t offset);
 typedef void (*sb_attestation_write64_fn)(void *ctx, uint32_t offset,
@@ -56,5 +65,25 @@ sb_attestation_result_t sb_attestation_send_recv(
     uint32_t request_len,
     uint8_t *response,
     uint32_t *response_len);
+
+/* Responder-side primitives deliberately split receive from send: protocol
+ * logic must inspect the request before it can construct its response. */
+sb_attestation_result_t sb_attestation_receive(
+    const sb_attestation_transport_t *transport,
+    uint8_t *request,
+    uint32_t *request_len);
+
+sb_attestation_result_t sb_attestation_send(
+    const sb_attestation_transport_t *transport,
+    const uint8_t *response,
+    uint32_t response_len);
+
+/* Compatibility convenience for callers with an already-computed response. */
+sb_attestation_result_t sb_attestation_recv_send(
+    const sb_attestation_transport_t *transport,
+    uint8_t *request,
+    uint32_t *request_len,
+    const uint8_t *response,
+    uint32_t response_len);
 
 #endif

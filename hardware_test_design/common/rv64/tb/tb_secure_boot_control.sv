@@ -19,6 +19,7 @@ module tb_secure_boot_control;
     logic [7:0] mmio_addr = '0;
     logic [31:0] mmio_wdata = '0;
     logic [31:0] mmio_rdata;
+    logic root_of_trust_ready = 1'b0;
     logic runtime_measurement_valid = 1'b0;
     logic iopmp_locked = 1'b0;
     logic debug_policy_ok = 1'b0;
@@ -45,6 +46,7 @@ module tb_secure_boot_control;
         .mmio_addr(mmio_addr),
         .mmio_wdata(mmio_wdata),
         .mmio_rdata(mmio_rdata),
+        .root_of_trust_ready(root_of_trust_ready),
         .runtime_measurement_valid(runtime_measurement_valid),
         .iopmp_locked(iopmp_locked),
         .debug_policy_ok(debug_policy_ok),
@@ -71,6 +73,7 @@ module tb_secure_boot_control;
         mmio_wr_en = 1'b0;
         mmio_addr = '0;
         mmio_wdata = '0;
+        root_of_trust_ready = 1'b0;
         runtime_measurement_valid = 1'b0;
         iopmp_locked = 1'b0;
         debug_policy_ok = 1'b0;
@@ -136,17 +139,31 @@ module tb_secure_boot_control;
         $display("PASS: error CSR is read-only");
 
         mmio_write(BOOT_COMMAND, 32'h0000_0001);
+        expect_state(STAGE1_RUNNING,
+                     "Stage 1 starts while SDM evidence is still unqualified");
+        mmio_read(BOOT_STATUS, value);
+        if (value != 32'h0000_0001 || !zeroize ||
+            control_plane_enable || bulk_data_enable || runtime_exec_enable)
+            $fatal(1, "pre-attestation Stage 1 status mismatch: %08x", value);
+        $display("PASS: Stage 1 can attest SDM while all admission stays closed");
+        mmio_write(BOOT_COMMAND, 32'h0000_0002);
+        expect_state(RUNTIME_VERIFY,
+                     "BEGIN_VERIFY does not require a pre-existing root");
+
+        reset_dut();
+        mmio_write(BOOT_COMMAND, 32'h0000_0001);
         expect_state(STAGE1_RUNNING, "ENTER_STAGE1 crosses MMIO exactly once");
         mmio_write(BOOT_COMMAND, 32'h0000_0002);
         expect_state(RUNTIME_VERIFY, "BEGIN_VERIFY crosses MMIO exactly once");
 
+        root_of_trust_ready = 1'b1;
         runtime_measurement_valid = 1'b1;
         iopmp_locked = 1'b1;
         debug_policy_ok = 1'b1;
         mmio_write(BOOT_COMMAND, 32'h0000_0003);
         expect_state(POLICY_LOCKED, "RUNTIME_VERIFIED crosses MMIO");
         mmio_read(BOOT_STATUS, value);
-        if (value !== 32'h0000_0014)
+        if (value !== 32'h0000_0016)
             $fatal(1, "POLICY_LOCKED status mismatch: %08x", value);
         if (!control_plane_enable || bulk_data_enable ||
             !runtime_exec_enable || zeroize)
@@ -159,12 +176,32 @@ module tb_secure_boot_control;
         tick();
         expect_state(RUN, "ready policy enters RUN");
         mmio_read(BOOT_STATUS, value);
-        if (value !== 32'h0000_001c)
+        if (value !== 32'h0000_001e)
             $fatal(1, "RUN status mismatch: %08x", value);
         if (!control_plane_enable || !bulk_data_enable ||
             !runtime_exec_enable || zeroize)
             $fatal(1, "direct RUN outputs disagree with status CSR");
         $display("PASS: RUN status exposes bulk admission");
+
+        root_of_trust_ready = 1'b0;
+        #1;
+        if (control_plane_enable || bulk_data_enable || runtime_exec_enable)
+            $fatal(1, "SDM root loss did not remove admission immediately");
+        tick();
+        expect_state(FAIL_STOP, "SDM root loss is visible through MMIO state");
+
+        reset_dut();
+        mmio_write(BOOT_COMMAND, 32'h0000_0001);
+        mmio_write(BOOT_COMMAND, 32'h0000_0002);
+        root_of_trust_ready = 1'b1;
+        runtime_measurement_valid = 1'b1;
+        iopmp_locked = 1'b1;
+        debug_policy_ok = 1'b1;
+        mmio_write(BOOT_COMMAND, 32'h0000_0003);
+        attestation_authorized = 1'b1;
+        keys_valid = 1'b1;
+        session_ready = 1'b1;
+        tick();
 
         keys_valid = 1'b0;
         #1;

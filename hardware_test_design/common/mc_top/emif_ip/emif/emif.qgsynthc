@@ -7842,7 +7842,7 @@
           </parameter>
           <parameter>
             <name>PHY_FPGA_SPEEDGRADE_GUI</name>
-            <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+            <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
           </parameter>
           <parameter>
             <name>PHY_HPS_ENABLE_EARLY_RELEASE</name>
@@ -8914,7 +8914,7 @@
           </parameter>
           <parameter>
             <name>PHY_TARGET_SPEEDGRADE</name>
-            <value>E1V</value>
+            <value>E2V</value>
           </parameter>
           <parameter>
             <name>PHY_USER_PERIODIC_OCT_RECAL_ENUM</name>
@@ -9346,11 +9346,11 @@
           </parameter>
           <parameter>
             <name>SYS_INFO_DEVICE</name>
-            <value>AGIB023R18A1E1V</value>
+            <value>AGIB023R18A1E2VR0</value>
           </parameter>
           <parameter>
             <name>SYS_INFO_DEVICE_DIE_REVISIONS</name>
-            <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+            <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
           </parameter>
           <parameter>
             <name>SYS_INFO_DEVICE_FAMILY</name>
@@ -9362,7 +9362,7 @@
           </parameter>
           <parameter>
             <name>SYS_INFO_DEVICE_SPEEDGRADE</name>
-            <value>1</value>
+            <value>2</value>
           </parameter>
           <parameter>
             <name>SYS_INFO_DEVICE_TEMPERATURE_GRADE</name>
@@ -9385,7 +9385,7 @@
         <className>altera_emif_fm</className>
         <version>2.7.7</version>
         <name>emif</name>
-        <uniqueName>emif_altera_emif_fm_277_ybkgfay</uniqueName>
+        <uniqueName>emif_altera_emif_fm_277_kzvn24q</uniqueName>
         <nonce>0</nonce>
         <incidentConnections></incidentConnections>
         <path>emif.emif</path>
@@ -18033,7 +18033,7 @@
               </parameter>
               <parameter>
                 <name>PHY_FPGA_SPEEDGRADE_GUI</name>
-                <value>E1V (ES3) - change device under 'View'-&gt;'Device Family'</value>
+                <value>E2V (ES3) - change device under 'View'-&gt;'Device Family'</value>
               </parameter>
               <parameter>
                 <name>PHY_HMC_CLK_RATIO</name>
@@ -19113,7 +19113,7 @@
               </parameter>
               <parameter>
                 <name>PHY_TARGET_SPEEDGRADE</name>
-                <value>E1V</value>
+                <value>E2V</value>
               </parameter>
               <parameter>
                 <name>PHY_USERMODE_OCT</name>
@@ -25133,11 +25133,11 @@
               </parameter>
               <parameter>
                 <name>SYS_INFO_DEVICE</name>
-                <value>AGIB023R18A1E1V</value>
+                <value>AGIB023R18A1E2VR0</value>
               </parameter>
               <parameter>
                 <name>SYS_INFO_DEVICE_DIE_REVISIONS</name>
-                <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+                <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
               </parameter>
               <parameter>
                 <name>SYS_INFO_DEVICE_FAMILY</name>
@@ -25149,7 +25149,7 @@
               </parameter>
               <parameter>
                 <name>SYS_INFO_DEVICE_SPEEDGRADE</name>
-                <value>1</value>
+                <value>2</value>
               </parameter>
               <parameter>
                 <name>SYS_INFO_DEVICE_TEMPERATURE_GRADE</name>
@@ -25744,7 +25744,7 @@
             <className>altera_emif_arch_fm</className>
             <version>19.1</version>
             <name>arch</name>
-            <uniqueName>emif_altera_emif_arch_fm_191_gs4kwha</uniqueName>
+            <uniqueName>emif_altera_emif_arch_fm_191_zuusooa</uniqueName>
             <nonce>0</nonce>
             <incidentConnections></incidentConnections>
             <path>emif.emif.arch</path>

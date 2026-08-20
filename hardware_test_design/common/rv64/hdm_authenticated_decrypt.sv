@@ -102,6 +102,8 @@ module hdm_authenticated_decrypt #(
     logic cipher_scrub_active;
     logic cipher_scrub_done;
     logic zeroize_seen;
+    (* preserve, dont_merge,
+       altera_attribute = "-name MAX_FANOUT 64" *)
     logic zeroize_request;
     logic zeroize_armed;
     logic zeroize_work_pending;

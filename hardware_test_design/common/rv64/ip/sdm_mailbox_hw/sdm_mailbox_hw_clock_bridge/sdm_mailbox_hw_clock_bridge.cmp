@@ -1,0 +1,7 @@
+	component sdm_mailbox_hw_clock_bridge is
+		port (
+			in_clk  : in  std_logic := 'X'; -- clk
+			out_clk : out std_logic         -- clk
+		);
+	end component sdm_mailbox_hw_clock_bridge;
+

@@ -49,7 +49,8 @@ import ccv_afu_pkg::*;
 
 module cafu_csr0_wrapper   // ccv_afu_wrapper
   `ifndef INTEL_ONLY_CXLIPDEV  // This mode is not intended for customer use and may result in unexpected behaviour if set.
-          #( parameter T1IP_ENABLE = 0 )
+          #( parameter T1IP_ENABLE = 0,
+             parameter VFIO_ONLY_ENABLE = 0 )
   `endif
 (
   // Clocks
@@ -875,13 +876,14 @@ mwae_top   inst_mwae_top
   .mbox_ram_dout
   );
  
-    assign POR_DVSEC_FBCAP_HDR2.mem_capable     = 1'b1;
+    assign POR_DVSEC_FBCAP_HDR2.mem_capable     = VFIO_ONLY_ENABLE ? 1'b0 : 1'b1;
     assign new_CDAT_0_In                        = cafu_common_pkg::CAFU_TYPE2_CDAT_0; // CDAT Length
     assign new_CDAT_1_In                        = cafu_common_pkg::CAFU_TYPE2_CDAT_1; // CDAT Checksum and Revision
 
   // DOE CDAT POR Value assignments
   // Cast strap values to CxlDeviceType_e type
-  assign cxl_dev_type_mb = cafu_common_pkg::cafu_csr0_CxlDeviceType_e'({POR_DVSEC_FBCAP_HDR2.mem_capable, 1'b1}); // {mem_capable, cache_capable} Type 1 and 2 devices cache_capable = 1'b1
+  assign cxl_dev_type_mb = VFIO_ONLY_ENABLE ? cafu_common_pkg::CAFU_INV_TYPE_DEV :
+      cafu_common_pkg::cafu_csr0_CxlDeviceType_e'({POR_DVSEC_FBCAP_HDR2.mem_capable, 1'b1}); // {mem_capable, cache_capable}
 
   always_ff @(posedge rtl_clk)
   begin
@@ -945,8 +947,8 @@ mwae_top   inst_mwae_top
      endgenerate 
 
      //DVSEC_FBLOCK 
-     assign POR_DVSEC_FBLOCK.cache_size_unit               = 4'h1;
-     assign POR_DVSEC_FBLOCK.cache_size                    = 8'h2; 
+     assign POR_DVSEC_FBLOCK.cache_size_unit               = VFIO_ONLY_ENABLE ? 4'h0 : 4'h1;
+     assign POR_DVSEC_FBLOCK.cache_size                    = VFIO_ONLY_ENABLE ? 8'h0 : 8'h2;
      //DVSEC_HDR1 
      assign POR_DVSEC_HDR1.dvsec_revision                  = 4'h1;
      assign POR_DVSEC_HDR1.dvsec_vendor_id                 = 16'h1E98;
@@ -955,8 +957,8 @@ mwae_top   inst_mwae_top
      assign POR_DVSEC_FBCAP_HDR2.cxl_reset_mem_clr_capable = 1'b0;
      assign POR_DVSEC_FBCAP_HDR2.cxl_reset_timeout         = 3'b010;
      assign POR_DVSEC_FBCAP_HDR2.pm_init_comp_capable      = 1'b1;
-     assign POR_DVSEC_FBCAP_HDR2.cache_wb_and_inv_capable  = 1'b1;
-     assign POR_DVSEC_FBCAP_HDR2.cache_capable             = 1'b1;
+     assign POR_DVSEC_FBCAP_HDR2.cache_wb_and_inv_capable  = VFIO_ONLY_ENABLE ? 1'b0 : 1'b1;
+     assign POR_DVSEC_FBCAP_HDR2.cache_capable             = VFIO_ONLY_ENABLE ? 1'b0 : 1'b1;
 
      //----------------------------------------------------------
      // BBS_MC_STATUS - Memory Controller Status
@@ -1381,4 +1383,3 @@ mwae_top   inst_mwae_top
 `endif
 
 endmodule
-

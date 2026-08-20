@@ -12,14 +12,14 @@
 
 
 package intel_cxl_pio_parameters;
-    parameter ENABLE_ONLY_DEFAULT_CONFIG= 0;
-    parameter ENABLE_ONLY_PIO           = 0;
-    parameter ENABLE_BOTH_DEFAULT_CONFIG_PIO = 1;
-    parameter PFNUM_WIDTH               = 3;
-    parameter VFNUM_WIDTH               = 12;
-    parameter DATA_WIDTH                = 1024;
-    parameter BAM_DATAWIDTH             = DATA_WIDTH;
-    parameter DEVICE_FAMILY             = "Agilex";
+    localparam ENABLE_ONLY_DEFAULT_CONFIG= 0;
+    localparam ENABLE_ONLY_PIO           = 0;
+    localparam ENABLE_BOTH_DEFAULT_CONFIG_PIO = 1;
+    localparam PFNUM_WIDTH               = 3;
+    localparam VFNUM_WIDTH               = 12;
+    localparam DATA_WIDTH                = 1024;
+    localparam BAM_DATAWIDTH             = DATA_WIDTH;
+    localparam DEVICE_FAMILY             = "Agilex";
     //parameter CXL_IO_DWIDTH = 256; // Data width for each channel
     //parameter CXL_IO_PWIDTH = 32;  // Prefix Width
     //parameter CXL_IO_CHWIDTH = 1;  // Prefix Width

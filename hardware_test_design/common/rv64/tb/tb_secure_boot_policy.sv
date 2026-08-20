@@ -16,6 +16,7 @@ module tb_secure_boot_policy;
     logic rst_n = 1'b0;
     logic cmd_valid = 1'b0;
     logic [7:0] cmd = '0;
+    logic root_of_trust_ready = 1'b0;
     logic runtime_measurement_valid = 1'b0;
     logic iopmp_locked = 1'b0;
     logic debug_policy_ok = 1'b0;
@@ -40,6 +41,7 @@ module tb_secure_boot_policy;
         .rst_n(rst_n),
         .cmd_valid(cmd_valid),
         .cmd(cmd),
+        .root_of_trust_ready(root_of_trust_ready),
         .runtime_measurement_valid(runtime_measurement_valid),
         .iopmp_locked(iopmp_locked),
         .debug_policy_ok(debug_policy_ok),
@@ -65,6 +67,7 @@ module tb_secure_boot_policy;
         rst_n = 1'b0;
         cmd_valid = 1'b0;
         cmd = '0;
+        root_of_trust_ready = 1'b0;
         runtime_measurement_valid = 1'b0;
         iopmp_locked = 1'b0;
         debug_policy_ok = 1'b0;
@@ -105,6 +108,7 @@ module tb_secure_boot_policy;
         expect_state(STAGE1_RUNNING, "ENTER_STAGE1 advances once");
         command(BEGIN_VERIFY);
         expect_state(RUNTIME_VERIFY, "BEGIN_VERIFY advances once");
+        root_of_trust_ready = 1'b1;
         runtime_measurement_valid = 1'b1;
         iopmp_locked = 1'b1;
         debug_policy_ok = 1'b1;
@@ -122,6 +126,18 @@ module tb_secure_boot_policy;
         expect_state(FAIL_STOP, "invalid reset command fails closed");
         command(ENTER_STAGE1);
         expect_state(FAIL_STOP, "FAIL_STOP is sticky");
+
+        reset_dut();
+        command(ENTER_STAGE1);
+        expect_state(STAGE1_RUNNING,
+                     "Stage 1 may run before SDM evidence is qualified");
+        expect_no_admission("pre-attestation Stage 1 keeps admission closed");
+        if (!zeroize)
+            $fatal(1, "pre-attestation Stage 1 released zeroization");
+        command(BEGIN_VERIFY);
+        expect_state(RUNTIME_VERIFY,
+                     "runtime verification may begin before root commit");
+        expect_no_admission("runtime verification keeps admission closed");
 
         reset_dut();
         command(ENTER_STAGE1);
@@ -181,6 +197,14 @@ module tb_secure_boot_policy;
             $fatal(1, "IOPMP lock loss did not deny immediately");
         tick();
         expect_state(FAIL_STOP, "IOPMP lock loss fails closed");
+
+        reset_dut();
+        reach_policy_locked();
+        root_of_trust_ready = 1'b0;
+        #1;
+        expect_no_admission("SDM root loss removes all admission immediately");
+        tick();
+        expect_state(FAIL_STOP, "SDM root loss after boot fails closed");
 
         $display("ALL secure_boot_policy TESTS PASSED");
         $finish;

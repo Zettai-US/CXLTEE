@@ -174,7 +174,7 @@ logic [641:0] p_tlp_fifo_dout;
 logic p_tlp_fifo_rreq;
 logic p_tlp_fifo_wreq;
 logic p_tlp_fifo_empty;
-logic [2:0] p_tlp_fifo_count;
+logic [3:0] p_tlp_fifo_count;
 logic p_tlp_fifo_full;
 logic p_tlp_fifo_almost_full;
 
@@ -320,7 +320,7 @@ assign dc_tlp_fifo_din = {default_config_txc_valid,default_config_txc_header};
 
 
 assign cpl_tlp_fifo_wreq = np_ca_rx_hvalid ? 1'b1 : pio_txc_valid;
-assign cpl_tlp_fifo_din  = np_ca_rx_hvalid ? {np_ca_rx_hvalid,np_ca_rx_header,256'h0} : {pio_txc_valid,pio_txc_header,pio_txc_payload};
+assign cpl_tlp_fifo_din  = np_ca_rx_hvalid ? {np_ca_rx_header, 256'h0} : {pio_txc_header, pio_txc_payload};
 
     scfifo cpl_tlp
       (

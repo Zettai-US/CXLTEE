@@ -306,7 +306,7 @@ logic [63:0]  tlp8_data;
 logic [511:0] tlp_data_fifo_out;
 logic [63:0]  tlp_data_strobe_fifo_out;
 logic [9:0]   tlp_tag_fifo_out;
-logic [6:0]   tlp_length_fifo_out;
+logic [9:0]   tlp_length_fifo_out;
 logic [659:0] axi_wr_tlp_fifo_wr_data;
 logic [659:0] axi_wr_tlp_fifo_rd_data;
 logic [659:0] axi_wr_tlp_fifo_rd_data_f;
@@ -342,6 +342,7 @@ logic         wr_last_i;
 
 assign axi_awready = awready;
 assign axi_wready  = wready;
+assign tx_st_passthrough = 1'b0;
 
 localparam MIN_HDR_CRDT_REQ = 'd3;
 localparam MIN_DATA_CRDT_REQ = 'd12;

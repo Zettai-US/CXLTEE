@@ -93,6 +93,20 @@ module tb_hdm_secure_record_translator;
         else begin $display("FAIL: %s", name); errors++; end
     endtask
 
+    function automatic logic k1_round_keys_erased;
+        k1_round_keys_erased = 1'b1;
+        for (int round_index = 0; round_index < 15; round_index++)
+            k1_round_keys_erased &=
+                (dut.u_decrypt.u_k1_decrypt.round_keys[round_index] == '0);
+    endfunction
+
+    function automatic logic k2_round_keys_erased;
+        k2_round_keys_erased = 1'b1;
+        for (int round_index = 0; round_index < 15; round_index++)
+            k2_round_keys_erased &=
+                (dut.u_encrypt.u_k2_encrypt.round_keys[round_index] == '0);
+    endfunction
+
     task automatic seed_release_gate_word(
         input word_index_t word_index,
         input logic [63:0] word_data,
@@ -576,8 +590,9 @@ module tb_hdm_secure_record_translator;
 
         // A key-valid withdrawal is the fail-closed lifecycle event delivered
         // by the session CDC on revoke.  It must synchronously make the
-        // translator unavailable and erase expanded AES key material; reset
-        // is not an acceptable prerequisite for session revocation.
+        // translator unavailable immediately and erase expanded AES key
+        // material within the fixed 15-cycle scrub bound; reset is not an
+        // acceptable prerequisite for session revocation.
         @(negedge clk);
         session_valid = 1'b0;
         session_revoke = 1'b1;
@@ -587,12 +602,19 @@ module tb_hdm_secure_record_translator;
         repeat (3) @(posedge clk);
         check("session revoke withdraws translator readiness", !session_ready);
         check("session revoke blocks new record ingress", !in_ready);
-        check("session revoke erases K1 expanded state",
-              !dut.u_decrypt.u_k1_decrypt.key_expanded &&
-              dut.u_decrypt.u_k1_decrypt.round_keys[0] == '0);
-        check("session revoke erases K2 expanded state",
-              !dut.u_encrypt.u_k2_encrypt.key_expanded &&
-              dut.u_encrypt.u_k2_encrypt.round_keys[0] == '0);
+        check("session revoke invalidates K1 expanded state immediately",
+              !dut.u_decrypt.u_k1_decrypt.key_expanded);
+        check("session revoke invalidates K2 expanded state immediately",
+              !dut.u_encrypt.u_k2_encrypt.key_expanded);
+        // The translator registers the raw lifecycle event before each child
+        // presents its local zeroize_request to AES.  The AES-local contract
+        // is 15 cycles; allow the already-checked integration latency here.
+        repeat (15) @(posedge clk);
+        #1;
+        check("session revoke erases K1 schedule by cycle 15",
+              k1_round_keys_erased());
+        check("session revoke erases K2 schedule by cycle 15",
+              k2_round_keys_erased());
 
         reset_configure();
         send_input(1);
@@ -643,12 +665,16 @@ module tb_hdm_secure_record_translator;
         @(posedge clk); @(negedge clk); session_revoke = 1'b0;
         repeat (3) @(posedge clk);
         check("output-phase revoke leaves session closed", !session_ready);
-        check("output-phase revoke erases K1 schedule",
-              !dut.u_decrypt.u_k1_decrypt.key_expanded &&
-              dut.u_decrypt.u_k1_decrypt.round_keys[0] == '0);
-        check("output-phase revoke erases K2 schedule",
-              !dut.u_encrypt.u_k2_encrypt.key_expanded &&
-              dut.u_encrypt.u_k2_encrypt.round_keys[0] == '0);
+        check("output-phase revoke invalidates K1 immediately",
+              !dut.u_decrypt.u_k1_decrypt.key_expanded);
+        check("output-phase revoke invalidates K2 immediately",
+              !dut.u_encrypt.u_k2_encrypt.key_expanded);
+        repeat (15) @(posedge clk);
+        #1;
+        check("output-phase revoke erases K1 schedule by cycle 15",
+              k1_round_keys_erased());
+        check("output-phase revoke erases K2 schedule by cycle 15",
+              k2_round_keys_erased());
         out_ready = 1'b1;
 
         if (errors == 0) begin

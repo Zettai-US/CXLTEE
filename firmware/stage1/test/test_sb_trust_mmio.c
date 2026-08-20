@@ -7,6 +7,11 @@ _Static_assert(SB_TRUST_IOPMP_CONTROL == 0x184u, "IOPMP control drift");
 _Static_assert(SB_TRUST_IOPMP_COMMAND == 0x19cu, "IOPMP command drift");
 _Static_assert(SB_TRUST_KEY_WORD0 == 0x200u, "key staging offset drift");
 _Static_assert(SB_TRUST_KEY_COMMAND == 0x220u, "key command drift");
+_Static_assert(SB_TRUST_KEY_STATUS == 0x224u, "key status drift");
+_Static_assert(SB_TRUST_KDF_EMK_WORD0 == 0x240u, "KDF staging drift");
+_Static_assert(SB_TRUST_KDF_COMMAND == 0x260u, "KDF command drift");
+_Static_assert(SB_TRUST_KDF_STATUS == 0x264u, "KDF status drift");
+_Static_assert(SB_TRUST_KDF_GENERATION == 0x268u, "KDF generation drift");
 
 int main(void)
 {

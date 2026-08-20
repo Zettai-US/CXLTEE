@@ -1,0 +1,9 @@
+# Host and RV64 build outputs
+/kat_*
+/interop_*
+/fuzz_*
+/mkseed
+/build-rv64/
+/corpus/
+/*.o
+/*.a
