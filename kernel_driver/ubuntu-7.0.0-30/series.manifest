@@ -1,0 +1,117 @@
+# Reproducible provenance for the Ubuntu 7.0.0-30 CXL Type-2 source bundle.
+
+[live-target]
+uname_r=7.0.0-30-generic
+version_signature=Ubuntu 7.0.0-30.30-generic 7.0.12
+version_signature_sha256=6ba329707a3d20fa23db9f596626b3c50e2daf4c575a4023d15e77723694d0c8
+kbuild_tree=/usr/src/linux-headers-7.0.0-30-generic
+kbuild_abi_release=7.0.0-30-generic
+kbuild_abi_release_sha256=f8729a14c7b820fd051590d8f687160b3039f06f3f61c9a222d791b34cfc6755
+module_symvers_sha256=88ec24bc876cce4c2d7947424f964e5b2a76011801288209bd96539647bee4ba
+
+[target-hardware]
+pci_functions=0000:15:00.0,0000:15:00.1
+pci_identity=8086:0ddb
+pci_class=1200 (Processing accelerators)
+sysfs_upstream=/sys/devices/pci0000:14/0000:14:08.0
+previously_validated_rch_parent_uid=3
+
+[official-baseline]
+source_revision=linux-source-7.0.0=7.0.0-30.30
+upstream_base=7.0.12
+origin=Ubuntu
+archive_uri=http://us.archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-source-7.0.0_7.0.0-30.30_all.deb
+archive_filename=linux-source-7.0.0_7.0.0-30.30_all.deb
+archive_size=192576344
+archive_sha256=cc4a1eb27b03bf384293f203fb7a59850008038d4af4fee77c5e4b6b8e7700aa
+embedded_tarball=usr/src/linux-source-7.0.0/linux-source-7.0.0.tar.bz2
+embedded_tarball_sha256=cea5e1397e6b96e867a672ef09494c5931bf3b75af780a0ea803dfa5f26e051f
+acquisition=apt-get download linux-source-7.0.0=7.0.0-30.30
+
+[official-baseline-file-sha256]
+39f30fa7f79c0eb5bb57f9f8169a959a03386d6fef3f1e7e2665b105ae0ca536  drivers/cxl/Kconfig
+20c2bb78517e3fcbac0a56f529bece314fcbc91f85a269f49a2bede6f2965c98  drivers/cxl/Makefile
+2e29dfc14b062cba7bf62a54c52d2e1af1afdf4f98d85ad913dd59728012b5dc  drivers/cxl/acpi.c
+ccfb6ba52f0128d1c9ac4e84cc006c3fc45abfc78dbbc173d0ef219461cccd68  drivers/cxl/core/Makefile
+4ef4e87c45b6fa1d2fb492d733d194a5ba98efb1ffff19c54cd0a40e8c48d532  drivers/cxl/core/atl.c
+96b8d8531293085f09d1d3ee4ea02f69c41a248e356e759dd8f9ae2f7152c546  drivers/cxl/core/cdat.c
+1cffe40c57b16acaa0b507bb10965883948337ffc689f2c95ea765b76d06cfab  drivers/cxl/core/core.h
+31b3f034792a6a15d8dbc1410fb268b5763854d15eabfad79fd1f41fc1fe81b3  drivers/cxl/core/edac.c
+0c49c5ba69ebacad0ef09e1994ed25c36fa94220d99ff363c1272099b6bbe74d  drivers/cxl/core/features.c
+2a545b634d6f49bdb1114176bf446e1c708099b802e64439c9477965f30b3837  drivers/cxl/core/hdm.c
+d9e87acd70b48b46fda18ebdcb4b48adfc656fff1f71f06130af805907119cde  drivers/cxl/core/mbox.c
+4802a0dbc3f76450cb7e098a52d6e218c2b2ec2d4406c6a213d1576c86d845fa  drivers/cxl/core/mce.c
+ba6174f06784c67d976cb67199d23356bfa8b3d727c2e206a308ad2adfd648fd  drivers/cxl/core/mce.h
+3b7419aa7a1feb4d9cbca1c42c2f51bd674a22d9effeb4cf31ca1952a876b117  drivers/cxl/core/memdev.c
+28161139fa8ecaa59e48cff83d8f159109240cf2395befcd983434f755aafc74  drivers/cxl/core/pci.c
+521e71f25cbaf7ec14077788ef17ad1ea14dff18b07ae6cceb50ec107aa699b3  drivers/cxl/core/pmem.c
+6854e624857700bce3b38ad7bb97a73fad9b1de30a42fe888239b55db2defb6a  drivers/cxl/core/pmu.c
+910ff3c96eca1086c3360250579e54bbde0f80da2890d03b7c7f45d671d77914  drivers/cxl/core/port.c
+2706101ca021caa33553964c69d787e3b2595eaddcf06991d4ed926814201fcb  drivers/cxl/core/ras.c
+1dce3985179884f72d28ff3d69fa2387f939b8bb52d3ef6e06f185746a561b6e  drivers/cxl/core/ras_rch.c
+770ae15f5a9b33805d92e04d06e05b5a14361b5059eae3bfd5b2c8e320c7f385  drivers/cxl/core/region.c
+c5d1b69b381ab0a5b6f0c272d7765879eaf9e864f173aa29f4aa77c447238940  drivers/cxl/core/regs.c
+f9b93d83a6bae1c0b6a6a45543a02cdafb319ae40fcd83645169ca1292ac92a9  drivers/cxl/core/suspend.c
+c4a312e19d647ff07f80d8b9e4f33aad4056607438e7a20aba7127f5754c7f68  drivers/cxl/core/trace.c
+07d01357518542b85b7ab1186ed19f298d5dbc5df0d06f87922bede6549617e6  drivers/cxl/core/trace.h
+7a3e3b4c4cd04a6e28962a8091527999f69ecda5127b426cac76e290a1d415de  drivers/cxl/cxl.h
+cdd99598340bf04cb85d90288112cafd6bd134c2d1e4da89f097c87e0b27c939  drivers/cxl/cxlmem.h
+f321a365074be0c332d887a98a25a3238b1c30166f5784cff77132eb3ed767f6  drivers/cxl/cxlpci.h
+fb1fee256372e31e241b99bb6cfb55ce1a316390ef3bfa423dfb61256b6da070  drivers/cxl/mem.c
+e8c0b104687170c3b3a9c2dd0083e312e2b11a3f02d533666dfe46b60f5c9ae1  drivers/cxl/pci.c
+19029da11ffb768e38e6aa9050c151f68000cdb32435098e73879b442e43cc09  drivers/cxl/pmem.c
+d96725d82a7ae7c9b1f6b4b416672ddef9dad433d0a379e379d350ede52f048b  drivers/cxl/pmu.h
+eae66fa3fbbe4e9775a62117462c44f812a36435e51310b58c0042e082dddee2  drivers/cxl/port.c
+fb1374e4d30b855b811e93bbfda95d7475cfcce9e926de74c884dfa25db50c02  drivers/cxl/security.c
+1a7f78c0b1b608d3cdfae46a3ced0b0a2ef89e503a85c843bb3f999552a9f84f  include/uapi/linux/cxl_mem.h
+
+[custom-reference]
+tree=/home/victoryang00/cxl
+git_revision=e077b02212c9dfc35f42d94dc3aa3e1121f5d658
+git_describe=e077b0221-dirty
+kernel_release=6.18.0-rc5+
+role=behavioral reference only; never used as the unmodified baseline or as binary input
+
+[custom-dirty-reference-sha256]
+ffe822d8c4d226722c12122a870ff2a7db08fbe61d809496924b341595f6ff91  drivers/cxl/acpi.c
+efd0f59fc8a1e083d67256332df278f059dd3352dd1a95c527ba40d381cd6c3f  drivers/cxl/core/hdm.c
+b0e98054cc75f9c56c0377be8fe06b1aad3e58f917da1947faac4fc61f32855a  drivers/cxl/core/pci.c
+d04c1fa2a0985fbf052f69a9439f58f6ba2c100484ed682feb2c05fa8aa102e8  drivers/cxl/core/ras.c
+8c602e8acfd5f1bab74db8812c69026ec419ce62967eefcc7ae8e28e05d2467a  drivers/cxl/core/region.c
+c4f0065f743257b3f7040ade99261810732c037f4c6809e20d7cce8e49082b6b  drivers/cxl/cxl.h
+4cfe856d7d52d73da21dbe0469a1d42baa07a232d9852ad80c70c64f0f839c80  drivers/cxl/cxl_type2_accel.c
+71b2fe895aa7995ccc53c4543aad68a70275d462716661a28820e4fa319ae6f3  drivers/cxl/capcxl_identity.h
+065db16eeb50ea0bdd8328b3414cc03cb3beae443bfb501bd00276c9384d0fb9  drivers/dax/cxl.c
+
+[custom-committed-reference-sha256]
+d5e2e44f4bb7b08004d16c34eed1fcefa50b3780f01aa8c48509e20c0b29b704  drivers/cxl/core/port.c
+f434027c0f5335e64655ae0e8627164988a65d85037c340fa608845f29c9a163  drivers/cxl/cache.c
+5ca7f1bd071519ec33ba80381baf077b14bd79bc1fe7863b4fa514addf30d420  drivers/cxl/cxlcache.h
+d69bed7c23acb2df10a42b38303571f4b67b354b4806b0f2405802469f4ceedc  drivers/cxl/Makefile
+f954701175d516ff7422bb0650ac2977cea010c42a4bf90bf1c51ba0bc86ae98  drivers/cxl/Kconfig
+
+[ported-change-rationale]
+01=Start from every official Ubuntu 7.0 CXL core source and private header; do not copy a 6.18 source file wholesale.
+02=Add a 7.0-native 8086:0ddb PF0-only Type-2 probe; VFs and every non-PF0 function, including PF1, return -ENODEV before PCI enable so another driver may bind.
+03=Retain the CXL_DEVTYPE_CLASSMEM state created by Linux 7 because cxl_mem callbacks convert and dereference cxl_memdev_state; initialize its mailbox synchronization and install an explicit unsupported transport before registration; Type-2 decoder targeting comes from committed HDM control and the DEVMEM root window, not an incompatible callback class.
+04=Before any component HDM write or CXL.mem enable, require the exact requested HPA range to equal a paired synthetic Type-2 RAM root decoder/resource targeting the endpoint's populated RCH root dport; pin the port, root, decoder, and root-host devices behind a managed supplier link, revalidate under cxl_rwsem.region before programming and immediately before enable, and hold the region lock for write continuously across every HDM mutation and rollback readback.
+05=Preserve allow_uncommitted_hdm default false; its explicit debug fallback requires a valid ACTIVE DVSEC range whose base and size exactly match the requested mapping, requires decoder 0 and the HDM global enable fully reset, and is never forced.
+06=Keep synthetic CFMWS opt-in with rch_hpa_size default zero; require the full HPA aperture to be firmware soft-reserved and disjoint from System RAM, and gate the rch_parent_uid topology repair alias to a tagged x1 Type-2 RCD topology.
+07=Create Type-2 regions from DEVMEM root decoders, expose RAM-region lifecycle attributes for Type-2 windows, and select root/switch decoders by HPA, target type, and the effective RCD dport.
+08=Provide cxl_cache as the source-level dependency but reject enable_cache=1 because Linux 7.0 lacks the 6.18 snoop-filter and cache-ID topology infrastructure; the CXLTEE path uses CXL.mem.
+09=Limit the endpoint driver to PF0 CXL.mem lifecycle and HDM safety; no accelerator identity probe, CSR miscdevice, command engine, private accelerator ioctl, or PCI bus-master enable is part of this bundle.
+10=CapCXL dual-PF identity behavior, forced RAM reclassification, and the dirty drivers/dax/cxl.c policy change were inspected but intentionally excluded as unrelated to this FPGA probe.
+11=Leave PCI and Device DVSEC state untouched and decline binding in the disabled-by-default probe; PF0 never depends on an unowned PF1.
+12=Map the Linux-7.0 memory-device status block and require DVSEC ACTIVE, CXLMDEV_READY, and no fatal, firmware-halt, or reset-needed state before media_ready; pass a non-NULL attach callback so any cxl_mem/topology probe failure unregisters and unwinds.
+13=Track only HDM/global state changed by this driver; on failure or detach, clear CXL.mem, poll MEM_ACTIVE clear on every DVSEC range, restore and read back owned HDM/global state under cxl_rwsem.region write serialization, and only then release the durable topology references; retain the explicit references and critically report if either proof fails.
+14=Authenticate the exact Module.symvers SHA-256 from this manifest in both live and fixture preflight modes; nonempty mismatches fail closed.
+15=Keep the installed cxl_mem and cxl_pmem modules external and prove their imported modversion CRCs close against the disposable replacement-module build.
+16=Reject pre-enabled CXL.mem, prove every DVSEC range inactive again immediately before the first HDM write, derive the component decoder count from capability readback, and fail closed unless every decoder above decoder 0 has zero control, base, size, and skip state before enable.
+17=Export the existing cxl_rwsem only in the internal CXL namespace so the separate accelerator module uses the same region serialization as cxl_core; keep every pre-existing replacement export tuple and every installed cxl_mem/cxl_pmem imported CRC unchanged.
+18=Place all post-pin activation resources and cleanup actions in an explicit devres group; release it on every later probe failure and from PCI remove so CXL.mem disable, HDM rollback, and topology-reference release execute before the managed root-host supplier link can be removed by driver-core unbind cleanup.
+
+[module-set]
+replacement=cxl_core,cxl_port,cxl_acpi,cxl_cache,cxl_type2_accel
+external_existing_dependencies=cxl_mem,cxl_pmem
+abi_note=No exported 7.0 core type or prototype changed; the sole added export is the existing cxl_rwsem object in namespace CXL for shared region serialization. CXL_TYPE2_ACCEL depends on CXL_MEM, every stock export tuple remains exact, and the temporary compile proves imported-symbol CRC closure for the installed cxl_mem and cxl_pmem modules.
+load_status=no bundle module installed, inserted, removed, or reloaded; the pre-existing boot-safe cxl_type2_accel installation remains untouched and activation is outside Task 2
