@@ -2,6 +2,7 @@
 """Check the bounded Stage 0 and secure-boot control integration contract."""
 
 from pathlib import Path
+import re
 
 
 REQUIREMENTS = {
@@ -121,6 +122,68 @@ REQUIREMENTS = {
 }
 
 
+def instance_port_block(text: str, module: str, instance: str) -> str | None:
+    """Return one concrete instance's port list, including nested expressions."""
+    match = re.search(
+        rf"\b{re.escape(module)}\s+{re.escape(instance)}\s*\(", text
+    )
+    if match is None:
+        return None
+    start = match.end() - 1
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == "(":
+            depth += 1
+        elif text[index] == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:index]
+    return None
+
+
+def macro_branches(
+    text: str, macro: str, anchor: int, require_else: bool = True
+) -> tuple[str, str] | None:
+    """Return the direct ifdef and else bodies that contain ``anchor``."""
+    directives = list(re.finditer(
+        r"(?m)^[ \t]*`(?P<kind>ifdef|ifndef|else|endif)\b"
+        r"(?:[ \t]+(?P<macro>[A-Za-z_]\w*))?",
+        text,
+    ))
+    for start_index in range(len(directives) - 1, -1, -1):
+        start = directives[start_index]
+        if (start.start() >= anchor or start.group("kind") != "ifdef" or
+                start.group("macro") != macro):
+            continue
+        depth = 1
+        else_directive = None
+        for directive in directives[start_index + 1:]:
+            kind = directive.group("kind")
+            if kind in ("ifdef", "ifndef"):
+                depth += 1
+            elif kind == "endif":
+                depth -= 1
+                if depth == 0:
+                    if anchor < directive.start() and (
+                        else_directive is not None or not require_else
+                    ):
+                        true_end = (directive.start() if else_directive is None
+                                    else else_directive.start())
+                        false_branch = ("" if else_directive is None else
+                                        text[else_directive.end():directive.start()])
+                        return text[start.end():true_end], false_branch
+                    break
+            elif kind == "else" and depth == 1:
+                else_directive = directive
+    return None
+
+
+def port_is(block: str, port: str, expression: str) -> bool:
+    return re.search(
+        rf"\.{re.escape(port)}\s*\(\s*{re.escape(expression)}\s*\)", block
+    ) is not None
+
+
 def main() -> int:
     missing = []
     for filename, needles in REQUIREMENTS.items():
@@ -231,34 +294,63 @@ def main() -> int:
     ):
         if needle not in wrapper:
             missing.append(f"{wrapper_path}: missing bridge contract {needle!r}")
-    if "{ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL{5'b11110}}" in wrapper:
+    wrapper_mc_status = wrapper.find("assign mc_status")
+    wrapper_branches = macro_branches(
+        wrapper, "DRAM_DISABLE", wrapper_mc_status, require_else=False
+    )
+    if wrapper_branches is None:
         missing.append(
-            f"{wrapper_path}: fabricated DRAM_DISABLE training-ready status"
+            f"{wrapper_path}: missing DRAM_DISABLE mc_status forwarding branch"
         )
+    else:
+        external_branch, _ = wrapper_branches
+        mc_status_assignments = re.findall(
+            r"\bassign\s+mc_status\s*=\s*([^;]+);", external_branch
+        )
+        if (len(mc_status_assignments) != 1 or
+                re.sub(r"\s+", "", mc_status_assignments[0]) !=
+                "external_mc_status"):
+            missing.append(
+                f"{wrapper_path}: DRAM_DISABLE mc_status must directly forward "
+                "external_mc_status without fabricated readiness"
+            )
 
     fpga_top_path = Path("hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv")
     fpga_top = fpga_top_path.read_text(encoding="utf-8")
-    selection = fpga_top.find(".use_external_mc_status")
-    selection_ifdef = fpga_top.rfind("`ifdef DRAM_DISABLE", 0, selection)
-    selection_endif = fpga_top.find("`endif", selection)
-    if (selection < 0 or selection_ifdef < 0 or selection_endif < 0 or
-            ".mc_sr_status_ipclk              (mc_status)" not in fpga_top or
-            ".use_external_mc_status             (1'b1)" not in
-            fpga_top[selection_ifdef:selection_endif] or
-            ".external_mc_status                 (mc_status)" not in
-            fpga_top[selection_ifdef:selection_endif]):
+    mc_top_ports = instance_port_block(fpga_top, "mc_top", "u_mc_top")
+    if mc_top_ports is None or not port_is(
+        mc_top_ports, "mc_sr_status_ipclk", "mc_status"
+    ):
         missing.append(
-            f"{fpga_top_path}: DRAM_DISABLE does not select direct mc_status"
+            f"{fpga_top_path}: u_mc_top does not drive mc_status"
         )
-    if (fpga_top.count(".use_external_mc_status") != 2 or
-            ".use_external_mc_status             (1'b0)" not in
-            fpga_top[selection:selection_endif] or
-            ".external_mc_status                 ('0)" not in
-            fpga_top[selection:selection_endif]):
+    wrapper_ports = instance_port_block(
+        fpga_top, "ed_top_wrapper_typ2", "ed_top_wrapper_typ2_inst"
+    )
+    wrapper_selection = -1 if wrapper_ports is None else wrapper_ports.find(
+        ".use_external_mc_status"
+    )
+    top_branches = None if wrapper_ports is None else macro_branches(
+        wrapper_ports, "DRAM_DISABLE", wrapper_selection
+    )
+    if top_branches is None:
         missing.append(
-            f"{fpga_top_path}: external mc_status is not selected only under "
-            "DRAM_DISABLE"
+            f"{fpga_top_path}: wrapper status selection lacks DRAM_DISABLE "
+            "and else branches"
         )
+    else:
+        external_branch, local_branch = top_branches
+        if (not port_is(
+                external_branch, "use_external_mc_status", "1'b1"
+            ) or not port_is(
+                external_branch, "external_mc_status", "mc_status"
+            ) or not port_is(
+                local_branch, "use_external_mc_status", "1'b0"
+            ) or not port_is(local_branch, "external_mc_status", "'0")):
+            missing.append(
+                f"{fpga_top_path}: external mc_status is not selected only "
+                "under DRAM_DISABLE"
+            )
 
     for stale_assignment in (
         "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge.ip",
