@@ -272,8 +272,9 @@ module tb_cxltee_axi_admission_gate;
         for (int beat = 0; beat < 3; beat++) begin
             #1;
             check(s_rvalid && s_rid == 4'h7 && s_rdata == 0 &&
-                  s_rresp == 2'b11 && s_rlast == (beat == 2),
-                  "denied read synthesizes exact DECERR burst");
+                  s_rresp == 2'b00 && s_rlast == (beat == 2) &&
+                  !m_arvalid,
+                  "pre-session read synthesizes zero-filled OKAY burst locally");
             @(negedge clk);
         end
         check(!read_busy, "denied read retires after final beat");
