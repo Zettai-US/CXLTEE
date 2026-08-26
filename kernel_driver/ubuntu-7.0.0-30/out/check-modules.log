@@ -1,0 +1,9 @@
+CHECK: exact five-module set and SHA-256 manifest
+  vermagic: 7.0.0-30-generic SMP preempt mod_unload modversions
+  cxl_mem shared imports: 12/12
+  cxl_pmem shared imports: 14/14
+CHECK: cxl_rwsem namespace/CRC and replacement export closure
+CHECK: bundle-local depmod resolution and approved undefined symbols
+CHECK: module parameter types and ELF-encoded safe defaults
+PASS: module artifact contract
+NOT INSTALLED / NOT LOADED

@@ -1,0 +1,1 @@
+COMMAND: depmod -b <candidate>/depmod-tree 7.0.0-30-generic

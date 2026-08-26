@@ -180,7 +180,8 @@ class SourceBundleTests(unittest.TestCase):
 
         self.assertNotRegex(
             driver,
-            r"(?i)tmatmul|TMM1|miscdevice|misc_register|pci_set_master|0x1c0000",
+            r"(?i)tmatmul|TMM1|miscdevice|misc_register|pci_set_master|"
+            r"(?:unlocked_|compat_)?ioctl|0x1c0000",
         )
         self.assertNotIn("drivers/cxl/tmatmul_identity.h", manifest)
         self.assertNotIn("TMM1 behavior", manifest)

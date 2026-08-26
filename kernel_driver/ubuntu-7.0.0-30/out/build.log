@@ -1,0 +1,47 @@
+COMMAND: env -i PATH=/usr/bin:/bin:/usr/sbin LC_ALL=C CC=/usr/bin/x86_64-linux-gnu-gcc HOSTCC=/usr/bin/x86_64-linux-gnu-gcc LD=/usr/bin/ld HOSTLD=/usr/bin/ld KBUILD_BUILD_TIMESTAMP=@0 KBUILD_BUILD_USER=cxl-bundle KBUILD_BUILD_HOST=ubuntu7-builder KBUILD_BUILD_VERSION=1 SOURCE_DATE_EPOCH=0 make -C /usr/src/linux-headers-7.0.0-30-generic M=<fixed-clean-work>/src/drivers/cxl W=1 KBUILD_ABS_SRCTREE=0 KCFLAGS=<prefix-maps> -j1 modules
+  CC [M]  core/port.o
+  CC [M]  core/pmem.o
+  CC [M]  core/regs.o
+  CC [M]  core/memdev.o
+  CC [M]  core/mbox.o
+  CC [M]  core/pci.o
+  CC [M]  core/hdm.o
+  CC [M]  core/pmu.o
+  CC [M]  core/cdat.o
+  CC [M]  core/trace.o
+  CC [M]  core/region.o
+  CC [M]  core/mce.o
+  CC [M]  core/features.o
+  CC [M]  core/ras.o
+  CC [M]  core/ras_rch.o
+  CC [M]  core/atl.o
+  LD [M]  cxl_core.o
+  CC [M]  port.o
+  LD [M]  cxl_port.o
+  CC [M]  acpi.o
+  LD [M]  cxl_acpi.o
+  CC [M]  cache.o
+  LD [M]  cxl_cache.o
+  CC [M]  cxl_type2_accel.o
+  MODPOST Module.symvers
+  CC [M]  cxl_core.mod.o
+  CC [M]  .module-common.o
+  LD [M]  cxl_core.ko
+  BTF [M] cxl_core.ko
+Skipping BTF generation for cxl_core.ko due to unavailability of vmlinux
+  CC [M]  cxl_port.mod.o
+  LD [M]  cxl_port.ko
+  BTF [M] cxl_port.ko
+Skipping BTF generation for cxl_port.ko due to unavailability of vmlinux
+  CC [M]  cxl_acpi.mod.o
+  LD [M]  cxl_acpi.ko
+  BTF [M] cxl_acpi.ko
+Skipping BTF generation for cxl_acpi.ko due to unavailability of vmlinux
+  CC [M]  cxl_cache.mod.o
+  LD [M]  cxl_cache.ko
+  BTF [M] cxl_cache.ko
+Skipping BTF generation for cxl_cache.ko due to unavailability of vmlinux
+  CC [M]  cxl_type2_accel.mod.o
+  LD [M]  cxl_type2_accel.ko
+  BTF [M] cxl_type2_accel.ko
+Skipping BTF generation for cxl_type2_accel.ko due to unavailability of vmlinux

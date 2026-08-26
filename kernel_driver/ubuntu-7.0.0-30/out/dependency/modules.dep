@@ -1,0 +1,7 @@
+updates/cxl/cxl_type2_accel.ko: updates/cxl/cxl_cache.ko external/cxl_mem.ko.zst updates/cxl/cxl_port.ko updates/cxl/cxl_core.ko
+updates/cxl/cxl_acpi.ko: external/cxl_pmem.ko.zst updates/cxl/cxl_core.ko
+external/cxl_pmem.ko.zst: updates/cxl/cxl_core.ko
+updates/cxl/cxl_port.ko: updates/cxl/cxl_core.ko
+updates/cxl/cxl_cache.ko:
+external/cxl_mem.ko.zst: updates/cxl/cxl_port.ko updates/cxl/cxl_core.ko
+updates/cxl/cxl_core.ko:

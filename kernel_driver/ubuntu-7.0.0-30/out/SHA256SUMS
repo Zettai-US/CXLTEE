@@ -1,0 +1,5 @@
+b170b095e6062f649e2ef27dcf7453acd38f21900544c892836330ae2b195c4a  modules/7.0.0-30-generic/cxl_core.ko
+e821990f2740b77ee21e70ded80d44ca950e9e0730e926630937b2b7c5f28dd4  modules/7.0.0-30-generic/cxl_port.ko
+252d0c13199a2f4c283fc4c11494871ef7eca73a288678c79e0c83bf74d1aa29  modules/7.0.0-30-generic/cxl_acpi.ko
+d8b96e2a7a7ae516d8beba45c26036226e2dea98855d7d2491a1d3acf3281173  modules/7.0.0-30-generic/cxl_cache.ko
+9d5c4cbd866e1f26d88e5bd312a2711a934814e77ab66b25e775c153e675e658  modules/7.0.0-30-generic/cxl_type2_accel.ko
