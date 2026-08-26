@@ -2,8 +2,9 @@
 //
 // CXL-facing AWREADY/ARREADY depend only on local state. Every accepted address
 // is captured before a fixed-latency policy decision arrives. Admitted
-// transactions are then dispatched from those registers; denied transactions
-// are drained locally and completed with DECERR. One read and one write may be
+// transactions are then dispatched from those registers; denied reads are
+// completed locally with zero-filled OKAY responses, while denied writes are
+// drained locally and completed with DECERR. One read and one write may be
 // outstanding, preserving transaction-boundary policy atomicity without a
 // combinational policy/downstream-ready feedback path into the CXL hard IP.
 `timescale 1ns/1ps
@@ -117,6 +118,7 @@ module cxltee_axi_admission_gate #(
     output logic                      write_busy,
     output logic                      read_busy
 );
+    localparam logic [1:0] AXI_OKAY   = 2'b00;
     localparam logic [1:0] AXI_DECERR = 2'b11;
 
     typedef enum logic [2:0] {
@@ -205,7 +207,7 @@ module cxltee_axi_admission_gate #(
                       (read_admitted ? m_rvalid : 1'b1);
     assign s_rid = read_admitted ? m_rid : arid_q;
     assign s_rdata = read_admitted ? m_rdata : '0;
-    assign s_rresp = read_admitted ? m_rresp : AXI_DECERR;
+    assign s_rresp = read_admitted ? m_rresp : AXI_OKAY;
     assign s_rlast = read_admitted ? m_rlast : (read_beats_left == 1);
     assign s_ruser = read_admitted ? m_ruser : '0;
     assign m_rready = read_state == RD_RESPONSE && read_admitted && s_rready;
