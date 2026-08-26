@@ -22,7 +22,8 @@ real DDR controller is healthy.
 
 The existing `cxltee_axi_admission_gate` is not the source of this problem.
 It is downstream of the R-Tile HDM interface and correctly completes denied
-transactions locally with `DECERR`.
+reads locally as zero-filled `OKAY` responses and denied writes locally with
+`DECERR`.
 
 ## Options Considered
 
@@ -70,8 +71,9 @@ its existing wrapper-local behavior.
 The bridge may advertise capacity and readiness but grants no payload access.
 It must not consume a session key, alter `secure_bulk_data_enable`, or bypass
 the IOPMP/admission gate.  Until session admission, every host HDM request is
-accepted at the AXI boundary and completed with `DECERR`; no request reaches
-the secure writer, MEE, or EMIF.
+accepted at the AXI boundary: denied reads complete as zero-filled `OKAY`
+responses, while denied writes complete with `DECERR`.  Neither denied
+operation reaches the secure writer, MEE, or EMIF.
 
 This distinction is intentional:
 
@@ -104,8 +106,9 @@ and synthesis before making a board claim.  The board acceptance sequence is:
 2. Verify both physical functions transition from PCIe fallback to CXL and
    appear as unified `0000:3b:00.0`.
 3. Verify `3b` reports the expected CXL DVSECs and active memory range.
-4. While no secure session exists, verify all HDM requests receive `DECERR`
-   and the downstream EMIF transaction counters remain zero.
+4. While no secure session exists, verify denied HDM reads receive zero-filled
+   `OKAY` responses, denied writes receive `DECERR`, and the downstream EMIF
+   transaction counters remain zero.
 
 Failure at step 2 or 3 after the bridge is a separate R-Tile/host
 configuration problem; it must not be hidden by opening the HDM data path.

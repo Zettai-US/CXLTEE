@@ -197,6 +197,69 @@ def main() -> int:
         ).splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     }
+    bridge_source = Path(
+        "hardware_test_design/common/rv64/cxltee_training_ready_bridge.sv"
+    )
+    bridge_qsf_assignment = (
+        "set_global_assignment -name SYSTEMVERILOG_FILE "
+        "./common/rv64/cxltee_training_ready_bridge.sv"
+    )
+    if not bridge_source.is_file():
+        missing.append(f"missing required file: {bridge_source}")
+    elif "module cxltee_training_ready_bridge" not in bridge_source.read_text(
+        encoding="utf-8"
+    ):
+        missing.append(f"{bridge_source}: missing production bridge module")
+    if bridge_qsf_assignment not in qsf_lines:
+        missing.append(
+            "hardware_test_design/cxltyp2_ed.qsf: training-ready bridge is "
+            "not an active source assignment"
+        )
+
+    wrapper_path = Path("hardware_test_design/ed_top_wrapper_typ2.sv")
+    wrapper = wrapper_path.read_text(encoding="utf-8")
+    for needle in (
+        "cxltee_training_ready_bridge #(",
+        ".use_external_status (use_external_mc_status)",
+        ".local_status        (mc_status)",
+        ".external_status     (external_mc_status)",
+        ".selected_status     (mc_status_selected)",
+        "mc_sr_status_eclk_Q <= mc_status_selected;",
+        "assign ddr_mc_status.mc0_status = {11'b0,mc_sr_status_eclk_Q[0]};",
+        "assign mc_mem_active = mc_sr_status_eclk_Q[0][4]",
+        "assign mem_dev_status = {5'b00010, mc_mem_active, 2'b00};",
+    ):
+        if needle not in wrapper:
+            missing.append(f"{wrapper_path}: missing bridge contract {needle!r}")
+    if "{ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL{5'b11110}}" in wrapper:
+        missing.append(
+            f"{wrapper_path}: fabricated DRAM_DISABLE training-ready status"
+        )
+
+    fpga_top_path = Path("hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv")
+    fpga_top = fpga_top_path.read_text(encoding="utf-8")
+    selection = fpga_top.find(".use_external_mc_status")
+    selection_ifdef = fpga_top.rfind("`ifdef DRAM_DISABLE", 0, selection)
+    selection_endif = fpga_top.find("`endif", selection)
+    if (selection < 0 or selection_ifdef < 0 or selection_endif < 0 or
+            ".mc_sr_status_ipclk              (mc_status)" not in fpga_top or
+            ".use_external_mc_status             (1'b1)" not in
+            fpga_top[selection_ifdef:selection_endif] or
+            ".external_mc_status                 (mc_status)" not in
+            fpga_top[selection_ifdef:selection_endif]):
+        missing.append(
+            f"{fpga_top_path}: DRAM_DISABLE does not select direct mc_status"
+        )
+    if (fpga_top.count(".use_external_mc_status") != 2 or
+            ".use_external_mc_status             (1'b0)" not in
+            fpga_top[selection:selection_endif] or
+            ".external_mc_status                 ('0)" not in
+            fpga_top[selection:selection_endif]):
+        missing.append(
+            f"{fpga_top_path}: external mc_status is not selected only under "
+            "DRAM_DISABLE"
+        )
+
     for stale_assignment in (
         "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge.ip",
         "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge.ip",
