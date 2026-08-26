@@ -69,6 +69,11 @@ import afu_axi_if_pkg::*;
     input   logic                     ip2cafu_avmm_rstn,            //cafu_AVMM_rst_n
     input   logic                     ip2csr_avmm_rstn,             //csr_AVMM_rst_n 
 
+    // The direct mc_top shares ip2hdm_clk with this wrapper.  Select its
+    // calibrated status only for the external-controller topology.
+    input   logic                     use_external_mc_status,
+    input   logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][4:0] external_mc_status,
+
     //AVST_interface_Output_from_IP                                                                                                    
     input   logic                     ed_rx_st0_eop_i,              //AVST segment0 End of Packet
     input   logic                     ed_rx_st1_eop_i,              //AVST segment1 End of Packet 
@@ -782,6 +787,7 @@ import afu_axi_if_pkg::*;
   logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][mc_ecc_pkg::MC_ERR_CNT_WIDTH-1:0] mc_err_cnt ;
 
   logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][4:0] mc_status ;
+  logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][4:0] mc_status_selected ;
   logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][4:0] mc_sr_status_eclk_Q ;
 
   logic [63:0]                                             mc2ip_memsize_s[ed_cxlip_top_pkg::NUM_MC_TOP-1:0];
@@ -1487,8 +1493,17 @@ assign emif_avmm_1_axi_0 = 1'b1;
 
 
 
+  cxltee_training_ready_bridge #(
+    .CHANNELS (ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL)
+  ) u_training_ready_bridge (
+    .use_external_status (use_external_mc_status),
+    .local_status        (mc_status),
+    .external_status     (external_mc_status),
+    .selected_status     (mc_status_selected)
+  );
+
   always_ff @(posedge ip2hdm_clk) begin
-    mc_sr_status_eclk_Q <= mc_status ; //mc_sr_status_eclk;
+    mc_sr_status_eclk_Q <= mc_status_selected;
   end
 
   generate
@@ -1554,7 +1569,9 @@ assign emif_avmm_1_axi_0 = 1'b1;
   assign noc2hdm_aximm_rvalid_emifclk    = '0 ;
 
 `ifdef DRAM_DISABLE
-  assign mc_status             = {ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL{5'b11110}};
+  // The wrapper has no local mc_top in this topology.  Propagate the real
+  // direct-controller status bit-exactly; do not fabricate training-ready.
+  assign mc_status             = external_mc_status;
   assign mc_err_cnt            = '0;
   assign hdm2ip_aximm_awready  = '1;
   assign hdm2ip_aximm_wready   = '1;

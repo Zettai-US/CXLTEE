@@ -2211,6 +2211,14 @@ module rv64_cxl_fpga_top #(
         .ip2hdm_clk                        (ip2hdm_clk),
         // Resets
         .ip2hdm_reset_n                    (ip2hdm_reset_n),
+`ifdef DRAM_DISABLE
+        // The direct u_mc_top status is already synchronous to ip2hdm_clk.
+        .use_external_mc_status             (1'b1),
+        .external_mc_status                 (mc_status),
+`else
+        .use_external_mc_status             (1'b0),
+        .external_mc_status                 ('0),
+`endif
 
         // MSI-X / PF config (R-Tile -> wrapper)
         .pf0_msix_enable                   (pf0_msix_enable),
