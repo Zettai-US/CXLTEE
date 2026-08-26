@@ -14,12 +14,20 @@ EXPECTED_BITS = {
     "|u_workspace_ram|": 64 * 1024 * 8,
 }
 ALIGNED_V1_RELEASE_RAM_BITS = 512 * 64
+SECURE_WRITERS = ("u_hdm0_secure_writer", "u_hdm1_secure_writer")
+SECURE_RAM_BITS_PER_WRITER = {
+    "u_translator|u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_translator|u_decrypt|u_release_gate|u_record_word_ram": (
+        ALIGNED_V1_RELEASE_RAM_BITS
+    ),
+    "u_translator|u_encrypt|u_plaintext_chunk_ram": 64 * 512,
+    "u_translator|u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_output_line_ram": 66 * 512,
+}
 EXPECTED_SECURE_RAM_BITS = {
-    "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": ALIGNED_V1_RELEASE_RAM_BITS,
-    "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
-    "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
+    f"{writer}|{hierarchy}": logical_bits
+    for writer in SECURE_WRITERS
+    for hierarchy, logical_bits in SECURE_RAM_BITS_PER_WRITER.items()
 }
 MAX_WRAPPER_REGISTERS = 4096
 

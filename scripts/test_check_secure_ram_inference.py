@@ -13,12 +13,20 @@ import unittest
 SCRIPT_DIR = Path(__file__).resolve().parent
 CHECKER = SCRIPT_DIR / "check_secure_ram_inference.py"
 ALIGNED_V1_RELEASE_RAM_BITS = 512 * 64
+SECURE_WRITERS = ("u_hdm0_secure_writer", "u_hdm1_secure_writer")
+SECURE_RAM_BITS_PER_WRITER = {
+    "u_translator|u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_translator|u_decrypt|u_release_gate|u_record_word_ram": (
+        ALIGNED_V1_RELEASE_RAM_BITS
+    ),
+    "u_translator|u_encrypt|u_plaintext_chunk_ram": 64 * 512,
+    "u_translator|u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
+    "u_output_line_ram": 66 * 512,
+}
 EXPECTED_SECURE_RAMS = {
-    "u_decrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_decrypt|u_release_gate|u_record_word_ram": ALIGNED_V1_RELEASE_RAM_BITS,
-    "u_encrypt|u_plaintext_chunk_ram": 64 * 512,
-    "u_encrypt|u_ciphertext_chunk_ram": 64 * 512,
-    "u_hdm0_secure_writer|u_output_line_ram": 66 * 512,
+    f"{writer}|{hierarchy}": logical_bits
+    for writer in SECURE_WRITERS
+    for hierarchy, logical_bits in SECURE_RAM_BITS_PER_WRITER.items()
 }
 
 
@@ -72,17 +80,36 @@ class SecureRamInferenceTest(unittest.TestCase):
     ) -> subprocess.CompletedProcess[str]:
         return self.run_report_checker(synthesis_report(secure_rams))
 
-    def test_accepts_aligned_v1_release_ram_geometry(self) -> None:
+    def test_accepts_two_channel_aligned_v1_release_ram_geometry(self) -> None:
         result = self.run_checker(dict(EXPECTED_SECURE_RAMS))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for writer in SECURE_WRITERS:
+            self.assertIn(
+                f"{writer}|u_translator|u_decrypt|u_release_gate|"
+                "u_record_word_ram logical_bits=32768",
+                result.stdout,
+            )
+
+    def test_rejects_missing_hdm1_secure_ram(self) -> None:
+        secure_rams = dict(EXPECTED_SECURE_RAMS)
+        missing_hierarchy = (
+            "u_hdm1_secure_writer|u_translator|u_encrypt|u_plaintext_chunk_ram"
+        )
+        del secure_rams[missing_hierarchy]
+        result = self.run_checker(secure_rams)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(
-            "u_decrypt|u_release_gate|u_record_word_ram logical_bits=32768",
-            result.stdout,
+            f"missing secure RAM row for {missing_hierarchy}",
+            result.stdout + result.stderr,
         )
 
     def test_rejects_generic_72_bit_release_ram_geometry(self) -> None:
         secure_rams = dict(EXPECTED_SECURE_RAMS)
-        secure_rams["u_decrypt|u_release_gate|u_record_word_ram"] = 512 * 72
+        hierarchy = (
+            "u_hdm1_secure_writer|u_translator|u_decrypt|u_release_gate|"
+            "u_record_word_ram"
+        )
+        secure_rams[hierarchy] = 512 * 72
         result = self.run_checker(secure_rams)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(
@@ -91,7 +118,10 @@ class SecureRamInferenceTest(unittest.TestCase):
         )
 
     def test_rejects_non_m20k_release_ram_row(self) -> None:
-        hierarchy = "u_decrypt|u_release_gate|u_record_word_ram"
+        hierarchy = (
+            "u_hdm1_secure_writer|u_translator|u_decrypt|u_release_gate|"
+            "u_record_word_ram"
+        )
         report = synthesis_report(dict(EXPECTED_SECURE_RAMS)).replace(
             secure_ram_row(hierarchy, ALIGNED_V1_RELEASE_RAM_BITS),
             secure_ram_row(
@@ -108,9 +138,12 @@ class SecureRamInferenceTest(unittest.TestCase):
         )
 
     def test_rejects_duplicate_release_ram_rows(self) -> None:
-        hierarchy = "u_decrypt|u_release_gate|u_record_word_ram"
+        hierarchy = (
+            "u_hdm1_secure_writer|u_translator|u_decrypt|u_release_gate|"
+            "u_record_word_ram"
+        )
         report = synthesis_report(dict(EXPECTED_SECURE_RAMS))
-        report += secure_ram_row(hierarchy, 512 * 72) + "\n"
+        report += secure_ram_row(hierarchy, ALIGNED_V1_RELEASE_RAM_BITS) + "\n"
         result = self.run_report_checker(report)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(
