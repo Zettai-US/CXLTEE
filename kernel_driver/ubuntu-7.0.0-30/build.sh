@@ -59,7 +59,8 @@ build_input_digest=$(
     "$atomic_exchange" \
     "$bundle_dir/verify-kernel.sh" \
     "$kbuild_tree/Module.symvers" \
-    "$compiler" | /usr/bin/sha256sum | /usr/bin/cut -d ' ' -f 1
+    "$compiler" | /usr/bin/cut -d ' ' -f 1 | /usr/bin/sha256sum | \
+      /usr/bin/cut -d ' ' -f 1
 )
 
 if /usr/bin/find "$bundle_dir/src" -type l -print -quit | /usr/bin/grep -q .; then

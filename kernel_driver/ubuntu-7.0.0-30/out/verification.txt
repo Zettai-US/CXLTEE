@@ -1,0 +1,88 @@
+Ubuntu 7.0.0-30 CXL Type-2 persistent module build verification
+================================================================
+COMMAND: /home/5iri/ia780i_type2_vortex/kernel_driver/ubuntu-7.0.0-30/verify-kernel.sh
+PASS: exact Ubuntu 7.0.0-30.30-generic ABI input
+  uname -r: 7.0.0-30-generic
+  Kbuild tree: /usr/src/linux-headers-7.0.0-30-generic
+  Kbuild kernelrelease target: 7.0.12
+  Kbuild ABI release: 7.0.0-30-generic
+  Module.symvers sha256: 88ec24bc876cce4c2d7947424f964e5b2a76011801288209bd96539647bee4ba
+
+COMMAND: (cd /home/5iri/ia780i_type2_vortex/kernel_driver/ubuntu-7.0.0-30 && env -i PATH=/usr/bin:/bin LC_ALL=C sha256sum -c source.sha256)
+src/drivers/cxl/Kconfig: OK
+src/drivers/cxl/Makefile: OK
+src/drivers/cxl/acpi.c: OK
+src/drivers/cxl/cache.c: OK
+src/drivers/cxl/core/Makefile: OK
+src/drivers/cxl/core/atl.c: OK
+src/drivers/cxl/core/cdat.c: OK
+src/drivers/cxl/core/core.h: OK
+src/drivers/cxl/core/edac.c: OK
+src/drivers/cxl/core/features.c: OK
+src/drivers/cxl/core/hdm.c: OK
+src/drivers/cxl/core/mbox.c: OK
+src/drivers/cxl/core/mce.c: OK
+src/drivers/cxl/core/mce.h: OK
+src/drivers/cxl/core/memdev.c: OK
+src/drivers/cxl/core/pci.c: OK
+src/drivers/cxl/core/pmem.c: OK
+src/drivers/cxl/core/pmu.c: OK
+src/drivers/cxl/core/port.c: OK
+src/drivers/cxl/core/ras.c: OK
+src/drivers/cxl/core/ras_rch.c: OK
+src/drivers/cxl/core/region.c: OK
+src/drivers/cxl/core/regs.c: OK
+src/drivers/cxl/core/suspend.c: OK
+src/drivers/cxl/core/trace.c: OK
+src/drivers/cxl/core/trace.h: OK
+src/drivers/cxl/cxl.h: OK
+src/drivers/cxl/cxl_type2_accel.c: OK
+src/drivers/cxl/cxlcache.h: OK
+src/drivers/cxl/cxlmem.h: OK
+src/drivers/cxl/cxlpci.h: OK
+src/drivers/cxl/mem.c: OK
+src/drivers/cxl/pci.c: OK
+src/drivers/cxl/pmem.c: OK
+src/drivers/cxl/pmu.h: OK
+src/drivers/cxl/port.c: OK
+src/drivers/cxl/security.c: OK
+src/include/uapi/linux/cxl_mem.h: OK
+
+SOURCE MANIFEST SHA256:
+b9a794fd70bac7a75c2199aa3b08ed1f65ff6e94bcd4bcbbedb554845337e432  /home/5iri/ia780i_type2_vortex/kernel_driver/ubuntu-7.0.0-30/source.sha256
+
+LIVE KERNEL SIGNATURE:
+uname -r: 7.0.0-30-generic
+/proc/version_signature: Ubuntu 7.0.0-30.30-generic 7.0.12
+
+EXACT COMPILER:
+x86_64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+
+COMMAND: exact clean-environment Kbuild command (see build.log)
+RESULT: exit 0; exactly five requested .ko files copied from fixed clean work path
+
+MODULE SHA256SUMS:
+b170b095e6062f649e2ef27dcf7453acd38f21900544c892836330ae2b195c4a  modules/7.0.0-30-generic/cxl_core.ko
+e821990f2740b77ee21e70ded80d44ca950e9e0730e926630937b2b7c5f28dd4  modules/7.0.0-30-generic/cxl_port.ko
+252d0c13199a2f4c283fc4c11494871ef7eca73a288678c79e0c83bf74d1aa29  modules/7.0.0-30-generic/cxl_acpi.ko
+d8b96e2a7a7ae516d8beba45c26036226e2dea98855d7d2491a1d3acf3281173  modules/7.0.0-30-generic/cxl_cache.ko
+9d5c4cbd866e1f26d88e5bd312a2711a934814e77ab66b25e775c153e675e658  modules/7.0.0-30-generic/cxl_type2_accel.ko
+
+REPRODUCIBILITY: PASS (cmp -s prior/SHA256SUMS candidate/SHA256SUMS; identical)
+
+COMMAND: /home/5iri/ia780i_type2_vortex/kernel_driver/ubuntu-7.0.0-30/check-modules.sh --artifact-root <atomic-candidate>
+CHECK: exact five-module set and SHA-256 manifest
+  vermagic: 7.0.0-30-generic SMP preempt mod_unload modversions
+  cxl_mem shared imports: 12/12
+  cxl_pmem shared imports: 14/14
+CHECK: cxl_rwsem namespace/CRC and replacement export closure
+CHECK: bundle-local depmod resolution and approved undefined symbols
+CHECK: module parameter types and ELF-encoded safe defaults
+PASS: module artifact contract
+NOT INSTALLED / NOT LOADED
+
+DEPENDENCY COMMAND: depmod -b <candidate>/depmod-tree 7.0.0-30-generic
+RESULT: exit 0; see depmod.log and dependency/modules.dep
+
+BOUNDARY: compile, ELF, modversion, hash, and local dependency evidence only.
+NOT INSTALLED / NOT LOADED

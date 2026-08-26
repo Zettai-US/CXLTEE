@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import hashlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -109,15 +110,29 @@ class BuildContractTests(unittest.TestCase):
             KBUILD_SYMVERS,
             COMPILER,
         )
-        result = subprocess.run(
-            ["/usr/bin/sha256sum", "--", *(str(path) for path in inputs)],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+        ordered_digests = b"".join(
+            hashlib.sha256(path.read_bytes()).hexdigest().encode("ascii") + b"\n"
+            for path in inputs
         )
-        expected = hashlib.sha256(result.stdout).hexdigest()
+        expected = hashlib.sha256(ordered_digests).hexdigest()
         observed = (OUT / "build-input.sha256.digest").read_text(
             encoding="ascii"
         ).strip()
         self.assertEqual(observed, expected)
+
+    def test_build_input_digest_hashes_only_ordered_content_digests(self) -> None:
+        text = build_text()
+        self.assertRegex(
+            text,
+            re.compile(
+                r"build_input_digest=\$\(\s*"
+                r"/usr/bin/sha256sum --.*?"
+                r"\| /usr/bin/cut -d ' ' -f 1\s*"
+                r"\| /usr/bin/sha256sum\s*"
+                r"\|\s*(?:\\\s*)?/usr/bin/cut -d ' ' -f 1",
+                re.DOTALL,
+            ),
+        )
 
     def test_published_verification_has_required_boundary(self) -> None:
         verification = OUT / "verification.txt"
