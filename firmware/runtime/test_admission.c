@@ -122,9 +122,11 @@ int main(void)
     fake.session_status = session_ready;
     expect(cxltee_runtime_activate_data_plane(&io, 7u, 0u, 3u, 9u),
            "keyed session commit reaches RUN");
-    expect(find_write(&fake, CXLTEE_SESSION_EPOCH_ADDR, 7u) >= 0 &&
-           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR,
-                      CXLTEE_SESSION_CMD_COMMIT) >= 0,
+    const int epoch_write = find_write(
+        &fake, CXLTEE_SESSION_EPOCH_ADDR, 7u);
+    const int commit_write = find_write(
+        &fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT);
+    expect(epoch_write >= 0 && commit_write >= 0 && epoch_write < commit_write,
            "generation is bound before the commit pulse");
 
     for (unsigned i = 0u;

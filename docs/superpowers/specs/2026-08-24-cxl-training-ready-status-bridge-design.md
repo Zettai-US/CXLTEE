@@ -40,10 +40,11 @@ reads locally as zero-filled `OKAY` responses and denied writes locally with
 
 ## Architecture
 
-Add a small synchronous status-selector module, `cxltee_training_ready_bridge`.
-It receives the wrapper-local status vector, the direct `u_mc_top` status
-vector, and an explicit `use_external_status` control.  It emits exactly one
-configuration-status vector:
+Add a small combinational selector between status vectors already synchronized
+to `ip2hdm_clk`, `cxltee_training_ready_bridge`.  It receives the wrapper-local
+status vector, the direct `u_mc_top` status vector, and an explicit
+`use_external_status` control.  It emits exactly one configuration-status
+vector:
 
 ```text
 normal example design: wrapper mc_top status -> CAFU/DVSEC status

@@ -2596,6 +2596,10 @@ ed_top_wrapper_typ2 ed_top_wrapper_typ2_inst
  // Resets
   .ip2hdm_reset_n                      (ip2hdm_reset_n),
 
+ // The ordinary example design uses the wrapper-owned memory controller.
+  .use_external_mc_status             (1'b0),
+  .external_mc_status                 ('0),
+
 //MSI-X interface 
   .pf0_msix_enable                      (pf0_msix_enable ),
   .pf0_msix_fn_mask                     (pf0_msix_fn_mask),

@@ -352,6 +352,21 @@ def main() -> int:
                 "under DRAM_DISABLE"
             )
 
+    example_top_path = Path("hardware_test_design/cxltyp2_ed.sv")
+    example_top = example_top_path.read_text(encoding="utf-8")
+    example_wrapper_ports = instance_port_block(
+        example_top, "ed_top_wrapper_typ2", "ed_top_wrapper_typ2_inst"
+    )
+    if (example_wrapper_ports is None or
+            not port_is(
+                example_wrapper_ports, "use_external_mc_status", "1'b0"
+            ) or
+            not port_is(example_wrapper_ports, "external_mc_status", "'0")):
+        missing.append(
+            f"{example_top_path}: normal wrapper topology must select local "
+            "mc_status explicitly"
+        )
+
     for stale_assignment in (
         "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge.ip",
         "set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge.ip",
