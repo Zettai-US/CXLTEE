@@ -297,6 +297,7 @@ set_global_assignment -name QIP_FILE ./common/mc_top/emif_cal_gen/emif_cal/emif_
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxl_memuring_pkg.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_axi_error_responder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_training_ready_bridge.sv
 # RocketChip FPGA top-level (replaces ed_top_wrapper_typ2 + cxltyp2_ed)
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_fpga_top.sv
 

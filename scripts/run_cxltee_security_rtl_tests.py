@@ -21,6 +21,9 @@ VERILATOR = shutil.which("verilator") or \
 DECRYPT_STORAGE_SOURCES = ["cxltee_secure_sync_ram.sv"]
 
 TESTS = {
+    "tb_cxltee_training_ready_bridge": [
+        "cxltee_training_ready_bridge.sv",
+    ],
     "tb_hdm_axi_error_responder": ["hdm_axi_error_responder.sv"],
     "tb_cxltee_secure_sync_ram": ["cxltee_secure_sync_ram.sv"],
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
