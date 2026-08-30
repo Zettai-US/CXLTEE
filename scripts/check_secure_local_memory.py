@@ -70,21 +70,21 @@ def main() -> int:
         ".LOCK_WRITES_ON_EXEC(1'b1)",
         ".EXECUTABLE(1'b0)",
         ".LOCK_WRITES_ON_EXEC(1'b0)",
-        ".s_axi_arprot(rocket_ar_prot)",
+        ".s_axi_arprot(private_ar_prot)",
         "runtime_write_selected",
         "workspace_write_selected",
         "runtime_read_selected",
         "workspace_read_selected",
+        ".s_axi_awvalid(private_aw_valid && private_aw_is_stage1",
+        ".s_axi_arvalid(private_ar_valid && private_ar_is_stage1",
+        ".s_axi_awvalid(private_aw_valid && private_aw_is_runtime",
+        ".s_axi_arvalid(private_ar_valid && private_ar_is_runtime",
+        ".s_axi_awvalid(private_aw_valid && private_aw_is_workspace",
+        ".s_axi_arvalid(private_ar_valid && private_ar_is_workspace",
+        "wc_awvalid = rocket_aw_valid && !aw_is_private;",
+        "wc_arvalid = rocket_ar_valid && !ar_is_private;",
     ):
         require(top, needle, str(top_path), errors)
-
-    for selector, signal in (
-        ("aw_is_runtime", "mem_aw_valid"),
-        ("aw_is_workspace", "mem_aw_valid"),
-        ("ar_is_runtime", "mem_ar_valid"),
-        ("ar_is_workspace", "mem_ar_valid"),
-    ):
-        require_intercept(top, selector, signal, errors)
 
     require(
         qsf,

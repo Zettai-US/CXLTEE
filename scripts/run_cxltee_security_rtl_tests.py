@@ -24,6 +24,7 @@ TESTS = {
     "tb_cxltee_training_ready_bridge": [
         "cxltee_training_ready_bridge.sv",
     ],
+    "tb_cxltee_axi_admission_gate": ["cxltee_axi_admission_gate.sv"],
     "tb_hdm_axi_error_responder": ["hdm_axi_error_responder.sv"],
     "tb_cxltee_secure_sync_ram": ["cxltee_secure_sync_ram.sv"],
     "tb_ghash_gf128_mul_pipe": ["ghash_gf128_mul_pipe.sv"],
@@ -123,7 +124,6 @@ def audit_top_reset_structure(top: str) -> None:
     """Pin reset owners to their exact clock, source, output, and consumer."""
     reset_owners = {
         "u_rst_sync_secure_writer": "secure_writer_rst_n_sync",
-        "u_rst_sync_hdm1_error": "hdm1_error_rst_n_sync",
     }
     for instance, output in reset_owners.items():
         if top.count(f"reset_sync {instance} (") != 1:
@@ -139,19 +139,21 @@ def audit_top_reset_structure(top: str) -> None:
             raise RuntimeError(
                 f"top: {instance} pins {pins} do not match {expected}"
             )
-        # Declaration, synchronizer output, and exactly one functional reset
-        # consumer are the only allowed occurrences of each local reset net.
-        if len(re.findall(rf"\b{re.escape(output)}\b", top)) != 3:
-            raise RuntimeError(f"top: {output} must have exactly one consumer")
+        # Declaration, synchronizer output, and both secure HDM writers are
+        # the only legal consumers.  The CXL configuration/link plane never
+        # uses this reset or the key-admission state.
+        if len(re.findall(rf"\b{re.escape(output)}\b", top)) != 4:
+            raise RuntimeError(f"top: {output} must have exactly two consumers")
 
-    writer = _instance_body(top, "u_hdm0_secure_writer")
-    responder = _instance_body(top, "u_hdm1_error_responder")
-    if _simple_pin_map("u_hdm0_secure_writer", writer).get("rst_n") != \
-            "secure_writer_rst_n_sync":
-        raise RuntimeError("top: secure writer reset consumer is not isolated")
-    if _simple_pin_map("u_hdm1_error_responder", responder).get("rst_n") != \
-            "hdm1_error_rst_n_sync":
-        raise RuntimeError("top: HDM1 responder reset consumer is not isolated")
+    for instance in ("u_hdm0_secure_writer", "u_hdm1_secure_writer"):
+        writer = _instance_body(top, instance)
+        if _simple_pin_map(instance, writer).get("rst_n") != \
+                "secure_writer_rst_n_sync":
+            raise RuntimeError(
+                f"top: {instance} reset consumer is not isolated"
+            )
+    if "u_hdm1_error_responder" in top or "u_rst_sync_hdm1_error" in top:
+        raise RuntimeError("top: HDM1 must use the key/policy admission path")
     if re.search(r"(?m)^\s*module\s+hdm_axi_error_responder\b", top):
         raise RuntimeError("top: embedded hdm_axi_error_responder is forbidden")
 
@@ -171,29 +173,35 @@ def mutation_test_reset_audit(top: str) -> None:
         ),
         "writer sync output": (
             ".rst_n_sync (secure_writer_rst_n_sync)",
-            ".rst_n_sync (hdm1_error_rst_n_sync)",
+            ".rst_n_sync (sys_rst_n_sync)",
         ),
-        "responder clock": (
-            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk)",
-            "u_rst_sync_hdm1_error (\n        .clk        (sys_clk)",
+        "HDM1 writer reset": (
+            ") u_hdm1_secure_writer (\n"
+            "        .clk                    (ip2hdm_clk),\n"
+            "        .rst_n                  (secure_writer_rst_n_sync),\n"
+            "        .keys_valid             (secure_session_valid_cxl &&\n"
+            "                                 !secure_zeroize_cxl),\n"
+            "        .k1_key",
+            ") u_hdm1_secure_writer (\n"
+            "        .clk                    (ip2hdm_clk),\n"
+            "        .rst_n                  (sys_rst_n_sync),\n"
+            "        .keys_valid             (secure_session_valid_cxl &&\n"
+            "                                 !secure_zeroize_cxl),\n"
+            "        .k1_key",
         ),
-        "responder async source": (
-            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk),\n"
-            "        .rst_n_async(ip2hdm_reset_n)",
-            "u_rst_sync_hdm1_error (\n        .clk        (ip2hdm_clk),\n"
-            "        .rst_n_async(sys_rst_n_sync)",
-        ),
-        "responder sync output": (
-            ".rst_n_sync (hdm1_error_rst_n_sync)",
-            ".rst_n_sync (secure_writer_rst_n_sync)",
-        ),
-        "writer consumer": (
-            ".rst_n                  (secure_writer_rst_n_sync)",
-            ".rst_n                  (cxl_rst_n_sync)",
-        ),
-        "responder consumer": (
-            ".rst_n    (hdm1_error_rst_n_sync)",
-            ".rst_n    (cxl_rst_n_sync)",
+        "HDM0 writer reset": (
+            ") u_hdm0_secure_writer (\n"
+            "        .clk                    (ip2hdm_clk),\n"
+            "        .rst_n                  (secure_writer_rst_n_sync),\n"
+            "        .keys_valid             (secure_session_valid_cxl &&\n"
+            "                                 !secure_zeroize_cxl),\n"
+            "        .k1_key",
+            ") u_hdm0_secure_writer (\n"
+            "        .clk                    (ip2hdm_clk),\n"
+            "        .rst_n                  (sys_rst_n_sync),\n"
+            "        .keys_valid             (secure_session_valid_cxl &&\n"
+            "                                 !secure_zeroize_cxl),\n"
+            "        .k1_key",
         ),
     }
     for label, (old, new) in mutations.items():
@@ -206,7 +214,7 @@ def mutation_test_reset_audit(top: str) -> None:
             continue
         raise RuntimeError(f"reset audit missed mutation: {label}")
 
-    for output in ("secure_writer_rst_n_sync", "hdm1_error_rst_n_sync"):
+    for output in ("secure_writer_rst_n_sync",):
         mutant = top + f"\nwire extra_reset_consumer = {output};\n"
         try:
             audit_top_reset_structure(mutant)
@@ -339,7 +347,6 @@ def audit_zeroize_fanout_structure() -> None:
         "logic [3:0] zeroize_lane_q;",
         "logic       zeroize_ghash_q;",
         "begin : register_zeroize_branches",
-        "or posedge zeroize",
         "if (!rst_n || zeroize)",
         "ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW",
         "DONT_MERGE_REGISTER ON",
@@ -389,7 +396,6 @@ def audit_zeroize_fanout_structure() -> None:
         "logic       zeroize_control_q;",
         "logic [5:0] zeroize_stage_q;",
         "begin : register_zeroize_branches",
-        "or posedge zeroize",
         "if (!rst_n || zeroize)",
         "ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW",
         "DONT_MERGE_REGISTER ON",
@@ -415,12 +421,70 @@ def audit_zeroize_fanout_structure() -> None:
             )
 
 
+def audit_lifecycle_key_valid_structure() -> None:
+    """Require a local registered key-admission branch before AES/GHASH."""
+    for module in ("hdm_authenticated_decrypt.sv", "hdm_record_encrypt.sv"):
+        source = (RV64 / module).read_text()
+        required = (
+            "keys_valid_local_q",
+            "begin : register_keys_valid_local",
+            "keys_valid_local_q <= keys_valid;",
+            "PRESERVE_REGISTER ON",
+            "MAX_FANOUT 8",
+        )
+        for marker in required:
+            if marker not in source:
+                raise RuntimeError(
+                    f"{module}: local key-valid register marker missing: {marker}"
+                )
+        reset_marker = (
+            "if (!rst_n_local || zeroize)"
+            if module == "hdm_authenticated_decrypt.sv"
+            else "if (!rst_n_local || zeroize || zeroize_request)"
+        )
+        if reset_marker not in source:
+            raise RuntimeError(
+                f"{module}: local key-valid register is not cleared at zeroize capture"
+            )
+        if not re.search(
+            r"assign aes_key_valid\s*=.*keys_valid_local_q;",
+            source,
+            re.DOTALL,
+        ):
+            raise RuntimeError(
+                f"{module}: AES key admission is not driven by the local register"
+            )
+        if re.search(
+            r"assign aes_key_valid\s*=.*\bkeys_valid\s*;",
+            source,
+            re.DOTALL,
+        ):
+            raise RuntimeError(
+                f"{module}: raw keys_valid still drives AES key admission"
+            )
+        if module == "hdm_authenticated_decrypt.sv":
+            transition = (
+                "if (!zeroize_request && keys_valid_local_q)\n"
+                "                        state <= ST_KEY_EXPAND;"
+            )
+        else:
+            transition = (
+                "if (keys_valid_local_q)\n"
+                "                            state <= ST_KEY_EXPAND;"
+            )
+        if transition not in source:
+            raise RuntimeError(
+                f"{module}: ST_WAIT_KEY still advances on raw keys_valid"
+            )
+
+
 def main() -> int:
-    if len(TESTS) != 22:
-        raise RuntimeError(f"expected 22 RTL groups, found {len(TESTS)}")
+    if len(TESTS) != 24:
+        raise RuntimeError(f"expected 24 RTL groups, found {len(TESTS)}")
     audit_reset_structure()
     audit_aes_key_schedule_structure()
     audit_zeroize_fanout_structure()
+    audit_lifecycle_key_valid_structure()
     if not pathlib.Path(VERILATOR).is_file():
         print(f"ERROR: Verilator not found: {VERILATOR}")
         return 2

@@ -12,7 +12,20 @@ qsf="${design_dir}/${revision}.qsf"
 sof="${design_dir}/output_files/${revision}.sof"
 sta_report="${design_dir}/output_files/${revision}.sta.rpt"
 fitter_seed="${CXLTEE_FITTER_SEED:-1}"
+resume_from_synth="${CXLTEE_RESUME_FROM_SYNTH:-0}"
+resume_from_plan="${CXLTEE_RESUME_FROM_FITTER_PLAN:-0}"
 signoff_staging_dir="${CXLTEE_SIGNOFF_STAGING_DIR:?CXLTEE_SIGNOFF_STAGING_DIR is required}"
+
+for resume_value in "${resume_from_synth}" "${resume_from_plan}"; do
+    if [[ "${resume_value}" != 0 && "${resume_value}" != 1 ]]; then
+        echo "ERROR: CXLTEE resume controls must be 0 or 1" >&2
+        exit 64
+    fi
+done
+if [[ "${resume_from_synth}" == 1 && "${resume_from_plan}" == 1 ]]; then
+    echo "ERROR: select only one CXLTEE resume checkpoint" >&2
+    exit 64
+fi
 
 if [[ ! -d "${signoff_staging_dir}" ]]; then
     echo "ERROR: sign-off staging directory does not exist: ${signoff_staging_dir}" >&2
@@ -39,7 +52,7 @@ security_input_hash() {
                 scripts/check_cxltee_secure_datapath_structure.py \
                 scripts/check_cxltee_ghash_timing.py \
                 scripts/update_cxltee_rocket_qsf.py \
-                scripts/check_one_slice_pin_contract.py
+                scripts/check_two_slice_32g_contract.py
         } | sort -u | xargs sha256sum | sha256sum | cut -d' ' -f1
     )
 }
@@ -100,19 +113,60 @@ if [[ -e "${sof}" ]]; then
 fi
 
 cd "${repo_root}"
-make -C "${repo_root}/firmware" all
-make -C "${repo_root}/firmware" stage1-host-test runtime-host-test \
-    runtime-layout-test stage1-runtime-image-test
-python3 firmware/tools/check_runtime_elf.py firmware/runtime.elf
-python3 scripts/check_secure_boot_wiring.py
-python3 scripts/check_stage1_tcm.py
-python3 scripts/check_secure_local_memory.py
-python3 scripts/run_cxltee_security_rtl_tests.py
-python3 scripts/run_mc_reqfifo_input_register_test.py
-python3 scripts/check_secure_session_control.py
-python3 scripts/check_cxltee_rocket_mmio.py
-python3 scripts/update_cxltee_rocket_qsf.py --check
-python3 scripts/check_one_slice_pin_contract.py
+if [[ "${resume_from_synth}" == 0 && "${resume_from_plan}" == 0 ]]; then
+    make -C "${repo_root}/firmware" all
+    make -C "${repo_root}/firmware" stage1-host-test runtime-host-test \
+        runtime-layout-test stage1-runtime-image-test
+    python3 firmware/tools/check_runtime_elf.py firmware/runtime.elf
+    python3 scripts/check_secure_boot_wiring.py
+    python3 scripts/check_stage1_tcm.py
+    python3 scripts/check_secure_local_memory.py
+    python3 scripts/run_cxltee_security_rtl_tests.py
+    python3 scripts/run_mc_reqfifo_input_register_test.py
+    python3 scripts/check_secure_session_control.py
+    python3 scripts/check_cxltee_rocket_mmio.py
+    python3 scripts/update_cxltee_rocket_qsf.py --check
+    python3 scripts/check_two_slice_32g_contract.py
+else
+    if [[ "${resume_from_plan}" == 1 ]]; then
+        echo "CXLTEE_RESUME_FROM_FITTER_PLAN=1: reusing the committed fitter-plan checkpoint"
+    else
+        echo "CXLTEE_RESUME_FROM_SYNTH=1: reusing the completed synthesis checkpoint"
+    fi
+    python3 scripts/check_secure_boot_wiring.py
+    python3 scripts/update_cxltee_rocket_qsf.py --check
+    python3 scripts/check_two_slice_32g_contract.py
+    syn_summary="${design_dir}/output_files/${revision}.syn.summary"
+    flat_syn_state="${design_dir}/qdb/_compiler/${revision}/_flat/25.1.0/synthesized/1/state.meta"
+    root_syn_state="${design_dir}/qdb/_compiler/${revision}/root_partition/25.1.0/synthesized/1/state.meta"
+    if [[ ! -s "${syn_summary}" ]] || ! grep -Eq '^Synthesis Status : Successful' "${syn_summary}"; then
+        echo "ERROR: no successful synthesis checkpoint summary: ${syn_summary}" >&2
+        exit 66
+    fi
+    for checkpoint in "${flat_syn_state}" "${root_syn_state}"; do
+        if [[ ! -s "${checkpoint}" ]]; then
+            echo "ERROR: missing synthesized Quartus checkpoint: ${checkpoint}" >&2
+            exit 66
+        fi
+    done
+    if [[ "${resume_from_plan}" == 1 ]]; then
+        flat_plan_state="${design_dir}/qdb/_compiler/${revision}/_flat/25.1.0/planned/1/state.meta"
+        root_plan_state="${design_dir}/qdb/_compiler/${revision}/root_partition/25.1.0/planned/1/state.meta"
+        auto_fab_plan_state="${design_dir}/qdb/_compiler/${revision}/auto_fab_0/25.1.0/planned/1/state.meta"
+        for checkpoint in "${flat_plan_state}" "${root_plan_state}" "${auto_fab_plan_state}"; do
+            if [[ ! -s "${checkpoint}" ]] || ! grep -Eq '"validity"[[:space:]]*:[[:space:]]*"LEGAL_STATE"' "${checkpoint}"; then
+                echo "ERROR: missing legal fitter-plan checkpoint: ${checkpoint}" >&2
+                exit 66
+            fi
+        done
+    fi
+    if ! cmp -s "${qsf}" "${qsf}.backup"; then
+        echo "ERROR: QSF differs from the settings snapshot used by the completed synthesis" >&2
+        exit 78
+    fi
+    python3 scripts/check_secure_ram_inference.py \
+        "${design_dir}/output_files/${revision}.syn.rpt"
+fi
 
 qsf_hash_before="$(sha256sum "${qsf}" | cut -d' ' -f1)"
 security_hash_before=""
@@ -153,21 +207,41 @@ run_stage() {
 }
 
 cd "${design_dir}"
-run_stage ipgenerate \
-    "${quartus_bin_dir}/quartus_ipgenerate" \
-    "${project}" -c "${revision}" --run_default_mode_op
-security_hash_before="$(security_input_hash)"
-run_stage synthesis \
-    "${quartus_bin_dir}/quartus_syn" \
-    --read_settings_files=on --write_settings_files=off \
-    "${project}" -c "${revision}"
-python3 "${repo_root}/scripts/check_secure_ram_inference.py" \
-    "${design_dir}/output_files/${revision}.syn.rpt"
-run_stage fitter \
-    "${quartus_bin_dir}/quartus_fit" \
-    --read_settings_files=on --write_settings_files=off \
-    --seed="${fitter_seed}" \
-    "${project}" -c "${revision}"
+if [[ "${resume_from_synth}" == 0 && "${resume_from_plan}" == 0 ]]; then
+    run_stage ipgenerate \
+        "${quartus_bin_dir}/quartus_ipgenerate" \
+        "${project}" -c "${revision}" --run_default_mode_op
+    security_hash_before="$(security_input_hash)"
+    run_stage synthesis \
+        "${quartus_bin_dir}/quartus_syn" \
+        --read_settings_files=on --write_settings_files=off \
+        "${project}" -c "${revision}"
+    python3 "${repo_root}/scripts/check_secure_ram_inference.py" \
+        "${design_dir}/output_files/${revision}.syn.rpt"
+else
+    security_hash_before="$(security_input_hash)"
+    if [[ "${resume_from_plan}" == 1 ]]; then
+        echo "CXLTEE_BUILD_STAGE=fitter-plan-checkpoint PASS $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    else
+        echo "CXLTEE_BUILD_STAGE=synthesis-checkpoint PASS $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    fi
+fi
+if [[ "${resume_from_plan}" == 1 ]]; then
+    for fitter_stage in place route retime fastforward finalize; do
+        run_stage "fitter-${fitter_stage}" \
+            "${quartus_bin_dir}/quartus_fit" \
+            --read_settings_files=on --write_settings_files=off \
+            --"${fitter_stage}" \
+            "${project}" -c "${revision}"
+    done
+    echo "CXLTEE_BUILD_STAGE=fitter PASS $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+else
+    run_stage fitter \
+        "${quartus_bin_dir}/quartus_fit" \
+        --read_settings_files=on --write_settings_files=off \
+        --seed="${fitter_seed}" \
+        "${project}" -c "${revision}"
+fi
 python3 "${repo_root}/scripts/check_cxltee_fitted_security_hierarchy.py"
 run_stage timing \
     "${quartus_bin_dir}/quartus_sta" \
@@ -177,6 +251,29 @@ python3 "${repo_root}/scripts/check_cxltee_secure_datapath_structure.py" \
     --report-dir "${design_dir}/output_files"
 python3 "${repo_root}/scripts/check_cxltee_ghash_timing.py" \
     --build-log "${CXLTEE_BUILD_LOG:?CXLTEE_BUILD_LOG is required}"
+# CXLTEE STA gate (2026-08-28): a -0.303 ns coreclkout_hip build was flashed
+# and produced nondeterministic HDM corruption on hardware. Refuse to
+# assemble an SOF when the overall worst-case setup slack is negative.
+sta_summary="${design_dir}/output_files/${revision}.sta.summary"
+python3 - "${sta_summary}" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+match = re.search(r"Worst-case setup slack is (-?[0-9]+\.[0-9]+)", text)
+if not match:
+    print(f"ERROR: could not parse worst-case setup slack from {path}")
+    sys.exit(1)
+slack = float(match.group(1))
+if slack < 0:
+    print(
+        f"ERROR: timing NOT met: worst-case setup slack {slack} ns"
+        " — refusing to assemble the SOF"
+    )
+    sys.exit(1)
+print(f"CXLTEE STA gate PASS: worst-case setup slack {slack} ns")
+PY
 run_stage assembler \
     "${quartus_bin_dir}/quartus_asm" \
     --read_settings_files=on --write_settings_files=off \
@@ -207,7 +304,7 @@ if [[ ${artifact_status} -ne 0 ]]; then
 fi
 
 cd "${repo_root}"
-python3 scripts/check_one_slice_pin_contract.py --artifact
+python3 scripts/check_two_slice_32g_contract.py
 
 gated_artifacts=(
     "${revision}.syn.rpt"

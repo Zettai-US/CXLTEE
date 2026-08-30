@@ -107,6 +107,22 @@ module hdm_authenticated_decrypt #(
     logic zeroize_request;
     logic zeroize_armed;
     logic zeroize_work_pending;
+    // Keep lifecycle/key admission local to this crypto consumer.  The
+    // translator's policy state is physically distant from the AES/GHASH
+    // launch logic; using the raw level here recreates a long control path.
+    // The raw zeroize capture clears this local admission copy.  The
+    // registered zeroize_request separately gates the public launch and
+    // prevents a held internal request from reopening the engine.
+    (* preserve, dont_merge,
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 8" *)
+    logic keys_valid_local_q;
+
+    always_ff @(posedge clk or negedge rst_n_local) begin : register_keys_valid_local
+        if (!rst_n_local || zeroize)
+            keys_valid_local_q <= 1'b0;
+        else
+            keys_valid_local_q <= keys_valid;
+    end
 
     logic cipher_ram_wr_en;
     logic [CHUNK_W-1:0] cipher_ram_wr_addr;
@@ -212,7 +228,7 @@ module hdm_authenticated_decrypt #(
                            gate_session_ready;
 
     assign aes_key_valid = !zeroize_request && state == ST_WAIT_KEY &&
-                           keys_valid;
+                           keys_valid_local_q;
     assign aes_start = state == ST_START_DECRYPT;
     assign aes_aad_valid = state == ST_SEND_AAD;
     assign aes_aad = record_aad_latched[aad_index*128 +: 128];
@@ -503,7 +519,7 @@ module hdm_authenticated_decrypt #(
                 end
 
                 ST_WAIT_KEY: begin
-                    if (!zeroize_request && keys_valid)
+                    if (!zeroize_request && keys_valid_local_q)
                         state <= ST_KEY_EXPAND;
                 end
 

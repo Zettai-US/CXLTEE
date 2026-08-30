@@ -124,9 +124,10 @@ installed `cxl_mem` and `cxl_pmem` modules' imported modversion CRCs against
 those replacement exports. Temporary build output is deleted when the test
 exits; it is not a Task 3 deliverable.
 
-The opt-in activation path owns its safety dependencies for the full active
-lifetime. It rejects pre-enabled CXL.mem, requires every DVSEC range inactive
-immediately before its first component-HDM write, pins the endpoint CXL port,
+The default-enabled CXL.mem activation path owns its safety dependencies for
+the full active lifetime. It can still be disabled explicitly with
+`enable_memdev=0`. It rejects pre-enabled CXL.mem, requires every DVSEC range
+inactive immediately before its first component-HDM write, pins the endpoint CXL port,
 root, exact synthetic root decoder, and root host, and adds a managed consumer
 link to the root-host supplier. HPA topology is revalidated under the existing
 CXL region serialization before programming and again immediately before
@@ -170,3 +171,26 @@ No module from this bundle has been installed, inserted, removed, or reloaded;
 the pre-existing boot-safe `cxl_type2_accel` installation was left untouched.
 The temporary source check is compile evidence only; it is not evidence of
 module insertion, device probe, region creation, or hardware runtime support.
+
+## Clean staging
+
+`stage-7.0-safe.sh` is the root-only deployment boundary. It first validates
+the five published module inputs, then creates a unique backup under
+`/var/backups`. The backup receives the target initramfs, known legacy
+modprobe configurations, any prior `updates/cxltee` installation, the complete
+`updates/cxl-tmatmul-devdax-*` generation, and known loose IA-780I/TMM1
+modules. Existing backups are never overwritten.
+
+After installing the five CXLTEE modules and the strict configuration, staging
+first runs `depmod` so kmod no longer retains paths into the archived legacy
+directory. It then runs the artifact checker's `--pre-load` gate against the
+resulting effective modprobe configuration and rebuilds only the
+`7.0.0-30-generic` initramfs. Staging fails unless all five replacement names
+resolve to `updates/cxltee`, both `ia780i_eth` and `type2_common` are
+unresolvable, and the rebuilt initramfs has no legacy bundle path or
+legacy-only module. The final line prints the unique recovery backup path.
+
+Staging changes the target kernel's module files, modprobe configuration, and
+initramfs. It does not load or unload modules, bind a device, program the FPGA,
+or reboot. Run it only immediately before the controlled blacklisted isolation
+boot described in the bring-up procedure.

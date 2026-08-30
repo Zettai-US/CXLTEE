@@ -48,9 +48,9 @@ EXPECTED_PARAMS = {
     "cxl_cache.ko": {},
     "cxl_type2_accel.ko": {
         "enable_cache": ("bool", 1, 0),
-        "enable_memdev": ("bool", 1, 0),
+        "enable_memdev": ("bool", 1, 1),
         "allow_uncommitted_hdm": ("bool", 1, 0),
-        "type2_hpa_base": ("ullong", 8, 0x180000000000),
+        "type2_hpa_base": ("ullong", 8, 0x2080000000),
         "type2_hpa_size": ("ullong", 8, 0),
     },
 }
@@ -291,7 +291,7 @@ def check_hash_manifest(root: Path, modules: dict[str, Path]) -> None:
 
 
 def installed_module(name: str) -> Path:
-    path = Path(command(TOOLS["modinfo"], "-n", name).strip())
+    path = Path(command(TOOLS["modinfo"], "-k", RELEASE, "-n", name).strip())
     expected_root = Path("/lib/modules") / RELEASE
     try:
         path.resolve(strict=True).relative_to(expected_root.resolve(strict=True))

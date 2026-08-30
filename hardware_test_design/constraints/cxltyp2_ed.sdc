@@ -240,12 +240,15 @@ if { [get_collection_size $emif_usr_clk_0] == 0 } {
 }
 if { [get_collection_size $emif_usr_clk_0] == 0 } {
    # The generated EMIF clock name is not guaranteed to retain the parent
-   # instance path.  A one-slice build must expose exactly one primary user
-   # clock with this suffix; refuse an ambiguous multi-clock match.
+   # instance path.  The direct two-slice top exposes two primary user clocks
+   # with this suffix; keep them in one asynchronous EMIF group rather than
+   # rejecting the valid pair as an ambiguous one-slice match.
    set emif_usr_clk_candidates [get_clocks -nowarn {*core_usr_clk}]
    if { [get_collection_size $emif_usr_clk_candidates] == 1 } {
       set emif_usr_clk_0 $emif_usr_clk_candidates
-   } elseif { [get_collection_size $emif_usr_clk_candidates] > 1 } {
+   } elseif { [get_collection_size $emif_usr_clk_candidates] == 2 } {
+      set emif_usr_clk_0 $emif_usr_clk_candidates
+   } elseif { [get_collection_size $emif_usr_clk_candidates] > 2 } {
       post_message -type error "Ambiguous EMIF DDR4 user clocks for CXL async clock grouping"
    }
 }

@@ -438,7 +438,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="clockRate" type="longint">
           <ipxact:name>clockRate</ipxact:name>
           <ipxact:displayName>Clock rate</ipxact:displayName>
-          <ipxact:value>300000000</ipxact:value>
+          <ipxact:value>333300000</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="clockRateKnown" type="bit">
           <ipxact:name>clockRateKnown</ipxact:name>
@@ -2228,17 +2228,17 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_MEM_CLK_FREQ_MHZ" type="real">
           <ipxact:name>PHY_DDR4_MEM_CLK_FREQ_MHZ</ipxact:name>
           <ipxact:displayName>Memory clock frequency</ipxact:displayName>
-          <ipxact:value>1200.0</ipxact:value>
+          <ipxact:value>1333.2</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_DEFAULT_REF_CLK_FREQ" type="bit">
           <ipxact:name>PHY_DDR4_DEFAULT_REF_CLK_FREQ</ipxact:name>
           <ipxact:displayName>Use recommended PLL reference clock frequency</ipxact:displayName>
-          <ipxact:value>true</ipxact:value>
+          <ipxact:value>false</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" type="real">
           <ipxact:name>PHY_DDR4_USER_REF_CLK_FREQ_MHZ</ipxact:name>
           <ipxact:displayName>PLL reference clock frequency</ipxact:displayName>
-          <ipxact:value>-1.0</ipxact:value>
+          <ipxact:value>33.33</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_REF_CLK_JITTER_PS" type="real">
           <ipxact:name>PHY_DDR4_REF_CLK_JITTER_PS</ipxact:name>
@@ -2293,12 +2293,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_USER_AC_IO_STD_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_AC_IO_STD_ENUM</ipxact:name>
           <ipxact:displayName>I/O standard</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IO_STD_SSTL_12</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_AC_MODE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_AC_MODE_ENUM</ipxact:name>
           <ipxact:displayName>Output mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>OUT_OCT_40_CAL</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_AC_SLEW_RATE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_AC_SLEW_RATE_ENUM</ipxact:name>
@@ -2308,17 +2308,17 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_AC_DEEMPHASIS_ENUM</ipxact:name>
           <ipxact:displayName>Deemphasis mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>DEEMPHASIS_MODE_OFF</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_CK_IO_STD_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_CK_IO_STD_ENUM</ipxact:name>
           <ipxact:displayName>I/O standard</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IO_STD_SSTL_12</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_CK_MODE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_CK_MODE_ENUM</ipxact:name>
           <ipxact:displayName>Output mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>OUT_OCT_40_CAL</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_CK_SLEW_RATE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_CK_SLEW_RATE_ENUM</ipxact:name>
@@ -2328,17 +2328,17 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_CK_DEEMPHASIS_ENUM</ipxact:name>
           <ipxact:displayName>Deemphasis mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>DEEMPHASIS_MODE_OFF</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_DATA_IO_STD_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_DATA_IO_STD_ENUM</ipxact:name>
           <ipxact:displayName>I/O standard</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IO_STD_POD_12</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_DATA_OUT_MODE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_DATA_OUT_MODE_ENUM</ipxact:name>
           <ipxact:displayName>Output mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>OUT_OCT_40_CAL</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_DATA_OUT_SLEW_RATE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_DATA_OUT_SLEW_RATE_ENUM</ipxact:name>
@@ -2348,12 +2348,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM</ipxact:name>
           <ipxact:displayName>Deemphasis mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>DEEMPHASIS_MODE_HIGH</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_DATA_IN_MODE_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_DATA_IN_MODE_ENUM</ipxact:name>
           <ipxact:displayName>Input mode</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IN_OCT_60_CAL</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_AUTO_STARTING_VREFIN_EN" type="bit">
           <ipxact:name>PHY_DDR4_USER_AUTO_STARTING_VREFIN_EN</ipxact:name>
@@ -2368,12 +2368,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM</ipxact:name>
           <ipxact:displayName>PLL reference clock I/O standard</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IO_STD_TRUE_DIFF_SIGNALING</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_DDR4_USER_RZQ_IO_STD_ENUM" type="string">
           <ipxact:name>PHY_DDR4_USER_RZQ_IO_STD_ENUM</ipxact:name>
           <ipxact:displayName>RZQ I/O standard</ipxact:displayName>
-          <ipxact:value>unset</ipxact:value>
+          <ipxact:value>IO_STD_CMOS_12</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="PHY_QDR2_CONFIG_ENUM" type="string">
           <ipxact:name>PHY_QDR2_CONFIG_ENUM</ipxact:name>
@@ -3818,7 +3818,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_FORMAT_ENUM" type="string">
           <ipxact:name>MEM_DDR4_FORMAT_ENUM</ipxact:name>
           <ipxact:displayName>Memory format</ipxact:displayName>
-          <ipxact:value>MEM_FORMAT_UDIMM</ipxact:value>
+          <ipxact:value>MEM_FORMAT_DISCRETE</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_DQ_WIDTH" type="int">
           <ipxact:name>MEM_DDR4_DQ_WIDTH</ipxact:name>
@@ -3863,7 +3863,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_ROW_ADDR_WIDTH" type="int">
           <ipxact:name>MEM_DDR4_ROW_ADDR_WIDTH</ipxact:name>
           <ipxact:displayName>Row address width</ipxact:displayName>
-          <ipxact:value>15</ipxact:value>
+          <ipxact:value>17</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_COL_ADDR_WIDTH" type="int">
           <ipxact:name>MEM_DDR4_COL_ADDR_WIDTH</ipxact:name>
@@ -3893,7 +3893,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_ALERT_N_PLACEMENT_ENUM" type="string">
           <ipxact:name>MEM_DDR4_ALERT_N_PLACEMENT_ENUM</ipxact:name>
           <ipxact:displayName>ALERT# pin placement</ipxact:displayName>
-          <ipxact:value>DDR4_ALERT_N_PLACEMENT_AUTO</ipxact:value>
+          <ipxact:value>DDR4_ALERT_N_PLACEMENT_FM_LANE2</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_ALERT_N_DQS_GROUP" type="int">
           <ipxact:name>MEM_DDR4_ALERT_N_DQS_GROUP</ipxact:name>
@@ -3903,12 +3903,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_ALERT_N_AC_LANE" type="int">
           <ipxact:name>MEM_DDR4_ALERT_N_AC_LANE</ipxact:name>
           <ipxact:displayName>Address/command I/O lane of ALERT#</ipxact:displayName>
-          <ipxact:value>0</ipxact:value>
+          <ipxact:value>3</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_ALERT_N_AC_PIN" type="int">
           <ipxact:name>MEM_DDR4_ALERT_N_AC_PIN</ipxact:name>
           <ipxact:displayName>Pin index of ALERT#</ipxact:displayName>
-          <ipxact:value>0</ipxact:value>
+          <ipxact:value>8</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_DISCRETE_MIRROR_ADDRESSING_EN" type="bit">
           <ipxact:name>MEM_DDR4_DISCRETE_MIRROR_ADDRESSING_EN</ipxact:name>
@@ -3943,7 +3943,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TCL" type="int">
           <ipxact:name>MEM_DDR4_TCL</ipxact:name>
           <ipxact:displayName>Memory CAS latency setting</ipxact:displayName>
-          <ipxact:value>18</ipxact:value>
+          <ipxact:value>22</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_RTT_NOM_ENUM" type="string">
           <ipxact:name>MEM_DDR4_RTT_NOM_ENUM</ipxact:name>
@@ -3978,7 +3978,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_WTCL" type="int">
           <ipxact:name>MEM_DDR4_WTCL</ipxact:name>
           <ipxact:displayName>Memory write CAS latency setting</ipxact:displayName>
-          <ipxact:value>12</ipxact:value>
+          <ipxact:value>18</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_WRITE_CRC" type="bit">
           <ipxact:name>MEM_DDR4_WRITE_CRC</ipxact:name>
@@ -4368,47 +4368,47 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_SPEEDBIN_ENUM" type="string">
           <ipxact:name>MEM_DDR4_SPEEDBIN_ENUM</ipxact:name>
           <ipxact:displayName>Speed bin</ipxact:displayName>
-          <ipxact:value>DDR4_SPEEDBIN_2400</ipxact:value>
+          <ipxact:value>DDR4_SPEEDBIN_2666</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TIS_PS" type="int">
           <ipxact:name>MEM_DDR4_TIS_PS</ipxact:name>
           <ipxact:displayName>tIS (base)</ipxact:displayName>
-          <ipxact:value>60</ipxact:value>
+          <ipxact:value>55</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TIS_AC_MV" type="int">
           <ipxact:name>MEM_DDR4_TIS_AC_MV</ipxact:name>
           <ipxact:displayName>tIS (base) AC level</ipxact:displayName>
-          <ipxact:value>100</ipxact:value>
+          <ipxact:value>90</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TIH_PS" type="int">
           <ipxact:name>MEM_DDR4_TIH_PS</ipxact:name>
           <ipxact:displayName>tIH (base)</ipxact:displayName>
-          <ipxact:value>95</ipxact:value>
+          <ipxact:value>80</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TIH_DC_MV" type="int">
           <ipxact:name>MEM_DDR4_TIH_DC_MV</ipxact:name>
           <ipxact:displayName>tIH (base) DC level</ipxact:displayName>
-          <ipxact:value>75</ipxact:value>
+          <ipxact:value>65</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TDIVW_TOTAL_UI" type="real">
           <ipxact:name>MEM_DDR4_TDIVW_TOTAL_UI</ipxact:name>
           <ipxact:displayName>TdiVW_total</ipxact:displayName>
-          <ipxact:value>0.2</ipxact:value>
+          <ipxact:value>0.22</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_VDIVW_TOTAL" type="int">
           <ipxact:name>MEM_DDR4_VDIVW_TOTAL</ipxact:name>
           <ipxact:displayName>VdiVW_total</ipxact:displayName>
-          <ipxact:value>136</ipxact:value>
+          <ipxact:value>120</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TDQSQ_UI" type="real">
           <ipxact:name>MEM_DDR4_TDQSQ_UI</ipxact:name>
           <ipxact:displayName>tDQSQ</ipxact:displayName>
-          <ipxact:value>0.16</ipxact:value>
+          <ipxact:value>0.18</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TQH_UI" type="real">
           <ipxact:name>MEM_DDR4_TQH_UI</ipxact:name>
           <ipxact:displayName>tQH</ipxact:displayName>
-          <ipxact:value>0.76</ipxact:value>
+          <ipxact:value>0.74</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TDVWP_UI" type="real">
           <ipxact:name>MEM_DDR4_TDVWP_UI</ipxact:name>
@@ -4418,7 +4418,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TDQSCK_PS" type="int">
           <ipxact:name>MEM_DDR4_TDQSCK_PS</ipxact:name>
           <ipxact:displayName>tDQSCK</ipxact:displayName>
-          <ipxact:value>165</ipxact:value>
+          <ipxact:value>170</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TDQSS_CYC" type="real">
           <ipxact:name>MEM_DDR4_TDQSS_CYC</ipxact:name>
@@ -4428,7 +4428,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TQSH_CYC" type="real">
           <ipxact:name>MEM_DDR4_TQSH_CYC</ipxact:name>
           <ipxact:displayName>tQSH</ipxact:displayName>
-          <ipxact:value>0.38</ipxact:value>
+          <ipxact:value>0.4</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TDSH_CYC" type="real">
           <ipxact:name>MEM_DDR4_TDSH_CYC</ipxact:name>
@@ -4468,22 +4468,22 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TRCD_NS" type="real">
           <ipxact:name>MEM_DDR4_TRCD_NS</ipxact:name>
           <ipxact:displayName>tRCD</ipxact:displayName>
-          <ipxact:value>15.0</ipxact:value>
+          <ipxact:value>14.25</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TRP_NS" type="real">
           <ipxact:name>MEM_DDR4_TRP_NS</ipxact:name>
           <ipxact:displayName>tRP</ipxact:displayName>
-          <ipxact:value>15.0</ipxact:value>
+          <ipxact:value>14.25</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TREFI_US" type="real">
           <ipxact:name>MEM_DDR4_TREFI_US</ipxact:name>
           <ipxact:displayName>tREFI</ipxact:displayName>
-          <ipxact:value>7.8</ipxact:value>
+          <ipxact:value>3.9</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TRFC_NS" type="real">
           <ipxact:name>MEM_DDR4_TRFC_NS</ipxact:name>
           <ipxact:displayName>tRFC</ipxact:displayName>
-          <ipxact:value>260.0</ipxact:value>
+          <ipxact:value>350.0</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TWR_NS" type="real">
           <ipxact:name>MEM_DDR4_TWR_NS</ipxact:name>
@@ -4493,12 +4493,12 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TWTR_L_CYC" type="int">
           <ipxact:name>MEM_DDR4_TWTR_L_CYC</ipxact:name>
           <ipxact:displayName>tWTR_L</ipxact:displayName>
-          <ipxact:value>9</ipxact:value>
+          <ipxact:value>10</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TWTR_S_CYC" type="int">
           <ipxact:name>MEM_DDR4_TWTR_S_CYC</ipxact:name>
           <ipxact:displayName>tWTR_S</ipxact:displayName>
-          <ipxact:value>3</ipxact:value>
+          <ipxact:value>4</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TFAW_NS" type="real">
           <ipxact:name>MEM_DDR4_TFAW_NS</ipxact:name>
@@ -4508,7 +4508,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TRRD_L_CYC" type="int">
           <ipxact:name>MEM_DDR4_TRRD_L_CYC</ipxact:name>
           <ipxact:displayName>tRRD_L</ipxact:displayName>
-          <ipxact:value>6</ipxact:value>
+          <ipxact:value>7</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TRRD_S_CYC" type="int">
           <ipxact:name>MEM_DDR4_TRRD_S_CYC</ipxact:name>
@@ -4518,7 +4518,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="MEM_DDR4_TCCD_L_CYC" type="int">
           <ipxact:name>MEM_DDR4_TCCD_L_CYC</ipxact:name>
           <ipxact:displayName>tCCD_L</ipxact:displayName>
-          <ipxact:value>6</ipxact:value>
+          <ipxact:value>7</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="MEM_DDR4_TCCD_S_CYC" type="int">
           <ipxact:name>MEM_DDR4_TCCD_S_CYC</ipxact:name>
@@ -6333,7 +6333,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED" type="bit">
           <ipxact:name>BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED</ipxact:name>
           <ipxact:displayName>Package deskewed with board layout (DQS group)</ipxact:displayName>
-          <ipxact:value>false</ipxact:value>
+          <ipxact:value>true</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="BOARD_DDR4_BRD_SKEW_WITHIN_DQS_NS" type="real">
           <ipxact:name>BOARD_DDR4_BRD_SKEW_WITHIN_DQS_NS</ipxact:name>
@@ -7743,7 +7743,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="DIAG_EXPORT_PLL_LOCKED" type="bit">
           <ipxact:name>DIAG_EXPORT_PLL_LOCKED</ipxact:name>
           <ipxact:displayName>Export PLL lock signal</ipxact:displayName>
-          <ipxact:value>false</ipxact:value>
+          <ipxact:value>true</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DIAG_HMC_HRC" type="string">
           <ipxact:name>DIAG_HMC_HRC</ipxact:name>
@@ -9545,11 +9545,11 @@ https://fpgasoftware.intel.com/eula.-->
                 &lt;consumedSystemInfos&gt;
                     &lt;entry&gt;
                         &lt;key&gt;ADDRESS_MAP&lt;/key&gt;
-                        &lt;value&gt;&amp;lt;address-map&amp;gt;&amp;lt;slave name='ctrl_amm_0' start='0x0' end='0x100000000' datawidth='512' /&amp;gt;&amp;lt;/address-map&amp;gt;&lt;/value&gt;
+                        &lt;value&gt;&amp;lt;address-map&amp;gt;&amp;lt;slave name='ctrl_amm_0' start='0x0' end='0x400000000' datawidth='512' /&amp;gt;&amp;lt;/address-map&amp;gt;&lt;/value&gt;
                     &lt;/entry&gt;
                     &lt;entry&gt;
                         &lt;key&gt;ADDRESS_WIDTH&lt;/key&gt;
-                        &lt;value&gt;32&lt;/value&gt;
+                        &lt;value&gt;34&lt;/value&gt;
                     &lt;/entry&gt;
                     &lt;entry&gt;
                         &lt;key&gt;MAX_SLAVE_DATA_WIDTH&lt;/key&gt;
@@ -9566,7 +9566,7 @@ https://fpgasoftware.intel.com/eula.-->
                 &lt;consumedSystemInfos&gt;
                     &lt;entry&gt;
                         &lt;key&gt;CLOCK_RATE&lt;/key&gt;
-                        &lt;value&gt;300000000&lt;/value&gt;
+                        &lt;value&gt;333300000&lt;/value&gt;
                     &lt;/entry&gt;
                 &lt;/consumedSystemInfos&gt;
             &lt;/value&gt;

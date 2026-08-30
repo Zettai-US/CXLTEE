@@ -288,7 +288,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="NUM_CALBUS_INTERFACE" type="string">
           <ipxact:name>NUM_CALBUS_INTERFACE</ipxact:name>
           <ipxact:displayName>Number of Calibration Interfaces</ipxact:displayName>
-          <ipxact:value>1</ipxact:value>
+          <ipxact:value>2</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="DIAG_SIM_CAL_MODE_ENUM" type="string">
           <ipxact:name>DIAG_SIM_CAL_MODE_ENUM</ipxact:name>

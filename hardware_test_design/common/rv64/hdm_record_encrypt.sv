@@ -108,6 +108,19 @@ module hdm_record_encrypt #(
        altera_attribute = "-name MAX_FANOUT 64" *)
     logic zeroize_request;
     logic zeroize_armed;
+    // Localize lifecycle/key admission before it reaches the AES/GHASH
+    // launch logic.  The raw zeroize level still closes the public interface;
+    // this register only removes the long policy-control timing path.
+    (* preserve, dont_merge,
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 8" *)
+    logic keys_valid_local_q;
+
+    always_ff @(posedge clk or negedge rst_n_local) begin : register_keys_valid_local
+        if (!rst_n_local || zeroize || zeroize_request)
+            keys_valid_local_q <= 1'b0;
+        else
+            keys_valid_local_q <= keys_valid;
+    end
 
     logic plain_ram_wr_en;
     logic [CHUNK_W-1:0] plain_ram_wr_addr;
@@ -147,7 +160,7 @@ module hdm_record_encrypt #(
         input_word_count < 16'(MAX_WORDS);
 
     assign aes_key_valid = !zeroize_request && zeroize_done && !scrub_active &&
-                           state == ST_WAIT_KEY && keys_valid;
+                           state == ST_WAIT_KEY && keys_valid_local_q;
     assign record_ready = interface_open && state == ST_READY;
     assign data_ready = interface_open && state == ST_COLLECT &&
                         accepting_expected_word;
@@ -393,7 +406,7 @@ module hdm_record_encrypt #(
             end else if (!zeroize_request) begin
                 case (state)
                     ST_WAIT_KEY: begin
-                        if (keys_valid)
+                        if (keys_valid_local_q)
                             state <= ST_KEY_EXPAND;
                     end
 

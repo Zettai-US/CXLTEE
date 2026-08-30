@@ -236,10 +236,9 @@ module aes_gcm_256 #(
     // local branches.  Raw zeroize gates public handshakes immediately, while
     // these preserved registers erase only their nearby private state cluster.
     // The input is already a registered request in each encrypt/decrypt owner.
-    // Materialize independent branches here.  Assertion is asynchronous so a
-    // zeroize request already drives every local clear branch at the next
-    // active clock edge; release is synchronous and the public interface stays
-    // closed until the registered scrub request drains.
+    // Materialize independent branches here.  Zeroize is captured on the
+    // clock; raw zeroize still gates public visibility immediately, and the
+    // public interface stays closed until the registered scrub request drains.
     (* preserve, dont_merge,
        altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 64" *)
     logic       zeroize_control_q;
@@ -256,7 +255,7 @@ module aes_gcm_256 #(
        altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 64" *)
     logic       zeroize_ghash_q;
 
-    always_ff @(posedge clk or negedge rst_n or posedge zeroize) begin : register_zeroize_branches
+    always_ff @(posedge clk) begin : register_zeroize_branches
         if (!rst_n || zeroize) begin
             zeroize_control_q <= 1'b1;
             zeroize_secret_q  <= 1'b1;
@@ -281,7 +280,7 @@ module aes_gcm_256 #(
 
     // A key replacement cancels any old H table before the new operation can
     // load its freshly computed hash subkey.
-    assign ghash_zeroize = zeroize_ghash_q || key_valid;
+    assign ghash_zeroize = zeroize || zeroize_ghash_q || key_valid;
     assign ghash_h_valid = rst_n && !ghash_zeroize &&
                            (state == LOAD_H);
 
@@ -600,7 +599,7 @@ module aes_gcm_256 #(
                 sub_shift_state[i] <= '0;
             end
         end else begin
-          if (zeroize_control_q) begin
+          if (zeroize || zeroize_control_q) begin
             state <= IDLE;
             ready_q <= 1'b0;
             done <= 1'b0;
@@ -1004,7 +1003,7 @@ module aes_gcm_256 #(
               tag_valid <= 1'b0;
           end
 
-          if (zeroize_secret_q) begin
+           if (zeroize || zeroize_secret_q) begin
               data_out <= '0;
               tag_out <= '0;
               counter <= '0;
@@ -1014,13 +1013,13 @@ module aes_gcm_256 #(
               data_reg <= '0;
           end
 
-          if (zeroize_buffer_q) begin
+           if (zeroize || zeroize_buffer_q) begin
               aad_buffer <= '0;
               hash_blocks_reg <= '0;
           end
 
           for (int i = 0; i < 4; i++) begin
-              if (zeroize_lane_q[i]) begin
+               if (zeroize || zeroize_lane_q[i]) begin
                   aes_state[i] <= '0;
                   aes_out[i] <= '0;
                   sub_shift_state[i] <= '0;

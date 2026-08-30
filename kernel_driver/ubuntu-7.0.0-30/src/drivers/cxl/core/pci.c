@@ -24,13 +24,20 @@ static unsigned short media_ready_timeout = 60;
 module_param(media_ready_timeout, ushort, 0644);
 MODULE_PARM_DESC(media_ready_timeout, "seconds to wait for media ready");
 
+static bool cxl_is_type2_memdev(struct cxl_dev_state *cxlds)
+{
+	return cxlds->type == CXL_DEVTYPE_DEVMEM ||
+	       (cxlds->cxlmd && cxlds->cxlmd->attach);
+}
+
 static int pci_get_port_num(struct pci_dev *pdev)
 {
 	u32 lnkcap;
 	int type;
 
 	type = pci_pcie_type(pdev);
-	if (type != PCI_EXP_TYPE_DOWNSTREAM && type != PCI_EXP_TYPE_ROOT_PORT)
+	if (type != PCI_EXP_TYPE_DOWNSTREAM && type != PCI_EXP_TYPE_ROOT_PORT &&
+	    !(type == PCI_EXP_TYPE_RC_END && pci_is_bridge(pdev)))
 		return -EINVAL;
 
 	if (pci_read_config_dword(pdev, pci_pcie_cap(pdev) + PCI_EXP_LNKCAP,
@@ -58,13 +65,19 @@ struct cxl_dport *devm_cxl_add_dport_by_dev(struct cxl_port *port,
 		return ERR_PTR(-EINVAL);
 
 	pdev = to_pci_dev(dport_dev);
-	port_num = pci_get_port_num(pdev);
-	if (port_num < 0)
-		return ERR_PTR(port_num);
-
 	rc = cxl_find_regblock(pdev, CXL_REGLOC_RBI_COMPONENT, &map);
 	if (rc)
 		return ERR_PTR(rc);
+
+	/*
+	 * Some CXL host bridges expose a bridge header and valid component
+	 * registers while reporting the PCIe RCiEP type.  Validate the CXL
+	 * register locator before accepting that bridge-only compatibility
+	 * case in pci_get_port_num().
+	 */
+	port_num = pci_get_port_num(pdev);
+	if (port_num < 0)
+		return ERR_PTR(port_num);
 
 	device_lock_assert(&port->dev);
 	return devm_cxl_add_dport(port, dport_dev, port_num, map.resource);
@@ -383,7 +396,7 @@ int cxl_hdm_decode_init(struct cxl_dev_state *cxlds, struct cxl_hdm *cxlhdm,
 	 * case there is no Device DVSEC Mem_Enable bit to manipulate. Never
 	 * accept the handoff unless the component decoder is visibly enabled.
 	 */
-	if (cxlds->type == CXL_DEVTYPE_DEVMEM && !cxlds->cxl_dvsec) {
+	if (cxl_is_type2_memdev(cxlds) && !cxlds->cxl_dvsec) {
 		if (!hdm || !(global_ctrl & CXL_HDM_DECODER_ENABLE)) {
 			dev_err(dev,
 				"verified Type-2 component HDM decoder is not enabled\n");

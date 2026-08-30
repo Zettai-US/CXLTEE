@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the active IA-780i HDM path mode."""
+"""Check the active Rocket TEE IA-780i HDM path mode."""
 
 from __future__ import annotations
 
@@ -56,9 +56,21 @@ def main() -> int:
     )
 
     require(
+        r"^\s*set_global_assignment\s+-name\s+TOP_LEVEL_ENTITY\s+rv64_cxl_fpga_top\s*$",
+        qsf,
+        "Rocket TEE image must use rv64_cxl_fpga_top",
+        failures,
+    )
+    reject(
+        r"^\s*set_global_assignment\s+-name\s+VERILOG_MACRO\s+DRAM_DISABLE\s*$",
+        qsf,
+        "Rocket TEE image must leave wrapper-local DDR enabled",
+        failures,
+    )
+    reject(
         r"^\s*set_global_assignment\s+-name\s+VERILOG_MACRO\s+ENABLE_1_SLICE\s*$",
         qsf,
-        "IA-780i build must use the one-slice MC topology this HDM check verifies",
+        "Rocket TEE image must retain both physical DDR channels",
         failures,
     )
 

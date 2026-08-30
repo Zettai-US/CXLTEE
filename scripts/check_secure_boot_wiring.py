@@ -31,10 +31,13 @@ REQUIREMENTS = {
         "cafu_bar_attest_hit",
         "avmm_cdc_bridge #(",
         "cxltee_axi_admission_gate u_hdm0_admission",
+        "cxltee_axi_admission_gate u_hdm1_admission",
         "cxltee_hdm_record_axi_writer #(",
         "cxltee_iopmp_policy_cdc #(",
         "u_hdm0_write_iopmp",
         "u_hdm0_read_iopmp",
+        "u_hdm1_write_iopmp",
+        "u_hdm1_read_iopmp",
         ".write_decision_valid     (iopmp_write_decision_valid_cxl)",
         ".write_decision_grant     (iopmp_write_grant_cxl)",
         ".read_decision_valid      (iopmp_read_decision_valid_cxl)",
@@ -42,6 +45,18 @@ REQUIREMENTS = {
         "assign iopmp_write_req_valid_cxl = hdm0_awvalid && hdm0_awready;",
         "assign iopmp_read_req_valid_cxl  = hdm0_arvalid && hdm0_arready;",
         "sdm_mailbox_hw u_sdm_mbox",
+    ],
+    "hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv": [
+        "POR_DVSEC_FBRANGE1SZLOW.mem_active            = mc_mem_active & dvsec_fbctrl_status.mem_enable",
+    ],
+    "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg.sv": [
+        "RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 1'h0, up_DVSEC_FBCTRL_STATUS_mem_enable",
+    ],
+    "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg_pkg.sv": [
+        "DVSEC_FBCTRL_STATUS_MEM_ENABLE_RESET = 1'b0",
+        "DVSEC_FBCTRL_STATUS_RESET = 32'h2",
+        "DVSEC_FBRANGE1SZLOW_MEM_ACTIVE_RESET = 1'b0",
+        "DVSEC_FBRANGE1SZLOW_RESET = 32'h2049",
     ],
     "hardware_test_design/cxltyp2_ed.qsf": [
         "secure_boot_policy.sv",
@@ -102,7 +117,7 @@ REQUIREMENTS = {
         "scripts/check_stage1_tcm.py",
         "scripts/check_secure_local_memory.py",
         "scripts/run_cxltee_security_rtl_tests.py",
-        "scripts/check_one_slice_pin_contract.py",
+        "scripts/check_two_slice_32g_contract.py",
         "scripts/check_secure_session_control.py",
         "quartus_ipgenerate",
         "quartus_syn",
@@ -204,12 +219,23 @@ def main() -> int:
             "scripts/build_cxltee_sof.sh: mutating quartus_sh flow wrapper is forbidden"
         )
 
+    csr_cfg = Path(
+        "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg.sv"
+    ).read_text(encoding="utf-8")
+    if "1'h1, up_DVSEC_FBCTRL_STATUS_mem_enable" in csr_cfg:
+        missing.append(
+            "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg.sv: "
+            "MEM_ENABLE has a reset-enabled build branch"
+        )
+
     fpga_top = Path(
         "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv"
     ).read_text(encoding="utf-8")
     for bypass in (
         "assign mc_ip2hdm_awvalid[0]  = hdm0_awvalid;",
         "assign mc_ip2hdm_arvalid[0]  = hdm0_arvalid;",
+        "assign mc_ip2hdm_awvalid[1]  = hdm1_awvalid;",
+        "assign mc_ip2hdm_arvalid[1]  = hdm1_arvalid;",
         ".write_permit            (hdm0_write_permit_cxl)",
         ".read_permit             (hdm0_read_permit_cxl)",
         "assign hdm0_awready",
@@ -318,39 +344,22 @@ def main() -> int:
     fpga_top_path = Path("hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv")
     fpga_top = fpga_top_path.read_text(encoding="utf-8")
     mc_top_ports = instance_port_block(fpga_top, "mc_top", "u_mc_top")
-    if mc_top_ports is None or not port_is(
-        mc_top_ports, "mc_sr_status_ipclk", "mc_status"
+    if mc_top_ports is not None and not re.search(
+        r"`ifdef\s+LEGACY_DIRECT_MC_TOP[\s\S]*?mc_top\s+u_mc_top[\s\S]*?`endif",
+        fpga_top,
     ):
         missing.append(
-            f"{fpga_top_path}: u_mc_top does not drive mc_status"
+            f"{fpga_top_path}: direct u_mc_top must remain outside the active profile"
         )
     wrapper_ports = instance_port_block(
         fpga_top, "ed_top_wrapper_typ2", "ed_top_wrapper_typ2_inst"
     )
-    wrapper_selection = -1 if wrapper_ports is None else wrapper_ports.find(
-        ".use_external_mc_status"
-    )
-    top_branches = None if wrapper_ports is None else macro_branches(
-        wrapper_ports, "DRAM_DISABLE", wrapper_selection
-    )
-    if top_branches is None:
+    if wrapper_ports is None or not port_is(
+        wrapper_ports, "use_external_mc_status", "1'b0"
+    ) or not port_is(wrapper_ports, "external_mc_status", "'0"):
         missing.append(
-            f"{fpga_top_path}: wrapper status selection lacks DRAM_DISABLE "
-            "and else branches"
+            f"{fpga_top_path}: wrapper must select its local mc_status explicitly"
         )
-    else:
-        external_branch, local_branch = top_branches
-        if (not port_is(
-                external_branch, "use_external_mc_status", "1'b1"
-            ) or not port_is(
-                external_branch, "external_mc_status", "mc_status"
-            ) or not port_is(
-                local_branch, "use_external_mc_status", "1'b0"
-            ) or not port_is(local_branch, "external_mc_status", "'0")):
-            missing.append(
-                f"{fpga_top_path}: external mc_status is not selected only "
-                "under DRAM_DISABLE"
-            )
 
     example_top_path = Path("hardware_test_design/cxltyp2_ed.sv")
     example_top = example_top_path.read_text(encoding="utf-8")
@@ -387,14 +396,17 @@ def main() -> int:
         "set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_fpga_top",
         "set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files",
         "set_global_assignment -name ACTIVE_SERIAL_CLOCK AS_FREQ_115MHZ_IOSC",
-        "set_global_assignment -name VERILOG_MACRO ENABLE_1_SLICE",
-        "set_global_assignment -name VERILOG_MACRO DRAM_DISABLE",
         "set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* -entity rv64_cxl_fpga_top",
         "set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_* -entity rv64_cxl_fpga_top",
         "set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_* -entity rv64_cxl_fpga_top",
     ):
         if assignment not in qsf_lines:
             missing.append(f"hardware_test_design/cxltyp2_ed.qsf: inactive {assignment!r}")
+    if "set_global_assignment -name VERILOG_MACRO ENABLE_1_SLICE" in qsf_lines:
+        missing.append(
+            "hardware_test_design/cxltyp2_ed.qsf: ENABLE_1_SLICE conflicts "
+            "with the two-slice R-Tile and physical 32-GiB HDM"
+        )
 
     firmware_hex = Path("firmware/stage0.hex")
     hardware_hex = Path("hardware_test_design/common/rv64/stage0.hex")

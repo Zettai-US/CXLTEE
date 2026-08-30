@@ -98,6 +98,26 @@ module cxltee_hdm_record_axi_writer #(
         .rst_n_sync (rst_n_local)
     );
 
+    // Keep lifecycle controls local to this writer before they fan out into
+    // the distributed crypto and secure RAM datapath. The raw inputs remain
+    // available for immediate upstream backpressure; all stateful cleanup
+    // and datapath control consumes these registered copies.
+    (* preserve, dont_merge,
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 8" *)
+    logic keys_valid_local_q;
+    (* preserve, dont_merge,
+       altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 8" *)
+    logic session_valid_local_q;
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
+            keys_valid_local_q <= 1'b0;
+            session_valid_local_q <= 1'b0;
+        end else begin
+            keys_valid_local_q <= keys_valid;
+            session_valid_local_q <= session_valid;
+        end
+    end
+
     localparam int MAX_OUTPUT_WORDS = 8 + (MAX_RECORD_BYTES / 8) + 2;
     localparam int MAX_OUTPUT_LINES = MAX_RECORD_BYTES / 64 + 2;
     localparam int WORD_COUNT_WIDTH = $clog2(MAX_OUTPUT_WORDS + 1);
@@ -195,7 +215,11 @@ module cxltee_hdm_record_axi_writer #(
 
     wire lifecycle_event_raw = session_update || session_revoke ||
                                !session_valid || !keys_valid;
-    wire lifecycle_update_capture = session_update && !session_update_seen;
+    // Update/revoke are destination-domain pulses and must be captured on the
+    // pulse edge; registering them first could miss a one-cycle event. The
+    // level causes use local copies so they do not fan out into the datapath.
+    wire lifecycle_update_capture = session_update &&
+                                    !session_update_seen;
     wire lifecycle_revoke_capture =
         (session_revoke && !session_revoke_seen) ||
         (!session_valid && !session_invalid_seen) ||
@@ -335,8 +359,8 @@ module cxltee_hdm_record_axi_writer #(
     ) u_translator (
         .clk(clk), .rst_n(rst_n_local),
         .clear_error(clear_translator_error),
-        .keys_valid(keys_valid), .k1_key(k1_key), .k2_key(k2_key),
-        .session_valid(session_valid),
+        .keys_valid(keys_valid_local_q), .k1_key(k1_key), .k2_key(k2_key),
+        .session_valid(session_valid_local_q),
         .session_update(translator_session_update),
         .session_revoke(translator_session_revoke),
         .session_ready(translator_session_ready),

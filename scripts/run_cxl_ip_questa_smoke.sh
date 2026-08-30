@@ -30,13 +30,42 @@ tcl_file="$workdir/run_cxl_ip_smoke.tcl"
 cat >"$tcl_file" <<TCL
 set QSYS_SIMDIR "$qsys_simdir"
 set QUARTUS_INSTALL_DIR "$quartus_install_dir"
+
+# Keep simulator-specific elaboration workarounds out of the generated setup.
+# Values are whitespace-separated Questa options, for example -novopt.
+if {[info exists ::env(CXL_IP_ELAB_OPTIONS)]} {
+  set USER_DEFINED_ELAB_OPTIONS [split $::env(CXL_IP_ELAB_OPTIONS)]
+} else {
+  # Questa reports this diagnostic while optimizing the opaque 25.1 HSSI
+  # protected model; suppress it so the protected boundary remains intact.
+  set USER_DEFINED_ELAB_OPTIONS {-suppress 7063}
+}
+
+# The protected CXL models mix ANSI and legacy port declarations. Without
+# this compatibility mode, Questa reports suppressible vlog-2388 errors after
+# decrypting the source.
+set USER_DEFINED_VERILOG_COMPILE_OPTIONS "-mixedansiports"
+
+# Quartus 25.1 emits protected sources with a final .iv suffix. qrun 2024.3
+# does not recognize that suffix unless it is added explicitly.
+set qrun_path [auto_execok qrun]
+proc qrun args {
+  global qrun_path
+  set command [list \$qrun_path]
+  lappend command {*}\$args
+  lappend command {-vlog.ext=+.iv}
+  puts [exec {*}\$command]
+}
+
 source "\$QSYS_SIMDIR/mentor/msim_setup.tcl"
 
 file_copy
 dev_com
 com
 elab
-run -all
+# This is an elaboration smoke test, not a functional testbench run. The IP
+# has free-running clocks and no testbench termination condition.
+run 0
 quit -f
 TCL
 

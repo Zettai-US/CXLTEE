@@ -188,6 +188,30 @@ class SourceBundleTests(unittest.TestCase):
         self.assertNotIn("tmatmul_program_dpa", checker_cases)
         self.assertIn("/etc/modprobe.d/cxl-type2-tmatmul.conf", stage)
 
+    def test_stage_archives_legacy_generation_and_verifies_resolution(self) -> None:
+        stage = read(BUNDLE / "stage-7.0-safe.sh")
+
+        self.assertIn("/usr/bin/mktemp -d", stage)
+        self.assertNotRegex(stage, r"backup=/var/backups/[^\n]+$")
+        self.assertRegex(stage, r"cxl-tmatmul-devdax-[^\n]*[*]")
+        self.assertIn("/etc/modprobe.d/cxl-tmatmul-devdax.conf", stage)
+        self.assertIn("ia780i_eth.ko", stage)
+        self.assertIn("type2_common.ko", stage)
+
+        self.assertIn('/usr/sbin/modinfo -k "$target" -n "$module"', stage)
+        self.assertIn('"$module_dst/$module.ko"', stage)
+        self.assertIn('legacy_module in ia780i_eth type2_common', stage)
+        self.assertIn('/usr/bin/lsinitramfs "/boot/initrd.img-$target"', stage)
+        self.assertIn("cxl-tmatmul-devdax", stage)
+        self.assertRegex(stage, r"ia780i_eth\|type2_common")
+        assert_in_order(
+            self,
+            stage,
+            '/usr/sbin/depmod -a "$target"',
+            '"$bundle_dir/check-modules.sh" --pre-load',
+            '/usr/sbin/update-initramfs -u -k "$target"',
+        )
+
     def test_required_source_tree_is_complete(self) -> None:
         missing = [
             str(path.relative_to(BUNDLE))
@@ -296,7 +320,8 @@ class SourceBundleTests(unittest.TestCase):
             }
             for module in ("cxl_mem", "cxl_pmem"):
                 module_path = subprocess.check_output(
-                    ["modinfo", "-n", module], text=True
+                    ["modinfo", "-k", "7.0.0-30-generic", "-n", module],
+                    text=True,
                 ).strip()
                 versions = subprocess.check_output(
                     ["modprobe", "--dump-modversions", module_path], text=True
@@ -354,11 +379,13 @@ class SourceBundleTests(unittest.TestCase):
         self.assertIn(".id_table = cxl_type2_pci_ids", ids)
         self.assertIn(".probe = cxl_type2_probe", ids)
 
-    def test_classmem_registration_follows_the_real_linux7_callback_path(self) -> None:
+    def test_type2_attach_marker_preserves_callbacks_and_devmem_semantics(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
         mem = read(CXL / "mem.c")
         cxlmem = read(CXL / "cxlmem.h")
         mbox = read(CXL / "core" / "mbox.c")
+        core_pci = read(CXL / "core" / "pci.c")
+        hdm = read(CXL / "core" / "hdm.c")
 
         probe = c_function(driver, "cxl_type2_probe")
         register = c_function(driver, "cxl_type2_register_memdev")
@@ -383,11 +410,15 @@ class SourceBundleTests(unittest.TestCase):
             r"cxlds->type\s*=\s*(CXL_DEVTYPE_\w+)",
             before_registration + before_add,
         )
-        self.assertNotIn(
-            "CXL_DEVTYPE_DEVMEM",
-            assignments,
-            "the cxl_mem callback path rejects and then dereferences DEVMEM state",
-        )
+        self.assertNotIn("CXL_DEVTYPE_DEVMEM", assignments)
+        self.assertIn("CXL_DEVTYPE_CLASSMEM", assignments)
+
+        for source in (core_pci, hdm):
+            helper = c_function(source, "cxl_is_type2_memdev")
+            self.assertIn("cxlds->type == CXL_DEVTYPE_DEVMEM", helper)
+            self.assertIn("cxlds->cxlmd && cxlds->cxlmd->attach", helper)
+        self.assertGreaterEqual(hdm.count("cxl_is_type2_memdev(cxlds)"), 3)
+        self.assertIn("cxl_is_type2_memdev(cxlds) && !cxlds->cxl_dvsec", core_pci)
 
     def test_classmem_mailbox_path_is_initialized_and_fails_closed(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
@@ -431,27 +462,315 @@ class SourceBundleTests(unittest.TestCase):
             "cxl_type2_set_dvsec_protocols",
         )
         for operation in (
-            "cxl_pci_find_port",
+            "cxl_type2_find_port",
             "find_cxl_root",
             "cxl_find_dport_by_dev",
             "device_find_child",
         ):
             self.assertIn(operation, validate)
-        self.assertRegex(validate, r"root_dport->rch")
-        for exact_check in (
-            "cxld->hpa_range.start != ctx->hpa_range.start",
-            "cxld->hpa_range.end != ctx->hpa_range.end",
-            "cxlrd->res->start != ctx->hpa_range.start",
-            "cxlrd->res->end != ctx->hpa_range.end",
-            "cxlsd->target[0] != ctx->root_dport",
-        ):
-            self.assertIn(exact_check, match)
-        self.assertRegex(
-            match,
-            r"CXL_DECODER_F_SYNTHETIC\s*\|\s*CXL_DECODER_F_TYPE2",
-        )
+        self.assertNotIn("root_dport->rch", validate)
+        self.assertIn("range_contains", match)
+        self.assertIn("resource_contains", match)
+        self.assertIn("cxlsd->target[0] != ctx->root_dport", match)
+        self.assertIn("CXL_DECODER_F_RAM", match)
+        self.assertIn("CXL_DECODER_F_ENABLE", match)
         self.assertIn("CXL_DECODER_DEVMEM", match)
         self.assertIn("interleave_ways != 1", match)
+
+    def test_type2_commits_the_single_hop_upstream_decoder_before_the_leaf(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        registration = c_function(driver, "cxl_type2_register_memdev")
+        program = c_function(driver, "cxl_type2_program_upstream_hdm")
+        cleanup = c_function(driver, "cxl_type2_upstream_hdm_cleanup")
+        restore = c_function(driver, "cxl_type2_restore_upstream_hdm_locked")
+        validate_bank = c_function(
+            driver, "cxl_type2_validate_upstream_hdm_bank"
+        )
+        release = c_function(driver, "cxl_type2_release_hpa_topology")
+        topology = driver.split("struct cxl_type2_topology", 1)[1].split("};", 1)[0]
+
+        assert_in_order(
+            self,
+            registration,
+            "cxl_type2_pin_hpa_topology",
+            "cxl_type2_program_hdm",
+            "cxl_type2_prepare_upstream_hdm",
+            "devm_cxl_add_memdev",
+            "cxl_type2_program_upstream_hdm",
+            "cxl_type2_attach_auto_region",
+            "cxl_type2_set_dvsec_protocols",
+        )
+        prepare = c_function(driver, "cxl_type2_prepare_upstream_hdm")
+        self.assertIn("cxl_type2_upstream_hdm_cleanup", prepare)
+        self.assertIn("devm_add_action_or_reset", prepare)
+        for token in (
+            "cxl_type2_find_upstream_port",
+            "cxl_find_dport_by_dev",
+            "upstream port preflight failed:",
+            "CXL_DECODER_F_ENABLE",
+            "CXL_DECODER_DEVMEM",
+            "interleave_ways = 1",
+            "target[0] = target",
+            "cxld->commit(cxld)",
+            "cxl_type2_verify_upstream_hdm",
+            "cxl_type2_validate_upstream_hdm_bank",
+        ):
+            self.assertIn(token, program)
+        upstream_match = c_function(driver, "cxl_type2_match_upstream_port")
+        self.assertIn("match->root_dport", upstream_match)
+        self.assertIn("port->parent_dport", upstream_match)
+        self.assertNotIn("port->uport_dev ==", upstream_match)
+        self.assertIn("cxlhdm->decoder_count", validate_bank)
+        self.assertIn("CXL_HDM_DECODER0_CTRL_OFFSET(i)", validate_bank)
+        self.assertIn("CXL_HDM_DECODER0_TL_LOW(i)", validate_bank)
+        self.assertIn("CXL_HDM_DECODER0_TL_HIGH(i)", validate_bank)
+        self.assertIn("upstream HDM capability unavailable:", validate_bank)
+        self.assertNotIn("upstream HDM capability disabled:", validate_bank)
+        self.assertIn("state->original_global = global", validate_bank)
+        self.assertIn("state->global_changed", program)
+        self.assertIn("CXL_HDM_DECODER_ENABLE", program)
+        self.assertIn("cxl_type2_any_upstream_hdm_committed", restore)
+        assert_in_order(
+            self,
+            program,
+            "state->global_changed = true",
+            "writel(state->original_global | CXL_HDM_DECODER_ENABLE",
+            "state->changed = true",
+            "cxld->commit(cxld)",
+        )
+        self.assertIn("upstream_hdm_restored", topology)
+        self.assertIn("!topology->upstream_hdm_restored", release)
+        self.assertIn("cxld->reset(cxld)", restore)
+        self.assertIn("read_poll_timeout", restore)
+        self.assertIn("state->port->commit_end != -1", restore)
+        assert_in_order(
+            self,
+            restore,
+            "read_poll_timeout",
+            "cxld->reset(cxld)",
+            "cxl_type2_restore_upstream_cache(state)",
+            "state->topology->upstream_hdm_restored = true",
+        )
+        self.assertIn("cxl_type2_restore_upstream_hdm_locked", cleanup)
+        self.assertIn("cxl_type2_verify_upstream_hdm", cleanup)
+        assert_in_order(
+            self,
+            cleanup,
+            "cxl_type2_dvsec_read_word",
+            "PCI_DVSEC_CXL_MEM_ENABLE",
+            "cxl_type2_wait_dvsec_inactive",
+            "topology->mem_inactive",
+            "cxl_type2_revalidate_upstream_path",
+            "cxl_type2_verify_upstream_hdm",
+        )
+        revalidate = c_function(driver, "cxl_type2_revalidate_upstream_path")
+        self.assertIn("state->target_dev", revalidate)
+        self.assertIn("cxl_find_dport_by_dev", revalidate)
+        self.assertIn("state->target_port_id", revalidate)
+        self.assertIn("device_is_registered", revalidate)
+        after_unlock = program.split("out_unlock:", 1)[1]
+        self.assertIn("state->target_port_id", after_unlock)
+        self.assertNotIn("target->port_id", after_unlock)
+        self.assertIn("rc = -EBUSY", program.split(
+            "if (cxld->flags & CXL_DECODER_F_ENABLE)", 1
+        )[1].split("}", 1)[0])
+        self.assertIn("dev_crit", cleanup)
+
+    def test_firmware_owned_upstream_window_is_adopted_not_programmed(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        program = c_function(driver, "cxl_type2_program_upstream_hdm")
+        adopt = c_function(driver, "cxl_type2_adopt_firmware_upstream")
+        verify = c_function(driver, "cxl_type2_verify_upstream_hdm")
+        mirror = c_function(driver, "cxl_type2_verify_upstream_mirror")
+        restore = c_function(driver, "cxl_type2_restore_upstream_hdm_locked")
+        cleanup = c_function(driver, "cxl_type2_upstream_hdm_cleanup")
+
+        # The enable-write mismatch is the adopt trigger, fail-closed on error.
+        assert_in_order(
+            self,
+            program,
+            "writel(state->original_global | CXL_HDM_DECODER_ENABLE",
+            "rc = cxl_type2_adopt_firmware_upstream(state)",
+            "goto rollback",
+        )
+        # The adopted decoder is a software mirror of the firmware window:
+        # enabled and locked for the region machinery, never committed or
+        # reset by this driver.
+        for token in (
+            "CXL_DECODER_F_ENABLE | CXL_DECODER_F_LOCK",
+            "cxld->hpa_range = state->hpa_range",
+            "cxld->target_type = CXL_DECODER_DEVMEM",
+            "state->cxlsd->target[0] = state->target",
+            "state->port->commit_end = cxld->id",
+            "state->topology->upstream_hdm_restored = true",
+            "adopted from firmware window",
+        ):
+            self.assertIn(token, adopt)
+        self.assertNotIn("cxld->commit(cxld)", adopt)
+        self.assertNotIn("writel(", adopt)
+        # The failed enable write changed nothing that needs restoring.
+        self.assertIn("state->global_changed = false", adopt)
+        # Verification of an adopted decoder is software-mirror only.
+        self.assertIn("if (state->adopted)", verify)
+        self.assertIn("cxl_type2_verify_upstream_mirror(state)", verify)
+        self.assertIn("CXL_DECODER_F_LOCK", mirror)
+        self.assertNotIn("readl(", mirror)
+        # Teardown restores only the software cache and the commit cursor.
+        self.assertIn("if (state->adopted)", restore)
+        self.assertIn("cxl_type2_restore_upstream_cache(state)", restore)
+        self.assertIn("state->port->commit_end = -1", restore)
+        self.assertNotIn("writel(", restore.split("if (state->adopted)", 1)[1]
+                         .split("}", 1)[0])
+        # The devm cleanup runs for adopted state as well.
+        self.assertIn(
+            "state->changed || state->global_changed || state->adopted",
+            cleanup,
+        )
+
+    def test_failed_auto_attach_rolls_back_the_new_target_and_region(self) -> None:
+        region = read(CXL / "core" / "region.c")
+        attach = c_function(region, "cxl_region_attach")
+        rollback = c_function(region, "cxl_region_rollback_auto_attach")
+        add = c_function(region, "cxl_add_to_region")
+
+        self.assertIn("cxl_port_detach_region", rollback)
+        self.assertIn("p->nr_targets--", rollback)
+        self.assertIn("cxled->pos = -1", rollback)
+        self.assertIn("cxl_region_rollback_auto_attach(cxlr, cxled)", attach)
+        self.assertIn("bool created = false", add)
+        self.assertIn("created = true", add)
+        self.assertIn("rc = attach_target", add)
+        attach_pos = add.index("rc = attach_target")
+        self.assertLess(add.index("mutex_lock(&cxlrd->range_lock)"), attach_pos)
+        self.assertGreater(
+            add.rindex("mutex_unlock(&cxlrd->range_lock)"), attach_pos
+        )
+        attach_error = add.split("rc = attach_target", 1)[1]
+        assert_in_order(
+            self,
+            attach_error,
+            "devm_release_action",
+            "mutex_unlock(&cxlrd->range_lock)",
+            "return rc",
+        )
+
+    def test_rciep_topology_fallback_requires_exact_host_bridge(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        find_port = c_function(driver, "cxl_type2_find_port")
+        match_port = c_function(driver, "cxl_type2_match_root_port")
+
+        assert_in_order(
+            self,
+            find_port,
+            "cxl_pci_find_port",
+            "PCI_EXP_TYPE_RC_END",
+            "pci_find_host_bridge",
+            "bus_find_device",
+        )
+        self.assertIn("is_cxl_port", match_port)
+        self.assertIn("is_cxl_root", match_port)
+        self.assertIn("cxl_find_dport_by_dev", match_port)
+        self.assertNotIn("dport->rch", match_port)
+
+        for function_name in (
+            "cxl_type2_setup_regs",
+            "cxl_type2_require_topology",
+            "cxl_type2_pin_hpa_topology",
+            "cxl_type2_validate_hpa_topology",
+        ):
+            function = c_function(driver, function_name)
+            self.assertIn("cxl_type2_find_port", function)
+            self.assertNotIn("cxl_pci_find_port", function)
+
+    def test_rciep_pci_bridge_can_supply_cxl_dport_number(self) -> None:
+        core_pci = read(CXL / "core" / "pci.c")
+        get_port_num = c_function(core_pci, "pci_get_port_num")
+        add_dport = c_function(core_pci, "devm_cxl_add_dport_by_dev")
+
+        self.assertIn("PCI_EXP_TYPE_RC_END", get_port_num)
+        self.assertIn("pci_is_bridge(pdev)", get_port_num)
+        self.assertIn("PCI_EXP_LNKCAP_PN", get_port_num)
+        assert_in_order(
+            self,
+            add_dport,
+            "cxl_find_regblock",
+            "pci_get_port_num",
+            "return devm_cxl_add_dport",
+        )
+
+    def test_type2_vh_endpoint_does_not_take_the_rch_shortcut(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        core_port = read(CXL / "core" / "port.c")
+        probe = c_function(driver, "cxl_type2_probe")
+        find_port = c_function(core_port, "cxl_mem_find_port")
+
+        self.assertIn("cxlds->rcd = false", probe)
+        self.assertNotIn("cxlds->rcd = pci_pcie_type", probe)
+        self.assertNotIn("PCI_EXP_TYPE_RC_END", find_port)
+        self.assertIn("find_cxl_port(grandparent(&cxlmd->dev), dport)", find_port)
+
+    def test_ia780i_bar0_register_fallback_is_bounded_and_parsed(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        setup = c_function(driver, "cxl_type2_setup_bar0_regs")
+
+        self.assertIn("CXL_TYPE2_BAR0_COMPONENT_OFFSET", driver)
+        self.assertIn("CXL_TYPE2_BAR0_MEMDEV_OFFSET", driver)
+        self.assertIn("0x150000", driver)
+        self.assertIn("0x180000", driver)
+        for token in (
+            "pci_resource_flags",
+            "IORESOURCE_MEM",
+            "pci_resource_start",
+            "pci_resource_len",
+            "check_add_overflow",
+            "cxl_setup_regs",
+        ):
+            self.assertIn(token, setup)
+        self.assertRegex(setup, r"length\s*<=\s*offset")
+
+        dispatch = c_function(driver, "cxl_type2_setup_regs")
+        self.assertIn("cxl_type2_setup_bar0_regs", dispatch)
+        self.assertIn("CXL_REGLOC_RBI_MEMDEV", dispatch)
+        self.assertIn("CXL_REGLOC_RBI_COMPONENT", dispatch)
+
+    def test_ia780i_dvsec_mirror_is_validated_and_abstracted(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        init = c_function(driver, "cxl_type2_dvsec_init")
+        validate = c_function(driver, "cxl_type2_validate_dvsec_protocols")
+
+        for token in (
+            "CXL_TYPE2_BAR0_CONFIG_MIRROR_OFFSET",
+            "CXL_TYPE2_DVSEC_MIRROR_OFFSET",
+            "PCI_EXT_CAP_ID_DVSEC",
+            "PCI_DVSEC_HEADER1_VID",
+            "PCI_DVSEC_HEADER1_LEN",
+            "PCI_DVSEC_HEADER2_ID",
+            "devm_ioremap",
+        ):
+            self.assertIn(token, init if token not in driver.split("static int cxl_type2_dvsec_init", 1)[0] else driver)
+        for helper in (
+            "cxl_type2_dvsec_read_word",
+            "cxl_type2_dvsec_read_dword",
+            "cxl_type2_dvsec_write_word",
+        ):
+            self.assertIn(helper, driver)
+        self.assertIn("cxl_type2_wait_dvsec_inactive", validate)
+        self.assertIn("PCI_DVSEC_CXL_MEM_ENABLE", validate)
+        self.assertIn("mirror", validate)
+
+        for forbidden in (
+            "pci_read_config_word(pdev, dvsec +",
+            "pci_read_config_dword(pdev, dvsec +",
+            "pci_write_config_word(pdev, dvsec +",
+        ):
+            self.assertNotIn(forbidden, driver)
+
+    def test_live_hpa_defaults_to_uid3_firmware_ram_window(self) -> None:
+        driver = read(CXL / "cxl_type2_accel.c")
+        config = read(BUNDLE / "cxltee-7.0-safe.conf")
+        self.assertIn("CXL_TYPE2_DEFAULT_HPA_BASE\t0x2080000000ULL", driver)
+        self.assertIn("type2_hpa_base=0x2080000000", config)
+        self.assertIn("type2_hpa_size=0x100000000", config)
 
     def test_activation_pins_topology_until_quiesce_and_hdm_restore(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
@@ -502,9 +821,10 @@ class SourceBundleTests(unittest.TestCase):
             "cxl_type2_revalidate_hpa_topology",
             "up_read(&cxl_rwsem.region)",
         )
+        after_region = registration.split("cxl_type2_attach_auto_region", 1)[1]
         assert_in_order(
             self,
-            after_program,
+            after_region,
             "down_read(&cxl_rwsem.region)",
             "cxl_type2_revalidate_hpa_topology",
             "cxl_type2_validate_hdm_decoder_bank",
@@ -555,7 +875,9 @@ class SourceBundleTests(unittest.TestCase):
         self.assertRegex(
             release,
             r"if\s*\(WARN_ON_ONCE\(!topology->mem_inactive\s*\|\|\s*"
-            r"!topology->hdm_restored\)\)\s*\{[\s\S]*?return;\s*\}",
+            r"!topology->hdm_restored\s*\|\|\s*"
+            r"!topology->upstream_hdm_restored\)\)\s*\{"
+            r"[\s\S]*?return;\s*\}",
         )
         assert_in_order(
             self,
@@ -584,7 +906,9 @@ class SourceBundleTests(unittest.TestCase):
                 return False
             guarded_release = re.search(
                 r"if\s*\(WARN_ON_ONCE\(!topology->mem_inactive\s*\|\|\s*"
-                r"!topology->hdm_restored\)\)\s*\{[\s\S]*?return;\s*\}",
+                r"!topology->hdm_restored\s*\|\|\s*"
+                r"!topology->upstream_hdm_restored\)\)\s*\{"
+                r"[\s\S]*?return;\s*\}",
                 candidate_release,
             )
             return all(
@@ -713,8 +1037,11 @@ class SourceBundleTests(unittest.TestCase):
             active,
             "cxl_type2_pin_hpa_topology",
             "cxl_type2_program_hdm",
-            "cxl_type2_set_dvsec_protocols",
+            "cxl_type2_prepare_upstream_hdm",
             "devm_cxl_add_memdev",
+            "cxl_type2_program_upstream_hdm",
+            "cxl_type2_attach_auto_region",
+            "cxl_type2_set_dvsec_protocols",
             "devres_close_group",
         )
         self.assertIn("goto err_release_group", active)
@@ -743,8 +1070,11 @@ class SourceBundleTests(unittest.TestCase):
                         candidate_active,
                         "cxl_type2_pin_hpa_topology",
                         "cxl_type2_program_hdm",
-                        "cxl_type2_set_dvsec_protocols",
+                        "cxl_type2_prepare_upstream_hdm",
                         "devm_cxl_add_memdev",
+                        "cxl_type2_program_upstream_hdm",
+                        "cxl_type2_attach_auto_region",
+                        "cxl_type2_set_dvsec_protocols",
                         "devres_close_group",
                     ),
                     "goto err_release_group" in candidate_active,
@@ -921,9 +1251,8 @@ class SourceBundleTests(unittest.TestCase):
             r"CXL_TYPE2_DECODER0_RESET",
             r"\1CXL_TYPE2_DECODER0_IGNORE",
             driver,
-            count=1,
         )
-        self.assertEqual(replacements, 1)
+        self.assertGreaterEqual(replacements, 1)
         self.assertFalse(fallback_decoder0_contract(fallback_ignores_decoder0))
         committed_only_reset, replacements = re.subn(
             r"\(global\s*&\s*CXL_HDM_DECODER_ENABLE\)\s*\|\|\s*ctrl\s*"
@@ -978,8 +1307,9 @@ class SourceBundleTests(unittest.TestCase):
                 validate,
             )
             validation_mem_seen = re.search(
-                r"if\s*\(ctrl\s*&\s*PCI_DVSEC_CXL_MEM_ENABLE\)\s*\{\s*"
-                r"if\s*\(topology\)\s*topology->mem_inactive\s*=\s*false\s*;",
+                r"if\s*\(topology\s*&&\s*\(ctrl\s*&\s*"
+                r"PCI_DVSEC_CXL_MEM_ENABLE\)\)\s*"
+                r"topology->mem_inactive\s*=\s*false\s*;",
                 validate,
             )
             enable_read_failure = re.search(
@@ -993,7 +1323,7 @@ class SourceBundleTests(unittest.TestCase):
                 enable,
             )
             inactive_poll_failure = re.search(
-                r"rc\s*=\s*cxl_type2_wait_dvsec_inactive\(pdev,\s*dvsec\)\s*;"
+                r"rc\s*=\s*cxl_type2_wait_dvsec_inactive\(dvsec\)\s*;"
                 r"\s*if\s*\(rc\)\s*\{\s*topology->mem_inactive\s*=\s*false\s*;"
                 r"\s*goto\s+out_unlock\s*;\s*\}",
                 program,
@@ -1005,16 +1335,10 @@ class SourceBundleTests(unittest.TestCase):
                     validation_mem_seen,
                     enable_read_failure,
                     enable_mem_seen,
-                    operations_in_order(
-                        validate,
-                        "if (ctrl & PCI_DVSEC_CXL_MEM_ENABLE)",
-                        "if (!(cap & PCI_DVSEC_CXL_MEM_CAPABLE))",
-                    ),
                     inactive_poll_failure,
-                    "cxl_type2_validate_dvsec_protocols(pdev, dvsec, topology)"
+                    "cxl_type2_validate_dvsec_protocols(dvsec, topology)"
                     in program,
-                    "cxl_type2_validate_dvsec_protocols(pdev, "
-                    "cxlds->cxl_dvsec, NULL)" in probe,
+                    "cxl_type2_validate_dvsec_protocols(dvsec, NULL)" in probe,
                 )
             )
 
@@ -1037,15 +1361,49 @@ class SourceBundleTests(unittest.TestCase):
         attach = c_function(driver, "cxl_type2_memdev_attached")
         self.assertIn("cxlmd->endpoint", attach)
         self.assertIn("cxl_type2_validate_hpa_topology", attach)
+        auto_region = c_function(driver, "cxl_type2_attach_auto_region")
+        validate_region = c_function(
+            driver, "cxl_type2_validate_auto_region_locked"
+        )
+        self.assertIn("device_lock_assert(&cxlmd->dev)", auto_region)
+        self.assertIn("device_lock_assert(&cxlmd->endpoint->dev)", auto_region)
+        self.assertIn("cxl_add_to_region", auto_region)
+        self.assertIn("cxl_type2_validate_auto_region_locked", auto_region)
+        self.assertIn("device_is_registered", validate_region)
+        self.assertIn("CXL_CONFIG_COMMIT", validate_region)
+        self.assertLess(
+            register.index("devm_cxl_add_memdev"),
+            register.index("device_lock(&cxlmd->dev)"),
+        )
+        published = register.split("cxlmd = devm_cxl_add_memdev", 1)[1]
+        assert_in_order(
+            self,
+            published,
+            "device_lock(&cxlmd->dev)",
+            "cxl_type2_program_upstream_hdm",
+            "cxl_type2_attach_auto_region",
+            "device_lock(&upstream_state->port->dev)",
+            "down_read(&cxl_rwsem.region)",
+            "cxl_type2_revalidate_upstream_path",
+            "cxl_type2_verify_upstream_hdm",
+            "cxl_type2_validate_auto_region_locked",
+            "cxl_type2_set_dvsec_protocols",
+            "up_read(&cxl_rwsem.region)",
+            "device_unlock(&upstream_state->port->dev)",
+            "device_unlock(&cxlmd->dev)",
+        )
 
-    def test_memdev_mode_is_opt_in_and_strict(self) -> None:
+    def test_memdev_mode_defaults_enabled_and_strict(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
-        self.assertRegex(driver, r"static bool enable_memdev\s*;")
-        self.assertNotRegex(driver, r"static bool enable_memdev\s*=\s*true")
+        self.assertRegex(driver, r"static bool enable_memdev\s*=\s*true\s*;")
         self.assertIn("enable_memdev=1 is strict", driver)
         self.assertNotIn("CSR-only mode", driver)
 
-    def test_disabled_default_does_not_reprogram_dvsec_protocols(self) -> None:
+        config = read(BUNDLE / "cxltee-7.0-safe.conf")
+        self.assertIn("enable_memdev=1", config)
+        self.assertNotIn("enable_memdev=0", config)
+
+    def test_explicitly_disabled_mode_does_not_reprogram_dvsec_protocols(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
         protocol_setup = driver.split(
             "static int cxl_type2_set_dvsec_protocols", 1
@@ -1054,7 +1412,7 @@ class SourceBundleTests(unittest.TestCase):
             r"if\s*\(!enable_memdev\)\s*\n\s*return 0;", protocol_setup
         )
         self.assertIsNotNone(no_memdev_gate)
-        self.assertLess(no_memdev_gate.start(), protocol_setup.index("pci_write_config_word"))
+        self.assertLess(no_memdev_gate.start(), protocol_setup.index("cxl_type2_dvsec_write_word"))
         self.assertIn("cxl_type2_clear_mem_enable", driver)
         self.assertIn("devm_add_action_or_reset", protocol_setup)
 
@@ -1094,8 +1452,15 @@ class SourceBundleTests(unittest.TestCase):
             registration.index("cxl_type2_set_dvsec_protocols"),
         )
         self.assertLess(
-            registration.index("cxl_type2_wait_dvsec_active"),
+            registration.index("cxl_type2_program_hdm"),
             registration.index("cxlds->media_ready = true"),
+        )
+        assert_in_order(
+            self,
+            registration,
+            "cxlds->media_ready = true",
+            "devm_cxl_add_memdev",
+            "cxl_type2_wait_dvsec_active",
         )
         self.assertIn("exact DVSEC base and size match", registration)
 
@@ -1112,7 +1477,7 @@ class SourceBundleTests(unittest.TestCase):
         assert_in_order(
             self,
             clear,
-            "pci_write_config_word",
+            "cxl_type2_dvsec_write_word",
             "cxl_type2_wait_dvsec_inactive",
         )
         assert_in_order(

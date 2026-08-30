@@ -14,8 +14,9 @@
  *   msgqRxHeader { readPtr }                   <- consumer writes readPtr
  *   entries[msgCount][msgSize]
  *
- * Occupancy is `writePtr - readPtr` in message slots, so a full queue is
- * `msgCount - 1` (one slot is kept free to keep full and empty distinguishable).
+ * Occupancy is the modulo-`msgCount` distance from `readPtr` to `writePtr`,
+ * so a full queue is `msgCount - 1` (one slot is kept free to keep full and
+ * empty distinguishable).
  *
  * Why this belongs in firmware rather than the platform: the pointer arithmetic
  * is where a wrong bound silently reads or writes outside the ring, and the
@@ -40,6 +41,9 @@
 #define CC_MSGQ_TX_HDR_LEN   32u   /* 8 x uint32 */
 #define CC_MSGQ_RX_HDR_LEN    4u   /* 1 x uint32 */
 #define CC_MSGQ_MIN_MSG_SIZE 16u   /* spec floor; must also be a power of two */
+#define CC_MSGQ_HDR_ALIGN    16u   /* NVIDIA MSGQ header alignment */
+#define CC_MSGQ_ENTRY_ALIGN 4096u   /* NVIDIA GSP queue entry alignment */
+#define CC_MSGQ_FLAGS_SWAP_RX 1u   /* each peer owns its receive pointer */
 
 /* One direction of the ring. `base` points at memory shared with the peer;
  * `len` bounds every access made through it. */

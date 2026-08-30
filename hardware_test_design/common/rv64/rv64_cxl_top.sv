@@ -156,10 +156,11 @@ module rv64_cxl_top #(
 );
 
     // =========================================================================
-    // Internal AXI4 signals from Chipyard (64-bit data, 35-bit addr, 4-bit ID)
+    // Generated Rocket memory port (512-bit cache lines, 35-bit address,
+    // 12-bit ID).  The separate MMIO port below is already 64-bit.
     // =========================================================================
     logic        rocket_aw_valid, rocket_aw_ready;
-    logic [3:0]  rocket_aw_id;
+    logic [11:0] rocket_aw_id;
     logic [34:0] rocket_aw_addr;
     logic [7:0]  rocket_aw_len;
     logic [2:0]  rocket_aw_size;
@@ -170,16 +171,16 @@ module rv64_cxl_top #(
     logic [3:0]  rocket_aw_qos;
 
     logic        rocket_w_valid, rocket_w_ready;
-    logic [63:0] rocket_w_data;
-    logic [7:0]  rocket_w_strb;
+    logic [511:0] rocket_w_data;
+    logic [63:0]  rocket_w_strb;
     logic        rocket_w_last;
 
     logic        rocket_b_valid, rocket_b_ready;
-    logic [3:0]  rocket_b_id;
+    logic [11:0] rocket_b_id;
     logic [1:0]  rocket_b_resp;
 
     logic        rocket_ar_valid, rocket_ar_ready;
-    logic [3:0]  rocket_ar_id;
+    logic [11:0] rocket_ar_id;
     logic [34:0] rocket_ar_addr;
     logic [7:0]  rocket_ar_len;
     logic [2:0]  rocket_ar_size;
@@ -190,10 +191,106 @@ module rv64_cxl_top #(
     logic [3:0]  rocket_ar_qos;
 
     logic        rocket_r_valid, rocket_r_ready;
-    logic [3:0]  rocket_r_id;
-    logic [63:0] rocket_r_data;
+    logic [11:0] rocket_r_id;
+    logic [511:0] rocket_r_data;
     logic [1:0]  rocket_r_resp;
     logic        rocket_r_last;
+
+    // 64-bit private side of the cache-line adapter.  The existing private
+    // memories intentionally remain narrow and burst eight 64-bit beats.
+    logic        private_aw_valid, private_aw_ready;
+    logic [3:0]  private_aw_id;
+    logic [34:0] private_aw_addr;
+    logic [7:0]  private_aw_len;
+    logic [2:0]  private_aw_size;
+    logic [1:0]  private_aw_burst;
+    logic        private_aw_lock;
+    logic [3:0]  private_aw_cache;
+    logic [2:0]  private_aw_prot;
+    logic [3:0]  private_aw_qos;
+    logic        private_w_valid, private_w_ready;
+    logic [63:0] private_w_data;
+    logic [7:0]  private_w_strb;
+    logic        private_w_last;
+    logic        private_b_valid, private_b_ready;
+    logic [11:0] private_b_id;
+    logic [1:0]  private_b_resp;
+    logic        private_ar_valid, private_ar_ready;
+    logic [3:0]  private_ar_id;
+    logic [34:0] private_ar_addr;
+    logic [7:0]  private_ar_len;
+    logic [2:0]  private_ar_size;
+    logic [1:0]  private_ar_burst;
+    logic        private_ar_lock;
+    logic [3:0]  private_ar_cache;
+    logic [2:0]  private_ar_prot;
+    logic [3:0]  private_ar_qos;
+    logic        private_r_valid, private_r_ready;
+    logic [11:0] private_r_id;
+    logic [511:0] private_r_data;
+    logic [1:0]  private_r_resp;
+    logic        private_r_last;
+    logic        private_write_route;
+    logic        private_read_route;
+    logic        external_write_route;
+    logic        private_aw_ready_target, private_w_ready_target;
+    logic        private_b_valid_target;
+    logic [3:0]  private_b_id_target;
+    logic [1:0]  private_b_resp_target;
+    logic        private_ar_ready_target;
+    logic        private_r_valid_target;
+    logic [3:0]  private_r_id_target;
+     logic [63:0] private_r_data_target;
+     logic [1:0]  private_r_resp_target;
+     logic        private_r_last_target;
+     wire         aw_is_private;
+     wire         ar_is_private;
+
+    axi4_512_to_64_cacheline_adapter u_private_cacheline_adapter (
+        .clk(sys_clk), .rst_n(sys_rst_n),
+        .s_axi_awvalid(rocket_aw_valid && aw_is_private),
+        .s_axi_awready(private_aw_ready), .s_axi_awid(rocket_aw_id),
+        .s_axi_awaddr(rocket_aw_addr), .s_axi_awlen(rocket_aw_len),
+        .s_axi_awsize(rocket_aw_size), .s_axi_awburst(rocket_aw_burst),
+        .s_axi_awlock(rocket_aw_lock), .s_axi_awcache(rocket_aw_cache),
+        .s_axi_awprot(rocket_aw_prot), .s_axi_awqos(rocket_aw_qos),
+        .s_axi_wvalid(rocket_w_valid &&
+                      (private_write_route ||
+                       (rocket_aw_valid && aw_is_private && private_aw_ready))),
+        .s_axi_wready(private_w_ready), .s_axi_wdata(rocket_w_data),
+        .s_axi_wstrb(rocket_w_strb), .s_axi_wlast(rocket_w_last),
+        .s_axi_bvalid(private_b_valid), .s_axi_bready(rocket_b_ready),
+        .s_axi_bid(private_b_id), .s_axi_bresp(private_b_resp),
+        .s_axi_arvalid(rocket_ar_valid && ar_is_private),
+        .s_axi_arready(private_ar_ready), .s_axi_arid(rocket_ar_id),
+        .s_axi_araddr(rocket_ar_addr), .s_axi_arlen(rocket_ar_len),
+        .s_axi_arsize(rocket_ar_size), .s_axi_arburst(rocket_ar_burst),
+        .s_axi_arlock(rocket_ar_lock), .s_axi_arcache(rocket_ar_cache),
+        .s_axi_arprot(rocket_ar_prot), .s_axi_arqos(rocket_ar_qos),
+        .s_axi_rvalid(private_r_valid), .s_axi_rready(rocket_r_ready),
+        .s_axi_rid(private_r_id), .s_axi_rdata(private_r_data),
+        .s_axi_rresp(private_r_resp), .s_axi_rlast(private_r_last),
+        .m_axi_awvalid(private_aw_valid), .m_axi_awready(private_aw_ready_target),
+        .m_axi_awid(private_aw_id), .m_axi_awaddr(private_aw_addr),
+        .m_axi_awlen(private_aw_len), .m_axi_awsize(private_aw_size),
+        .m_axi_awburst(private_aw_burst), .m_axi_awlock(private_aw_lock),
+        .m_axi_awcache(private_aw_cache), .m_axi_awprot(private_aw_prot),
+        .m_axi_awqos(private_aw_qos),
+        .m_axi_wvalid(private_w_valid), .m_axi_wready(private_w_ready_target),
+        .m_axi_wdata(private_w_data), .m_axi_wstrb(private_w_strb),
+        .m_axi_wlast(private_w_last),
+        .m_axi_bvalid(private_b_valid_target), .m_axi_bready(private_b_ready),
+        .m_axi_bid(private_b_id_target), .m_axi_bresp(private_b_resp_target),
+        .m_axi_arvalid(private_ar_valid), .m_axi_arready(private_ar_ready_target),
+        .m_axi_arid(private_ar_id), .m_axi_araddr(private_ar_addr),
+        .m_axi_arlen(private_ar_len), .m_axi_arsize(private_ar_size),
+        .m_axi_arburst(private_ar_burst), .m_axi_arlock(private_ar_lock),
+        .m_axi_arcache(private_ar_cache), .m_axi_arprot(private_ar_prot),
+        .m_axi_arqos(private_ar_qos),
+        .m_axi_rvalid(private_r_valid_target), .m_axi_rready(private_r_ready),
+        .m_axi_rid(private_r_id_target), .m_axi_rdata(private_r_data_target),
+        .m_axi_rresp(private_r_resp_target), .m_axi_rlast(private_r_last_target)
+    );
 
     // Dedicated uncached control-plane AXI port.  The cacheable mem_axi4_0
     // port is cache-line granular and therefore cannot address 32-bit trust
@@ -313,6 +410,28 @@ module rv64_cxl_top #(
                            (rocket_aw_addr < WORKSPACE_END);
     wire ar_is_workspace = (rocket_ar_addr >= WORKSPACE_BASE) &&
                            (rocket_ar_addr < WORKSPACE_END);
+    wire aw_is_boot = (rocket_aw_addr >= BOOT_BASE) &&
+                      (rocket_aw_addr < BOOT_END);
+     assign aw_is_private = aw_is_boot || aw_is_stage1 || aw_is_runtime ||
+                            aw_is_workspace;
+     assign ar_is_private = ar_is_boot || ar_is_stage1 || ar_is_runtime ||
+                            ar_is_workspace;
+    wire private_aw_is_boot = (private_aw_addr >= BOOT_BASE) &&
+                              (private_aw_addr < BOOT_END);
+    wire private_aw_is_stage1 = (private_aw_addr >= STAGE1_BASE) &&
+                                (private_aw_addr < STAGE1_END);
+    wire private_aw_is_runtime = (private_aw_addr >= RUNTIME_BASE) &&
+                                 (private_aw_addr < RUNTIME_END);
+    wire private_aw_is_workspace = (private_aw_addr >= WORKSPACE_BASE) &&
+                                   (private_aw_addr < WORKSPACE_END);
+    wire private_ar_is_boot = (private_ar_addr >= BOOT_BASE) &&
+                              (private_ar_addr < BOOT_END);
+    wire private_ar_is_stage1 = (private_ar_addr >= STAGE1_BASE) &&
+                                (private_ar_addr < STAGE1_END);
+    wire private_ar_is_runtime = (private_ar_addr >= RUNTIME_BASE) &&
+                                 (private_ar_addr < RUNTIME_END);
+    wire private_ar_is_workspace = (private_ar_addr >= WORKSPACE_BASE) &&
+                                   (private_ar_addr < WORKSPACE_END);
 
     logic        stage1_awready;
     logic        stage1_wready;
@@ -333,31 +452,31 @@ module rv64_cxl_top #(
     rv64_stage1_tcm u_stage1_tcm (
         .clk(sys_clk),
         .rst_n(sys_rst_n),
-        .s_axi_awvalid(rocket_aw_valid && aw_is_stage1 &&
-                       !local_write_busy),
+         .s_axi_awvalid(private_aw_valid && private_aw_is_stage1 &&
+                        !local_write_busy),
         .s_axi_awready(stage1_awready),
-        .s_axi_awid(rocket_aw_id),
-        .s_axi_awaddr(rocket_aw_addr),
-        .s_axi_awlen(rocket_aw_len),
-        .s_axi_awsize(rocket_aw_size),
-        .s_axi_awburst(rocket_aw_burst),
-        .s_axi_wvalid(rocket_w_valid),
+         .s_axi_awid(private_aw_id),
+         .s_axi_awaddr(private_aw_addr),
+         .s_axi_awlen(private_aw_len),
+         .s_axi_awsize(private_aw_size),
+         .s_axi_awburst(private_aw_burst),
+         .s_axi_wvalid(private_w_valid),
         .s_axi_wready(stage1_wready),
-        .s_axi_wdata(rocket_w_data),
-        .s_axi_wstrb(rocket_w_strb),
-        .s_axi_wlast(rocket_w_last),
+         .s_axi_wdata(private_w_data),
+         .s_axi_wstrb(private_w_strb),
+         .s_axi_wlast(private_w_last),
         .s_axi_bvalid(stage1_bvalid),
         .s_axi_bready(stage1_bready),
         .s_axi_bid(stage1_bid),
         .s_axi_bresp(stage1_bresp),
-        .s_axi_arvalid(rocket_ar_valid && ar_is_stage1 &&
-                       !local_read_busy),
+         .s_axi_arvalid(private_ar_valid && private_ar_is_stage1 &&
+                        !local_read_busy),
         .s_axi_arready(stage1_arready),
-        .s_axi_arid(rocket_ar_id),
-        .s_axi_araddr(rocket_ar_addr),
-        .s_axi_arlen(rocket_ar_len),
-        .s_axi_arsize(rocket_ar_size),
-        .s_axi_arburst(rocket_ar_burst),
+         .s_axi_arid(private_ar_id),
+         .s_axi_araddr(private_ar_addr),
+         .s_axi_arlen(private_ar_len),
+         .s_axi_arsize(private_ar_size),
+         .s_axi_arburst(private_ar_burst),
         .s_axi_rvalid(stage1_rvalid),
         .s_axi_rready(stage1_rready),
         .s_axi_rid(stage1_rid),
@@ -392,23 +511,23 @@ module rv64_cxl_top #(
     ) u_runtime_ram (
         .clk(sys_clk), .rst_n(sys_rst_n),
         .exec_enable(secure_runtime_exec_enable),
-        .s_axi_awvalid(rocket_aw_valid && aw_is_runtime &&
-                       !local_write_busy),
+         .s_axi_awvalid(private_aw_valid && private_aw_is_runtime &&
+                        !local_write_busy),
         .s_axi_awready(runtime_awready),
-        .s_axi_awid(rocket_aw_id), .s_axi_awaddr(rocket_aw_addr),
-        .s_axi_awlen(rocket_aw_len), .s_axi_awsize(rocket_aw_size),
-        .s_axi_awburst(rocket_aw_burst),
-        .s_axi_wvalid(rocket_w_valid), .s_axi_wready(runtime_wready),
-        .s_axi_wdata(rocket_w_data), .s_axi_wstrb(rocket_w_strb),
-        .s_axi_wlast(rocket_w_last),
+         .s_axi_awid(private_aw_id), .s_axi_awaddr(private_aw_addr),
+         .s_axi_awlen(private_aw_len), .s_axi_awsize(private_aw_size),
+         .s_axi_awburst(private_aw_burst),
+         .s_axi_wvalid(private_w_valid), .s_axi_wready(runtime_wready),
+         .s_axi_wdata(private_w_data), .s_axi_wstrb(private_w_strb),
+         .s_axi_wlast(private_w_last),
         .s_axi_bvalid(runtime_bvalid), .s_axi_bready(runtime_bready),
         .s_axi_bid(runtime_bid), .s_axi_bresp(runtime_bresp),
-        .s_axi_arvalid(rocket_ar_valid && ar_is_runtime &&
-                       !local_read_busy),
+         .s_axi_arvalid(private_ar_valid && private_ar_is_runtime &&
+                        !local_read_busy),
         .s_axi_arready(runtime_arready),
-        .s_axi_arid(rocket_ar_id), .s_axi_araddr(rocket_ar_addr),
-        .s_axi_arlen(rocket_ar_len), .s_axi_arsize(rocket_ar_size),
-        .s_axi_arburst(rocket_ar_burst), .s_axi_arprot(rocket_ar_prot),
+         .s_axi_arid(private_ar_id), .s_axi_araddr(private_ar_addr),
+         .s_axi_arlen(private_ar_len), .s_axi_arsize(private_ar_size),
+         .s_axi_arburst(private_ar_burst), .s_axi_arprot(private_ar_prot),
         .s_axi_rvalid(runtime_rvalid), .s_axi_rready(runtime_rready),
         .s_axi_rid(runtime_rid), .s_axi_rdata(runtime_rdata),
         .s_axi_rresp(runtime_rresp), .s_axi_rlast(runtime_rlast),
@@ -440,23 +559,23 @@ module rv64_cxl_top #(
     ) u_workspace_ram (
         .clk(sys_clk), .rst_n(sys_rst_n),
         .exec_enable(secure_runtime_exec_enable),
-        .s_axi_awvalid(rocket_aw_valid && aw_is_workspace &&
-                       !local_write_busy),
+         .s_axi_awvalid(private_aw_valid && private_aw_is_workspace &&
+                        !local_write_busy),
         .s_axi_awready(workspace_awready),
-        .s_axi_awid(rocket_aw_id), .s_axi_awaddr(rocket_aw_addr),
-        .s_axi_awlen(rocket_aw_len), .s_axi_awsize(rocket_aw_size),
-        .s_axi_awburst(rocket_aw_burst),
-        .s_axi_wvalid(rocket_w_valid), .s_axi_wready(workspace_wready),
-        .s_axi_wdata(rocket_w_data), .s_axi_wstrb(rocket_w_strb),
-        .s_axi_wlast(rocket_w_last),
+         .s_axi_awid(private_aw_id), .s_axi_awaddr(private_aw_addr),
+         .s_axi_awlen(private_aw_len), .s_axi_awsize(private_aw_size),
+         .s_axi_awburst(private_aw_burst),
+         .s_axi_wvalid(private_w_valid), .s_axi_wready(workspace_wready),
+         .s_axi_wdata(private_w_data), .s_axi_wstrb(private_w_strb),
+         .s_axi_wlast(private_w_last),
         .s_axi_bvalid(workspace_bvalid), .s_axi_bready(workspace_bready),
         .s_axi_bid(workspace_bid), .s_axi_bresp(workspace_bresp),
-        .s_axi_arvalid(rocket_ar_valid && ar_is_workspace &&
-                       !local_read_busy),
+         .s_axi_arvalid(private_ar_valid && private_ar_is_workspace &&
+                        !local_read_busy),
         .s_axi_arready(workspace_arready),
-        .s_axi_arid(rocket_ar_id), .s_axi_araddr(rocket_ar_addr),
-        .s_axi_arlen(rocket_ar_len), .s_axi_arsize(rocket_ar_size),
-        .s_axi_arburst(rocket_ar_burst), .s_axi_arprot(rocket_ar_prot),
+         .s_axi_arid(private_ar_id), .s_axi_araddr(private_ar_addr),
+         .s_axi_arlen(private_ar_len), .s_axi_arsize(private_ar_size),
+         .s_axi_arburst(private_ar_burst), .s_axi_arprot(private_ar_prot),
         .s_axi_rvalid(workspace_rvalid), .s_axi_rready(workspace_rready),
         .s_axi_rid(workspace_rid), .s_axi_rdata(workspace_rdata),
         .s_axi_rresp(workspace_rresp), .s_axi_rlast(workspace_rlast),
@@ -464,56 +583,22 @@ module rv64_cxl_top #(
         .read_selected(workspace_read_selected)
     );
 
-    // AXI4 signals passed to width converter (MMIO filtered out)
-    logic        mem_aw_valid, mem_aw_ready;
-    logic [3:0]  mem_aw_id;
-    logic [34:0] mem_aw_addr;
-    logic [7:0]  mem_aw_len;
-    logic [2:0]  mem_aw_size;
-    logic [1:0]  mem_aw_burst;
-    logic        mem_aw_lock;
-    logic [3:0]  mem_aw_cache;
-    logic [2:0]  mem_aw_prot;
-    logic [3:0]  mem_aw_qos;
-
-    logic        mem_w_valid, mem_w_ready;
-    logic [63:0] mem_w_data;
-    logic [7:0]  mem_w_strb;
-    logic        mem_w_last;
-
-    logic        mem_b_valid, mem_b_ready;
-    logic [3:0]  mem_b_id;
-    logic [1:0]  mem_b_resp;
-
-    logic        mem_ar_valid, mem_ar_ready;
-    logic [3:0]  mem_ar_id;
-    logic [34:0] mem_ar_addr;
-    logic [7:0]  mem_ar_len;
-    logic [2:0]  mem_ar_size;
-    logic [1:0]  mem_ar_burst;
-    logic        mem_ar_lock;
-    logic [3:0]  mem_ar_cache;
-    logic [2:0]  mem_ar_prot;
-    logic [3:0]  mem_ar_qos;
-
-    logic        mem_r_valid, mem_r_ready;
-    logic [3:0]  mem_r_id;
-    logic [63:0] mem_r_data;
-    logic [1:0]  mem_r_resp;
-    logic        mem_r_last;
-
     // Local bus FSM (handles MMIO registers + boot ROM reads)
     typedef enum logic [2:0] {
         MMIO_IDLE,
         MMIO_WRITE_DATA,
         MMIO_WRITE_RESP,
-        MMIO_READ_RESP,
-        BOOT_READ_RESP
+        MMIO_READ_RESP
     } mmio_state_t;
     mmio_state_t mmio_state;
     logic [3:0]  mmio_pending_id;
     logic [11:0] mmio_reg_addr;  // 12 bits: covers boot ROM (4KB) and MMIO regs
     logic [31:0] mmio_write_data32;
+    logic        boot_read_active;
+    logic [34:0] boot_read_addr;
+    logic [2:0]  boot_read_beat;
+    logic        boot_write_active;
+    logic        boot_write_response;
 
     assign mmio_write_data32 = mmio_reg_addr[2] ?
                                rocket_mmio_w_data[63:32] :
@@ -658,11 +743,6 @@ module rv64_cxl_top #(
                         mmio_region <= rocket_mmio_aw_addr[17:16];
                         mmio_reg_addr <= rocket_mmio_aw_addr[11:0];
                         mmio_state <= MMIO_WRITE_DATA;
-                    end else if (ar_is_boot && rocket_ar_valid &&
-                                 !local_read_busy) begin
-                        mmio_pending_id <= rocket_ar_id;
-                        mmio_reg_addr <= rocket_ar_addr[11:0];  // 12 bits for 4KB
-                        mmio_state <= BOOT_READ_RESP;
                     end else if (ar_is_mmio && rocket_mmio_ar_valid &&
                                  !local_read_busy) begin
                         mmio_pending_id <= rocket_mmio_ar_id;
@@ -751,13 +831,99 @@ module rv64_cxl_top #(
                         mmio_state <= MMIO_IDLE;
                 end
 
-                BOOT_READ_RESP: begin
-                    if (rocket_r_ready)
-                        mmio_state <= MMIO_IDLE;
-                end
             endcase
         end
     end
+
+    always_ff @(posedge sys_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n) begin
+            private_write_route <= 1'b0;
+            external_write_route <= 1'b0;
+            private_read_route <= 1'b0;
+        end else begin
+            if (rocket_aw_valid && rocket_aw_ready) begin
+                private_write_route <= aw_is_private;
+                external_write_route <= !aw_is_private;
+            end
+            if (rocket_b_valid && rocket_b_ready) begin
+                private_write_route <= 1'b0;
+                external_write_route <= 1'b0;
+            end
+            if (rocket_ar_valid && rocket_ar_ready)
+                private_read_route <= ar_is_private;
+            if (rocket_r_valid && rocket_r_ready && rocket_r_last)
+                private_read_route <= 1'b0;
+        end
+    end
+
+    // Boot ROM is a read-only private target.  Writes are consumed locally and
+    // returned as DECERR so they cannot fall through to the CXL path.
+    always_ff @(posedge sys_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n) begin
+            boot_read_active <= 1'b0;
+            boot_read_addr <= '0;
+            boot_read_beat <= '0;
+            boot_write_active <= 1'b0;
+            boot_write_response <= 1'b0;
+        end else begin
+            if (private_ar_valid && private_ar_ready && ar_is_boot) begin
+                boot_read_active <= 1'b1;
+                boot_read_addr <= private_ar_addr;
+                boot_read_beat <= '0;
+            end else if (boot_read_active && private_r_valid_target &&
+                         private_r_ready) begin
+                if (boot_read_beat == 3'd7)
+                    boot_read_active <= 1'b0;
+                else
+                    boot_read_beat <= boot_read_beat + 1'b1;
+            end
+
+            if (private_aw_valid && private_aw_ready_target && private_aw_is_boot)
+                boot_write_active <= 1'b1;
+            if (boot_write_active && private_w_valid && private_w_ready_target) begin
+                boot_write_active <= 1'b0;
+                boot_write_response <= 1'b1;
+            end
+            if (boot_write_response && private_b_valid_target && private_b_ready)
+                boot_write_response <= 1'b0;
+        end
+    end
+
+    // Width converter output (pre-crypto) - 512-bit.
+    logic        wc_awvalid, wc_awready;
+    logic [11:0] wc_awid;
+    logic [51:0] wc_awaddr;
+    logic [7:0]  wc_awlen;
+    logic [2:0]  wc_awsize;
+    logic [1:0]  wc_awburst;
+    logic [1:0]  wc_awlock;
+    logic [3:0]  wc_awcache;
+    logic [2:0]  wc_awprot;
+    logic [3:0]  wc_awqos;
+    logic [3:0]  wc_awregion;
+    logic        wc_wvalid, wc_wready;
+    logic [511:0] wc_wdata;
+    logic [63:0] wc_wstrb;
+    logic        wc_wlast;
+    logic        wc_bvalid, wc_bready;
+    logic [11:0] wc_bid;
+    logic [1:0]  wc_bresp;
+    logic        wc_arvalid, wc_arready;
+    logic [11:0] wc_arid;
+    logic [51:0] wc_araddr;
+    logic [7:0]  wc_arlen;
+    logic [2:0]  wc_arsize;
+    logic [1:0]  wc_arburst;
+    logic [1:0]  wc_arlock;
+    logic [3:0]  wc_arcache;
+    logic [2:0]  wc_arprot;
+    logic [3:0]  wc_arqos;
+    logic [3:0]  wc_arregion;
+    logic        wc_rvalid, wc_rready;
+    logic [11:0] wc_rid;
+    logic [511:0] wc_rdata;
+    logic [1:0]  wc_rresp;
+    logic        wc_rlast;
 
     // Address routing.  Private code/data RAM remains on mem_axi4_0; control
     // registers are served exclusively by the dedicated mmio_axi4_0 port.
@@ -783,31 +949,20 @@ module rv64_cxl_top #(
         sdm_avmm_read = 1'b0;
         sdm_avmm_address = sdm_avmm_write ? mmio_reg_addr[5:2] : 4'd0;
 
-        // Default: pass through
-        mem_aw_valid = rocket_aw_valid;  mem_aw_id = rocket_aw_id;
-        mem_aw_addr = rocket_aw_addr;    mem_aw_len = rocket_aw_len;
-        mem_aw_size = rocket_aw_size;    mem_aw_burst = rocket_aw_burst;
-        mem_aw_lock = rocket_aw_lock;    mem_aw_cache = rocket_aw_cache;
-        mem_aw_prot = rocket_aw_prot;    mem_aw_qos = rocket_aw_qos;
-        rocket_aw_ready = mem_aw_ready;
-
-        mem_w_valid = rocket_w_valid;    mem_w_data = rocket_w_data;
-        mem_w_strb = rocket_w_strb;      mem_w_last = rocket_w_last;
-        rocket_w_ready = mem_w_ready;
-
-        rocket_b_valid = mem_b_valid;    rocket_b_id = mem_b_id;
-        rocket_b_resp = mem_b_resp;      mem_b_ready = rocket_b_ready;
-
-        mem_ar_valid = rocket_ar_valid;  mem_ar_id = rocket_ar_id;
-        mem_ar_addr = rocket_ar_addr;    mem_ar_len = rocket_ar_len;
-        mem_ar_size = rocket_ar_size;    mem_ar_burst = rocket_ar_burst;
-        mem_ar_lock = rocket_ar_lock;    mem_ar_cache = rocket_ar_cache;
-        mem_ar_prot = rocket_ar_prot;    mem_ar_qos = rocket_ar_qos;
-        rocket_ar_ready = mem_ar_ready;
-
-        rocket_r_valid = mem_r_valid;    rocket_r_id = mem_r_id;
-        rocket_r_data = mem_r_data;      rocket_r_resp = mem_r_resp;
-        rocket_r_last = mem_r_last;      mem_r_ready = rocket_r_ready;
+        // The adapter's narrow target is selected only for private addresses.
+        // Every other memory transaction stays wide and goes directly to the
+        // CXL-side crypto bridge.
+        private_aw_ready_target = 1'b0;
+        private_w_ready_target = 1'b0;
+        private_b_valid_target = 1'b0;
+        private_b_id_target = '0;
+        private_b_resp_target = 2'b10;
+        private_ar_ready_target = 1'b0;
+        private_r_valid_target = 1'b0;
+        private_r_id_target = '0;
+        private_r_data_target = '0;
+        private_r_resp_target = 2'b10;
+        private_r_last_target = 1'b1;
 
         stage1_bready = 1'b0;
         stage1_rready = 1'b0;
@@ -816,59 +971,46 @@ module rv64_cxl_top #(
         workspace_bready = 1'b0;
         workspace_rready = 1'b0;
 
-        // Every private/local address is removed from the CXL path regardless
-        // of local-bus state.  Backpressure is local; a busy local target must
-        // never make a secure address fall through to mem_aw_valid.
-        if (aw_is_stage1) begin
-            mem_aw_valid = 1'b0;
-            rocket_aw_ready = !local_write_busy ? stage1_awready : 1'b0;
+        if (private_aw_is_boot)
+            private_aw_ready_target = !boot_write_active &&
+                                      !boot_write_response;
+        if (private_aw_is_stage1) begin
+            private_aw_ready_target = !local_write_busy ? stage1_awready : 1'b0;
         end
-        if (aw_is_runtime) begin
-            mem_aw_valid = 1'b0;
-            rocket_aw_ready = !local_write_busy ? runtime_awready : 1'b0;
+        if (private_aw_is_runtime) begin
+            private_aw_ready_target = !local_write_busy ? runtime_awready : 1'b0;
         end
-        if (aw_is_workspace) begin
-            mem_aw_valid = 1'b0;
-            rocket_aw_ready = !local_write_busy ? workspace_awready : 1'b0;
+        if (private_aw_is_workspace) begin
+            private_aw_ready_target = !local_write_busy ? workspace_awready : 1'b0;
         end
+
+        if (private_aw_is_boot)
+            private_w_ready_target = boot_write_active;
         if (stage1_write_selected) begin
-            mem_aw_valid = 1'b0;
-            mem_w_valid = 1'b0;
-            rocket_aw_ready = 1'b0;
-            rocket_w_ready = stage1_wready;
-            if (!mem_b_valid) begin
-                rocket_b_valid = stage1_bvalid;
-                rocket_b_id = stage1_bid;
-                rocket_b_resp = stage1_bresp;
-                stage1_bready = rocket_b_ready;
-                mem_b_ready = 1'b0;
-            end
+            private_w_ready_target = stage1_wready;
+            private_b_valid_target = stage1_bvalid;
+            private_b_id_target = stage1_bid;
+            private_b_resp_target = stage1_bresp;
+            stage1_bready = private_b_ready;
         end
         if (runtime_write_selected) begin
-            mem_aw_valid = 1'b0;
-            mem_w_valid = 1'b0;
-            rocket_aw_ready = 1'b0;
-            rocket_w_ready = runtime_wready;
-            if (!mem_b_valid) begin
-                rocket_b_valid = runtime_bvalid;
-                rocket_b_id = runtime_bid;
-                rocket_b_resp = runtime_bresp;
-                runtime_bready = rocket_b_ready;
-                mem_b_ready = 1'b0;
-            end
+            private_w_ready_target = runtime_wready;
+            private_b_valid_target = runtime_bvalid;
+            private_b_id_target = runtime_bid;
+            private_b_resp_target = runtime_bresp;
+            runtime_bready = private_b_ready;
         end
         if (workspace_write_selected) begin
-            mem_aw_valid = 1'b0;
-            mem_w_valid = 1'b0;
-            rocket_aw_ready = 1'b0;
-            rocket_w_ready = workspace_wready;
-            if (!mem_b_valid) begin
-                rocket_b_valid = workspace_bvalid;
-                rocket_b_id = workspace_bid;
-                rocket_b_resp = workspace_bresp;
-                workspace_bready = rocket_b_ready;
-                mem_b_ready = 1'b0;
-            end
+            private_w_ready_target = workspace_wready;
+            private_b_valid_target = workspace_bvalid;
+            private_b_id_target = workspace_bid;
+            private_b_resp_target = workspace_bresp;
+            workspace_bready = private_b_ready;
+        end
+        if (boot_write_response) begin
+            private_b_valid_target = 1'b1;
+            private_b_id_target = private_aw_id;
+            private_b_resp_target = 2'b10;
         end
         if (mmio_state == MMIO_WRITE_DATA) begin
             case (mmio_region)
@@ -877,69 +1019,98 @@ module rv64_cxl_top #(
                 default: rocket_mmio_w_ready = 1'b1;
             endcase
         end
-        if (ar_is_boot) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = !local_read_busy;
+        if (private_ar_is_boot)
+            private_ar_ready_target = !local_read_busy && !boot_read_active;
+        if (private_ar_is_stage1) begin
+            private_ar_ready_target = !local_read_busy ? stage1_arready : 1'b0;
         end
-        if (ar_is_stage1) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = !local_read_busy ? stage1_arready : 1'b0;
+        if (private_ar_is_runtime) begin
+            private_ar_ready_target = !local_read_busy ? runtime_arready : 1'b0;
         end
-        if (ar_is_runtime) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = !local_read_busy ? runtime_arready : 1'b0;
+        if (private_ar_is_workspace) begin
+            private_ar_ready_target = !local_read_busy ? workspace_arready : 1'b0;
         end
-        if (ar_is_workspace) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = !local_read_busy ? workspace_arready : 1'b0;
+        if (boot_read_active) begin
+            private_r_valid_target = 1'b1;
+            private_r_id_target = private_ar_id;
+            private_r_data_target = boot_rom[int'(boot_read_addr[11:3]) +
+                                             int'(boot_read_beat)];
+            private_r_resp_target = 2'b00;
+            private_r_last_target = (boot_read_beat == 3'd7);
         end
         if (stage1_read_selected) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = 1'b0;
-            if (!mem_r_valid) begin
-                rocket_r_valid = stage1_rvalid;
-                rocket_r_id = stage1_rid;
-                rocket_r_data = stage1_rdata;
-                rocket_r_resp = stage1_rresp;
-                rocket_r_last = stage1_rlast;
-                stage1_rready = rocket_r_ready;
-                mem_r_ready = 1'b0;
-            end
+            private_r_valid_target = stage1_rvalid;
+            private_r_id_target = stage1_rid;
+            private_r_data_target = stage1_rdata;
+            private_r_resp_target = stage1_rresp;
+            private_r_last_target = stage1_rlast;
+            stage1_rready = private_r_ready;
         end
         if (runtime_read_selected) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = 1'b0;
-            if (!mem_r_valid) begin
-                rocket_r_valid = runtime_rvalid;
-                rocket_r_id = runtime_rid;
-                rocket_r_data = runtime_rdata;
-                rocket_r_resp = runtime_rresp;
-                rocket_r_last = runtime_rlast;
-                runtime_rready = rocket_r_ready;
-                mem_r_ready = 1'b0;
-            end
+            private_r_valid_target = runtime_rvalid;
+            private_r_id_target = runtime_rid;
+            private_r_data_target = runtime_rdata;
+            private_r_resp_target = runtime_rresp;
+            private_r_last_target = runtime_rlast;
+            runtime_rready = private_r_ready;
         end
         if (workspace_read_selected) begin
-            mem_ar_valid = 1'b0;
-            rocket_ar_ready = 1'b0;
-            if (!mem_r_valid) begin
-                rocket_r_valid = workspace_rvalid;
-                rocket_r_id = workspace_rid;
-                rocket_r_data = workspace_rdata;
-                rocket_r_resp = workspace_rresp;
-                rocket_r_last = workspace_rlast;
-                workspace_rready = rocket_r_ready;
-                mem_r_ready = 1'b0;
-            end
+            private_r_valid_target = workspace_rvalid;
+            private_r_id_target = workspace_rid;
+            private_r_data_target = workspace_rdata;
+            private_r_resp_target = workspace_rresp;
+            private_r_last_target = workspace_rlast;
+            workspace_rready = private_r_ready;
         end
-        if (mmio_state == BOOT_READ_RESP) begin
-            rocket_r_valid = 1'b1;
-            rocket_r_id = mmio_pending_id;
-            rocket_r_resp = 2'b00;
-            rocket_r_last = 1'b1;
-            mem_r_ready = 1'b0;
-            rocket_r_data = boot_rom[mmio_reg_addr[11:3]];  // 64-bit word index
-        end
+
+        wc_awvalid = rocket_aw_valid && !aw_is_private;
+        wc_awid = rocket_aw_id;
+        wc_awaddr = {{17{1'b0}}, rocket_aw_addr};
+        wc_awlen = rocket_aw_len;
+        wc_awsize = rocket_aw_size;
+        wc_awburst = rocket_aw_burst;
+        wc_awlock = {1'b0, rocket_aw_lock};
+        wc_awcache = rocket_aw_cache;
+        wc_awprot = rocket_aw_prot;
+        wc_awqos = rocket_aw_qos;
+        wc_awregion = 4'b0;
+        rocket_aw_ready = aw_is_private ? private_aw_ready : wc_awready;
+
+        wc_wvalid = rocket_w_valid &&
+                    (external_write_route ||
+                     (rocket_aw_valid && !aw_is_private && wc_awready));
+        wc_wdata = rocket_w_data;
+        wc_wstrb = rocket_w_strb;
+        wc_wlast = rocket_w_last;
+        rocket_w_ready = external_write_route ? wc_wready :
+                         ((private_write_route ||
+                           (rocket_aw_valid && aw_is_private && private_aw_ready)) ?
+                          private_w_ready : 1'b0);
+
+        rocket_b_valid = private_write_route ? private_b_valid : wc_bvalid;
+        rocket_b_id = private_write_route ? private_b_id : wc_bid;
+        rocket_b_resp = private_write_route ? private_b_resp : wc_bresp;
+        wc_bready = rocket_b_ready && !private_write_route;
+
+        wc_arvalid = rocket_ar_valid && !ar_is_private;
+        wc_arid = rocket_ar_id;
+        wc_araddr = {{17{1'b0}}, rocket_ar_addr};
+        wc_arlen = rocket_ar_len;
+        wc_arsize = rocket_ar_size;
+        wc_arburst = rocket_ar_burst;
+        wc_arlock = {1'b0, rocket_ar_lock};
+        wc_arcache = rocket_ar_cache;
+        wc_arprot = rocket_ar_prot;
+        wc_arqos = rocket_ar_qos;
+        wc_arregion = 4'b0;
+        rocket_ar_ready = ar_is_private ? private_ar_ready : wc_arready;
+
+        rocket_r_valid = private_read_route ? private_r_valid : wc_rvalid;
+        rocket_r_id = private_read_route ? private_r_id : wc_rid;
+        rocket_r_data = private_read_route ? private_r_data : wc_rdata;
+        rocket_r_resp = private_read_route ? private_r_resp : wc_rresp;
+        rocket_r_last = private_read_route ? private_r_last : wc_rlast;
+        wc_rready = rocket_r_ready && !private_read_route;
         if (mmio_state == MMIO_READ_RESP) begin
             case (mmio_region)
                 2'b11: begin  // TEE CSR
@@ -1021,48 +1192,6 @@ module rv64_cxl_top #(
     end
 
     // =========================================================================
-    // Width converter output (pre-crypto) - 512-bit
-    // =========================================================================
-    logic        wc_awvalid, wc_awready;
-    logic [11:0] wc_awid;
-    logic [51:0] wc_awaddr;
-    logic [7:0]  wc_awlen;
-    logic [2:0]  wc_awsize;
-    logic [1:0]  wc_awburst;
-    logic [1:0]  wc_awlock;
-    logic [3:0]  wc_awcache;
-    logic [2:0]  wc_awprot;
-    logic [3:0]  wc_awqos;
-    logic [3:0]  wc_awregion;
-
-    logic        wc_wvalid, wc_wready;
-    logic [511:0] wc_wdata;
-    logic [63:0] wc_wstrb;
-    logic        wc_wlast;
-
-    logic        wc_bvalid, wc_bready;
-    logic [11:0] wc_bid;
-    logic [1:0]  wc_bresp;
-
-    logic        wc_arvalid, wc_arready;
-    logic [11:0] wc_arid;
-    logic [51:0] wc_araddr;
-    logic [7:0]  wc_arlen;
-    logic [2:0]  wc_arsize;
-    logic [1:0]  wc_arburst;
-    logic [1:0]  wc_arlock;
-    logic [3:0]  wc_arcache;
-    logic [2:0]  wc_arprot;
-    logic [3:0]  wc_arqos;
-    logic [3:0]  wc_arregion;
-
-    logic        wc_rvalid, wc_rready;
-    logic [11:0] wc_rid;
-    logic [511:0] wc_rdata;
-    logic [1:0]  wc_rresp;
-    logic        wc_rlast;
-
-    // =========================================================================
     // Crypto engine signals
     // =========================================================================
     // Derived keys from HKDF (K1 for CXL.mem encryption, K2 for P2P re-encryption)
@@ -1096,9 +1225,10 @@ module rv64_cxl_top #(
     DigitalTop u_digital_top (
         .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_clock(sys_clk),
         .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_reset(!sys_rst_n),
-        .auto_mbus_fixedClockNode_anon_out_clock(),
-        .auto_cbus_fixedClockNode_anon_out_clock(),
-        .auto_cbus_fixedClockNode_anon_out_reset(),
+         .auto_mbus_fixedClockNode_anon_out_clock(),
+         .auto_cbus_fixedClockNode_anon_out_clock(),
+         .auto_cbus_fixedClockNode_anon_out_reset(),
+         .auto_sbus_fixedClockNode_anon_out_clock(),
         .resetctrl_hartIsInReset_0(1'b0),
         .debug_clock(sys_clk),
         .debug_reset(!sys_rst_n),
@@ -1181,68 +1311,19 @@ module rv64_cxl_top #(
         .mmio_axi4_0_r_ready(rocket_mmio_r_ready),
         .mmio_axi4_0_r_bits_id(rocket_mmio_r_id),
         .mmio_axi4_0_r_bits_data(rocket_mmio_r_data),
-        .mmio_axi4_0_r_bits_resp(rocket_mmio_r_resp),
-        .mmio_axi4_0_r_bits_last(rocket_mmio_r_last),
-        .uart_0_txd(uart_tx),
+         .mmio_axi4_0_r_bits_resp(rocket_mmio_r_resp),
+         .mmio_axi4_0_r_bits_last(rocket_mmio_r_last),
+         .custom_boot(1'b1),
+         .serial_tl_0_in_ready(),
+         .serial_tl_0_in_valid(1'b0),
+         .serial_tl_0_in_bits_phit('0),
+         .serial_tl_0_out_ready(1'b1),
+         .serial_tl_0_out_valid(),
+         .serial_tl_0_out_bits_phit(),
+         .serial_tl_0_clock_in(sys_clk),
+         .uart_0_txd(uart_tx),
         .uart_0_rxd(uart_rx),
         .clock_tap()
-    );
-
-    // =========================================================================
-    // AXI4 Width Converter: 64-bit (Rocket) -> 512-bit (pre-crypto)
-    // =========================================================================
-    axi4_width_converter #(
-        .S_DATA_WIDTH(64),
-        .M_DATA_WIDTH(512),
-        .S_ADDR_WIDTH(35),
-        .M_ADDR_WIDTH(52),
-        .S_ID_WIDTH(4),
-        .M_ID_WIDTH(12)
-    ) u_width_converter (
-        .clk(sys_clk),
-        .rst_n(sys_rst_n),
-        // Slave interface (from address decoder, MMIO filtered out)
-        .s_axi_awvalid(mem_aw_valid), .s_axi_awready(mem_aw_ready),
-        .s_axi_awid(mem_aw_id), .s_axi_awaddr(mem_aw_addr),
-        .s_axi_awlen(mem_aw_len), .s_axi_awsize(mem_aw_size),
-        .s_axi_awburst(mem_aw_burst), .s_axi_awlock(mem_aw_lock),
-        .s_axi_awcache(mem_aw_cache), .s_axi_awprot(mem_aw_prot),
-        .s_axi_awqos(mem_aw_qos),
-        .s_axi_wvalid(mem_w_valid), .s_axi_wready(mem_w_ready),
-        .s_axi_wdata(mem_w_data), .s_axi_wstrb(mem_w_strb),
-        .s_axi_wlast(mem_w_last),
-        .s_axi_bvalid(mem_b_valid), .s_axi_bready(mem_b_ready),
-        .s_axi_bid(mem_b_id), .s_axi_bresp(mem_b_resp),
-        .s_axi_arvalid(mem_ar_valid), .s_axi_arready(mem_ar_ready),
-        .s_axi_arid(mem_ar_id), .s_axi_araddr(mem_ar_addr),
-        .s_axi_arlen(mem_ar_len), .s_axi_arsize(mem_ar_size),
-        .s_axi_arburst(mem_ar_burst), .s_axi_arlock(mem_ar_lock),
-        .s_axi_arcache(mem_ar_cache), .s_axi_arprot(mem_ar_prot),
-        .s_axi_arqos(mem_ar_qos),
-        .s_axi_rvalid(mem_r_valid), .s_axi_rready(mem_r_ready),
-        .s_axi_rid(mem_r_id), .s_axi_rdata(mem_r_data),
-        .s_axi_rresp(mem_r_resp), .s_axi_rlast(mem_r_last),
-        // Master interface (to crypto)
-        .m_axi_awvalid(wc_awvalid), .m_axi_awready(wc_awready),
-        .m_axi_awid(wc_awid), .m_axi_awaddr(wc_awaddr),
-        .m_axi_awlen(wc_awlen), .m_axi_awsize(wc_awsize),
-        .m_axi_awburst(wc_awburst), .m_axi_awlock(wc_awlock),
-        .m_axi_awcache(wc_awcache), .m_axi_awprot(wc_awprot),
-        .m_axi_awqos(wc_awqos), .m_axi_awregion(wc_awregion),
-        .m_axi_wvalid(wc_wvalid), .m_axi_wready(wc_wready),
-        .m_axi_wdata(wc_wdata), .m_axi_wstrb(wc_wstrb),
-        .m_axi_wlast(wc_wlast),
-        .m_axi_bvalid(wc_bvalid), .m_axi_bready(wc_bready),
-        .m_axi_bid(wc_bid), .m_axi_bresp(wc_bresp),
-        .m_axi_arvalid(wc_arvalid), .m_axi_arready(wc_arready),
-        .m_axi_arid(wc_arid), .m_axi_araddr(wc_araddr),
-        .m_axi_arlen(wc_arlen), .m_axi_arsize(wc_arsize),
-        .m_axi_arburst(wc_arburst), .m_axi_arlock(wc_arlock),
-        .m_axi_arcache(wc_arcache), .m_axi_arprot(wc_arprot),
-        .m_axi_arqos(wc_arqos), .m_axi_arregion(wc_arregion),
-        .m_axi_rvalid(wc_rvalid), .m_axi_rready(wc_rready),
-        .m_axi_rid(wc_rid), .m_axi_rdata(wc_rdata),
-        .m_axi_rresp(wc_rresp), .m_axi_rlast(wc_rlast)
     );
 
     // =========================================================================

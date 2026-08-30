@@ -78,16 +78,20 @@ set_instance_assignment -name IO_STANDARD "1.2 V" -to bmc_if_present_n -entity c
 set_global_assignment -name VERILOG_MACRO IA780I
 #set_global_assignment -name VERILOG_MACRO DELAY_BUFFER_EN
 set_global_assignment -name VERILOG_MACRO SYNTHESIS
-set_global_assignment -name VERILOG_MACRO ENABLE_1_SLICE
+# Production CXLTEE image: require software key installation before HDM use
+# and keep host CXL.mem ownership under VFIO.
+set_global_assignment -name VERILOG_MACRO CXL_SECURED_BOOTSTRAP
+set_global_assignment -name VERILOG_MACRO CXL_SECURED_VFIO_ONLY
+# The R-Tile is a two-slice Type-2 instance. Keep both board DDR4 channels
+# elaborated so its slice-ready contract and physical HDM capacity agree.
 # Boot-safe host-DAX debug image: keep the HDM path wired to DDR, but mask the
 # DVSEC HDM range so boot firmware/Linux use the component-HDM fallback path.
 # Production CXLTEE image: expose the Type-2 HDM DVSEC. The diagnostic mask
 # remains available by uncommenting this assignment for link-only experiments.
 #set_global_assignment -name VERILOG_MACRO DIAG_MASK_DVSEC_HDM
-# The staged CXLTEE top owns mc_top and the physical EMIF.  Disable only the
-# duplicate mc_top/EMIF inside ed_top_wrapper_typ2; CXL.mem remains backed by
-# the direct u_mc_top/u_emif_0 instances in rv64_cxl_fpga_top.
-set_global_assignment -name VERILOG_MACRO DRAM_DISABLE
+# The Intel example-design wrapper owns both mc_top channels and their
+# physical EMIFs. Do not define DRAM_DISABLE: the active image uses the
+# wrapper-local DDR implementation as its sole physical memory owner.
 # RocketChip sources are left in the file list for development only; they are
 # not the active top for the bootable shell.
 #set_global_assignment -name SYSTEMVERILOG_FILE ../../axi_delay/axi_r.sv
@@ -267,7 +271,7 @@ set_global_assignment -name IP_FILE ./common/mc_top/altecc_enc_dec_ip/altecc_dec
 set_global_assignment -name IP_FILE ./common/mc_top/altecc_enc_dec_ip/altecc_dec_latency2.ip
 # IA-780i boards route only the 64-bit DDR4 data lanes. Use the generated
 # IA-780i DDR4 EMIF and matching EMIF calibration collateral.
-#set_global_assignment -name IP_FILE ./common/mc_top/emif_ip/emif_cal_two_ch.ip
+set_global_assignment -name IP_FILE ./common/mc_top/emif_ip/emif_cal_two_ch.ip
 #set_global_assignment -name IP_FILE ./common/mc_top/emif_ip/emif.ip
 set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo.ip
 set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w.ip
@@ -287,7 +291,9 @@ set_global_assignment -name SEARCH_PATH ./../intel_rtile_cxl_top_cxltyp2_ed/inte
 # CXL IP - include the QIP file which has all the dependencies
 set_global_assignment -name QIP_FILE ./../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
 set_global_assignment -name QIP_FILE ./common/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
-set_global_assignment -name QIP_FILE ./common/mc_top/emif_cal_gen/emif_cal/emif_cal.qip
+# The two-slice Rocket top uses the generated two-channel calibrator above.
+# Do not include this one-channel QIP: both variants define IOSSM collateral.
+#set_global_assignment -name QIP_FILE ./common/mc_top/emif_cal_gen/emif_cal/emif_cal.qip
 
 # ============================================================================
 # rv64 RocketChip + CXL TEE Integration
@@ -323,6 +329,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_trust_contro
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_m20k_ram.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_stage1_tcm.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_secure_local_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/axi4_512_to_64_cacheline_adapter.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_top.sv
 
 # TEE encryption modules
@@ -919,9 +926,9 @@ set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* -entity rv64_cxl_
 set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_* -entity rv64_cxl_fpga_top
 set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_* -entity rv64_cxl_fpga_top
 
-# ENABLE_1_SLICE elaborates DDR_CHANNELS=1, so channel 1 is structurally absent
-# from the top-level interface. Do not replace this with virtual pins: Quartus
-# ignores VIRTUAL_PIN on bidirectional DDR pins and may auto-place them.
+# Both DDR4 channels are board-routed physical interfaces. Do not mark their
+# bidirectional pins virtual: Quartus ignores VIRTUAL_PIN there and may
+# auto-place them.
 
 # Board-external status signals are observation-only.
 set_instance_assignment -name VIRTUAL_PIN ON -to tee_key_ready -entity rv64_cxl_fpga_top
@@ -954,3 +961,11 @@ set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw
 set_global_assignment -name QSYS_FILE common/rv64/sdm_mailbox_hw.qsys
 set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge_0.ip
 set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge_0.ip
+
+# CXLTEE timing closure (2026-08-28): 521 setup paths missed by ~0.3 ns in
+# coreclkout_hip at 400 MHz with default flow settings. Raise physical
+# synthesis effort and enable register retiming (logic moves, semantics do
+# not change; the RTL test suite pins behavior).
+set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
+# Obsolete assignment in <Version 25.1> "set_global_assignment -name PHYSICAL_SYNTHESIS_EFFORT EXTRA"
+set_global_assignment -name ALLOW_REGISTER_RETIMING ON

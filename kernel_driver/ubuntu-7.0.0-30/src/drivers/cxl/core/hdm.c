@@ -7,6 +7,12 @@
 #include "cxlmem.h"
 #include "core.h"
 
+static bool cxl_is_type2_memdev(struct cxl_dev_state *cxlds)
+{
+	return cxlds->type == CXL_DEVTYPE_DEVMEM ||
+	       (cxlds->cxlmd && cxlds->cxlmd->attach);
+}
+
 /**
  * DOC: cxl core hdm
  *
@@ -946,7 +952,7 @@ static int cxl_setup_hdm_decoder_from_dvsec(
 	if (!len)
 		return -ENOENT;
 
-	cxld->target_type = cxlds->type == CXL_DEVTYPE_DEVMEM ?
+	cxld->target_type = cxl_is_type2_memdev(cxlds) ?
 		CXL_DECODER_DEVMEM : CXL_DECODER_HOSTONLYMEM;
 	cxld->commit = NULL;
 	cxld->reset = NULL;
@@ -1051,7 +1057,7 @@ static int init_hdm_decoder(struct cxl_port *port, struct cxl_decoder *cxld,
 			 * Default by devtype until a device arrives that needs
 			 * more precision.
 			 */
-			if (cxlds->type == CXL_DEVTYPE_DEVMEM)
+			if (cxl_is_type2_memdev(cxlds))
 				cxld->target_type = CXL_DECODER_DEVMEM;
 			else if (cxlds->type == CXL_DEVTYPE_CLASSMEM)
 				cxld->target_type = CXL_DECODER_HOSTONLYMEM;
@@ -1269,7 +1275,7 @@ int devm_cxl_endpoint_decoders_setup(struct cxl_port *port)
 		rc = cxl_dvsec_rr_decode(cxlds, &info);
 		if (rc < 0)
 			return rc;
-	} else if (cxlds->type != CXL_DEVTYPE_DEVMEM) {
+	} else if (!cxl_is_type2_memdev(cxlds)) {
 		dev_err(&port->dev,
 			"DVSEC range bypass is restricted to Type-2 endpoints\n");
 		return -EINVAL;

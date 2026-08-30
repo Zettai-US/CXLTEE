@@ -4,6 +4,8 @@
 // This module integrates our RocketChip with Intel CXL R-Tile IP.
 // All 512-bit AXI buses are INTERNAL - only ~100 pins exposed externally.
 
+`include "cxl_ed_defines.svh.iv"
+
 module rv64_cxl_fpga_top #(
 `ifdef ENABLE_1_SLICE
     parameter integer DDR_CHANNELS = 1
@@ -558,10 +560,6 @@ module rv64_cxl_fpga_top #(
 );
 
     // ========================================================================
-    localparam logic [63:0] CXL_DDR_MEMSIZE_BYTES =
-        (64'd1 << (ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH + 6)) *
-        ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL;
-
     // Internal Signals (512-bit wide - NO external pins!)
     // ========================================================================
 
@@ -571,7 +569,7 @@ module rv64_cxl_fpga_top #(
     // Clocks from CXL IP
     logic ip2hdm_clk;
     logic ip2hdm_reset_n;
-    logic nInit_done;
+    wire nInit_done;
 
     // ==========================================================================
     // ed_top_wrapper_typ2_inst <-> u_cxl_ip bridge signals
@@ -790,38 +788,13 @@ module rv64_cxl_fpga_top #(
     logic         ip2usr_aermsg_ures, ip2usr_aermsg_avs;
     logic         ip2usr_serr_out;
 
-    // --- Wrapper-driven mc2ip_* (outputs from wrapper; R-Tile consumes the
-    // top-level mc_top status/memsize bindings below) ---
+    // --- Wrapper-driven mc2ip_* (the wrapper-local mc_top owns DDR) ---
     logic [63:0] wrapper_mc2ip_memsize;
     logic [4:0]  wrapper_mc2ip_0_sr_status;
     logic [4:0]  wrapper_mc2ip_1_sr_status;
 
-    // --- HDM AXI4 bridge nets for the wrapper. DRAM_DISABLE leaves the
-    // wrapper's HDM path local; u_cxl_ip HDM traffic is handled by u_mc_top.
-    logic        wrapper_hdm0_awready, wrapper_hdm0_wready;
-    logic        wrapper_hdm0_bvalid;
-    logic [7:0]  wrapper_hdm0_bid;
-    logic        wrapper_hdm0_buser;
-    logic [1:0]  wrapper_hdm0_bresp;
-    logic        wrapper_hdm0_arready;
-    logic        wrapper_hdm0_rvalid, wrapper_hdm0_rlast;
-    logic [7:0]  wrapper_hdm0_rid;
-    logic [511:0] wrapper_hdm0_rdata;
-    logic        wrapper_hdm0_ruser;
-    logic [1:0]  wrapper_hdm0_rresp;
-    logic        wrapper_hdm1_awready, wrapper_hdm1_wready;
-    logic        wrapper_hdm1_bvalid;
-    logic [7:0]  wrapper_hdm1_bid;
-    logic        wrapper_hdm1_buser;
-    logic [1:0]  wrapper_hdm1_bresp;
-    logic        wrapper_hdm1_arready;
-    logic        wrapper_hdm1_rvalid, wrapper_hdm1_rlast;
-    logic [7:0]  wrapper_hdm1_rid;
-    logic [511:0] wrapper_hdm1_rdata;
-    logic        wrapper_hdm1_ruser;
-    logic [1:0]  wrapper_hdm1_rresp;
-
-    // --- HDM AXI4 nets from R-Tile into DDR-backed mc_top ---
+    // --- HDM AXI4 bridge nets for the wrapper-local mc_top.
+    // --- HDM AXI4 nets from R-Tile through the secured wrapper path ---
     logic        hdm0_awvalid, hdm0_awready, hdm0_wvalid, hdm0_wready;
     logic [7:0]  hdm0_awid, hdm0_bid, hdm0_arid, hdm0_rid;
     logic [51:0] hdm0_awaddr, hdm0_araddr;
@@ -842,6 +815,10 @@ module rv64_cxl_fpga_top #(
     logic        iopmp_write_req_valid_cxl, iopmp_read_req_valid_cxl;
     logic        iopmp_write_decision_valid_cxl;
     logic        iopmp_read_decision_valid_cxl;
+    logic        iopmp1_write_req_valid_cxl, iopmp1_read_req_valid_cxl;
+    logic        iopmp1_write_decision_valid_cxl;
+    logic        iopmp1_read_decision_valid_cxl;
+    logic        iopmp1_write_grant_cxl, iopmp1_read_grant_cxl;
     logic        secure_bulk_enable_meta_cxl, secure_bulk_enable_cxl;
     logic        secure_zeroize_meta_cxl, secure_zeroize_cxl;
 
@@ -865,6 +842,28 @@ module rv64_cxl_fpga_top #(
     logic        secure_wr_bvalid, secure_wr_bready;
     logic [1:0]  secure_wr_bresp;
     logic        secure_wr_buser;
+
+    // Channel 1 has its own authenticated writer and policy decisions.  The
+    // two ports may accept traffic independently, but neither bypasses the
+    // Rocket-controlled session state on its way to physical DDR4.
+    logic        secure_wr1_awvalid, secure_wr1_awready;
+    logic [7:0]  secure_wr1_awid, secure_wr1_bid;
+    logic [51:0] secure_wr1_awaddr;
+    logic [9:0]  secure_wr1_awlen;
+    logic [2:0]  secure_wr1_awsize;
+    logic [1:0]  secure_wr1_awburst;
+    logic [2:0]  secure_wr1_awprot;
+    logic [3:0]  secure_wr1_awqos, secure_wr1_awcache;
+    logic [1:0]  secure_wr1_awlock;
+    logic [3:0]  secure_wr1_awregion;
+    logic        secure_wr1_awuser;
+    logic        secure_wr1_wvalid, secure_wr1_wready;
+    logic [511:0] secure_wr1_wdata;
+    logic [63:0] secure_wr1_wstrb;
+    logic        secure_wr1_wlast, secure_wr1_wuser;
+    logic        secure_wr1_bvalid, secure_wr1_bready;
+    logic [1:0]  secure_wr1_bresp;
+    logic        secure_wr1_buser;
 
     logic        hdm1_awvalid, hdm1_awready, hdm1_wvalid, hdm1_wready;
     logic [7:0]  hdm1_awid, hdm1_bid, hdm1_arid, hdm1_rid;
@@ -890,9 +889,6 @@ module rv64_cxl_fpga_top #(
     logic [255:0] k1_aes_key_cxl, k2_aes_key_cxl;
     logic [95:0]  k1_aes_iv_base_cxl, k2_aes_iv_base_cxl;
     logic         keys_valid_cxl;
-
-    logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][4:0] mc_status;
-    logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][mc_ecc_pkg::MC_ERR_CNT_WIDTH-1:0] mc_err_cnt;
 
     logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] mc_ip2hdm_awvalid;
     logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ID_BW-1:0] mc_ip2hdm_awid;
@@ -960,7 +956,7 @@ module rv64_cxl_fpga_top #(
 
     // --- EMIF status/AVMM nets ---
     logic        emif0_amm_ready, emif0_amm_read, emif0_amm_write;
-    logic [25:0] emif0_amm_address;
+    logic [ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0] emif0_amm_address;
     logic [511:0] emif0_amm_writedata, emif0_amm_readdata;
     logic [63:0] emif0_amm_byteenable;
     logic [6:0]  emif0_amm_burstcount;
@@ -969,7 +965,7 @@ module rv64_cxl_fpga_top #(
     logic        emif_cal_success, emif_cal_fail;
 
     logic        emif1_amm_ready, emif1_amm_read, emif1_amm_write;
-    logic [25:0] emif1_amm_address;
+    logic [ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH-1:0] emif1_amm_address;
     logic [511:0] emif1_amm_writedata, emif1_amm_readdata;
     logic [63:0] emif1_amm_byteenable;
     logic [6:0]  emif1_amm_burstcount;
@@ -1002,7 +998,6 @@ module rv64_cxl_fpga_top #(
     // --- Cross-domain control nets referenced by early instance bindings ---
     logic        cxl_rst_n_sync;
     logic        secure_writer_rst_n_sync;
-    logic        hdm1_error_rst_n_sync;
     logic [3:0]  sdm_avmm_address;
     logic        sdm_avmm_write;
     logic        sdm_avmm_read;
@@ -1156,8 +1151,8 @@ module rv64_cxl_fpga_top #(
         .cxl_warm_rst_n                    (cxl_warm_rst_n),
         .cxl_cold_rst_n                    (cxl_cold_rst_n),
 
-        // Memory size config: two IA-780i DDR4 channels behind mc_top.
-        .mc2ip_memsize                     (CXL_DDR_MEMSIZE_BYTES),
+        // Memory size and calibration status come from wrapper-local mc_top.
+        .mc2ip_memsize                     (wrapper_mc2ip_memsize),
 
         // CXL physical interface
         .cxl_rx_n                          (cxl_rx_n),
@@ -1165,15 +1160,14 @@ module rv64_cxl_fpga_top #(
         .cxl_tx_n                          (cxl_tx_n),
         .cxl_tx_p                          (cxl_tx_p),
 
-        // Memory controller status from mc_top, including EMIF calibration and
-        // RAM initialization completion.
-        .mc2ip_0_sr_status                 (mc_status[0]),
+        // Memory controller status from wrapper-local mc_top.
+        .mc2ip_0_sr_status                 (wrapper_mc2ip_0_sr_status),
 `ifdef ENABLE_1_SLICE
         // The R-Tile interface still exposes channel 1, but the IA-780i
-        // one-slice build has no second mc_status element.
+        // one-slice build has no second wrapper status element.
         .mc2ip_1_sr_status                 (5'b0),
 `else
-        .mc2ip_1_sr_status                 (mc_status[1]),
+        .mc2ip_1_sr_status                 (wrapper_mc2ip_1_sr_status),
 `endif
 
         // Quiesce
@@ -2200,8 +2194,7 @@ module rv64_cxl_fpga_top #(
     // glue. Bridge net names match firesim_qts canonical
     // (ip2uio_*/uio2ip_*/cafu2ip_*/ip2cafu_* convention).
     //
-    // DRAM_DISABLE is set in the QSF; the wrapper's `ifndef DRAM_DISABLE
-    // DDR blocks are skipped (vortex's emif_0/1 own the DDR pins).
+    // The wrapper-local mc_top and mc_emif_avmm own both physical DDR channels.
     //
     // The wrapper owns both CAFU AXI master channels into the R-Tile. Rocket's
     // AXI master remains disconnected below.
@@ -2211,14 +2204,8 @@ module rv64_cxl_fpga_top #(
         .ip2hdm_clk                        (ip2hdm_clk),
         // Resets
         .ip2hdm_reset_n                    (ip2hdm_reset_n),
-`ifdef DRAM_DISABLE
-        // The direct u_mc_top status is already synchronous to ip2hdm_clk.
-        .use_external_mc_status             (1'b1),
-        .external_mc_status                 (mc_status),
-`else
         .use_external_mc_status             (1'b0),
         .external_mc_status                 ('0),
-`endif
 
         // MSI-X / PF config (R-Tile -> wrapper)
         .pf0_msix_enable                   (pf0_msix_enable),
@@ -2658,111 +2645,131 @@ module rv64_cxl_fpga_top #(
         .mc2ip_0_sr_status                 (wrapper_mc2ip_0_sr_status),
         .mc2ip_1_sr_status                 (wrapper_mc2ip_1_sr_status),
 
-        // HDM AXI4 channel 0 — wrapper's HDM path is unused (R-Tile is wired
-        // separately to vortex's emif via hdm0_*). Tie wrapper inputs to safe
-        // defaults; leave wrapper outputs on dedicated wrapper_hdm0_* nets.
-        // Task 6 will reroute the HDM path through the wrapper.
-        .ip2hdm_aximm0_awvalid             (1'b0),
-        .ip2hdm_aximm0_awid                (8'h0),
-        .ip2hdm_aximm0_awaddr              (52'h0),
-        .ip2hdm_aximm0_awlen               (10'h0),
-        .ip2hdm_aximm0_awregion            (4'h0),
-        .ip2hdm_aximm0_awuser              (1'b0),
-        .ip2hdm_aximm0_awsize              (3'h0),
-        .ip2hdm_aximm0_awburst             (2'b0),
-        .ip2hdm_aximm0_awprot              (3'b0),
-        .ip2hdm_aximm0_awqos               (4'h0),
-        .ip2hdm_aximm0_awcache             (4'h0),
-        .ip2hdm_aximm0_awlock              (2'b0),
-        .hdm2ip_aximm0_awready             (wrapper_hdm0_awready),
-        .ip2hdm_aximm0_wvalid              (1'b0),
-        .ip2hdm_aximm0_wdata               (512'h0),
-        .ip2hdm_aximm0_wstrb               (64'h0),
-        .ip2hdm_aximm0_wlast               (1'b0),
-        .ip2hdm_aximm0_wuser               (1'b0),
-        .hdm2ip_aximm0_wready              (wrapper_hdm0_wready),
-        .hdm2ip_aximm0_bvalid              (wrapper_hdm0_bvalid),
-        .hdm2ip_aximm0_bid                 (wrapper_hdm0_bid),
-        .hdm2ip_aximm0_buser               (wrapper_hdm0_buser),
-        .hdm2ip_aximm0_bresp               (wrapper_hdm0_bresp),
-        .ip2hdm_aximm0_bready              (1'b1),
-        .ip2hdm_aximm0_arvalid             (1'b0),
-        .ip2hdm_aximm0_arid                (8'h0),
-        .ip2hdm_aximm0_araddr              (52'h0),
-        .ip2hdm_aximm0_arlen               (10'h0),
-        .ip2hdm_aximm0_arregion            (4'h0),
-        .ip2hdm_aximm0_aruser              (1'b0),
-        .ip2hdm_aximm0_arsize              (3'h0),
-        .ip2hdm_aximm0_arburst             (2'b0),
-        .ip2hdm_aximm0_arprot              (3'b0),
-        .ip2hdm_aximm0_arqos               (4'h0),
-        .ip2hdm_aximm0_arcache             (4'h0),
-        .ip2hdm_aximm0_arlock              (2'b0),
-        .hdm2ip_aximm0_arready             (wrapper_hdm0_arready),
-        .hdm2ip_aximm0_rvalid              (wrapper_hdm0_rvalid),
-        .hdm2ip_aximm0_rlast               (wrapper_hdm0_rlast),
-        .hdm2ip_aximm0_rid                 (wrapper_hdm0_rid),
-        .hdm2ip_aximm0_rdata               (wrapper_hdm0_rdata),
-        .hdm2ip_aximm0_ruser               (wrapper_hdm0_ruser),
-        .hdm2ip_aximm0_rresp               (wrapper_hdm0_rresp),
-        .ip2hdm_aximm0_rready              (1'b1),
+         // HDM AXI4 channel 0: secured writes and gated reads terminate in
+         // the wrapper-local mc_top.
+         .ip2hdm_aximm0_awvalid             (mc_ip2hdm_awvalid[0]),
+         .ip2hdm_aximm0_awid                (mc_ip2hdm_awid[0]),
+         .ip2hdm_aximm0_awaddr              (mc_ip2hdm_awaddr[0]),
+         .ip2hdm_aximm0_awlen               (mc_ip2hdm_awlen[0]),
+         .ip2hdm_aximm0_awregion            (mc_ip2hdm_awregion[0]),
+         .ip2hdm_aximm0_awuser              (mc_ip2hdm_awuser[0]),
+         .ip2hdm_aximm0_awsize              (mc_ip2hdm_awsize[0]),
+         .ip2hdm_aximm0_awburst             (mc_ip2hdm_awburst[0]),
+         .ip2hdm_aximm0_awprot              (mc_ip2hdm_awprot[0]),
+         .ip2hdm_aximm0_awqos               (mc_ip2hdm_awqos[0]),
+         .ip2hdm_aximm0_awcache             (mc_ip2hdm_awcache[0]),
+         .ip2hdm_aximm0_awlock              (mc_ip2hdm_awlock[0]),
+         .hdm2ip_aximm0_awready             (mc_hdm2ip_awready[0]),
+         .ip2hdm_aximm0_wvalid              (mc_ip2hdm_wvalid[0]),
+         .ip2hdm_aximm0_wdata               (mc_ip2hdm_wdata[0]),
+         .ip2hdm_aximm0_wstrb               (mc_ip2hdm_wstrb[0]),
+         .ip2hdm_aximm0_wlast               (mc_ip2hdm_wlast[0]),
+         .ip2hdm_aximm0_wuser               (mc_ip2hdm_wuser[0]),
+         .hdm2ip_aximm0_wready              (mc_hdm2ip_wready[0]),
+         .hdm2ip_aximm0_bvalid              (mc_hdm2ip_bvalid[0]),
+         .hdm2ip_aximm0_bid                 (mc_hdm2ip_bid[0]),
+         .hdm2ip_aximm0_buser               (mc_hdm2ip_buser[0]),
+         .hdm2ip_aximm0_bresp               (mc_hdm2ip_bresp[0]),
+         .ip2hdm_aximm0_bready              (mc_ip2hdm_bready[0]),
+         .ip2hdm_aximm0_arvalid             (mc_ip2hdm_arvalid[0]),
+         .ip2hdm_aximm0_arid                (mc_ip2hdm_arid[0]),
+         .ip2hdm_aximm0_araddr              (mc_ip2hdm_araddr[0]),
+         .ip2hdm_aximm0_arlen               (mc_ip2hdm_arlen[0]),
+         .ip2hdm_aximm0_arregion            (mc_ip2hdm_arregion[0]),
+         .ip2hdm_aximm0_aruser              (mc_ip2hdm_aruser[0]),
+         .ip2hdm_aximm0_arsize              (mc_ip2hdm_arsize[0]),
+         .ip2hdm_aximm0_arburst             (mc_ip2hdm_arburst[0]),
+         .ip2hdm_aximm0_arprot              (mc_ip2hdm_arprot[0]),
+         .ip2hdm_aximm0_arqos               (mc_ip2hdm_arqos[0]),
+         .ip2hdm_aximm0_arcache             (mc_ip2hdm_arcache[0]),
+         .ip2hdm_aximm0_arlock              (mc_ip2hdm_arlock[0]),
+         .hdm2ip_aximm0_arready             (mc_hdm2ip_arready[0]),
+         .hdm2ip_aximm0_rvalid              (mc_hdm2ip_rvalid[0]),
+         .hdm2ip_aximm0_rlast               (mc_hdm2ip_rlast[0]),
+         .hdm2ip_aximm0_rid                 (mc_hdm2ip_rid[0]),
+         .hdm2ip_aximm0_rdata               (mc_hdm2ip_rdata[0]),
+         .hdm2ip_aximm0_ruser               (mc_hdm2ip_ruser[0]),
+         .hdm2ip_aximm0_rresp               (mc_hdm2ip_rresp[0]),
+         .ip2hdm_aximm0_rready              (mc_ip2hdm_rready[0]),
 
-        // HDM AXI4 channel 1 — same treatment
-        .ip2hdm_aximm1_awvalid             (1'b0),
-        .ip2hdm_aximm1_awid                (8'h0),
-        .ip2hdm_aximm1_awaddr              (52'h0),
-        .ip2hdm_aximm1_awlen               (10'h0),
-        .ip2hdm_aximm1_awregion            (4'h0),
-        .ip2hdm_aximm1_awuser              (1'b0),
-        .ip2hdm_aximm1_awsize              (3'h0),
-        .ip2hdm_aximm1_awburst             (2'b0),
-        .ip2hdm_aximm1_awprot              (3'b0),
-        .ip2hdm_aximm1_awqos               (4'h0),
-        .ip2hdm_aximm1_awcache             (4'h0),
-        .ip2hdm_aximm1_awlock              (2'b0),
-        .hdm2ip_aximm1_awready             (wrapper_hdm1_awready),
-        .ip2hdm_aximm1_wvalid              (1'b0),
-        .ip2hdm_aximm1_wdata               (512'h0),
-        .ip2hdm_aximm1_wstrb               (64'h0),
-        .ip2hdm_aximm1_wlast               (1'b0),
-        .ip2hdm_aximm1_wuser               (1'b0),
-        .hdm2ip_aximm1_wready              (wrapper_hdm1_wready),
-        .hdm2ip_aximm1_bvalid              (wrapper_hdm1_bvalid),
-        .hdm2ip_aximm1_bid                 (wrapper_hdm1_bid),
-        .hdm2ip_aximm1_buser               (wrapper_hdm1_buser),
-        .hdm2ip_aximm1_bresp               (wrapper_hdm1_bresp),
-        .ip2hdm_aximm1_bready              (1'b1),
-        .ip2hdm_aximm1_arvalid             (1'b0),
-        .ip2hdm_aximm1_arid                (8'h0),
-        .ip2hdm_aximm1_araddr              (52'h0),
-        .ip2hdm_aximm1_arlen               (10'h0),
-        .ip2hdm_aximm1_arregion            (4'h0),
-        .ip2hdm_aximm1_aruser              (1'b0),
-        .ip2hdm_aximm1_arsize              (3'h0),
-        .ip2hdm_aximm1_arburst             (2'b0),
-        .ip2hdm_aximm1_arprot              (3'b0),
-        .ip2hdm_aximm1_arqos               (4'h0),
-        .ip2hdm_aximm1_arcache             (4'h0),
-        .ip2hdm_aximm1_arlock              (2'b0),
-        .hdm2ip_aximm1_arready             (wrapper_hdm1_arready),
-        .hdm2ip_aximm1_rvalid              (wrapper_hdm1_rvalid),
-        .hdm2ip_aximm1_rlast               (wrapper_hdm1_rlast),
-        .hdm2ip_aximm1_rid                 (wrapper_hdm1_rid),
-        .hdm2ip_aximm1_rdata               (wrapper_hdm1_rdata),
-        .hdm2ip_aximm1_ruser               (wrapper_hdm1_ruser),
-        .hdm2ip_aximm1_rresp               (wrapper_hdm1_rresp),
-        .ip2hdm_aximm1_rready              (1'b1)
+         // HDM AXI4 channel 1 uses the same secured wrapper-local path.
+         .ip2hdm_aximm1_awvalid             (mc_ip2hdm_awvalid[1]),
+         .ip2hdm_aximm1_awid                (mc_ip2hdm_awid[1]),
+         .ip2hdm_aximm1_awaddr              (mc_ip2hdm_awaddr[1]),
+         .ip2hdm_aximm1_awlen               (mc_ip2hdm_awlen[1]),
+         .ip2hdm_aximm1_awregion            (mc_ip2hdm_awregion[1]),
+         .ip2hdm_aximm1_awuser              (mc_ip2hdm_awuser[1]),
+         .ip2hdm_aximm1_awsize              (mc_ip2hdm_awsize[1]),
+         .ip2hdm_aximm1_awburst             (mc_ip2hdm_awburst[1]),
+         .ip2hdm_aximm1_awprot              (mc_ip2hdm_awprot[1]),
+         .ip2hdm_aximm1_awqos               (mc_ip2hdm_awqos[1]),
+         .ip2hdm_aximm1_awcache             (mc_ip2hdm_awcache[1]),
+         .ip2hdm_aximm1_awlock              (mc_ip2hdm_awlock[1]),
+         .hdm2ip_aximm1_awready             (mc_hdm2ip_awready[1]),
+         .ip2hdm_aximm1_wvalid              (mc_ip2hdm_wvalid[1]),
+         .ip2hdm_aximm1_wdata               (mc_ip2hdm_wdata[1]),
+         .ip2hdm_aximm1_wstrb               (mc_ip2hdm_wstrb[1]),
+         .ip2hdm_aximm1_wlast               (mc_ip2hdm_wlast[1]),
+         .ip2hdm_aximm1_wuser               (mc_ip2hdm_wuser[1]),
+         .hdm2ip_aximm1_wready              (mc_hdm2ip_wready[1]),
+         .hdm2ip_aximm1_bvalid              (mc_hdm2ip_bvalid[1]),
+         .hdm2ip_aximm1_bid                 (mc_hdm2ip_bid[1]),
+         .hdm2ip_aximm1_buser               (mc_hdm2ip_buser[1]),
+         .hdm2ip_aximm1_bresp               (mc_hdm2ip_bresp[1]),
+         .ip2hdm_aximm1_bready              (mc_ip2hdm_bready[1]),
+         .ip2hdm_aximm1_arvalid             (mc_ip2hdm_arvalid[1]),
+         .ip2hdm_aximm1_arid                (mc_ip2hdm_arid[1]),
+         .ip2hdm_aximm1_araddr              (mc_ip2hdm_araddr[1]),
+         .ip2hdm_aximm1_arlen               (mc_ip2hdm_arlen[1]),
+         .ip2hdm_aximm1_arregion            (mc_ip2hdm_arregion[1]),
+         .ip2hdm_aximm1_aruser              (mc_ip2hdm_aruser[1]),
+         .ip2hdm_aximm1_arsize              (mc_ip2hdm_arsize[1]),
+         .ip2hdm_aximm1_arburst             (mc_ip2hdm_arburst[1]),
+         .ip2hdm_aximm1_arprot              (mc_ip2hdm_arprot[1]),
+         .ip2hdm_aximm1_arqos               (mc_ip2hdm_arqos[1]),
+         .ip2hdm_aximm1_arcache             (mc_ip2hdm_arcache[1]),
+         .ip2hdm_aximm1_arlock              (mc_ip2hdm_arlock[1]),
+         .hdm2ip_aximm1_arready             (mc_hdm2ip_arready[1]),
+         .hdm2ip_aximm1_rvalid              (mc_hdm2ip_rvalid[1]),
+         .hdm2ip_aximm1_rlast               (mc_hdm2ip_rlast[1]),
+         .hdm2ip_aximm1_rid                 (mc_hdm2ip_rid[1]),
+         .hdm2ip_aximm1_rdata               (mc_hdm2ip_rdata[1]),
+         .hdm2ip_aximm1_ruser               (mc_hdm2ip_ruser[1]),
+         .hdm2ip_aximm1_rresp               (mc_hdm2ip_rresp[1]),
+         .ip2hdm_aximm1_rready              (mc_ip2hdm_rready[1]),
 
-        // DDR interface ports inside `ifndef DRAM_DISABLE — omitted via QSF macro
+         // Physical DDR4 pins are owned by wrapper-local mc_emif_avmm.
+         .mem_refclk                        (mem_refclk),
+         .mem_ck                            (mem_ck),
+         .mem_ck_n                          (mem_ck_n),
+         .mem_a                             (mem_a),
+         .mem_act_n                         (mem_act_n),
+         .mem_ba                            (mem_ba),
+         .mem_bg                            (mem_bg),
+         .mem_cke                           (mem_cke),
+         .mem_cs_n                          (mem_cs_n),
+         .mem_odt                           (mem_odt),
+         .mem_reset_n                       (mem_reset_n),
+         .mem_par                           (mem_par),
+         .mem_oct_rzqin                     (mem_oct_rzqin),
+         .mem_alert_n                       (mem_alert_n),
+         .mem_dqs                           (mem_dqs),
+         .mem_dqs_n                         (mem_dqs_n),
+         .mem_dq                            (mem_dq)
+`ifdef ENABLE_DDR_DBI_PINS
+         , .mem_dbi_n                       (mem_dbi_n)
+`endif
     );
 
-    // ========================================================================
-    // HDM data path: host CXL.mem is backed by the IA-780i DDR4 controllers.
-    // GPU pull remains disabled until a separate post-boot crypto/P2P path is
-    // added; it must not be the backing store for the advertised CXL.mem HDM.
-    // ========================================================================
+     // ========================================================================
+     // HDM data path: host CXL.mem is backed by the IA-780i DDR4 controllers.
+     // GPU pull remains disabled until a separate post-boot crypto/P2P path is
+     // added; it must not be the backing store for the advertised CXL.mem HDM.
+     // ========================================================================
+     logic iopmp_write_grant_cxl, iopmp_write_deny_cxl;
+     logic iopmp_read_grant_cxl, iopmp_read_deny_cxl;
 
-    assign pull_stream_valid = 1'b0;
+     assign pull_stream_valid = 1'b0;
     assign pull_stream_data  = 64'h0;
 
     cxltee_axi_admission_gate u_hdm0_admission (
@@ -2864,88 +2871,113 @@ module rv64_cxl_fpga_top #(
         .read_busy               ()
     );
 
-`ifdef ENABLE_1_SLICE
-    // The one-slice IA-780i build exposes the R-Tile's second HDM AXI port but
-    // has no second mc_top/EMIF channel.  Complete accesses with DECERR instead
-    // of indexing beyond the single-element mc_top buses or leaving requests
-    // hanging indefinitely.
-    hdm_axi_error_responder #(
-        .ID_WIDTH   (8),
-        .LEN_WIDTH  (10),
-        .DATA_WIDTH (512)
-    ) u_hdm1_error_responder (
-        .clk      (ip2hdm_clk),
-        .rst_n    (hdm1_error_rst_n_sync),
-        .awvalid  (hdm1_awvalid),
-        .awready  (hdm1_awready),
-        .awid     (hdm1_awid),
-        .wvalid   (hdm1_wvalid),
-        .wready   (hdm1_wready),
-        .wlast    (hdm1_wlast),
-        .bvalid   (hdm1_bvalid),
-        .bready   (hdm1_bready),
-        .bid      (hdm1_bid),
-        .buser    (hdm1_buser),
-        .bresp    (hdm1_bresp),
-        .arvalid  (hdm1_arvalid),
-        .arready  (hdm1_arready),
-        .arid     (hdm1_arid),
-        .arlen    (hdm1_arlen),
-        .rvalid   (hdm1_rvalid),
-        .rready   (hdm1_rready),
-        .rlast    (hdm1_rlast),
-        .rid      (hdm1_rid),
-        .rdata    (hdm1_rdata),
-        .ruser    (hdm1_ruser),
-        .rresp    (hdm1_rresp)
+    // Slice 1 is a real HDM data port, not a training-time stub.  Its
+    // registered gate preserves the same rule as slice 0: CXL configuration
+    // can enumerate before a session, but data is DECERR-completed until the
+    // Rocket-installed policy and keys grant this transaction.
+    cxltee_axi_admission_gate u_hdm1_admission (
+        .clk                     (ip2hdm_clk),
+        .rst_n                   (cxl_rst_n_sync),
+        .write_decision_valid    (iopmp1_write_decision_valid_cxl),
+        .write_decision_grant    (iopmp1_write_grant_cxl),
+        .read_decision_valid     (iopmp1_read_decision_valid_cxl),
+        .read_decision_grant     (iopmp1_read_grant_cxl),
+        .s_awvalid               (hdm1_awvalid),
+        .s_awready               (hdm1_awready),
+        .s_awid                  (hdm1_awid),
+        .s_awaddr                (hdm1_awaddr),
+        .s_awlen                 (hdm1_awlen),
+        .s_awsize                (hdm1_awsize),
+        .s_awburst               (hdm1_awburst),
+        .s_awprot                (hdm1_awprot),
+        .s_awqos                 (hdm1_awqos),
+        .s_awcache               (hdm1_awcache),
+        .s_awlock                (hdm1_awlock),
+        .s_awregion              (hdm1_awregion),
+        .s_awuser                (hdm1_awuser),
+        .s_wvalid                (hdm1_wvalid),
+        .s_wready                (hdm1_wready),
+        .s_wdata                 (hdm1_wdata),
+        .s_wstrb                 (hdm1_wstrb),
+        .s_wlast                 (hdm1_wlast),
+        .s_wuser                 (hdm1_wuser),
+        .s_bvalid                (hdm1_bvalid),
+        .s_bready                (hdm1_bready),
+        .s_bid                   (hdm1_bid),
+        .s_bresp                 (hdm1_bresp),
+        .s_buser                 (hdm1_buser),
+        .s_arvalid               (hdm1_arvalid),
+        .s_arready               (hdm1_arready),
+        .s_arid                  (hdm1_arid),
+        .s_araddr                (hdm1_araddr),
+        .s_arlen                 (hdm1_arlen),
+        .s_arsize                (hdm1_arsize),
+        .s_arburst               (hdm1_arburst),
+        .s_arprot                (hdm1_arprot),
+        .s_arqos                 (hdm1_arqos),
+        .s_arcache               (hdm1_arcache),
+        .s_arlock                (hdm1_arlock),
+        .s_arregion              (hdm1_arregion),
+        .s_aruser                (hdm1_aruser),
+        .s_rvalid                (hdm1_rvalid),
+        .s_rready                (hdm1_rready),
+        .s_rid                   (hdm1_rid),
+        .s_rdata                 (hdm1_rdata),
+        .s_rresp                 (hdm1_rresp),
+        .s_rlast                 (hdm1_rlast),
+        .s_ruser                 (hdm1_ruser),
+        .m_awvalid               (secure_wr1_awvalid),
+        .m_awready               (secure_wr1_awready),
+        .m_awid                  (secure_wr1_awid),
+        .m_awaddr                (secure_wr1_awaddr),
+        .m_awlen                 (secure_wr1_awlen),
+        .m_awsize                (secure_wr1_awsize),
+        .m_awburst               (secure_wr1_awburst),
+        .m_awprot                (secure_wr1_awprot),
+        .m_awqos                 (secure_wr1_awqos),
+        .m_awcache               (secure_wr1_awcache),
+        .m_awlock                (secure_wr1_awlock),
+        .m_awregion              (secure_wr1_awregion),
+        .m_awuser                (secure_wr1_awuser),
+        .m_wvalid                (secure_wr1_wvalid),
+        .m_wready                (secure_wr1_wready),
+        .m_wdata                 (secure_wr1_wdata),
+        .m_wstrb                 (secure_wr1_wstrb),
+        .m_wlast                 (secure_wr1_wlast),
+        .m_wuser                 (secure_wr1_wuser),
+        .m_bvalid                (secure_wr1_bvalid),
+        .m_bready                (secure_wr1_bready),
+        .m_bid                   (secure_wr1_bid),
+        .m_bresp                 (secure_wr1_bresp),
+        .m_buser                 (secure_wr1_buser),
+        .m_arvalid               (mc_ip2hdm_arvalid[1]),
+        .m_arready               (mc_hdm2ip_arready[1]),
+        .m_arid                  (mc_ip2hdm_arid[1]),
+        .m_araddr                (mc_ip2hdm_araddr[1]),
+        .m_arlen                 (mc_ip2hdm_arlen[1]),
+        .m_arsize                (mc_ip2hdm_arsize[1]),
+        .m_arburst               (mc_ip2hdm_arburst[1]),
+        .m_arprot                (mc_ip2hdm_arprot[1]),
+        .m_arqos                 (mc_ip2hdm_arqos[1]),
+        .m_arcache               (mc_ip2hdm_arcache[1]),
+        .m_arlock                (mc_ip2hdm_arlock[1]),
+        .m_arregion              (mc_ip2hdm_arregion[1]),
+        .m_aruser                (mc_ip2hdm_aruser[1]),
+        .m_rvalid                (mc_hdm2ip_rvalid[1]),
+        .m_rready                (mc_ip2hdm_rready[1]),
+        .m_rid                   (mc_hdm2ip_rid[1]),
+        .m_rdata                 (mc_hdm2ip_rdata[1]),
+        .m_rresp                 (mc_hdm2ip_rresp[1]),
+        .m_rlast                 (mc_hdm2ip_rlast[1]),
+        .m_ruser                 (mc_hdm2ip_ruser[1]),
+        .write_busy              (),
+        .read_busy               ()
     );
-`else
-    assign mc_ip2hdm_awvalid[1]  = hdm1_awvalid;
-    assign mc_ip2hdm_awid[1]     = hdm1_awid;
-    assign mc_ip2hdm_awaddr[1]   = hdm1_awaddr;
-    assign mc_ip2hdm_awlen[1]    = hdm1_awlen;
-    assign mc_ip2hdm_awregion[1] = hdm1_awregion;
-    assign mc_ip2hdm_awuser[1]   = hdm1_awuser;
-    assign mc_ip2hdm_awsize[1]   = hdm1_awsize;
-    assign mc_ip2hdm_awburst[1]  = hdm1_awburst;
-    assign mc_ip2hdm_awprot[1]   = hdm1_awprot;
-    assign mc_ip2hdm_awqos[1]    = hdm1_awqos;
-    assign mc_ip2hdm_awcache[1]  = hdm1_awcache;
-    assign mc_ip2hdm_awlock[1]   = hdm1_awlock;
-    assign hdm1_awready          = mc_hdm2ip_awready[1];
-    assign mc_ip2hdm_wvalid[1]   = hdm1_wvalid;
-    assign mc_ip2hdm_wdata[1]    = hdm1_wdata;
-    assign mc_ip2hdm_wstrb[1]    = hdm1_wstrb;
-    assign mc_ip2hdm_wlast[1]    = hdm1_wlast;
-    assign mc_ip2hdm_wuser[1]    = hdm1_wuser;
-    assign hdm1_wready           = mc_hdm2ip_wready[1];
-    assign hdm1_bvalid           = mc_hdm2ip_bvalid[1];
-    assign hdm1_bid              = mc_hdm2ip_bid[1];
-    assign hdm1_buser            = mc_hdm2ip_buser[1][0];
-    assign hdm1_bresp            = mc_hdm2ip_bresp[1];
-    assign mc_ip2hdm_bready[1]   = hdm1_bready;
-    assign mc_ip2hdm_arvalid[1]  = hdm1_arvalid;
-    assign mc_ip2hdm_arid[1]     = hdm1_arid;
-    assign mc_ip2hdm_araddr[1]   = hdm1_araddr;
-    assign mc_ip2hdm_arlen[1]    = hdm1_arlen;
-    assign mc_ip2hdm_arregion[1] = hdm1_arregion;
-    assign mc_ip2hdm_aruser[1]   = hdm1_aruser;
-    assign mc_ip2hdm_arsize[1]   = hdm1_arsize;
-    assign mc_ip2hdm_arburst[1]  = hdm1_arburst;
-    assign mc_ip2hdm_arprot[1]   = hdm1_arprot;
-    assign mc_ip2hdm_arqos[1]    = hdm1_arqos;
-    assign mc_ip2hdm_arcache[1]  = hdm1_arcache;
-    assign mc_ip2hdm_arlock[1]   = hdm1_arlock;
-    assign hdm1_arready          = mc_hdm2ip_arready[1];
-    assign hdm1_rvalid           = mc_hdm2ip_rvalid[1];
-    assign hdm1_rlast            = mc_hdm2ip_rlast[1];
-    assign hdm1_rid              = mc_hdm2ip_rid[1];
-    assign hdm1_rdata            = mc_hdm2ip_rdata[1];
-    assign hdm1_ruser            = mc_hdm2ip_ruser[1][0];
-    assign hdm1_rresp            = mc_hdm2ip_rresp[1];
-    assign mc_ip2hdm_rready[1]   = hdm1_rready;
-`endif
 
+`ifdef LEGACY_DIRECT_MC_TOP
+    // Retained only as an opt-in bring-up reference. The active IA-780i image
+    // leaves this block undefined so the wrapper-local controller is the sole
+    // owner of the physical DDR pins and HDM storage path.
     assign mc_emifclk[0]             = emif0_usr_clk;
     assign mc_emifresetn[0]          = emif0_usr_reset_n;
     assign mc_emif_pll_locked[0]     = emif0_reset_done;
@@ -3214,6 +3246,8 @@ module rv64_cxl_fpga_top #(
     );
 `endif
 
+`endif // LEGACY_DIRECT_MC_TOP
+
     // u_cxl_ip receives mc_top status, so host CXL.mem enumeration waits for
     // real EMIF calibration and mc_top RAM initialization.
 
@@ -3238,6 +3272,7 @@ module rv64_cxl_fpga_top #(
     logic         secure_session_transport_ready;
     logic         secure_session_cdc_ready;
     logic         secure_session_crypto_ready_cxl;
+    logic         secure_session1_crypto_ready_cxl;
     logic         secure_session_crypto_ready_meta_sys;
     logic         secure_session_crypto_ready_sys;
     logic         secure_session_accepted;
@@ -3252,6 +3287,7 @@ module rv64_cxl_fpga_top #(
     logic [255:0] secure_session_k1_cxl;
     logic [255:0] secure_session_k2_cxl;
     logic         secure_writer_busy_cxl;
+    logic         secure_writer1_busy_cxl;
     logic         secure_writer_busy_meta_sys;
     logic         secure_writer_busy_sys;
     logic         secure_writer_security_error;
@@ -3275,9 +3311,8 @@ module rv64_cxl_fpga_top #(
     logic         iopmp_mirror_overflow_cxl;
     logic         iopmp_write_locked_cxl, iopmp_read_locked_cxl;
     logic         iopmp_write_config_error_cxl, iopmp_read_config_error_cxl;
-    logic         iopmp_write_grant_cxl, iopmp_write_deny_cxl;
-    logic         iopmp_read_grant_cxl, iopmp_read_deny_cxl;
     logic [31:0]  hdm0_write_length_bytes, hdm0_read_length_bytes;
+    logic [31:0]  hdm1_write_length_bytes, hdm1_read_length_bytes;
     logic [11:0]  attest_host_address_sys;
     logic         attest_host_write_sys, attest_host_read_sys;
     logic [63:0]  attest_host_writedata_sys;
@@ -3341,12 +3376,6 @@ module rv64_cxl_fpga_top #(
         .clk        (ip2hdm_clk),
         .rst_n_async(ip2hdm_reset_n),
         .rst_n_sync (secure_writer_rst_n_sync)
-    );
-
-    reset_sync u_rst_sync_hdm1_error (
-        .clk        (ip2hdm_clk),
-        .rst_n_async(ip2hdm_reset_n),
-        .rst_n_sync (hdm1_error_rst_n_sync)
     );
 
     rv64_cxl_top u_rocket_tee (
@@ -3549,6 +3578,10 @@ module rv64_cxl_fpga_top #(
             ({22'h0, hdm0_awlen} + 32'd1) << hdm0_awsize;
         hdm0_read_length_bytes =
             ({22'h0, hdm0_arlen} + 32'd1) << hdm0_arsize;
+        hdm1_write_length_bytes =
+            ({22'h0, hdm1_awlen} + 32'd1) << hdm1_awsize;
+        hdm1_read_length_bytes =
+            ({22'h0, hdm1_arlen} + 32'd1) << hdm1_arsize;
     end
 
     // Address handshakes are generated solely from the admission gate's
@@ -3556,6 +3589,8 @@ module rv64_cxl_fpga_top #(
     // address metadata and trust predicates on this pulse.
     assign iopmp_write_req_valid_cxl = hdm0_awvalid && hdm0_awready;
     assign iopmp_read_req_valid_cxl  = hdm0_arvalid && hdm0_arready;
+    assign iopmp1_write_req_valid_cxl = hdm1_awvalid && hdm1_awready;
+    assign iopmp1_read_req_valid_cxl  = hdm1_arvalid && hdm1_arready;
 
     // Separate read/write evaluators allow simultaneous AXI address channels
     // while preserving the same locked Stage-1 policy image.  AXI ID[3:0] is
@@ -3581,7 +3616,8 @@ module rv64_cxl_fpga_top #(
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
                                  !iopmp_mirror_overflow_cxl),
-        .keyed                  (secure_session_crypto_ready_cxl),
+        .keyed                  (secure_session_crypto_ready_cxl &&
+                                 secure_session1_crypto_ready_cxl),
         .req_valid              (iopmp_write_req_valid_cxl),
         .req_write              (1'b1),
         .req_source             (hdm0_awid[3:0]),
@@ -3612,7 +3648,8 @@ module rv64_cxl_fpga_top #(
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
                                  !iopmp_mirror_overflow_cxl),
-        .keyed                  (secure_session_crypto_ready_cxl),
+        .keyed                  (secure_session_crypto_ready_cxl &&
+                                 secure_session1_crypto_ready_cxl),
         .req_valid              (iopmp_read_req_valid_cxl),
         .req_write              (1'b0),
         .req_source             (hdm0_arid[3:0]),
@@ -3621,6 +3658,74 @@ module rv64_cxl_fpga_top #(
         .decision_valid         (iopmp_read_decision_valid_cxl),
         .grant                  (iopmp_read_grant_cxl),
         .deny                   (iopmp_read_deny_cxl)
+    );
+
+    // The policy image is mirrored once from Rocket, but each HDM channel has
+    // independent captured-address evaluation. This keeps two simultaneous
+    // requests transaction-boundary atomic and prevents slice 1 from sharing
+    // a stale decision from slice 0.
+    cxltee_iopmp #(
+        .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
+    ) u_hdm1_write_iopmp (
+        .clk                    (ip2hdm_clk),
+        .rst_n                  (cxl_rst_n_sync),
+        .cfg_write              (iopmp_cfg_write_cxl),
+        .cfg_index              (iopmp_cfg_index_cxl),
+        .cfg_entry_enable       (iopmp_entry_enable_cxl),
+        .cfg_allow_read         (iopmp_allow_read_cxl),
+        .cfg_allow_write        (iopmp_allow_write_cxl),
+        .cfg_base               (iopmp_base_cxl),
+        .cfg_limit              (iopmp_limit_cxl),
+        .cfg_source_mask        (iopmp_source_mask_cxl),
+        .cfg_lock               (iopmp_cfg_lock_cxl),
+        .policy_locked          (),
+        .config_error           (),
+        .bulk_data_enable       (secure_bulk_enable_cxl &&
+                                 secure_session_valid_cxl &&
+                                 !secure_zeroize_cxl &&
+                                 !iopmp_mirror_overflow_cxl),
+        .keyed                  (secure_session_crypto_ready_cxl &&
+                                 secure_session1_crypto_ready_cxl),
+        .req_valid              (iopmp1_write_req_valid_cxl),
+        .req_write              (1'b1),
+        .req_source             (hdm1_awid[3:0]),
+        .req_address            ({12'h0, hdm1_awaddr}),
+        .req_length_bytes       (hdm1_write_length_bytes),
+        .decision_valid         (iopmp1_write_decision_valid_cxl),
+        .grant                  (iopmp1_write_grant_cxl),
+        .deny                   ()
+    );
+
+    cxltee_iopmp #(
+        .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
+    ) u_hdm1_read_iopmp (
+        .clk                    (ip2hdm_clk),
+        .rst_n                  (cxl_rst_n_sync),
+        .cfg_write              (iopmp_cfg_write_cxl),
+        .cfg_index              (iopmp_cfg_index_cxl),
+        .cfg_entry_enable       (iopmp_entry_enable_cxl),
+        .cfg_allow_read         (iopmp_allow_read_cxl),
+        .cfg_allow_write        (iopmp_allow_write_cxl),
+        .cfg_base               (iopmp_base_cxl),
+        .cfg_limit              (iopmp_limit_cxl),
+        .cfg_source_mask        (iopmp_source_mask_cxl),
+        .cfg_lock               (iopmp_cfg_lock_cxl),
+        .policy_locked          (),
+        .config_error           (),
+        .bulk_data_enable       (secure_bulk_enable_cxl &&
+                                 secure_session_valid_cxl &&
+                                 !secure_zeroize_cxl &&
+                                 !iopmp_mirror_overflow_cxl),
+        .keyed                  (secure_session_crypto_ready_cxl &&
+                                 secure_session1_crypto_ready_cxl),
+        .req_valid              (iopmp1_read_req_valid_cxl),
+        .req_write              (1'b0),
+        .req_source             (hdm1_arid[3:0]),
+        .req_address            ({12'h0, hdm1_araddr}),
+        .req_length_bytes       (hdm1_read_length_bytes),
+        .decision_valid         (iopmp1_read_decision_valid_cxl),
+        .grant                  (iopmp1_read_grant_cxl),
+        .deny                   ()
     );
 
     // The trust-policy RUN/zeroize signals originate in sys_clk. Synchronize
@@ -3652,10 +3757,12 @@ module rv64_cxl_fpga_top #(
             secure_writer_busy_sys <= 1'b1;
         end else begin
             secure_session_crypto_ready_meta_sys <=
-                secure_session_crypto_ready_cxl;
+                secure_session_crypto_ready_cxl &&
+                secure_session1_crypto_ready_cxl;
             secure_session_crypto_ready_sys <=
                 secure_session_crypto_ready_meta_sys;
-            secure_writer_busy_meta_sys <= secure_writer_busy_cxl;
+            secure_writer_busy_meta_sys <= secure_writer_busy_cxl ||
+                                           secure_writer1_busy_cxl;
             secure_writer_busy_sys <= secure_writer_busy_meta_sys;
         end
     end
@@ -3741,6 +3848,82 @@ module rv64_cxl_fpga_top #(
         .m_bid                  (mc_hdm2ip_bid[0]),
         .m_bresp                (mc_hdm2ip_bresp[0]),
         .m_buser                (mc_hdm2ip_buser[0])
+    );
+
+    cxltee_hdm_record_axi_writer #(
+        .MAX_RECORD_BYTES(4096),
+        .ADDR_WIDTH(52), .ID_WIDTH(8), .LEN_WIDTH(10), .USER_WIDTH(1)
+    ) u_hdm1_secure_writer (
+        .clk                    (ip2hdm_clk),
+        .rst_n                  (secure_writer_rst_n_sync),
+        .keys_valid             (secure_session_valid_cxl &&
+                                 !secure_zeroize_cxl),
+        .k1_key                 (secure_session_k1_cxl),
+        .k2_key                 (secure_session_k2_cxl),
+        .session_valid          (secure_session_valid_cxl &&
+                                 !secure_zeroize_cxl),
+        .session_update         (secure_session_update_cxl),
+        .session_revoke         (secure_session_revoke_cxl ||
+                                 secure_zeroize_cxl),
+        .crypto_session_ready   (secure_session1_crypto_ready_cxl),
+        .session_id             (secure_session_id_cxl),
+        .epoch                  (secure_session_epoch_cxl),
+        .direction              (secure_session_direction_cxl),
+        .stream_id              (secure_session_stream_id_cxl),
+        .initial_sequence       (secure_session_initial_sequence_cxl),
+        .busy                   (secure_writer1_busy_cxl),
+        .security_error         (),
+        .translator_error_status(),
+
+        .s_awvalid              (secure_wr1_awvalid),
+        .s_awready              (secure_wr1_awready),
+        .s_awid                 (secure_wr1_awid),
+        .s_awaddr               (secure_wr1_awaddr),
+        .s_awlen                (secure_wr1_awlen),
+        .s_awsize               (secure_wr1_awsize),
+        .s_awburst              (secure_wr1_awburst),
+        .s_awprot                (secure_wr1_awprot),
+        .s_awqos                 (secure_wr1_awqos),
+        .s_awcache               (secure_wr1_awcache),
+        .s_awlock                (secure_wr1_awlock),
+        .s_awregion              (secure_wr1_awregion),
+        .s_awuser                (secure_wr1_awuser),
+        .s_wvalid                (secure_wr1_wvalid),
+        .s_wready                (secure_wr1_wready),
+        .s_wdata                 (secure_wr1_wdata),
+        .s_wstrb                 (secure_wr1_wstrb),
+        .s_wlast                 (secure_wr1_wlast),
+        .s_wuser                 (secure_wr1_wuser),
+        .s_bvalid                (secure_wr1_bvalid),
+        .s_bready                (secure_wr1_bready),
+        .s_bid                   (secure_wr1_bid),
+        .s_bresp                 (secure_wr1_bresp),
+        .s_buser                 (secure_wr1_buser),
+
+        .m_awvalid              (mc_ip2hdm_awvalid[1]),
+        .m_awready              (mc_hdm2ip_awready[1]),
+        .m_awid                 (mc_ip2hdm_awid[1]),
+        .m_awaddr               (mc_ip2hdm_awaddr[1]),
+        .m_awlen                (mc_ip2hdm_awlen[1]),
+        .m_awsize               (mc_ip2hdm_awsize[1]),
+        .m_awburst              (mc_ip2hdm_awburst[1]),
+        .m_awprot                (mc_ip2hdm_awprot[1]),
+        .m_awqos                 (mc_ip2hdm_awqos[1]),
+        .m_awcache               (mc_ip2hdm_awcache[1]),
+        .m_awlock                (mc_ip2hdm_awlock[1]),
+        .m_awregion              (mc_ip2hdm_awregion[1]),
+        .m_awuser                (mc_ip2hdm_awuser[1]),
+        .m_wvalid                (mc_ip2hdm_wvalid[1]),
+        .m_wready                (mc_hdm2ip_wready[1]),
+        .m_wdata                 (mc_ip2hdm_wdata[1]),
+        .m_wstrb                 (mc_ip2hdm_wstrb[1]),
+        .m_wlast                 (mc_ip2hdm_wlast[1]),
+        .m_wuser                 (mc_ip2hdm_wuser[1]),
+        .m_bvalid                (mc_hdm2ip_bvalid[1]),
+        .m_bready                (mc_ip2hdm_bready[1]),
+        .m_bid                   (mc_hdm2ip_bid[1]),
+        .m_bresp                 (mc_hdm2ip_bresp[1]),
+        .m_buser                 (mc_hdm2ip_buser[1])
     );
 
     // ========================================================================

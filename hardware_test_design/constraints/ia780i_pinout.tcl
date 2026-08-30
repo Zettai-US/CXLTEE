@@ -287,11 +287,9 @@ set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_a[0][*]
 
 #-------DDR4 COMP CH1 PIN ASSIGNMENT--------#
 #
-# Disabled for this IA-780i one-slice project. The active QSF defines
-# ENABLE_1_SLICE, so the wrapper exposes only mem_*[0]. Leaving channel-1
-# assignments active makes Quartus apply locations to nonexistent mem_*[1]
-# nodes and produces misleading fitter warnings.
-if {0} {
+# Channel 1 is the second physical 16-GiB HDM slice. It must be constrained
+# together with channel 0: the R-Tile is generated for two slices and consumes
+# both real mc_status values during CXL.mem bring-up.
 
 
 set_location_assignment PIN_CE1  -to mem_a[1][0]
@@ -442,4 +440,3 @@ set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_cs_n[1][0]
 set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_odt[1][0]
 set_instance_assignment -name IO_STANDARD "SSTL-12" -to mem_par[1]
 set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to mem_refclk[1] -entity ddr4
-}

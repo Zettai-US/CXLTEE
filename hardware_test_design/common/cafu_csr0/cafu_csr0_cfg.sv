@@ -1464,9 +1464,10 @@ always_comb begin
 
 end
 `ifdef CXL_SECURED_VFIO_ONLY
+// Keep host CXL.mem disabled until the software-controlled VFIO image enables it.
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 1'h0, up_DVSEC_FBCTRL_STATUS_mem_enable[0], nxt_DVSEC_FBCTRL_STATUS_mem_enable[0:0], DVSEC_FBCTRL_STATUS.mem_enable[0:0])
 `else
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 1'h1, up_DVSEC_FBCTRL_STATUS_mem_enable[0], nxt_DVSEC_FBCTRL_STATUS_mem_enable[0:0], DVSEC_FBCTRL_STATUS.mem_enable[0:0])  // CXL.mem enabled at boot for host CXL.mem images
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 1'h0, up_DVSEC_FBCTRL_STATUS_mem_enable[0], nxt_DVSEC_FBCTRL_STATUS_mem_enable[0:0], DVSEC_FBCTRL_STATUS.mem_enable[0:0])
 `endif
 
 // ----------------------------------------------------------------------

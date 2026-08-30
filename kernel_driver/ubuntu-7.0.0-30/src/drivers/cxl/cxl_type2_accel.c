@@ -16,11 +16,16 @@
 
 #define CXL_TYPE2_VENDOR_ID		0x8086
 #define CXL_TYPE2_DEVICE_ID_IA780I	0x0ddb
+#define CXL_TYPE2_BAR0_COMPONENT_OFFSET	0x150000
+#define CXL_TYPE2_BAR0_MEMDEV_OFFSET	0x180000
+#define CXL_TYPE2_BAR0_CONFIG_MIRROR_OFFSET	0x0e0000
+#define CXL_TYPE2_DVSEC_MIRROR_OFFSET	0x0f00
+#define CXL_TYPE2_DVSEC_MIRROR_SIZE	0x38
 
 /* CXL Device DVSEC Cache Enable is bit 0 in Control. */
 #define CXL_TYPE2_DVSEC_CACHE_ENABLE	BIT(0)
 
-#define CXL_TYPE2_DEFAULT_HPA_BASE	0x180000000000ULL
+#define CXL_TYPE2_DEFAULT_HPA_BASE	0x2080000000ULL
 #define CXL_TYPE2_DEFAULT_CACHE_SIZE	(128ULL * SZ_1M)
 #define CXL_TYPE2_DEFAULT_CACHE_LINE	64U
 
@@ -29,10 +34,10 @@ module_param(enable_cache, bool, 0444);
 MODULE_PARM_DESC(enable_cache,
 		 "Request CXL.cache registration (default false; Linux-7.0 port rejects unmanaged activation)");
 
-static bool enable_memdev;
+static bool enable_memdev = true;
 module_param(enable_memdev, bool, 0444);
 MODULE_PARM_DESC(enable_memdev,
-		 "Register the CXL.mem endpoint; enable_memdev=1 is strict");
+		 "Register the CXL.mem endpoint (default true); enable_memdev=1 is strict");
 
 static bool allow_uncommitted_hdm;
 module_param(allow_uncommitted_hdm, bool, 0444);
@@ -57,6 +62,172 @@ enum cxl_type2_decoder0_policy {
 	CXL_TYPE2_DECODER0_ACTIVE,
 };
 
+struct cxl_type2_dvsec {
+	struct pci_dev *pdev;
+	int pos;
+	void __iomem *mirror;
+	resource_size_t size;
+};
+
+struct cxl_type2_root_port_match {
+	struct device *host_bridge;
+	struct cxl_dport *dport;
+};
+
+static int cxl_type2_match_root_port(struct device *dev, const void *data)
+{
+	struct cxl_type2_root_port_match *ctx = (void *)data;
+	struct cxl_dport *dport;
+	struct cxl_port *port;
+
+	if (!is_cxl_port(dev))
+		return 0;
+	port = to_cxl_port(dev);
+	if (!is_cxl_root(port))
+		return 0;
+	dport = cxl_find_dport_by_dev(port, ctx->host_bridge);
+	if (!dport)
+		return 0;
+	ctx->dport = dport;
+	return 1;
+}
+
+static struct cxl_port *cxl_type2_find_port(struct pci_dev *pdev,
+					     struct cxl_dport **dport)
+{
+	struct cxl_type2_root_port_match ctx = {};
+	struct pci_host_bridge *host_bridge;
+	struct cxl_port *port;
+	struct device *dev;
+
+	port = cxl_pci_find_port(pdev, dport);
+	if (port || pci_pcie_type(pdev) != PCI_EXP_TYPE_RC_END)
+		return port;
+
+	host_bridge = pci_find_host_bridge(pdev->bus);
+	if (!host_bridge)
+		return NULL;
+	ctx.host_bridge = &host_bridge->dev;
+	dev = bus_find_device(&cxl_bus_type, NULL, &ctx,
+			      cxl_type2_match_root_port);
+	if (!dev)
+		return NULL;
+	if (dport)
+		*dport = ctx.dport;
+	return to_cxl_port(dev);
+}
+
+static int cxl_type2_setup_bar0_regs(struct pci_dev *pdev,
+				      enum cxl_regloc_type type,
+				      struct cxl_register_map *map)
+{
+	resource_size_t resource, start, length, offset;
+
+	switch (type) {
+	case CXL_REGLOC_RBI_COMPONENT:
+		offset = CXL_TYPE2_BAR0_COMPONENT_OFFSET;
+		break;
+	case CXL_REGLOC_RBI_MEMDEV:
+		offset = CXL_TYPE2_BAR0_MEMDEV_OFFSET;
+		break;
+	default:
+		return -EOPNOTSUPP;
+	}
+	if (!(pci_resource_flags(pdev, 0) & IORESOURCE_MEM))
+		return -ENXIO;
+	start = pci_resource_start(pdev, 0);
+	length = pci_resource_len(pdev, 0);
+	if (!start || length <= offset ||
+	    check_add_overflow(start, offset, &resource))
+		return -ENXIO;
+
+	*map = (struct cxl_register_map) {
+		.host = &pdev->dev,
+		.resource = resource,
+		.max_size = length - offset,
+		.reg_type = type,
+	};
+	return cxl_setup_regs(map);
+}
+
+static int cxl_type2_dvsec_read_word(struct cxl_type2_dvsec *dvsec,
+				      int offset, u16 *value)
+{
+	if (dvsec->pos)
+		return pci_read_config_word(dvsec->pdev, dvsec->pos + offset,
+					    value);
+	if (!dvsec->mirror || offset < 0 || offset > dvsec->size - sizeof(*value))
+		return -ENODEV;
+	*value = readw(dvsec->mirror + offset);
+	return 0;
+}
+
+static int cxl_type2_dvsec_read_dword(struct cxl_type2_dvsec *dvsec,
+				       int offset, u32 *value)
+{
+	if (dvsec->pos)
+		return pci_read_config_dword(dvsec->pdev, dvsec->pos + offset,
+					     value);
+	if (!dvsec->mirror || offset < 0 || offset > dvsec->size - sizeof(*value))
+		return -ENODEV;
+	*value = readl(dvsec->mirror + offset);
+	return 0;
+}
+
+static int cxl_type2_dvsec_write_word(struct cxl_type2_dvsec *dvsec,
+				       int offset, u16 value)
+{
+	if (dvsec->pos)
+		return pci_write_config_word(dvsec->pdev, dvsec->pos + offset,
+					     value);
+	if (!dvsec->mirror || offset < 0 || offset > dvsec->size - sizeof(value))
+		return -ENODEV;
+	writew(value, dvsec->mirror + offset);
+	return 0;
+}
+
+static int cxl_type2_dvsec_init(struct pci_dev *pdev,
+				 struct cxl_type2_dvsec *dvsec)
+{
+	resource_size_t length, mirror_offset, resource;
+	u32 header, header1, header2;
+
+	*dvsec = (struct cxl_type2_dvsec) {
+		.pdev = pdev,
+		.pos = pci_find_dvsec_capability(pdev, PCI_VENDOR_ID_CXL,
+						 PCI_DVSEC_CXL_DEVICE),
+	};
+	if (dvsec->pos)
+		return 0;
+	if (!(pci_resource_flags(pdev, 0) & IORESOURCE_MEM))
+		return -ENODEV;
+	length = pci_resource_len(pdev, 0);
+	if (check_add_overflow((resource_size_t)
+			       CXL_TYPE2_BAR0_CONFIG_MIRROR_OFFSET,
+			       (resource_size_t)CXL_TYPE2_DVSEC_MIRROR_OFFSET,
+			       &mirror_offset) ||
+	    length < mirror_offset + CXL_TYPE2_DVSEC_MIRROR_SIZE ||
+	    check_add_overflow(pci_resource_start(pdev, 0), mirror_offset,
+			       &resource))
+		return -ENXIO;
+	dvsec->mirror = devm_ioremap(&pdev->dev, resource,
+				     CXL_TYPE2_DVSEC_MIRROR_SIZE);
+	if (!dvsec->mirror)
+		return -ENOMEM;
+	dvsec->size = CXL_TYPE2_DVSEC_MIRROR_SIZE;
+	header = readl(dvsec->mirror);
+	header1 = readl(dvsec->mirror + PCI_DVSEC_HEADER1);
+	header2 = readl(dvsec->mirror + PCI_DVSEC_HEADER2);
+	if (PCI_EXT_CAP_ID(header) != PCI_EXT_CAP_ID_DVSEC ||
+	    PCI_DVSEC_HEADER1_VID(header1) != PCI_VENDOR_ID_CXL ||
+	    PCI_DVSEC_HEADER1_LEN(header1) < CXL_TYPE2_DVSEC_MIRROR_SIZE ||
+	    PCI_DVSEC_HEADER2_ID(header2) != PCI_DVSEC_CXL_DEVICE)
+		return -ENODEV;
+	dev_warn(&pdev->dev,
+		 "using validated BAR0 Device DVSEC mirror because PCIe extended configuration is unavailable\n");
+	return 0;
+}
+
 static int cxl_type2_setup_regs(struct pci_dev *pdev,
 				enum cxl_regloc_type type,
 				struct cxl_register_map *map)
@@ -69,12 +240,17 @@ static int cxl_type2_setup_regs(struct pci_dev *pdev,
 	rc = cxl_find_regblock(pdev, type, map);
 	if (!rc)
 		return cxl_setup_regs(map);
+	if (type == CXL_REGLOC_RBI_MEMDEV)
+		return cxl_type2_setup_bar0_regs(pdev, type, map);
 	if (type != CXL_REGLOC_RBI_COMPONENT ||
 	    pci_pcie_type(pdev) != PCI_EXP_TYPE_RC_END)
 		return rc;
+	rc = cxl_type2_setup_bar0_regs(pdev, type, map);
+	if (!rc)
+		return 0;
 
 	/* Linux 7.0 keeps this RCRB fallback private to cxl_pci; reconcile it. */
-	port = cxl_pci_find_port(pdev, &dport);
+	port = cxl_type2_find_port(pdev, &dport);
 	if (!port)
 		return -EPROBE_DEFER;
 	component_reg_phys = cxl_rcd_component_reg_phys(&pdev->dev, dport);
@@ -96,7 +272,7 @@ static int cxl_type2_require_topology(struct pci_dev *pdev)
 	struct cxl_dport *dport = NULL;
 	struct cxl_port *port;
 
-	port = cxl_pci_find_port(pdev, &dport);
+	port = cxl_type2_find_port(pdev, &dport);
 	if (!port)
 		return -EPROBE_DEFER;
 	if (!dport) {
@@ -111,6 +287,7 @@ static int cxl_type2_require_topology(struct pci_dev *pdev)
 
 struct cxl_type2_root_match {
 	struct range hpa_range;
+	struct resource hpa_res;
 	struct cxl_dport *root_dport;
 };
 
@@ -125,14 +302,47 @@ struct cxl_type2_topology {
 	struct range hpa_range;
 	bool mem_inactive;
 	bool hdm_restored;
+	bool upstream_hdm_restored;
 };
+
+struct cxl_type2_upstream_port_match {
+	struct cxl_dport *root_dport;
+};
+
+static int cxl_type2_match_upstream_port(struct device *dev,
+					 const void *data)
+{
+	const struct cxl_type2_upstream_port_match *match = data;
+	struct cxl_port *port;
+
+	if (!is_cxl_port(dev))
+		return 0;
+	port = to_cxl_port(dev);
+	if (is_cxl_root(port))
+		return 0;
+	return port->parent_dport == match->root_dport;
+}
+
+/* The returned port holds the reference acquired by device_find_child(). */
+static struct cxl_port *
+cxl_type2_find_upstream_port(struct cxl_type2_topology *topology)
+{
+	struct cxl_type2_upstream_port_match match = {
+		.root_dport = topology->root_dport,
+	};
+	struct device *dev;
+
+	dev = device_find_child(&topology->root->port.dev, &match,
+				cxl_type2_match_upstream_port);
+	if (!dev)
+		return NULL;
+	return to_cxl_port(dev);
+}
 
 static int cxl_type2_match_root_decoder(struct device *dev, const void *data)
 {
 	const struct cxl_type2_root_match *ctx = data;
-	unsigned long required = CXL_DECODER_F_SYNTHETIC |
-				 CXL_DECODER_F_TYPE2 |
-				 CXL_DECODER_F_RAM |
+	unsigned long required = CXL_DECODER_F_RAM |
 				 CXL_DECODER_F_ENABLE;
 	struct cxl_root_decoder *cxlrd;
 	struct cxl_switch_decoder *cxlsd;
@@ -146,10 +356,8 @@ static int cxl_type2_match_root_decoder(struct device *dev, const void *data)
 	if ((cxld->flags & required) != required ||
 	    cxld->target_type != CXL_DECODER_DEVMEM ||
 	    cxld->interleave_ways != 1 || cxlsd->nr_targets != 1 ||
-	    cxld->hpa_range.start != ctx->hpa_range.start ||
-	    cxld->hpa_range.end != ctx->hpa_range.end || !cxlrd->res ||
-	    cxlrd->res->start != ctx->hpa_range.start ||
-	    cxlrd->res->end != ctx->hpa_range.end ||
+	    !range_contains(&cxld->hpa_range, &ctx->hpa_range) ||
+	    !cxlrd->res || !resource_contains(cxlrd->res, &ctx->hpa_res) ||
 	    cxlsd->target[0] != ctx->root_dport ||
 	    cxld->target_map[0] != ctx->root_dport->port_id)
 		return 0;
@@ -161,6 +369,11 @@ cxl_type2_revalidate_hpa_topology(struct cxl_type2_topology *topology)
 {
 	struct cxl_type2_root_match match = {
 		.hpa_range = topology->hpa_range,
+		.hpa_res = {
+			.start = topology->hpa_range.start,
+			.end = topology->hpa_range.end,
+			.flags = IORESOURCE_MEM,
+		},
 		.root_dport = topology->root_dport,
 	};
 	struct device *decoder = &topology->root_decoder->cxlsd.cxld.dev;
@@ -171,8 +384,7 @@ cxl_type2_revalidate_hpa_topology(struct cxl_type2_topology *topology)
 	    !device_is_registered(decoder) ||
 	    topology->root->port.uport_dev != topology->root_host ||
 	    decoder->parent != &topology->root->port.dev ||
-	    topology->root_dport->port != &topology->root->port ||
-	    !topology->root_dport->rch)
+	    topology->root_dport->port != &topology->root->port)
 		return -ENXIO;
 	if (topology->port->host_bridge &&
 	    topology->root_dport->dport_dev != topology->port->host_bridge)
@@ -186,7 +398,8 @@ static void cxl_type2_release_hpa_topology(void *data)
 {
 	struct cxl_type2_topology *topology = data;
 
-	if (WARN_ON_ONCE(!topology->mem_inactive || !topology->hdm_restored)) {
+	if (WARN_ON_ONCE(!topology->mem_inactive || !topology->hdm_restored ||
+			 !topology->upstream_hdm_restored)) {
 		dev_crit(&topology->pdev->dev,
 			 "retaining CXL topology after unproven protocol/HDM quiescence\n");
 		return;
@@ -229,8 +442,9 @@ static int cxl_type2_pin_hpa_topology(struct pci_dev *pdev,
 	};
 	topology->mem_inactive = true;
 	topology->hdm_restored = true;
+	topology->upstream_hdm_restored = true;
 
-	topology->port = cxl_pci_find_port(pdev, &dport);
+	topology->port = cxl_type2_find_port(pdev, &dport);
 	if (!topology->port)
 		return -EPROBE_DEFER;
 	if (!dport) {
@@ -267,13 +481,18 @@ static int cxl_type2_pin_hpa_topology(struct pci_dev *pdev,
 		topology->root_dport =
 			cxl_find_dport_by_dev(&topology->root->port,
 					      topology->port->host_bridge);
-	if (!topology->root_dport || !topology->root_dport->rch) {
+	if (!topology->root_dport) {
 		rc = -ENXIO;
 		goto out_unlock;
 	}
 
 	match = (struct cxl_type2_root_match) {
 		.hpa_range = topology->hpa_range,
+		.hpa_res = {
+			.start = topology->hpa_range.start,
+			.end = topology->hpa_range.end,
+			.flags = IORESOURCE_MEM,
+		},
 		.root_dport = topology->root_dport,
 	};
 	decoder = device_find_child(&topology->root->port.dev, &match,
@@ -292,7 +511,7 @@ out_unlock:
 		goto err_release;
 
 	dev_info(&pdev->dev,
-		 "pinned HPA aperture %#llx-%#llx to synthetic Type-2 root decoder and RCH dport %d\n",
+		 "pinned HPA aperture %#llx-%#llx inside firmware RAM root decoder targeting dport %d\n",
 		 requested_base, end, topology->root_dport->port_id);
 	rc = devm_add_action_or_reset(&pdev->dev,
 				      cxl_type2_release_hpa_topology,
@@ -325,7 +544,7 @@ static int cxl_type2_validate_hpa_topology(struct pci_dev *pdev,
 	if (pci_pcie_type(pdev) != PCI_EXP_TYPE_RC_END)
 		return -ENODEV;
 
-	port = cxl_pci_find_port(pdev, &dport);
+	port = cxl_type2_find_port(pdev, &dport);
 	if (!port)
 		return -EPROBE_DEFER;
 	if (!dport) {
@@ -344,13 +563,18 @@ static int cxl_type2_validate_hpa_topology(struct pci_dev *pdev,
 	else if (port->host_bridge)
 		root_dport = cxl_find_dport_by_dev(&root->port,
 						   port->host_bridge);
-	if (!root_dport || !root_dport->rch) {
+	if (!root_dport) {
 		rc = -ENXIO;
 		goto out_unlock;
 	}
 
 	match = (struct cxl_type2_root_match) {
 		.hpa_range = { .start = requested_base, .end = end },
+		.hpa_res = {
+			.start = requested_base,
+			.end = end,
+			.flags = IORESOURCE_MEM,
+		},
 		.root_dport = root_dport,
 	};
 	decoder = device_find_child(&root->port.dev, &match,
@@ -361,7 +585,7 @@ static int cxl_type2_validate_hpa_topology(struct pci_dev *pdev,
 	}
 	put_device(decoder);
 	dev_info(&pdev->dev,
-		 "HPA aperture %#llx-%#llx matches synthetic Type-2 root decoder targeting RCH dport %d\n",
+		 "HPA aperture %#llx-%#llx is contained by firmware RAM root decoder targeting dport %d\n",
 		 requested_base, end, root_dport->port_id);
 
 out_unlock:
@@ -373,7 +597,7 @@ out_port:
 	return rc;
 }
 
-static int cxl_type2_read_dvsec_range(struct pci_dev *pdev, int dvsec,
+static int cxl_type2_read_dvsec_range(struct cxl_type2_dvsec *dvsec,
 				      u64 *range_base, u64 *range_size)
 {
 	u64 first = 0, next = 0, total = 0;
@@ -381,9 +605,7 @@ static int cxl_type2_read_dvsec_range(struct pci_dev *pdev, int dvsec,
 	u16 cap;
 	int hdm_count, i, rc;
 
-	if (!dvsec)
-		return -ENODEV;
-	rc = pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CAP, &cap);
+	rc = cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CAP, &cap);
 	if (rc)
 		return -EIO;
 	hdm_count = FIELD_GET(PCI_DVSEC_CXL_HDM_COUNT, cap);
@@ -394,14 +616,14 @@ static int cxl_type2_read_dvsec_range(struct pci_dev *pdev, int dvsec,
 		u32 size_hi, size_lo, base_hi, base_lo;
 		u64 base, size, end;
 
-		rc = pci_read_config_dword(pdev,
-					   dvsec + PCI_DVSEC_CXL_RANGE_SIZE_HIGH(i), &size_hi);
-		rc |= pci_read_config_dword(pdev,
-			dvsec + PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
-		rc |= pci_read_config_dword(pdev,
-			dvsec + PCI_DVSEC_CXL_RANGE_BASE_HIGH(i), &base_hi);
-		rc |= pci_read_config_dword(pdev,
-			dvsec + PCI_DVSEC_CXL_RANGE_BASE_LOW(i), &base_lo);
+		rc = cxl_type2_dvsec_read_dword(
+			dvsec, PCI_DVSEC_CXL_RANGE_SIZE_HIGH(i), &size_hi);
+		rc |= cxl_type2_dvsec_read_dword(
+			dvsec, PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
+		rc |= cxl_type2_dvsec_read_dword(
+			dvsec, PCI_DVSEC_CXL_RANGE_BASE_HIGH(i), &base_hi);
+		rc |= cxl_type2_dvsec_read_dword(
+			dvsec, PCI_DVSEC_CXL_RANGE_BASE_LOW(i), &base_lo);
 		if (rc)
 			return -EIO;
 		if (!(size_lo & PCI_DVSEC_CXL_MEM_INFO_VALID))
@@ -430,14 +652,12 @@ static int cxl_type2_read_dvsec_range(struct pci_dev *pdev, int dvsec,
 	return 0;
 }
 
-static int cxl_type2_wait_dvsec_active(struct pci_dev *pdev, int dvsec)
+static int cxl_type2_wait_dvsec_active(struct cxl_type2_dvsec *dvsec)
 {
 	u16 cap;
 	int hdm_count, i, rc;
 
-	if (!dvsec)
-		return -ENODEV;
-	rc = pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CAP, &cap);
+	rc = cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CAP, &cap);
 	if (rc)
 		return -EIO;
 	hdm_count = FIELD_GET(PCI_DVSEC_CXL_HDM_COUNT, cap);
@@ -448,14 +668,14 @@ static int cxl_type2_wait_dvsec_active(struct pci_dev *pdev, int dvsec)
 		u32 size_lo = 0;
 		int status = 0;
 
-		rc = read_poll_timeout(pci_read_config_dword, status,
+		rc = read_poll_timeout(cxl_type2_dvsec_read_dword, status,
 				       status ||
 			((size_lo & (PCI_DVSEC_CXL_MEM_INFO_VALID |
 				     PCI_DVSEC_CXL_MEM_ACTIVE)) ==
 			 (PCI_DVSEC_CXL_MEM_INFO_VALID |
 			  PCI_DVSEC_CXL_MEM_ACTIVE)),
-			1000, 60000000, false, pdev,
-			dvsec + PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
+			1000, 60000000, false, dvsec,
+			PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
 		if (status)
 			return -EIO;
 		if (rc)
@@ -465,14 +685,12 @@ static int cxl_type2_wait_dvsec_active(struct pci_dev *pdev, int dvsec)
 	return 0;
 }
 
-static int cxl_type2_wait_dvsec_inactive(struct pci_dev *pdev, int dvsec)
+static int cxl_type2_wait_dvsec_inactive(struct cxl_type2_dvsec *dvsec)
 {
 	u16 cap;
 	int hdm_count, i, rc;
 
-	if (!dvsec)
-		return -ENODEV;
-	rc = pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CAP, &cap);
+	rc = cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CAP, &cap);
 	if (rc)
 		return -EIO;
 	hdm_count = FIELD_GET(PCI_DVSEC_CXL_HDM_COUNT, cap);
@@ -483,10 +701,10 @@ static int cxl_type2_wait_dvsec_inactive(struct pci_dev *pdev, int dvsec)
 		u32 size_lo = 0;
 		int status = 0;
 
-		rc = read_poll_timeout(pci_read_config_dword, status,
+		rc = read_poll_timeout(cxl_type2_dvsec_read_dword, status,
 				       status || !(size_lo & PCI_DVSEC_CXL_MEM_ACTIVE),
-			1000, 60000000, false, pdev,
-			dvsec + PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
+			1000, 60000000, false, dvsec,
+			PCI_DVSEC_CXL_RANGE_SIZE_LOW(i), &size_lo);
 		if (status)
 			return -EIO;
 		if (rc)
@@ -511,9 +729,8 @@ static int cxl_type2_check_media_status(struct cxl_dev_state *cxlds)
 }
 
 struct cxl_type2_dvsec_cleanup {
-	struct pci_dev *pdev;
+	struct cxl_type2_dvsec *dvsec;
 	struct cxl_type2_topology *topology;
-	int dvsec;
 };
 
 static void cxl_type2_clear_mem_enable(void *data)
@@ -523,27 +740,26 @@ static void cxl_type2_clear_mem_enable(void *data)
 	u16 ctrl, readback = 0;
 	int rc;
 
-	rc = pci_read_config_word(cleanup->pdev,
-				  cleanup->dvsec + PCI_DVSEC_CXL_CTRL, &ctrl);
+	rc = cxl_type2_dvsec_read_word(cleanup->dvsec,
+				       PCI_DVSEC_CXL_CTRL, &ctrl);
 	if (rc) {
-		dev_crit(&cleanup->pdev->dev,
+		dev_crit(&cleanup->dvsec->pdev->dev,
 			 "failed to read CXL.mem state during cleanup\n");
 		return;
 	}
 	ctrl &= ~PCI_DVSEC_CXL_MEM_ENABLE;
-	rc = pci_write_config_word(cleanup->pdev,
-				   cleanup->dvsec + PCI_DVSEC_CXL_CTRL, ctrl);
-	rc |= pci_read_config_word(cleanup->pdev,
-				   cleanup->dvsec + PCI_DVSEC_CXL_CTRL,
-				   &readback);
+	rc = cxl_type2_dvsec_write_word(cleanup->dvsec,
+					PCI_DVSEC_CXL_CTRL, ctrl);
+	rc |= cxl_type2_dvsec_read_word(cleanup->dvsec,
+					PCI_DVSEC_CXL_CTRL, &readback);
 	if (rc || (readback & PCI_DVSEC_CXL_MEM_ENABLE)) {
-		dev_crit(&cleanup->pdev->dev,
+		dev_crit(&cleanup->dvsec->pdev->dev,
 			 "failed to clear CXL.mem during cleanup; HDM rollback will remain blocked\n");
 		return;
 	}
-	rc = cxl_type2_wait_dvsec_inactive(cleanup->pdev, cleanup->dvsec);
+	rc = cxl_type2_wait_dvsec_inactive(cleanup->dvsec);
 	if (rc) {
-		dev_crit(&cleanup->pdev->dev,
+		dev_crit(&cleanup->dvsec->pdev->dev,
 			 "CXL.mem disable did not clear every DVSEC MEM_ACTIVE range: %d\n",
 			 rc);
 		return;
@@ -552,57 +768,63 @@ static void cxl_type2_clear_mem_enable(void *data)
 }
 
 static int
-cxl_type2_validate_dvsec_protocols(struct pci_dev *pdev, int dvsec,
+cxl_type2_validate_dvsec_protocols(struct cxl_type2_dvsec *dvsec,
 				   struct cxl_type2_topology *topology)
 {
 	u16 cap, ctrl;
 	int rc;
 
-	if (!dvsec) {
-		if (topology)
-			topology->mem_inactive = false;
-		return -ENODEV;
-	}
-	rc = pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CAP, &cap);
-	rc |= pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CTRL, &ctrl);
+	rc = cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CAP, &cap);
+	rc |= cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CTRL, &ctrl);
 	if (rc) {
 		if (topology)
 			topology->mem_inactive = false;
 		return -EIO;
 	}
-	if (ctrl & PCI_DVSEC_CXL_MEM_ENABLE) {
-		if (topology)
-			topology->mem_inactive = false;
-		dev_err(&pdev->dev,
-			"pre-enabled CXL.mem is outside the v1 ownership model\n");
-		return -EBUSY;
-	}
+	if (topology && (ctrl & PCI_DVSEC_CXL_MEM_ENABLE))
+		topology->mem_inactive = false;
 	if (!(cap & PCI_DVSEC_CXL_MEM_CAPABLE))
 		return -EOPNOTSUPP;
 	if (ctrl & CXL_TYPE2_DVSEC_CACHE_ENABLE) {
-		dev_err(&pdev->dev,
+		dev_err(&dvsec->pdev->dev,
 			"pre-enabled CXL.cache is unmanaged by the Linux-7.0 port\n");
 		return -EBUSY;
 	}
+	if (ctrl & PCI_DVSEC_CXL_MEM_ENABLE) {
+		if (!dvsec->mirror) {
+			dev_err(&dvsec->pdev->dev,
+				"pre-enabled CXL.mem is outside the v1 ownership model\n");
+			return -EBUSY;
+		}
+		ctrl &= ~PCI_DVSEC_CXL_MEM_ENABLE;
+		rc = cxl_type2_dvsec_write_word(dvsec, PCI_DVSEC_CXL_CTRL,
+						 ctrl);
+		rc |= cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CTRL,
+						  &ctrl);
+		if (rc || (ctrl & PCI_DVSEC_CXL_MEM_ENABLE))
+			return -EIO;
+		rc = cxl_type2_wait_dvsec_inactive(dvsec);
+		if (rc)
+			return rc;
+		dev_warn(&dvsec->pdev->dev,
+			 "claimed reset-enabled CXL.mem through the validated DVSEC mirror and proved MEM_ACTIVE clear\n");
+	}
+	if (topology)
+		topology->mem_inactive = true;
 	return 0;
 }
 
-static int cxl_type2_set_dvsec_protocols(struct pci_dev *pdev, int dvsec,
+static int cxl_type2_set_dvsec_protocols(struct cxl_type2_dvsec *dvsec,
 					 struct cxl_type2_topology *topology)
 {
 	struct cxl_type2_dvsec_cleanup *cleanup;
 	u16 ctrl, readback = 0;
 	int rc;
 
-	/* The boot-safe default must not rewrite firmware protocol state. */
+	/* An explicit enable_memdev=0 must not rewrite firmware protocol state. */
 	if (!enable_memdev)
 		return 0;
-	if (!dvsec) {
-		topology->mem_inactive = false;
-		return -ENODEV;
-	}
-
-	rc = pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CTRL, &ctrl);
+	rc = cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CTRL, &ctrl);
 	if (rc) {
 		topology->mem_inactive = false;
 		return -EIO;
@@ -613,24 +835,23 @@ static int cxl_type2_set_dvsec_protocols(struct pci_dev *pdev, int dvsec,
 		return -EBUSY;
 	}
 	if (ctrl & CXL_TYPE2_DVSEC_CACHE_ENABLE) {
-		dev_err(&pdev->dev,
+		dev_err(&dvsec->pdev->dev,
 			"pre-enabled CXL.cache is unmanaged by the Linux-7.0 port\n");
 		return -EBUSY;
 	}
 	if (!enable_memdev)
 		return 0;
-	cleanup = devm_kzalloc(&pdev->dev, sizeof(*cleanup), GFP_KERNEL);
+	cleanup = devm_kzalloc(&dvsec->pdev->dev, sizeof(*cleanup), GFP_KERNEL);
 	if (!cleanup)
 		return -ENOMEM;
-	cleanup->pdev = pdev;
-	cleanup->topology = topology;
 	cleanup->dvsec = dvsec;
+	cleanup->topology = topology;
 	ctrl |= PCI_DVSEC_CXL_MEM_ENABLE;
 	topology->mem_inactive = false;
 
-	rc = pci_write_config_word(pdev, dvsec + PCI_DVSEC_CXL_CTRL, ctrl);
-	rc |= pci_read_config_word(pdev, dvsec + PCI_DVSEC_CXL_CTRL,
-				   &readback);
+	rc = cxl_type2_dvsec_write_word(dvsec, PCI_DVSEC_CXL_CTRL, ctrl);
+	rc |= cxl_type2_dvsec_read_word(dvsec, PCI_DVSEC_CXL_CTRL,
+					&readback);
 	if (rc) {
 		cxl_type2_clear_mem_enable(cleanup);
 		return -EIO;
@@ -640,7 +861,7 @@ static int cxl_type2_set_dvsec_protocols(struct pci_dev *pdev, int dvsec,
 		cxl_type2_clear_mem_enable(cleanup);
 		return -EIO;
 	}
-	return devm_add_action_or_reset(&pdev->dev,
+	return devm_add_action_or_reset(&dvsec->pdev->dev,
 					cxl_type2_clear_mem_enable, cleanup);
 }
 
@@ -652,11 +873,594 @@ static u64 cxl_type2_read64(void __iomem *lo_reg, void __iomem *hi_reg)
 	return ((u64)hi << 32) | lo;
 }
 
+struct cxl_type2_upstream_hdm {
+	struct pci_dev *pdev;
+	struct cxl_type2_topology *topology;
+	struct cxl_type2_dvsec *dvsec;
+	struct cxl_port *port;
+	struct cxl_switch_decoder *cxlsd;
+	struct cxl_dport *target;
+	struct device *target_dev;
+	int target_port_id;
+	struct range hpa_range;
+	struct range original_range;
+	enum cxl_decoder_type original_target_type;
+	struct cxl_dport *original_target;
+	unsigned long original_flags;
+	u32 original_ctrl;
+	u32 original_global;
+	u32 original_target_map;
+	int original_interleave_ways;
+	int original_interleave_granularity;
+	bool changed;
+	bool global_changed;
+	bool adopted;
+};
+
+static int
+cxl_type2_revalidate_upstream_path(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+	struct cxl_dport *target;
+
+	lockdep_assert_held(&cxl_rwsem.region);
+	if (!device_is_registered(&state->port->dev) ||
+	    !device_is_registered(&cxld->dev) ||
+	    cxld->dev.parent != &state->port->dev ||
+	    state->port->parent_dport != state->topology->root_dport ||
+	    state->port->nr_dports != 1)
+		return -ENXIO;
+	target = cxl_find_dport_by_dev(state->port, state->target_dev);
+	if (!target || target->port != state->port ||
+	    target->port_id != state->target_port_id)
+		return -ENXIO;
+	state->target = target;
+	return 0;
+}
+
+static int
+cxl_type2_validate_upstream_hdm_bank(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_hdm *cxlhdm = dev_get_drvdata(&state->port->dev);
+	void __iomem *hdm;
+	u32 global;
+	int i;
+
+	lockdep_assert_held_write(&cxl_rwsem.region);
+	if (!cxlhdm || !cxlhdm->regs.hdm_decoder ||
+	    cxlhdm->decoder_count < 1) {
+		dev_err(&state->pdev->dev,
+			"upstream HDM capability unavailable: state=%d registers=%d decoders=%d\n",
+			!!cxlhdm, cxlhdm && !!cxlhdm->regs.hdm_decoder,
+			cxlhdm ? cxlhdm->decoder_count : 0);
+		return -ENXIO;
+	}
+	hdm = cxlhdm->regs.hdm_decoder;
+	global = readl(hdm + CXL_HDM_DECODER_CTRL_OFFSET);
+	if (!state->changed && !state->global_changed)
+		state->original_global = global;
+
+	for (i = 0; i < cxlhdm->decoder_count; i++) {
+		u32 ctrl = readl(hdm + CXL_HDM_DECODER0_CTRL_OFFSET(i));
+		u64 base = cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_BASE_LOW_OFFSET(i),
+			hdm + CXL_HDM_DECODER0_BASE_HIGH_OFFSET(i));
+		u64 size = cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_SIZE_LOW_OFFSET(i),
+			hdm + CXL_HDM_DECODER0_SIZE_HIGH_OFFSET(i));
+		u64 targets = cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_TL_LOW(i),
+			hdm + CXL_HDM_DECODER0_TL_HIGH(i));
+
+		/* Core enumeration may seed HOSTONLY on an idle switch decoder. */
+		if ((ctrl & ~CXL_HDM_DECODER0_CTRL_HOSTONLY) || base || size ||
+		    targets) {
+			dev_err(&state->pdev->dev,
+				"upstream decoder %d is not idle: ctrl=%#x base=%#llx size=%#llx targets=%#llx\n",
+				i, ctrl, base, size, targets);
+			return -EBUSY;
+		}
+	}
+	return 0;
+}
+
+static bool
+cxl_type2_any_upstream_hdm_committed(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_hdm *cxlhdm = dev_get_drvdata(&state->port->dev);
+	void __iomem *hdm = cxlhdm->regs.hdm_decoder;
+	int i;
+
+	for (i = 0; i < cxlhdm->decoder_count; i++) {
+		u32 ctrl = readl(hdm + CXL_HDM_DECODER0_CTRL_OFFSET(i));
+
+		if (ctrl & (CXL_HDM_DECODER0_CTRL_COMMIT |
+			    CXL_HDM_DECODER0_CTRL_COMMITTED |
+			    CXL_HDM_DECODER0_CTRL_COMMIT_ERROR))
+			return true;
+	}
+	return false;
+}
+
+static int cxl_type2_match_upstream_decoder(struct device *dev,
+					    const void *data)
+{
+	struct cxl_decoder *cxld;
+
+	if (!is_switch_decoder(dev) || is_root_decoder(dev))
+		return 0;
+	cxld = to_cxl_decoder(dev);
+	return cxld->id == 0;
+}
+
+/*
+ * Firmware-owned upstream decode: on this platform the CEDT CFMWS window
+ * already routes the pinned HPA aperture to the endpoint's root dport, and
+ * the upstream port's HDM decoder bank is not OS-writable (the global
+ * enable write does not stick).  Adopt that firmware decision instead of
+ * programming the bank: mirror it into the software decoder so region
+ * attach can bind to it, mark it enabled and locked so neither this driver
+ * nor the region machinery will ever commit or reset it, and leave the
+ * bank registers untouched.  The pinning step already proved the window
+ * contains the aperture and targets our dport, so the mirror states
+ * exactly what the firmware published.
+ */
+static int
+cxl_type2_adopt_firmware_upstream(struct cxl_type2_upstream_hdm *state)
+{
+	struct pci_dev *pdev = state->pdev;
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+
+	lockdep_assert_held_write(&cxl_rwsem.region);
+	/* The enable write did not land: nothing to restore in the bank. */
+	state->global_changed = false;
+	cxld->hpa_range = state->hpa_range;
+	cxld->interleave_ways = 1;
+	cxld->interleave_granularity = 256;
+	cxld->target_type = CXL_DECODER_DEVMEM;
+	state->cxlsd->target[0] = state->target;
+	cxld->target_map[0] = state->target->port_id;
+	cxld->flags |= CXL_DECODER_F_ENABLE | CXL_DECODER_F_LOCK;
+	state->port->commit_end = cxld->id;
+	state->adopted = true;
+	state->topology->upstream_hdm_restored = true;
+	dev_info(&pdev->dev,
+		 "upstream decoder%d.%d adopted from firmware window %#llx-%#llx to dport %d (bank not OS-writable)\n",
+		 state->port->id, cxld->id,
+		 state->hpa_range.start, state->hpa_range.end,
+		 state->target_port_id);
+	return 0;
+}
+
+/* An adopted decoder is a pure software mirror: verify only the mirror. */
+static int
+cxl_type2_verify_upstream_mirror(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+
+	lockdep_assert_held(&cxl_rwsem.region);
+	if (!(cxld->flags & CXL_DECODER_F_ENABLE) ||
+	    !(cxld->flags & CXL_DECODER_F_LOCK) ||
+	    cxld->hpa_range.start != state->hpa_range.start ||
+	    cxld->hpa_range.end != state->hpa_range.end ||
+	    cxld->interleave_ways != 1 ||
+	    cxld->interleave_granularity != 256 ||
+	    cxld->target_type != CXL_DECODER_DEVMEM ||
+	    state->cxlsd->target[0] != state->target ||
+	    cxld->target_map[0] != state->target->port_id ||
+	    state->port->commit_end != cxld->id)
+		return -EIO;
+	return 0;
+}
+
+static int
+cxl_type2_verify_upstream_hdm(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+	struct cxl_hdm *cxlhdm = dev_get_drvdata(&state->port->dev);
+	void __iomem *hdm;
+	u64 base, size, targets;
+	u32 ctrl, global;
+
+	lockdep_assert_held(&cxl_rwsem.region);
+	if (state->adopted)
+		return cxl_type2_verify_upstream_mirror(state);
+	if (!cxlhdm || !cxlhdm->regs.hdm_decoder)
+		return -ENXIO;
+	hdm = cxlhdm->regs.hdm_decoder;
+	global = readl(hdm + CXL_HDM_DECODER_CTRL_OFFSET);
+	ctrl = readl(hdm + CXL_HDM_DECODER0_CTRL_OFFSET(cxld->id));
+	base = cxl_type2_read64(
+		hdm + CXL_HDM_DECODER0_BASE_LOW_OFFSET(cxld->id),
+		hdm + CXL_HDM_DECODER0_BASE_HIGH_OFFSET(cxld->id));
+	size = cxl_type2_read64(
+		hdm + CXL_HDM_DECODER0_SIZE_LOW_OFFSET(cxld->id),
+		hdm + CXL_HDM_DECODER0_SIZE_HIGH_OFFSET(cxld->id));
+	targets = cxl_type2_read64(
+		hdm + CXL_HDM_DECODER0_TL_LOW(cxld->id),
+		hdm + CXL_HDM_DECODER0_TL_HIGH(cxld->id));
+
+	if (global != (state->original_global | CXL_HDM_DECODER_ENABLE) ||
+	    !(ctrl & CXL_HDM_DECODER0_CTRL_COMMITTED) ||
+	    (ctrl & (CXL_HDM_DECODER0_CTRL_COMMIT_ERROR |
+		     CXL_HDM_DECODER0_CTRL_HOSTONLY |
+		     CXL_HDM_DECODER0_CTRL_IW_MASK |
+		     CXL_HDM_DECODER0_CTRL_IG_MASK)) ||
+	    base != state->hpa_range.start ||
+	    size != range_len(&state->hpa_range) ||
+	    FIELD_GET(GENMASK_ULL(7, 0), targets) != state->target->port_id ||
+	    (targets & ~GENMASK_ULL(7, 0)) ||
+	    !(cxld->flags & CXL_DECODER_F_ENABLE) ||
+	    cxld->hpa_range.start != state->hpa_range.start ||
+	    cxld->hpa_range.end != state->hpa_range.end ||
+	    cxld->interleave_ways != 1 ||
+	    cxld->interleave_granularity != 256 ||
+	    cxld->target_type != CXL_DECODER_DEVMEM ||
+	    state->cxlsd->target[0] != state->target ||
+	    cxld->target_map[0] != state->target->port_id ||
+	    state->port->commit_end != cxld->id)
+		return -EIO;
+	return 0;
+}
+
+static void
+cxl_type2_restore_upstream_cache(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+
+	cxld->hpa_range = state->original_range;
+	cxld->interleave_ways = state->original_interleave_ways;
+	cxld->interleave_granularity =
+		state->original_interleave_granularity;
+	cxld->target_type = state->original_target_type;
+	cxld->flags = state->original_flags;
+	cxld->target_map[0] = state->original_target_map;
+	state->cxlsd->target[0] = state->original_target;
+}
+
+static int
+cxl_type2_restore_upstream_hdm_locked(struct cxl_type2_upstream_hdm *state)
+{
+	struct cxl_decoder *cxld = &state->cxlsd->cxld;
+	struct cxl_hdm *cxlhdm = dev_get_drvdata(&state->port->dev);
+	void __iomem *hdm;
+	void __iomem *ctrl_reg;
+	u32 ctrl, global;
+	int rc;
+
+	lockdep_assert_held_write(&cxl_rwsem.region);
+	if (!cxlhdm || !cxlhdm->regs.hdm_decoder)
+		return -ENXIO;
+	hdm = cxlhdm->regs.hdm_decoder;
+	ctrl_reg = hdm + CXL_HDM_DECODER0_CTRL_OFFSET(cxld->id);
+	if (state->changed) {
+		ctrl = readl(ctrl_reg);
+		ctrl &= ~CXL_HDM_DECODER0_CTRL_COMMIT;
+		writel(ctrl, ctrl_reg);
+		rc = read_poll_timeout(readl, ctrl,
+				       !(ctrl & (CXL_HDM_DECODER0_CTRL_COMMIT |
+						   CXL_HDM_DECODER0_CTRL_COMMITTED |
+						   CXL_HDM_DECODER0_CTRL_COMMIT_ERROR)),
+				       1000, 20000, false, ctrl_reg);
+		if (rc)
+			return rc;
+		/* Only now may core publish the decoder as free. */
+		if ((cxld->flags & CXL_DECODER_F_ENABLE) && cxld->reset)
+			cxld->reset(cxld);
+
+		writel(0, hdm + CXL_HDM_DECODER0_SIZE_HIGH_OFFSET(cxld->id));
+		writel(0, hdm + CXL_HDM_DECODER0_SIZE_LOW_OFFSET(cxld->id));
+		writel(0, hdm + CXL_HDM_DECODER0_BASE_HIGH_OFFSET(cxld->id));
+		writel(0, hdm + CXL_HDM_DECODER0_BASE_LOW_OFFSET(cxld->id));
+		writel(0, hdm + CXL_HDM_DECODER0_TL_HIGH(cxld->id));
+		writel(0, hdm + CXL_HDM_DECODER0_TL_LOW(cxld->id));
+		wmb();
+		writel(state->original_ctrl, ctrl_reg);
+
+		ctrl = readl(ctrl_reg);
+		if (ctrl != state->original_ctrl ||
+		    state->port->commit_end != -1 ||
+		    cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_BASE_LOW_OFFSET(cxld->id),
+			hdm + CXL_HDM_DECODER0_BASE_HIGH_OFFSET(cxld->id)) ||
+		    cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_SIZE_LOW_OFFSET(cxld->id),
+			hdm + CXL_HDM_DECODER0_SIZE_HIGH_OFFSET(cxld->id)) ||
+		    cxl_type2_read64(
+			hdm + CXL_HDM_DECODER0_TL_LOW(cxld->id),
+			hdm + CXL_HDM_DECODER0_TL_HIGH(cxld->id)))
+			return -EIO;
+		cxl_type2_restore_upstream_cache(state);
+		state->changed = false;
+	}
+
+	if (state->global_changed) {
+		if (cxl_type2_any_upstream_hdm_committed(state))
+			return -EBUSY;
+		global = readl(hdm + CXL_HDM_DECODER_CTRL_OFFSET);
+		if (global == state->original_global) {
+			state->global_changed = false;
+		} else if (global == (state->original_global |
+				      CXL_HDM_DECODER_ENABLE)) {
+			writel(state->original_global,
+			       hdm + CXL_HDM_DECODER_CTRL_OFFSET);
+			global = readl(hdm + CXL_HDM_DECODER_CTRL_OFFSET);
+			if (global != state->original_global)
+				return -EIO;
+			state->global_changed = false;
+		} else {
+			return -EBUSY;
+		}
+	}
+	/*
+	 * An adopted decoder never touched the bank: restore only the
+	 * software mirror and the commit cursor, after the region is gone.
+	 */
+	if (state->adopted) {
+		if (cxld->region)
+			return -EBUSY;
+		cxl_type2_restore_upstream_cache(state);
+		state->port->commit_end = -1;
+		state->adopted = false;
+	}
+	state->topology->upstream_hdm_restored = true;
+	return 0;
+}
+
+static void cxl_type2_upstream_hdm_cleanup(void *data)
+{
+	struct cxl_type2_upstream_hdm *state = data;
+	struct cxl_type2_topology *topology = state->topology;
+	struct cxl_decoder *cxld;
+	u16 ctrl;
+	int rc = 0;
+
+	if (!state->port || !state->cxlsd)
+		return;
+	cxld = &state->cxlsd->cxld;
+	device_lock(&state->port->dev);
+	down_write(&cxl_rwsem.region);
+	if (state->changed || state->global_changed || state->adopted) {
+		rc = cxl_type2_dvsec_read_word(state->dvsec,
+					       PCI_DVSEC_CXL_CTRL, &ctrl);
+		if (!rc && (ctrl & PCI_DVSEC_CXL_MEM_ENABLE))
+			rc = -EBUSY;
+		if (!rc)
+			rc = cxl_type2_wait_dvsec_inactive(state->dvsec);
+		if (!rc && !topology->mem_inactive)
+			rc = -EBUSY;
+		if (!rc)
+			rc = cxl_type2_revalidate_hpa_topology(topology);
+		if (!rc)
+			rc = cxl_type2_revalidate_upstream_path(state);
+		if (!rc && state->changed)
+			rc = cxl_type2_verify_upstream_hdm(state);
+		if (!rc && !state->changed)
+			rc = cxl_type2_validate_upstream_hdm_bank(state);
+		if (!rc && cxld->region)
+			rc = -EBUSY;
+		if (!rc)
+			rc = cxl_type2_restore_upstream_hdm_locked(state);
+		if (rc)
+			dev_crit(&state->pdev->dev,
+				 "retaining upstream HDM decoder after failed ownership validation: %d\n",
+				 rc);
+	}
+	up_write(&cxl_rwsem.region);
+	device_unlock(&state->port->dev);
+	if (rc)
+		return;
+	if (state->target_dev)
+		put_device(state->target_dev);
+	put_device(&cxld->dev);
+	put_device(&state->port->dev);
+}
+
+static int
+cxl_type2_prepare_upstream_hdm(struct pci_dev *pdev,
+			       struct cxl_type2_topology *topology,
+			       struct cxl_type2_dvsec *dvsec,
+			       struct cxl_type2_upstream_hdm **state_out)
+{
+	struct cxl_type2_upstream_hdm *state;
+	int rc;
+
+	state = devm_kzalloc(&pdev->dev, sizeof(*state), GFP_KERNEL);
+	if (!state)
+		return -ENOMEM;
+	state->pdev = pdev;
+	state->topology = topology;
+	state->dvsec = dvsec;
+	rc = devm_add_action_or_reset(&pdev->dev,
+				      cxl_type2_upstream_hdm_cleanup, state);
+	if (rc)
+		return rc;
+	*state_out = state;
+	return 0;
+}
+
+static int
+cxl_type2_program_upstream_hdm(struct cxl_type2_upstream_hdm *state,
+			       u64 requested_base, u64 requested_size)
+{
+	struct pci_dev *pdev = state->pdev;
+	struct cxl_type2_topology *topology = state->topology;
+	struct cxl_hdm *cxlhdm;
+	struct cxl_switch_decoder *cxlsd;
+	struct cxl_decoder *cxld;
+	struct cxl_dport *target;
+	struct cxl_port *port;
+	struct device *decoder_dev;
+	u64 end;
+	u32 global;
+	int rc = 0;
+
+	if (!requested_size ||
+	    check_add_overflow(requested_base, requested_size - 1, &end))
+		return -EINVAL;
+	port = cxl_type2_find_upstream_port(topology);
+	if (!port)
+		return -ENXIO;
+	decoder_dev = device_find_child(&port->dev, NULL,
+					cxl_type2_match_upstream_decoder);
+	if (!decoder_dev) {
+		dev_err(&pdev->dev,
+			"upstream decoder0 is unavailable under port%d\n",
+			port->id);
+		rc = -ENXIO;
+		goto out_put_port;
+	}
+	cxlsd = to_cxl_switch_decoder(decoder_dev);
+	cxld = &cxlsd->cxld;
+	device_lock(&port->dev);
+	down_write(&cxl_rwsem.region);
+	/* Transfer both device references to the pre-registered cleanup. */
+	state->port = port;
+	state->cxlsd = cxlsd;
+	target = cxl_find_dport_by_dev(port, pdev->dev.parent);
+	if (!device_is_registered(&port->dev) ||
+	    port->parent_dport != topology->root_dport ||
+	    port->nr_dports != 1 || !target || target->port != port ||
+	    cxlsd->nr_targets < 1 || cxld->id != 0 || !cxld->commit ||
+	    !cxld->reset || cxld->region) {
+		dev_err(&pdev->dev,
+			"upstream port preflight failed: registered=%d parent_match=%d nr_dports=%d target=%s target_port_match=%d nr_targets=%d decoder_id=%d commit=%d reset=%d region=%s\n",
+			device_is_registered(&port->dev),
+			port->parent_dport == topology->root_dport,
+			port->nr_dports,
+			target ? dev_name(target->dport_dev) : "none",
+			target && target->port == port, cxlsd->nr_targets,
+			cxld->id, !!cxld->commit, !!cxld->reset,
+			cxld->region ? dev_name(&cxld->region->dev) : "none");
+		rc = -ENXIO;
+		goto out_unlock;
+	}
+	state->hpa_range = (struct range) {
+		.start = requested_base,
+		.end = end,
+	};
+	state->target = target;
+	state->target_dev = get_device(target->dport_dev);
+	if (!state->target_dev) {
+		rc = -ENODEV;
+		goto out_unlock;
+	}
+	state->target_port_id = target->port_id;
+	state->original_range = cxld->hpa_range;
+	state->original_interleave_ways = cxld->interleave_ways;
+	state->original_interleave_granularity =
+		cxld->interleave_granularity;
+	state->original_target_type = cxld->target_type;
+	state->original_flags = cxld->flags;
+	state->original_target_map = cxld->target_map[0];
+	state->original_target = cxlsd->target[0];
+
+	if (cxld->flags & CXL_DECODER_F_ENABLE) {
+		dev_err(&pdev->dev,
+			"upstream decoder%d.%d is already enabled: flags=%#lx\n",
+			port->id, cxld->id, cxld->flags);
+		rc = -EBUSY;
+		goto out_unlock;
+	}
+	rc = cxl_type2_validate_upstream_hdm_bank(state);
+	if (rc)
+		goto out_unlock;
+	cxlhdm = dev_get_drvdata(&port->dev);
+	state->original_ctrl = readl(cxlhdm->regs.hdm_decoder +
+				     CXL_HDM_DECODER0_CTRL_OFFSET(cxld->id));
+	if (port->commit_end != -1 ||
+	    (cxld->flags & CXL_DECODER_F_LOCK) ||
+	    cxld->hpa_range.start || cxld->hpa_range.end != U64_MAX ||
+	    cxlsd->target[0] || cxld->target_map[0]) {
+		dev_err(&pdev->dev,
+			"upstream decoder%d.%d cache is busy: commit_end=%d flags=%#lx range=%#llx-%#llx target=%s target_map=%#x\n",
+			port->id, cxld->id, port->commit_end, cxld->flags,
+			cxld->hpa_range.start, cxld->hpa_range.end,
+			cxlsd->target[0] ?
+			dev_name(cxlsd->target[0]->dport_dev) : "none",
+			cxld->target_map[0]);
+		rc = -EBUSY;
+		goto out_unlock;
+	}
+	global = readl(cxlhdm->regs.hdm_decoder +
+		       CXL_HDM_DECODER_CTRL_OFFSET);
+	if (global != state->original_global) {
+		dev_err(&pdev->dev,
+			"upstream HDM global changed during preflight: original=%#x current=%#x\n",
+			state->original_global, global);
+		rc = -EBUSY;
+		goto out_unlock;
+	}
+	if (!(global & CXL_HDM_DECODER_ENABLE)) {
+		topology->upstream_hdm_restored = false;
+		state->global_changed = true;
+		writel(state->original_global | CXL_HDM_DECODER_ENABLE,
+		       cxlhdm->regs.hdm_decoder + CXL_HDM_DECODER_CTRL_OFFSET);
+		global = readl(cxlhdm->regs.hdm_decoder +
+			       CXL_HDM_DECODER_CTRL_OFFSET);
+		if (global != (state->original_global |
+			       CXL_HDM_DECODER_ENABLE)) {
+			/*
+			 * The bank rejected the enable write: the firmware
+			 * CFMWS window owns the upstream decode.  Adopt it
+			 * instead of failing closed on a bank we cannot
+			 * program.
+			 */
+			rc = cxl_type2_adopt_firmware_upstream(state);
+			if (rc)
+				goto rollback;
+			goto out_unlock;
+		}
+	}
+
+	cxld->hpa_range = state->hpa_range;
+	cxld->interleave_ways = 1;
+	cxld->interleave_granularity = 256;
+	cxld->target_type = CXL_DECODER_DEVMEM;
+	cxlsd->target[0] = target;
+	cxld->target_map[0] = target->port_id;
+	state->changed = true;
+	topology->upstream_hdm_restored = false;
+	rc = cxld->commit(cxld);
+	if (!rc)
+		rc = cxl_type2_verify_upstream_hdm(state);
+	if (rc)
+		goto rollback;
+	goto out_unlock;
+
+rollback:
+	{
+		int restore_rc = cxl_type2_restore_upstream_hdm_locked(state);
+
+		if (restore_rc)
+			dev_crit(&pdev->dev,
+				 "failed to restore upstream HDM after commit error: %d\n",
+				 restore_rc);
+	}
+
+out_unlock:
+	up_write(&cxl_rwsem.region);
+	device_unlock(&port->dev);
+	if (rc)
+		return rc;
+	if (state->adopted)
+		return 0;
+	dev_info(&pdev->dev,
+		 "upstream decoder%d.%d maps %#llx-%#llx to dport %d\n",
+		 port->id, cxld->id, requested_base, end,
+		 state->target_port_id);
+	return 0;
+
+out_put_port:
+	put_device(&port->dev);
+	return rc;
+}
+
 struct cxl_type2_hdm_cleanup {
 	struct pci_dev *pdev;
 	struct cxl_type2_topology *topology;
+	struct cxl_type2_dvsec *dvsec;
 	void __iomem *hdm;
-	int dvsec;
 	int decoder_count;
 	u32 original_global;
 	u32 original_ctrl;
@@ -800,15 +1604,14 @@ cxl_type2_hdm_cleanup_locked(struct cxl_type2_hdm_cleanup *cleanup)
 	int rc;
 
 	lockdep_assert_held_write(&cxl_rwsem.region);
-	rc = pci_read_config_word(cleanup->pdev,
-				  cleanup->dvsec + PCI_DVSEC_CXL_CTRL,
-				  &dvsec_ctrl);
+	rc = cxl_type2_dvsec_read_word(cleanup->dvsec,
+				       PCI_DVSEC_CXL_CTRL, &dvsec_ctrl);
 	if (rc || (dvsec_ctrl & PCI_DVSEC_CXL_MEM_ENABLE)) {
 		dev_crit(&cleanup->pdev->dev,
 			 "CXL.mem is not visibly disabled; refusing HDM rollback\n");
 		return;
 	}
-	rc = cxl_type2_wait_dvsec_inactive(cleanup->pdev, cleanup->dvsec);
+	rc = cxl_type2_wait_dvsec_inactive(cleanup->dvsec);
 	if (rc) {
 		dev_crit(&cleanup->pdev->dev,
 			 "DVSEC MEM_ACTIVE did not clear; refusing HDM decommit: %d\n",
@@ -918,7 +1721,7 @@ static void cxl_type2_hdm_cleanup(void *data)
 
 static int cxl_type2_program_hdm(struct pci_dev *pdev,
 				 struct cxl_register_map *map,
-				 int dvsec,
+				 struct cxl_type2_dvsec *dvsec,
 				 u64 requested_base, u64 requested_size,
 				 struct cxl_type2_topology *topology,
 				 struct cxl_type2_hdm_cleanup **state_out)
@@ -1010,10 +1813,10 @@ static int cxl_type2_program_hdm(struct pci_dev *pdev,
 			goto out_unlock;
 		}
 		/* Do not mutate a decoder while any CXL.mem range may be active. */
-		rc = cxl_type2_validate_dvsec_protocols(pdev, dvsec, topology);
+		rc = cxl_type2_validate_dvsec_protocols(dvsec, topology);
 		if (rc)
 			goto out_unlock;
-		rc = cxl_type2_wait_dvsec_inactive(pdev, dvsec);
+		rc = cxl_type2_wait_dvsec_inactive(dvsec);
 		if (rc) {
 			topology->mem_inactive = false;
 			goto out_unlock;
@@ -1131,6 +1934,71 @@ static const struct cxl_memdev_attach cxl_type2_memdev_attach = {
 	.probe = cxl_type2_memdev_attached,
 };
 
+static int cxl_type2_match_endpoint_decoder(struct device *dev,
+					    const void *data)
+{
+	struct cxl_decoder *cxld;
+
+	if (!is_endpoint_decoder(dev))
+		return 0;
+	cxld = to_cxl_decoder(dev);
+	return cxld->id == 0;
+}
+
+static int
+cxl_type2_validate_auto_region_locked(struct cxl_memdev *cxlmd,
+				      struct cxl_endpoint_decoder *cxled)
+{
+	struct cxl_region *cxlr = cxled->cxld.region;
+	struct cxl_port *endpoint = cxlmd->endpoint;
+
+	lockdep_assert_held(&cxl_rwsem.region);
+	if (!endpoint || !device_is_registered(&endpoint->dev) ||
+	    !device_is_bound(&endpoint->dev) ||
+	    !device_is_registered(&cxled->cxld.dev) ||
+	    cxled->cxld.dev.parent != &endpoint->dev || !cxlr ||
+	    !device_is_registered(&cxlr->dev) || cxled->pos != 0 ||
+	    cxlr->params.state != CXL_CONFIG_COMMIT ||
+	    cxlr->params.nr_targets != 1 ||
+	    cxlr->params.targets[0] != cxled)
+		return -ENXIO;
+	return 0;
+}
+
+static int
+cxl_type2_attach_auto_region(struct cxl_memdev *cxlmd,
+			     struct cxl_endpoint_decoder **cxled_out)
+{
+	struct cxl_endpoint_decoder *cxled;
+	struct device *decoder_dev;
+	int rc;
+
+	device_lock_assert(&cxlmd->dev);
+	if (!cxlmd->endpoint)
+		return -ENXIO;
+	device_lock_assert(&cxlmd->endpoint->dev);
+	decoder_dev = device_find_child(&cxlmd->endpoint->dev, NULL,
+					cxl_type2_match_endpoint_decoder);
+	if (!decoder_dev)
+		return -ENXIO;
+	cxled = to_cxl_endpoint_decoder(decoder_dev);
+	rc = cxl_add_to_region(cxled);
+	if (rc)
+		goto out_put;
+
+	down_read(&cxl_rwsem.region);
+	rc = cxl_type2_validate_auto_region_locked(cxlmd, cxled);
+	up_read(&cxl_rwsem.region);
+	if (!rc) {
+		*cxled_out = cxled;
+		return 0;
+	}
+
+out_put:
+	put_device(decoder_dev);
+	return rc;
+}
+
 static int cxl_type2_mbox_send_unsupported(struct cxl_mailbox *cxl_mbox,
 					   struct cxl_mbox_cmd *cmd)
 {
@@ -1140,14 +2008,17 @@ static int cxl_type2_mbox_send_unsupported(struct cxl_mailbox *cxl_mbox,
 
 static int cxl_type2_register_memdev(struct pci_dev *pdev,
 				     struct cxl_memdev_state *mds,
-				     int dvsec,
+				     struct cxl_type2_dvsec *dvsec,
 				     u64 dvsec_base, u64 dvsec_size,
 				     bool have_dvsec_range)
 {
 	struct cxl_dev_state *cxlds = &mds->cxlds;
 	struct cxl_type2_hdm_cleanup *hdm_state = NULL;
+	struct cxl_type2_upstream_hdm *upstream_state;
 	struct cxl_type2_topology *topology;
 	struct cxl_dpa_info dpa_info = {};
+	struct cxl_endpoint_decoder *cxled = NULL;
+	struct cxl_port *endpoint;
 	struct cxl_memdev *cxlmd;
 	u64 requested_base = type2_hpa_base;
 	u64 requested_size = type2_hpa_size;
@@ -1176,7 +2047,7 @@ static int cxl_type2_register_memdev(struct pci_dev *pdev,
 					&topology);
 	if (rc) {
 		rc = dev_err_probe(&pdev->dev, rc,
-				   "requested HPA aperture is not the exact synthetic Type-2 RCH window\n");
+				   "requested HPA aperture is not contained by the UID-3 firmware RAM window\n");
 		goto err_release_group;
 	}
 
@@ -1188,7 +2059,6 @@ static int cxl_type2_register_memdev(struct pci_dev *pdev,
 				   "pinned Type-2 HPA topology changed before HDM programming\n");
 		goto err_release_group;
 	}
-
 	rc = cxl_type2_program_hdm(pdev, &cxlds->reg_map, dvsec, requested_base,
 				   requested_size, topology, &hdm_state);
 	if (rc) {
@@ -1222,8 +2092,12 @@ static int cxl_type2_register_memdev(struct pci_dev *pdev,
 	} else {
 		hdm_verified = true;
 	}
+	rc = cxl_type2_prepare_upstream_hdm(pdev, topology, dvsec,
+					   &upstream_state);
+	if (rc)
+		goto err_release_group;
 
-	/* Keep CXL.mem quiesced until the component decoder is committed. */
+	/* Keep CXL.mem quiesced while the endpoint creates the switch path. */
 	down_read(&cxl_rwsem.region);
 	rc = cxl_type2_revalidate_hpa_topology(topology);
 	if (!rc)
@@ -1233,14 +2107,10 @@ static int cxl_type2_register_memdev(struct pci_dev *pdev,
 							 hdm_verified ?
 							 CXL_TYPE2_DECODER0_ACTIVE :
 							 CXL_TYPE2_DECODER0_RESET);
-	if (!rc)
-		rc = cxl_type2_set_dvsec_protocols(pdev, dvsec, topology);
-	if (!rc)
-		rc = cxl_type2_wait_dvsec_active(pdev, dvsec);
 	up_read(&cxl_rwsem.region);
 	if (rc) {
 		rc = dev_err_probe(&pdev->dev, rc,
-				   "pre-enable topology or all-decoder HDM validation failed\n");
+				   "pre-registration topology or endpoint HDM validation failed\n");
 		goto err_release_group;
 	}
 	rc = cxl_await_media_ready(cxlds);
@@ -1265,6 +2135,56 @@ static int cxl_type2_register_memdev(struct pci_dev *pdev,
 		rc = PTR_ERR(cxlmd);
 		goto err_release_group;
 	}
+
+	/* Serialize activation against cxl_mem unbind and endpoint deletion. */
+	device_lock(&cxlmd->dev);
+	endpoint = cxlmd->endpoint;
+	if (!endpoint)
+		rc = -ENXIO;
+	/* The first endpoint dport makes decoder1.* available on this kernel. */
+	if (!rc)
+		rc = cxl_type2_program_upstream_hdm(upstream_state,
+						   requested_base,
+						   requested_size);
+	if (!rc) {
+		device_lock(&endpoint->dev);
+		rc = cxl_type2_attach_auto_region(cxlmd, &cxled);
+		device_unlock(&endpoint->dev);
+	}
+	if (!rc) {
+		device_lock(&upstream_state->port->dev);
+		device_lock(&endpoint->dev);
+		down_read(&cxl_rwsem.region);
+		rc = cxl_type2_revalidate_hpa_topology(topology);
+		if (!rc)
+			rc = cxl_type2_revalidate_upstream_path(upstream_state);
+		if (!rc)
+			rc = cxl_type2_verify_upstream_hdm(upstream_state);
+		if (!rc)
+			rc = cxl_type2_validate_auto_region_locked(cxlmd, cxled);
+		if (!rc)
+			rc = cxl_type2_validate_hdm_decoder_bank(hdm_state,
+							 requested_base,
+							 requested_size,
+							 hdm_verified ?
+							 CXL_TYPE2_DECODER0_ACTIVE :
+							 CXL_TYPE2_DECODER0_RESET);
+		if (!rc)
+			rc = cxl_type2_set_dvsec_protocols(dvsec, topology);
+		if (!rc)
+			rc = cxl_type2_wait_dvsec_active(dvsec);
+		up_read(&cxl_rwsem.region);
+		device_unlock(&endpoint->dev);
+		device_unlock(&upstream_state->port->dev);
+	}
+	if (cxled)
+		put_device(&cxled->cxld.dev);
+	device_unlock(&cxlmd->dev);
+	if (rc) {
+		rc = dev_err_probe(&pdev->dev, rc,
+				   "serialized upstream, region, or pre-enable validation failed\n");
+		goto err_release_group;
+	}
 	devres_close_group(&pdev->dev, &cxl_type2_activation_group);
 	dev_info(&pdev->dev,
 		 "registered Type-2 mem%d: HPA %#llx size %#llx\n",
@@ -1286,6 +2206,7 @@ static int cxl_type2_probe(struct pci_dev *pdev,
 {
 	struct cxl_memdev_state *mds;
 	struct cxl_dev_state *cxlds;
+	struct cxl_type2_dvsec *dvsec;
 	struct cxl_register_map device_map = {};
 	u64 dvsec_base = 0, dvsec_size = 0;
 	bool have_dvsec_range = false;
@@ -1316,11 +2237,23 @@ static int cxl_type2_probe(struct pci_dev *pdev,
 		return PTR_ERR(mds);
 	cxlds = &mds->cxlds;
 	cxlds->serial = pci_get_dsn(pdev);
-	cxlds->rcd = pci_pcie_type(pdev) == PCI_EXP_TYPE_RC_END;
+	/*
+	 * The IA-780I IP reports the PCIe RCiEP type, but this driver is
+	 * activated only after validating the firmware CXL 2.0 VH topology.
+	 * Treating that encoding as an RCH skips endpoint enumeration and leaves
+	 * the VH port without the cxl_ep required by devm_cxl_add_endpoint().
+	 */
+	cxlds->rcd = false;
 	/* cxl_mem callbacks require the class-memory state allocated above. */
 	cxlds->type = CXL_DEVTYPE_CLASSMEM;
-	cxlds->cxl_dvsec = pci_find_dvsec_capability(pdev, PCI_VENDOR_ID_CXL,
-						     PCI_DVSEC_CXL_DEVICE);
+	dvsec = devm_kzalloc(&pdev->dev, sizeof(*dvsec), GFP_KERNEL);
+	if (!dvsec)
+		return -ENOMEM;
+	rc = cxl_type2_dvsec_init(pdev, dvsec);
+	if (rc)
+		return dev_err_probe(&pdev->dev, rc,
+				     "Device DVSEC discovery failed\n");
+	cxlds->cxl_dvsec = dvsec->pos;
 	pci_set_drvdata(pdev, cxlds);
 	rc = cxl_type2_setup_regs(pdev, CXL_REGLOC_RBI_MEMDEV, &device_map);
 	if (rc)
@@ -1331,11 +2264,11 @@ static int cxl_type2_probe(struct pci_dev *pdev,
 		return dev_err_probe(&pdev->dev, rc ?: -ENODEV,
 				     "memory-device status register mapping failed\n");
 
-	rc = cxl_type2_validate_dvsec_protocols(pdev, cxlds->cxl_dvsec, NULL);
+	rc = cxl_type2_validate_dvsec_protocols(dvsec, NULL);
 	if (rc)
 		return dev_err_probe(&pdev->dev, rc,
 				     "required CXL DVSEC state validation failed\n");
-	rc = cxl_type2_read_dvsec_range(pdev, cxlds->cxl_dvsec,
+	rc = cxl_type2_read_dvsec_range(dvsec,
 					&dvsec_base, &dvsec_size);
 	if (rc)
 		return dev_err_probe(&pdev->dev, rc,
@@ -1357,7 +2290,7 @@ static int cxl_type2_probe(struct pci_dev *pdev,
 	if (rc)
 		return dev_err_probe(&pdev->dev, rc,
 				     "component register discovery failed\n");
-	return cxl_type2_register_memdev(pdev, mds, cxlds->cxl_dvsec,
+	return cxl_type2_register_memdev(pdev, mds, dvsec,
 					dvsec_base, dvsec_size,
 					have_dvsec_range);
 }

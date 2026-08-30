@@ -2040,6 +2040,41 @@ static int cxl_region_sort_targets(struct cxl_region *cxlr)
 	return rc;
 }
 
+static void
+cxl_region_rollback_auto_attach(struct cxl_region *cxlr,
+				struct cxl_endpoint_decoder *cxled)
+{
+	struct cxl_region_params *p = &cxlr->params;
+	int added_pos = -1;
+	int i;
+
+	/*
+	 * cxl_region_attach_auto() records the new endpoint before topology
+	 * sorting and decoder validation. Undo that speculative state on every
+	 * later failure so a retry cannot observe a stale endpoint pointer.
+	 */
+	for (i = 0; i < p->nr_targets; i++) {
+		struct cxl_endpoint_decoder *target = p->targets[i];
+		struct cxl_port *iter;
+
+		if (target == cxled)
+			added_pos = i;
+		for (iter = cxled_to_port(target); !is_cxl_root(iter);
+		     iter = to_cxl_port(iter->dev.parent))
+			cxl_port_detach_region(iter, cxlr, target);
+	}
+
+	if (added_pos < 0)
+		return;
+	for (i = added_pos; i + 1 < p->nr_targets; i++)
+		p->targets[i] = p->targets[i + 1];
+	p->nr_targets--;
+	p->targets[p->nr_targets] = NULL;
+	for (i = 0; i < p->nr_targets; i++)
+		p->targets[i]->pos = i;
+	cxled->pos = -1;
+}
+
 static int cxl_region_attach(struct cxl_region *cxlr,
 			     struct cxl_endpoint_decoder *cxled, int pos)
 {
@@ -2138,19 +2173,20 @@ static int cxl_region_attach(struct cxl_region *cxlr,
 		 */
 		rc = cxl_region_sort_targets(cxlr);
 		if (rc)
-			return rc;
+			goto err_auto_attach;
 
 		for (i = 0; i < p->nr_targets; i++) {
-			cxled = p->targets[i];
-			dport = cxl_region_effective_root_dport(cxlrd, cxled);
-			rc = cxl_region_attach_position(cxlr, cxled, dport, i);
+			struct cxl_endpoint_decoder *target = p->targets[i];
+
+			dport = cxl_region_effective_root_dport(cxlrd, target);
+			rc = cxl_region_attach_position(cxlr, target, dport, i);
 			if (rc)
-				return rc;
+				goto err_auto_attach;
 		}
 
 		rc = cxl_region_setup_targets(cxlr);
 		if (rc)
-			return rc;
+			goto err_auto_attach;
 
 		/*
 		 * If target setup succeeds in the autodiscovery case
@@ -2160,6 +2196,10 @@ static int cxl_region_attach(struct cxl_region *cxlr,
 		cxl_region_shared_upstream_bandwidth_update(cxlr);
 
 		return 0;
+
+err_auto_attach:
+		cxl_region_rollback_auto_attach(cxlr, cxled);
+		return rc;
 	}
 
 	rc = cxl_region_validate_position(cxlr, cxled, pos);
@@ -4030,6 +4070,7 @@ int cxl_add_to_region(struct cxl_endpoint_decoder *cxled)
 	struct cxl_region_context ctx;
 	struct cxl_region_params *p;
 	bool attach = false;
+	bool created = false;
 	int rc;
 
 	ctx = (struct cxl_region_context) {
@@ -4053,15 +4094,26 @@ int cxl_add_to_region(struct cxl_endpoint_decoder *cxled)
 	mutex_lock(&cxlrd->range_lock);
 	struct cxl_region *cxlr __free(put_cxl_region) =
 		cxl_find_region_by_range(cxlrd, &ctx.hpa_range);
-	if (!cxlr)
+	if (!cxlr) {
 		cxlr = construct_region(cxlrd, &ctx);
-	mutex_unlock(&cxlrd->range_lock);
+		created = true;
+	}
 
 	rc = PTR_ERR_OR_ZERO(cxlr);
-	if (rc)
+	if (rc) {
+		mutex_unlock(&cxlrd->range_lock);
 		return rc;
+	}
 
-	attach_target(cxlr, cxled, -1, TASK_UNINTERRUPTIBLE);
+	rc = attach_target(cxlr, cxled, -1, TASK_UNINTERRUPTIBLE);
+	if (rc) {
+		if (created)
+			devm_release_action(cxlrd_to_port(cxlrd)->uport_dev,
+					    unregister_region, cxlr);
+		mutex_unlock(&cxlrd->range_lock);
+		return rc;
+	}
+	mutex_unlock(&cxlrd->range_lock);
 
 	scoped_guard(rwsem_read, &cxl_rwsem.region) {
 		p = &cxlr->params;
@@ -4079,7 +4131,7 @@ int cxl_add_to_region(struct cxl_endpoint_decoder *cxled)
 				p->res);
 	}
 
-	return rc;
+	return 0;
 }
 EXPORT_SYMBOL_NS_GPL(cxl_add_to_region, "CXL");
 

@@ -227,3 +227,10 @@ vectors:
 clean:
 	rm -f interop_libspdm mkseed kat_msgq kat_gsp_rpc kat_dsm kat_kdf kat_ccsl kat_spdm_kdf kat_spdm_record kat_handshake kat_session fuzz_handshake fuzz_record *.o
 	rm -rf $(RV64_BSDIR)
+
+# GSP host-courier bring-up probe (WS-6a M2a): talks to the real GPU over
+# BAR0; read-only 'probe' is safe with the NVIDIA driver loaded.
+gsp-probe: tools/gsp_hb.c
+	$(CC_HOST) -std=c11 -O1 -g -Wall -Wextra -Werror tools/gsp_hb.c -o $@
+
+.PHONY: gsp-probe

@@ -42,7 +42,7 @@ module ghash_gf128_mul_pipe (
        altera_attribute = "-name ADV_NETLIST_OPT_ALLOWED NEVER_ALLOW; -name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON; -name MAX_FANOUT 64" *)
     logic [5:0] zeroize_stage_q;
 
-    always_ff @(posedge clk or negedge rst_n or posedge zeroize) begin : register_zeroize_branches
+    always_ff @(posedge clk) begin : register_zeroize_branches
         if (!rst_n || zeroize) begin
             zeroize_control_q <= 1'b1;
             zeroize_stage_q   <= '1;

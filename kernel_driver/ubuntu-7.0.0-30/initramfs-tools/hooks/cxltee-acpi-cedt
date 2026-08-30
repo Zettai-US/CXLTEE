@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+PREREQ=""
+
+prereqs()
+{
+    echo "$PREREQ"
+}
+
+case "${1:-}" in
+prereqs)
+    prereqs
+    exit 0
+    ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+CEDT_OVERRIDE=${CXLTEE_CEDT_OVERRIDE_PATH:-/etc/initramfs-tools/cxltee/CEDT.aml}
+EXPECTED_SHA256=4c612adb4b451411ad9579f4e209e07070b404202cc7e70b5587e6bc708d8bce
+
+if [ ! -r "$CEDT_OVERRIDE" ]; then
+    echo "E: CXLTEE CEDT override is not readable: $CEDT_OVERRIDE" >&2
+    exit 1
+fi
+
+actual_sha256=$(sha256sum "$CEDT_OVERRIDE" | awk '{print $1}')
+if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
+    echo "E: refusing unexpected CXLTEE CEDT override: $actual_sha256" >&2
+    exit 1
+fi
+
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/cxltee-acpi-cpio.XXXXXXXXXX")
+archive=$(mktemp "${TMPDIR:-/tmp}/cxltee-acpi-early.XXXXXXXXXX")
+cleanup()
+{
+    rm -rf -- "$workdir"
+    rm -f -- "$archive"
+}
+trap cleanup EXIT HUP INT TERM
+
+mkdir -p "$workdir/kernel/firmware/acpi"
+cp "$CEDT_OVERRIDE" "$workdir/kernel/firmware/acpi/CEDT.aml"
+
+(
+    cd "$workdir"
+    find kernel -print0 | cpio --null -o -H newc --owner 0:0 --quiet >"$archive"
+)
+
+prepend_earlyinitramfs "$archive"

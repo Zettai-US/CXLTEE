@@ -218,17 +218,20 @@ def main(argv: list[str] | None = None) -> int:
         errors.append(
             f"timing report has {len(rows)} setup rows; cannot inspect worst 10"
         )
-    worst_rows = sorted(rows, key=lambda row: row[0])[:10]
-    for _, source, target in worst_rows:
+    lifecycle_failures: set[tuple[str, str]] = set()
+    for _, source, target in rows:
         source_lower = source.lower()
         target_lower = target.lower()
         for lifecycle in RAW_LIFECYCLE_ENDPOINTS:
             if lifecycle.lower() in source_lower and any(
                 marker.lower() in target_lower for marker in SECURE_RAM_WRITE_MARKERS
             ):
-                errors.append(
-                    f"raw lifecycle endpoint {lifecycle} reaches secure RAM write endpoint"
-                )
+                lifecycle_failures.add((lifecycle, source))
+
+    for lifecycle, _ in sorted(lifecycle_failures):
+        errors.append(
+            f"raw lifecycle endpoint {lifecycle} reaches secure RAM write endpoint"
+        )
 
     if errors:
         for error in errors:

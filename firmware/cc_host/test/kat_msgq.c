@@ -11,7 +11,7 @@
 static int fails = 0;
 #define CHECK(c,m) do{ if(c)printf("  ok   %s\n",m); else {printf("  FAIL %s\n",m);fails++;} }while(0)
 
-#define RING_LEN 4096
+#define RING_LEN (128 * 1024)
 static uint8_t ring[RING_LEN];
 
 /* Write a raw uint32 into the shared header, as a hostile peer would. */
@@ -26,23 +26,25 @@ int main(void)
     cc_msgq_t tx, rx;
     memset(ring, 0, sizeof ring);
 
-    CHECK(cc_msgq_init_producer(&tx, ring, sizeof ring, 64, 16) == CC_OK,
-          "producer ring initialised (64-byte slots x16)");
+    const uint32_t msg_size = 4096;
+    const uint32_t msg_count = (RING_LEN - CC_MSGQ_ENTRY_ALIGN) / msg_size;
+    CHECK(cc_msgq_init_producer(&tx, ring, sizeof ring, msg_size, msg_count) == CC_OK,
+          "producer ring initialised with NVIDIA 4 KiB entries");
     CHECK(cc_msgq_attach_consumer(&rx, ring, sizeof ring) == CC_OK,
           "consumer attaches by parsing the peer's header");
-    CHECK(rx.msg_size == 64 && rx.msg_count == 16,
+    CHECK(rx.msg_size == msg_size && rx.msg_count == msg_count,
           "consumer recovered the geometry the producer published");
-    CHECK(cc_msgq_occupancy(&tx) == 0 && cc_msgq_space(&tx) == 15,
+    CHECK(cc_msgq_occupancy(&tx) == 0 && cc_msgq_space(&tx) == msg_count - 1,
           "empty ring: one slot kept free so full != empty");
 
     /* ---- round-trip ------------------------------------------------------ */
-    uint8_t msg[64], got[64]; size_t got_len;
-    for (int i = 0; i < 64; i++) msg[i] = (uint8_t)(i + 1);
+    uint8_t msg[4096], got[4096]; size_t got_len;
+    for (size_t i = 0; i < sizeof msg; i++) msg[i] = (uint8_t)(i + 1);
     CHECK(cc_msgq_push(&tx, msg, sizeof msg) == CC_OK, "push one message");
     CHECK(cc_msgq_occupancy(&rx) == 1, "consumer sees it");
     got_len = sizeof got;
-    CHECK(cc_msgq_pop(&rx, got, &got_len) == CC_OK && got_len == 64 &&
-          memcmp(got, msg, 64) == 0, "pop returns it intact");
+    CHECK(cc_msgq_pop(&rx, got, &got_len) == CC_OK && got_len == sizeof got &&
+          memcmp(got, msg, sizeof msg) == 0, "pop returns it intact");
     CHECK(cc_msgq_occupancy(&rx) == 0, "ring empty again");
 
     /* A short message is zero-padded to the slot, so no stale bytes leak from
@@ -52,26 +54,26 @@ int main(void)
     got_len = sizeof got;
     cc_msgq_pop(&rx, got, &got_len);
     int padded = 1;
-    for (int i = 8; i < 64; i++) if (got[i] != 0) padded = 0;
+    for (size_t i = sizeof small; i < sizeof got; i++) if (got[i] != 0) padded = 0;
     CHECK(memcmp(got, small, 8) == 0 && padded,
           "short message zero-padded — no stale bytes from the previous occupant");
 
     /* ---- fill, back-pressure, drain -------------------------------------- */
-    for (int i = 0; i < 15; i++) { msg[0] = (uint8_t)i; cc_msgq_push(&tx, msg, sizeof msg); }
+    for (uint32_t i = 0; i < msg_count - 1; i++) { msg[0] = (uint8_t)i; cc_msgq_push(&tx, msg, sizeof msg); }
     CHECK(cc_msgq_space(&tx) == 0, "ring reports full after msg_count-1 pushes");
     CHECK(cc_msgq_push(&tx, msg, sizeof msg) == CC_ERR_STATE,
           "push on a full ring is refused (back-pressure, not corruption)");
     int order_ok = 1;
-    for (int i = 0; i < 15; i++) {
+    for (uint32_t i = 0; i < msg_count - 1; i++) {
         got_len = sizeof got;
         if (cc_msgq_pop(&rx, got, &got_len) != CC_OK || got[0] != (uint8_t)i) order_ok = 0;
     }
-    CHECK(order_ok, "all 15 drain back in FIFO order");
+    CHECK(order_ok, "all queued entries drain back in FIFO order");
     CHECK(cc_msgq_pop(&rx, got, &got_len) == CC_ERR_STATE, "pop on an empty ring is refused");
 
-    /* ---- pointers wrap ---------------------------------------------------- */
-    poke(16, 0xFFFFFFF0u);                       /* writePtr near wrap */
-    poke(tx.rx_hdr_off, 0xFFFFFFF0u);            /* readPtr matches */
+    /* ---- ring indices wrap at msg_count ---------------------------------- */
+    poke(16, msg_count - 1u);                    /* writePtr at last slot */
+    poke(tx.rx_hdr_off, msg_count - 1u);         /* readPtr matches */
     int wrap_ok = 1;
     for (int i = 0; i < 32; i++) {
         msg[0] = (uint8_t)i;
@@ -95,7 +97,7 @@ int main(void)
     int all_refused = 1;
     for (size_t i = 0; i < sizeof attacks / sizeof attacks[0]; i++) {
         memset(ring, 0, sizeof ring);
-        cc_msgq_init_producer(&tx, ring, sizeof ring, 64, 16);
+        cc_msgq_init_producer(&tx, ring, sizeof ring, msg_size, msg_count);
         poke(attacks[i].off, attacks[i].val);
         cc_status_t st = cc_msgq_attach_consumer(&bad, ring, sizeof ring);
         if (st == CC_OK) { printf("  FAIL accepted: %s\n", attacks[i].name); all_refused = 0; fails++; }
@@ -105,7 +107,7 @@ int main(void)
 
     /* A bad version is a different protocol, not a bad ring. */
     memset(ring, 0, sizeof ring);
-    cc_msgq_init_producer(&tx, ring, sizeof ring, 64, 16);
+    cc_msgq_init_producer(&tx, ring, sizeof ring, msg_size, msg_count);
     poke(0, 99u);
     CHECK(cc_msgq_attach_consumer(&bad, ring, sizeof ring) == CC_ERR_UNSUPPORTED,
           "unknown ring version rejected as unsupported");
@@ -113,11 +115,11 @@ int main(void)
     /* A peer lying about occupancy must not make us read a slot that is not
      * there; the reported count is clamped to the ring. */
     memset(ring, 0, sizeof ring);
-    cc_msgq_init_producer(&tx, ring, sizeof ring, 64, 16);
+    cc_msgq_init_producer(&tx, ring, sizeof ring, msg_size, msg_count);
     cc_msgq_attach_consumer(&rx, ring, sizeof ring);
-    poke(16, 0x10000u);                          /* writePtr wildly ahead */
-    CHECK(cc_msgq_occupancy(&rx) == 15,
-          "an impossible write pointer is clamped to the ring, not trusted");
+    poke(16, 0x10000u);                          /* writePtr outside modulo range */
+    CHECK(cc_msgq_occupancy(&rx) == 0 && cc_msgq_space(&rx) == 0,
+          "an impossible write pointer disables access, not trusted");
 
     /* Role discipline. */
     CHECK(cc_msgq_pop(&tx, got, &got_len) == CC_ERR_STATE, "a producer cannot pop");

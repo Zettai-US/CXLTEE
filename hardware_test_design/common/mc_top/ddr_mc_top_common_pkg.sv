@@ -118,7 +118,8 @@ localparam MCTOP_MC_HA_DDR4_DBI_WIDTH      = 9;
 localparam MCTOP_MEMCNTRL_ADDR_WIDTH = 46;
 
 `ifdef IA780I
-localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 26;
+// Two 16-GiB IA-780i DDR4 channels: 64-byte AVMM beats require 28 bits.
+localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 28;
 localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;
 `else
 localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 27;

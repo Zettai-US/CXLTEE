@@ -2962,10 +2962,12 @@ end
     .mem_par ( mem_par ),
     .mem_alert_n ( mem_alert_n ),
     .mem_dqs ( mem_dqs ),
-    .mem_dqs_n ( mem_dqs_n ),
-    .mem_dq ( mem_dq ),
-    .mem_dbi_n ( mem_dbi_n ),
-    .mem_oct_rzqin ( mem_oct_rzqin ),
+     .mem_dqs_n ( mem_dqs_n ),
+     .mem_dq ( mem_dq ),
+`ifdef ENABLE_DDR_DBI_PINS
+     .mem_dbi_n ( mem_dbi_n ),
+`endif
+     .mem_oct_rzqin ( mem_oct_rzqin ),
   
     /* AVMM signals
     */

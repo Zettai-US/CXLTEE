@@ -53,9 +53,13 @@ static cc_status_t geometry_ok(size_t len, uint32_t msg_size, uint32_t msg_count
     uint64_t entries = (uint64_t)msg_size * (uint64_t)msg_count;
     uint64_t end     = (uint64_t)entry_off + entries;
     if (end > (uint64_t)len) return CC_ERR_SIZE;
+    if (len % CC_MSGQ_ENTRY_ALIGN != 0u) return CC_ERR_SIZE;
+    if ((uint64_t)(len - entry_off) / msg_size != msg_count) return CC_ERR_SIZE;
     if ((uint64_t)rx_off + CC_MSGQ_RX_HDR_LEN > (uint64_t)len) return CC_ERR_SIZE;
     if (entry_off < CC_MSGQ_TX_HDR_LEN) return CC_ERR_SIZE;          /* would clobber TX hdr */
     if (rx_off < CC_MSGQ_TX_HDR_LEN) return CC_ERR_SIZE;
+    if ((rx_off % CC_MSGQ_HDR_ALIGN) != 0u ||
+        (entry_off % CC_MSGQ_ENTRY_ALIGN) != 0u) return CC_ERR_SIZE;
     if (rx_off >= entry_off && rx_off < entry_off + entries) return CC_ERR_SIZE; /* overlaps entries */
     return CC_OK;
 }
@@ -65,10 +69,12 @@ cc_status_t cc_msgq_init_producer(cc_msgq_t *q, uint8_t *base, size_t len,
 {
     if (q == NULL || base == NULL) return CC_ERR_NULL;
 
-    uint32_t rx_off    = CC_MSGQ_TX_HDR_LEN;
+    uint32_t rx_off    = (CC_MSGQ_TX_HDR_LEN + CC_MSGQ_HDR_ALIGN - 1u) &
+                         ~(CC_MSGQ_HDR_ALIGN - 1u);
     uint32_t entry_off = CC_MSGQ_TX_HDR_LEN + CC_MSGQ_RX_HDR_LEN;
-    /* Align entries to the message size, which the GSP expects. */
-    entry_off = (entry_off + msg_size - 1u) & ~(msg_size - 1u);
+    /* The GSP aligns entries to a page, independently of message size. */
+    entry_off = (entry_off + CC_MSGQ_ENTRY_ALIGN - 1u) &
+                ~(CC_MSGQ_ENTRY_ALIGN - 1u);
 
     cc_status_t st = geometry_ok(len, msg_size, msg_count, rx_off, entry_off);
     if (st != CC_OK) return st;
@@ -79,7 +85,7 @@ cc_status_t cc_msgq_init_producer(cc_msgq_t *q, uint8_t *base, size_t len,
     st32(base + TXH_MSG_SIZE,  msg_size);
     st32(base + TXH_MSG_COUNT, msg_count);
     st32(base + TXH_WRITE_PTR, 0);
-    st32(base + TXH_FLAGS,     0);
+    st32(base + TXH_FLAGS,     CC_MSGQ_FLAGS_SWAP_RX);
     st32(base + TXH_RX_OFF,    rx_off);
     st32(base + TXH_ENTRY_OFF, entry_off);
     st32(base + rx_off, 0);                    /* readPtr */
@@ -103,6 +109,7 @@ cc_status_t cc_msgq_attach_consumer(cc_msgq_t *q, uint8_t *base, size_t len)
     uint32_t rx_off    = ld32(base + TXH_RX_OFF);
     uint32_t entry_off = ld32(base + TXH_ENTRY_OFF);
 
+    if (ld32(base + TXH_SIZE) != (uint32_t)len) return CC_ERR_SIZE;
     cc_status_t st = geometry_ok(len, msg_size, msg_count, rx_off, entry_off);
     if (st != CC_OK) return st;
 
@@ -121,13 +128,16 @@ uint32_t cc_msgq_occupancy(const cc_msgq_t *q)
     if (q == NULL || q->base == NULL) return 0;
     uint32_t w = ld32(q->base + TXH_WRITE_PTR);
     uint32_t r = ld32(q->base + q->rx_hdr_off);
-    uint32_t used = w - r;
-    return (used >= q->msg_count) ? (q->msg_count - 1u) : used;
+    if (w >= q->msg_count || r >= q->msg_count) return 0;
+    return (w >= r) ? (w - r) : (w + q->msg_count - r);
 }
 
 uint32_t cc_msgq_space(const cc_msgq_t *q)
 {
     if (q == NULL || q->base == NULL) return 0;
+    uint32_t w = ld32(q->base + TXH_WRITE_PTR);
+    uint32_t r = ld32(q->base + q->rx_hdr_off);
+    if (w >= q->msg_count || r >= q->msg_count) return 0;
     return (q->msg_count - 1u) - cc_msgq_occupancy(q);
 }
 
@@ -139,7 +149,8 @@ cc_status_t cc_msgq_push(cc_msgq_t *q, const uint8_t *msg, size_t msg_len)
     if (cc_msgq_space(q) == 0) return CC_ERR_STATE;      /* full: back-pressure */
 
     uint32_t w = ld32(q->base + TXH_WRITE_PTR);
-    uint32_t slot = w % q->msg_count;
+    if (w >= q->msg_count) return CC_ERR_STATE;
+    uint32_t slot = w;
     uint8_t *e = q->base + q->entry_off + (size_t)slot * q->msg_size;
 
     cc_memcpy(e, msg, msg_len);
@@ -148,7 +159,8 @@ cc_status_t cc_msgq_push(cc_msgq_t *q, const uint8_t *msg, size_t msg_len)
     /* The entry must be visible before the pointer that advertises it, or the
      * peer can read a slot we have not finished writing. */
     __atomic_thread_fence(__ATOMIC_RELEASE);
-    st32(q->base + TXH_WRITE_PTR, w + 1u);
+    st32(q->base + TXH_WRITE_PTR,
+         (w + 1u == q->msg_count) ? 0u : w + 1u);
     return CC_OK;
 }
 
@@ -160,7 +172,8 @@ cc_status_t cc_msgq_pop(cc_msgq_t *q, uint8_t *msg, size_t *msg_len)
     if (cc_msgq_occupancy(q) == 0) return CC_ERR_STATE;   /* empty */
 
     uint32_t r = ld32(q->base + q->rx_hdr_off);
-    uint32_t slot = r % q->msg_count;
+    if (r >= q->msg_count) return CC_ERR_STATE;
+    uint32_t slot = r;
     const uint8_t *e = q->base + q->entry_off + (size_t)slot * q->msg_size;
 
     /* Read the entry only after observing the producer's pointer. */
@@ -169,6 +182,7 @@ cc_status_t cc_msgq_pop(cc_msgq_t *q, uint8_t *msg, size_t *msg_len)
     *msg_len = q->msg_size;
 
     __atomic_thread_fence(__ATOMIC_RELEASE);
-    st32(q->base + q->rx_hdr_off, r + 1u);
+    st32(q->base + q->rx_hdr_off,
+         (r + 1u == q->msg_count) ? 0u : r + 1u);
     return CC_OK;
 }

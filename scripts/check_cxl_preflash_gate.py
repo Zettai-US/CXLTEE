@@ -16,6 +16,9 @@ QSF = ROOT / "hardware_test_design/cxltyp2_ed.qsf"
 TOP = ROOT / "hardware_test_design/cxltyp2_ed.sv"
 WRAPPER = ROOT / "hardware_test_design/ed_top_wrapper_typ2.sv"
 AFU_TOP = ROOT / "hardware_test_design/common/afu/afu_top.sv"
+CAFU_CSR_WRAPPER = ROOT / "hardware_test_design/common/cafu_csr0/cafu_csr0_wrapper.sv"
+CAFU_CSR_CFG = ROOT / "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg.sv"
+CAFU_CSR_CFG_PKG = ROOT / "hardware_test_design/common/cafu_csr0/cafu_csr0_cfg_pkg.sv"
 SDC = ROOT / "hardware_test_design/constraints/cxltyp2_ed.sdc"
 CDC_SDC = ROOT / "hardware_test_design/common/mc_top/cdc.sdc"
 EMIF_COMPAT = ROOT / "hardware_test_design/common/mc_top/ia780i_emif_ddr4_compat.sv"
@@ -105,7 +108,20 @@ def main() -> int:
     args = parser.parse_args()
 
     failures: list[str] = []
-    required_paths = (QSF, TOP, WRAPPER, AFU_TOP, SDC, CDC_SDC, EMIF_COMPAT, CXL_IP, CXL_AST_SYNTH)
+    required_paths = (
+        QSF,
+        TOP,
+        WRAPPER,
+        AFU_TOP,
+        CAFU_CSR_WRAPPER,
+        CAFU_CSR_CFG,
+        CAFU_CSR_CFG_PKG,
+        SDC,
+        CDC_SDC,
+        EMIF_COMPAT,
+        CXL_IP,
+        CXL_AST_SYNTH,
+    )
     for path in required_paths:
         require(path.exists(), f"missing required file: {path.relative_to(ROOT)}", failures)
     if failures:
@@ -117,6 +133,9 @@ def main() -> int:
     top = TOP.read_text()
     wrapper = WRAPPER.read_text()
     afu_top = AFU_TOP.read_text()
+    cafu_csr_wrapper = CAFU_CSR_WRAPPER.read_text()
+    cafu_csr_cfg = CAFU_CSR_CFG.read_text()
+    cafu_csr_cfg_pkg = CAFU_CSR_CFG_PKG.read_text()
     sdc = SDC.read_text()
     cdc_sdc = CDC_SDC.read_text()
     emif_compat = EMIF_COMPAT.read_text()
@@ -131,12 +150,21 @@ def main() -> int:
     secured_bootstrap = active_qsf_macro(qsf, "CXL_SECURED_BOOTSTRAP")
     vfio_only = active_qsf_macro(qsf, "CXL_SECURED_VFIO_ONLY")
 
-    require(top_entity == "cxltyp2_ed", f"QSF top must be cxltyp2_ed, got {top_entity}", failures)
+    rocket_tee_top = "rv64_cxl_fpga_top"
+    require(
+        top_entity == rocket_tee_top,
+        f"QSF top must be {rocket_tee_top} for the Rocket TEE image, got {top_entity}",
+        failures,
+    )
     require(device == "AGIB023R18A1E2VR0", f"QSF device must be IA-780i AGIB023R18A1E2VR0, got {device}", failures)
     require(active_qsf_macro(qsf, "IA780I"), "QSF must enable IA780I macro", failures)
     if secured_bootstrap:
         require(vfio_only, "secured bootstrap image must enable CXL_SECURED_VFIO_ONLY for TDX/VFIO handoff", failures)
-    require(not active_qsf_macro(qsf, "DRAM_DISABLE"), "QSF must not enable DRAM_DISABLE for the boot shell", failures)
+    require(
+        not active_qsf_macro(qsf, "DRAM_DISABLE"),
+        "Rocket TEE image must leave DRAM_DISABLE undefined so wrapper-local mc_top owns DDR",
+        failures,
+    )
     require(not active_qsf_macro(qsf, "RTILE_PIPE_MODE"), "hardware build must not define RTILE_PIPE_MODE", failures)
     require(lane_width == "CXLx16", f"CXL_LANE_WIDTH must be CXLx16, got {lane_width}", failures)
     require(num_slices == "2", f"NUM_OF_SLICES must be 2, got {num_slices}", failures)
@@ -144,9 +172,9 @@ def main() -> int:
     for qsf_required in (
         r"SYSTEMVERILOG_FILE\s+\./cxltyp2_ed\.sv",
         r"SYSTEMVERILOG_FILE\s+\./ed_top_wrapper_typ2\.sv",
+        r"SYSTEMVERILOG_FILE\s+\./common/rv64/rv64_cxl_fpga_top\.sv",
         r"SYSTEMVERILOG_FILE\s+\./common/mc_top/ia780i_emif_ddr4_compat\.sv",
         r"QIP_FILE\s+\./common/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4\.qip",
-        r"QIP_FILE\s+\./common/mc_top/emif_cal_gen/emif_cal/emif_cal\.qip",
         r"set_location_assignment PIN_K18 -to bmc_if_present_n",
         r'VID_OPERATION_MODE "PMBUS SLAVE"',
         r"PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01",
@@ -154,6 +182,11 @@ def main() -> int:
         r"SDC_FILE\s+\./common/mc_top/cdc\.sdc",
     ):
         require(contains(qsf, qsf_required), f"QSF missing required assignment: {qsf_required}", failures)
+    require(
+        contains(qsf, r"IP_FILE\s+\./common/mc_top/emif_ip/emif_cal_two_ch\.ip"),
+        "Rocket TEE image must include the generated two-channel EMIF calibration IP",
+        failures,
+    )
 
     sdc_required = {
         r"GEN_CHAN_COUNT_EMIF_IA780I.*core_usr_clk": "SDC must constrain generated IA780I EMIF user clocks",
@@ -230,6 +263,38 @@ def main() -> int:
     }
     for pattern, message in wrapper_required.items():
         require(contains(wrapper, pattern), message, failures)
+
+    require(
+        contains(
+            cafu_csr_wrapper,
+            r"POR_DVSEC_FBRANGE1SZLOW\.mem_active\s*=\s*mc_mem_active\s*&\s*dvsec_fbctrl_status\.mem_enable",
+        ),
+        "CXL DVSEC MEM_ACTIVE must drop when the host clears MEM_ENABLE",
+        failures,
+    )
+    require(
+        contains(
+            cafu_csr_cfg,
+            r"RTLGEN_CAFU_CSR0_CFG_EN_FF\(gated_clk,\s*rst_n,\s*1'h0,\s*up_DVSEC_FBCTRL_STATUS_mem_enable",
+        ),
+        "CXL DVSEC MEM_ENABLE must reset disabled for host-driver ownership",
+        failures,
+    )
+    require(
+        not contains(
+            cafu_csr_cfg,
+            r"RTLGEN_CAFU_CSR0_CFG_EN_FF\(gated_clk,\s*rst_n,\s*1'h1,\s*up_DVSEC_FBCTRL_STATUS_mem_enable",
+        ),
+        "CXL DVSEC MEM_ENABLE must not have a reset-enabled build branch",
+        failures,
+    )
+    for pattern, message in {
+        r"DVSEC_FBCTRL_STATUS_MEM_ENABLE_RESET\s*=\s*1'b0": "CSR package MEM_ENABLE reset must be disabled",
+        r"DVSEC_FBCTRL_STATUS_RESET\s*=\s*32'h2": "CSR package control reset image must advertise IO only",
+        r"DVSEC_FBRANGE1SZLOW_MEM_ACTIVE_RESET\s*=\s*1'b0": "CSR package MEM_ACTIVE reset must be inactive",
+        r"DVSEC_FBRANGE1SZLOW_RESET\s*=\s*32'h2049": "CSR package range reset image must keep VALID without ACTIVE",
+    }.items():
+        require(contains(cafu_csr_cfg_pkg, pattern), message, failures)
     if diag_mask_dvsec_hdm:
         require(
             contains(wrapper, r"`ifdef\s+DIAG_MASK_DVSEC_HDM")

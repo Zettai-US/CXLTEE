@@ -30,10 +30,10 @@ int main() {
     sigaction(SIGBUS, &sa, nullptr);
     sigaction(SIGSEGV, &sa, nullptr);
 
-    int fd = open("/sys/bus/pci/devices/0000:3b:00.0/resource0", O_RDWR | O_SYNC);
+    int fd = open("/sys/bus/pci/devices/0000:15:00.0/resource0", O_RDONLY | O_SYNC);
     if (fd < 0) { perror("open BAR0"); return 1; }
     auto* bar0 = static_cast<volatile uint32_t*>(
-        mmap(nullptr, 2*1024*1024, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0));
+        mmap(nullptr, 2*1024*1024, PROT_READ, MAP_SHARED, fd, 0));
     close(fd);
     if (bar0 == MAP_FAILED) { perror("mmap"); return 1; }
 
@@ -101,16 +101,21 @@ int main() {
     // Also check DVSEC memory range status
     printf("\n=== DVSEC Range Status (via config mirror) ===\n");
     uint32_t dvsec_base = 0x0E0000 + 0xF00; // DVSEC offset
-    // Range1 Size Low (0xF18)
+    for (uint32_t off = 0; off <= 0x24; off += 4) {
+        safe_rd32(bar0, dvsec_base + off, &v);
+        printf("DVSEC +0x%02X [0x%06X]: 0x%08X\n",
+               off, dvsec_base + off, v);
+    }
+    // Range1 Size High (0xF18)
     safe_rd32(bar0, dvsec_base + 0x18, &v);
-    printf("Range1 Size Low  [0x%06X]: 0x%08X (Active=%d, Valid=%d)\n",
-           dvsec_base+0x18, v, (v>>1)&1, v&1);
+    printf("Range1 Size High [0x%06X]: 0x%08X\n", dvsec_base+0x18, v);
     safe_rd32(bar0, dvsec_base + 0x1C, &v);
-    printf("Range1 Size High [0x%06X]: 0x%08X\n", dvsec_base+0x1C, v);
+    printf("Range1 Size Low  [0x%06X]: 0x%08X (Active=%d, Valid=%d)\n",
+           dvsec_base+0x1C, v, (v>>1)&1, v&1);
     safe_rd32(bar0, dvsec_base + 0x20, &v);
-    printf("Range1 Base Low  [0x%06X]: 0x%08X\n", dvsec_base+0x20, v);
+    printf("Range1 Base High [0x%06X]: 0x%08X\n", dvsec_base+0x20, v);
     safe_rd32(bar0, dvsec_base + 0x24, &v);
-    printf("Range1 Base High [0x%06X]: 0x%08X\n", dvsec_base+0x24, v);
+    printf("Range1 Base Low  [0x%06X]: 0x%08X\n", dvsec_base+0x24, v);
 
     munmap(const_cast<uint32_t*>(bar0), 2*1024*1024);
     return 0;

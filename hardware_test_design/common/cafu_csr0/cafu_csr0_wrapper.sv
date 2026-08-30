@@ -913,7 +913,9 @@ mwae_top   inst_mwae_top
         assign POR_DVSEC_FBRANGE1SZHIGH.memory_size          = hdm_size_256mb[35:4];
         //DVSEC_FBRANGE1SZLOW    
         assign POR_DVSEC_FBRANGE1SZLOW.media_type            = 3'b010;
-        assign POR_DVSEC_FBRANGE1SZLOW.mem_active            = mc_mem_active;
+        // The host owns CXL.mem enable.  DDR readiness alone must not leave
+        // MEM_ACTIVE asserted after software clears MEM_ENABLE.
+        assign POR_DVSEC_FBRANGE1SZLOW.mem_active            = mc_mem_active & dvsec_fbctrl_status.mem_enable;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_active_timeout = 3'b001;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_class          = 3'b010;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_size_low       = hdm_size_256mb[3:0];
