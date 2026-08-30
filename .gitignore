@@ -38,4 +38,5 @@ work
 /hardware_test_design/.codex_generated_backup_*/
 /hardware_test_design/_quartus_artifacts_before_local_*/
 /hardware_test_design/tmp-clearbox/
+/.worktrees/
 *.elf
