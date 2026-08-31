@@ -1,18 +1,30 @@
 #!/usr/bin/env bash
-# Bind the IA-780I CXL-Secured endpoint functions to vfio-pci for TDX passthrough.
+# Transactionally bind only the IA-780I security function (PF1) to vfio-pci.
 
 set -euo pipefail
 
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+sysfs_root=${CXLTEE_SYSFS_ROOT:-/sys}
+dev_root=${CXLTEE_DEV_ROOT:-/dev}
+expected_bytes=${CXLTEE_EXPECTED_BYTES:-0x800000000}
+default_pf1=${CXLTEE_DEFAULT_PF1:-0000:15:00.1}
+preflight_override=${CXLTEE_PREFLIGHT:-}
+
 usage() {
-    cat <<'USAGE'
-Usage: scripts/bind_cxl_secured_vfio.sh [BDF ...]
+    cat <<USAGE
+Usage: scripts/bind_cxl_secured_vfio.sh [PF1_BDF]
 
-Default BDFs: 0000:3b:00.0 0000:3b:00.1
+Default PF1: ${default_pf1}
 
-The script only binds Intel 8086:0ddb endpoint functions. It sets
-driver_override=vfio-pci, unbinds any current non-vfio driver, reprobes, and
-prints the final driver and IOMMU group.
+PF0 (.0) must remain bound to cxl_type2_accel with one committed devdax
+range. This transaction binds only sibling PF1 (.1) to vfio-pci, verifies
+the split before and after the mutation, and restores PF1 on any failure.
 USAGE
+}
+
+die() {
+    echo "FAIL: $*" >&2
+    return 1
 }
 
 run_root() {
@@ -23,55 +35,113 @@ run_root() {
     fi
 }
 
+write_sysfs() {
+    local value=$1
+    local path=$2
+    printf '%s\n' "$value" | run_root tee "$path" >/dev/null
+}
+
+driver_name() {
+    local dev=$1
+    if [[ -L ${dev}/driver ]]; then
+        basename "$(readlink "${dev}/driver")"
+    fi
+}
+
+run_preflight() {
+    local require_vfio=${1:-0}
+    local command
+    local -a args
+    args=(
+        --pf1 "$pf1"
+        --expected-bytes "$expected_bytes"
+        --sysfs-root "$sysfs_root"
+        --dev-root "$dev_root"
+    )
+    if [[ $require_vfio == 1 ]]; then
+        args+=(--require-pf1-vfio)
+    fi
+    if [[ -n $preflight_override ]]; then
+        command=$preflight_override
+        "$command" "${args[@]}"
+    else
+        python3 "${script_dir}/check_cxl_pf_split_state.py" "${args[@]}"
+    fi
+}
+
+transaction_started=0
+prior_driver=
+prior_override=
+
+rollback_pf1() {
+    local current
+    echo "ROLLBACK: restoring PF1 ${pf1}" >&2
+    current=$(driver_name "$pf1_dev")
+    if [[ -n $current && $current != "$prior_driver" ]]; then
+        write_sysfs "$pf1" "${pf1_dev}/driver/unbind" || true
+    fi
+    write_sysfs "$prior_override" "${pf1_dev}/driver_override" || true
+    current=$(driver_name "$pf1_dev")
+    if [[ -n $prior_driver && $current != "$prior_driver" ]]; then
+        write_sysfs "$pf1" "${sysfs_root}/bus/pci/drivers/${prior_driver}/bind" || true
+    fi
+}
+
+on_exit() {
+    local rc=$?
+    trap - EXIT ERR
+    if [[ $rc -ne 0 && $transaction_started -eq 1 ]]; then
+        rollback_pf1
+    fi
+    exit "$rc"
+}
+trap on_exit EXIT
+
 if [[ ${1:-} == "-h" || ${1:-} == "--help" ]]; then
     usage
+    transaction_started=0
     exit 0
 fi
-
-if [[ $# -gt 0 ]]; then
-    bdfs=("$@")
-else
-    bdfs=(0000:3b:00.0 0000:3b:00.1)
+if [[ $# -gt 1 ]]; then
+    die "accepts zero or one PF1 BDF, got $# arguments"
+    exit 2
 fi
 
+pf1=${1:-$default_pf1}
+if [[ ! $pf1 =~ ^[[:xdigit:]]{4}:[[:xdigit:]]{2}:[[:xdigit:]]{2}\.1$ ]]; then
+    die "PF1 BDF must end in function .1 (dddd:bb:ss.1), got ${pf1}"
+    exit 2
+fi
+pf1=${pf1,,}
+pf1_dev=${sysfs_root}/bus/pci/devices/${pf1}
+
+# The first proof is deliberately before modprobe or any sysfs write.
+initial_state=$(run_preflight 0)
+[[ -d $pf1_dev ]] || die "PF1 does not exist: ${pf1_dev}"
+prior_driver=$(driver_name "$pf1_dev")
+[[ -r ${pf1_dev}/driver_override ]] || die "PF1 driver_override is unreadable"
+prior_override=$(<"${pf1_dev}/driver_override")
+if [[ $prior_override == "(null)" ]]; then
+    prior_override=
+fi
+transaction_started=1
+
 run_root modprobe vfio-pci
+write_sysfs vfio-pci "${pf1_dev}/driver_override"
+current_driver=$(driver_name "$pf1_dev")
+if [[ -n $current_driver && $current_driver != vfio-pci ]]; then
+    write_sysfs "$pf1" "${pf1_dev}/driver/unbind"
+fi
+write_sysfs "$pf1" "${sysfs_root}/bus/pci/drivers_probe"
 
-for bdf in "${bdfs[@]}"; do
-    dev="/sys/bus/pci/devices/${bdf}"
-    if [[ ! -d ${dev} ]]; then
-        echo "FAIL: ${bdf} does not exist under /sys/bus/pci/devices" >&2
-        exit 1
-    fi
+current_driver=$(driver_name "$pf1_dev")
+[[ $current_driver == vfio-pci ]] || die "PF1 ${pf1} did not bind to vfio-pci"
+final_state=$(run_preflight 1)
 
-    vendor=$(<"${dev}/vendor")
-    device=$(<"${dev}/device")
-    if [[ ${vendor} != "0x8086" || ${device} != "0x0ddb" ]]; then
-        echo "FAIL: refusing to bind ${bdf}; expected 8086:0ddb, got ${vendor}:${device}" >&2
-        exit 1
-    fi
-
-    echo vfio-pci | run_root tee "${dev}/driver_override" >/dev/null
-
-    if [[ -L "${dev}/driver" ]]; then
-        current=$(basename "$(readlink "${dev}/driver")")
-        if [[ ${current} != "vfio-pci" ]]; then
-            echo "${bdf}" | run_root tee "${dev}/driver/unbind" >/dev/null
-        fi
-    fi
-
-    echo "${bdf}" | run_root tee /sys/bus/pci/drivers_probe >/dev/null
-
-    if [[ ! -L "${dev}/driver" || $(basename "$(readlink "${dev}/driver")") != "vfio-pci" ]]; then
-        echo "FAIL: ${bdf} did not bind to vfio-pci" >&2
-        exit 1
-    fi
-
-    group=$(basename "$(readlink "${dev}/iommu_group")")
-    echo "OK: ${bdf} bound to vfio-pci, iommu_group=${group}"
-done
-
+transaction_started=0
+trap - EXIT
+printf '%s\n' "$final_state"
+echo "OK: PF0 remains host-owned; PF1 ${pf1} is bound to vfio-pci"
 if command -v lspci >/dev/null 2>&1; then
-    for bdf in "${bdfs[@]}"; do
-        lspci -nnk -s "${bdf#0000:}"
-    done
+    lspci -nnk -s "${pf1#0000:}"
 fi
