@@ -9,6 +9,7 @@ obj-m += cxl_port.o
 obj-m += cxl_acpi.o
 obj-m += cxl_cache.o
 obj-m += cxl_type2_accel.o
+obj-m += dax_cxl.o
 
 cxl_core-y += core/port.o
 cxl_core-y += core/pmem.o

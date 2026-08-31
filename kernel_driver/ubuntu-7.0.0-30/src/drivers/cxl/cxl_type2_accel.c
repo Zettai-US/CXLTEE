@@ -1982,9 +1982,17 @@ cxl_type2_attach_auto_region(struct cxl_memdev *cxlmd,
 	if (!decoder_dev)
 		return -ENXIO;
 	cxled = to_cxl_endpoint_decoder(decoder_dev);
-	rc = cxl_add_to_region(cxled);
-	if (rc)
+	if (!cxled->cxld.region) {
+		rc = -ENXIO;
 		goto out_put;
+	}
+	set_bit(CXL_REGION_F_TYPE2_DEVDAX, &cxled->cxld.region->flags);
+	rc = cxl_add_to_region(cxled);
+	if (rc) {
+		clear_bit(CXL_REGION_F_TYPE2_DEVDAX,
+			  &cxled->cxld.region->flags);
+		goto out_put;
+	}
 
 	down_read(&cxl_rwsem.region);
 	rc = cxl_type2_validate_auto_region_locked(cxlmd, cxled);

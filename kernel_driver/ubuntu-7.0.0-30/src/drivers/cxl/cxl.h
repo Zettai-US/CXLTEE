@@ -534,6 +534,9 @@ enum cxl_partition_mode {
  */
 #define CXL_REGION_F_NORMALIZED_ADDRESSING 3
 
+/* Keep an accelerator-owned volatile region in device-dax mode. */
+#define CXL_REGION_F_TYPE2_DEVDAX 4
+
 /**
  * struct cxl_region - CXL region
  * @dev: This region's device
