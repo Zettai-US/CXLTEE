@@ -25,6 +25,24 @@ def build_text() -> str:
 
 
 class BuildContractTests(unittest.TestCase):
+    def test_build_publishes_six_module_devdax_bundle(self) -> None:
+        text = build_text()
+        expected = re.search(r"expected_modules=\(([^)]*)\)", text, re.DOTALL)
+        self.assertIsNotNone(expected)
+        modules = re.findall(r"\b[a-z0-9_]+[.]ko\b", expected.group(1))
+        self.assertEqual(
+            modules,
+            [
+                "cxl_core.ko",
+                "cxl_port.ko",
+                "cxl_acpi.ko",
+                "cxl_cache.ko",
+                "cxl_type2_accel.ko",
+                "dax_cxl.ko",
+            ],
+        )
+        self.assertIn("exactly six requested .ko files", text)
+
     def test_build_entrypoint_exists_and_is_executable(self) -> None:
         self.assertTrue(BUILD.is_file(), f"missing build entrypoint: {BUILD}")
         self.assertTrue(os.access(BUILD, os.X_OK), f"build entrypoint is not executable: {BUILD}")

@@ -48,6 +48,8 @@ TOP_LEVEL_SOURCES = {
     "acpi.c",
     "cache.c",
     "cxl_type2_accel.c",
+    "dax_bus.h",
+    "dax_cxl.c",
     "cxl.h",
     "cxlcache.h",
     "cxlmem.h",
@@ -65,6 +67,7 @@ EXPECTED_MODULES = {
     "cxl_acpi.o",
     "cxl_cache.o",
     "cxl_type2_accel.o",
+    "dax_cxl.o",
 }
 EXPECTED_BASE_PACKAGE_SHA256 = (
     "cc4a1eb27b03bf384293f203fb7a59850008038d4af4fee77c5e4b6b8e7700aa"
@@ -82,6 +85,7 @@ PORTED_BASELINE_FILES = {
     "drivers/cxl/core/port.c",
     "drivers/cxl/core/region.c",
     "drivers/cxl/cxl.h",
+    "drivers/dax/cxl.c",
 }
 
 
@@ -1391,6 +1395,41 @@ class SourceBundleTests(unittest.TestCase):
             "up_read(&cxl_rwsem.region)",
             "device_unlock(&upstream_state->port->dev)",
             "device_unlock(&cxlmd->dev)",
+        )
+
+    def test_type2_region_requests_devdax_before_attach(self) -> None:
+        header = read(CXL / "cxl.h")
+        driver = read(CXL / "cxl_type2_accel.c")
+        dax = read(CXL / "dax_cxl.c")
+
+        self.assertIn("CXL_REGION_F_TYPE2_DEVDAX", header)
+        attach = c_function(driver, "cxl_type2_attach_auto_region")
+        assert_in_order(
+            self,
+            attach,
+            "set_bit(CXL_REGION_F_TYPE2_DEVDAX",
+            "cxl_add_to_region(cxled)",
+        )
+        self.assertIn("clear_bit(CXL_REGION_F_TYPE2_DEVDAX", attach)
+        self.assertIn("IORESOURCE_DAX_STATIC", dax)
+        self.assertIn("IORESOURCE_DAX_KMEM", dax)
+        self.assertRegex(
+            dax,
+            r"type2_devdax\s*\?\s*IORESOURCE_DAX_STATIC\s*:\s*"
+            r"IORESOURCE_DAX_KMEM",
+        )
+        self.assertRegex(dax, r"memmap_on_memory\s*=\s*!type2_devdax")
+
+        mutant = dax.replace(
+            "type2_devdax ? IORESOURCE_DAX_STATIC : IORESOURCE_DAX_KMEM",
+            "type2_devdax ? IORESOURCE_DAX_KMEM : IORESOURCE_DAX_KMEM",
+            1,
+        )
+        self.assertNotEqual(mutant, dax)
+        self.assertNotRegex(
+            mutant,
+            r"type2_devdax\s*\?\s*IORESOURCE_DAX_STATIC\s*:\s*"
+            r"IORESOURCE_DAX_KMEM",
         )
 
     def test_memdev_mode_defaults_enabled_and_strict(self) -> None:

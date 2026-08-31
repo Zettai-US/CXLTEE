@@ -27,6 +27,7 @@ MODULE_NAMES = (
     "cxl_acpi.ko",
     "cxl_cache.ko",
     "cxl_type2_accel.ko",
+    "dax_cxl.ko",
 )
 
 spec = importlib.util.spec_from_file_location("ubuntu7_check_modules", CHECKER_PY)
@@ -133,7 +134,7 @@ class ModuleCheckerMutationTests(unittest.TestCase):
             self.assertFalse(b".build-stage." in data,
                              f"{name} embeds a randomized staging path")
 
-    def test_published_tree_contains_exactly_five_ko_files(self) -> None:
+    def test_published_tree_contains_exactly_six_ko_files(self) -> None:
         observed = sorted(path.relative_to(self.fixture).as_posix()
                           for path in self.fixture.rglob("*.ko"))
         expected = sorted(f"modules/{RELEASE}/{name}" for name in MODULE_NAMES)
