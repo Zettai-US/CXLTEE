@@ -11,7 +11,7 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel; do
+for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel dax_cxl; do
     if [[ ! -f $module_src/$module.ko ]]; then
         echo "missing replacement module: $module_src/$module.ko" >&2
         exit 1
@@ -74,7 +74,7 @@ for path in "${legacy_paths[@]}"; do
 done
 
 /usr/bin/install -d -m 0755 "$module_dst"
-for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel; do
+for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel dax_cxl; do
     /usr/bin/install -m 0644 "$module_src/$module.ko" "$module_dst/$module.ko"
 done
 /usr/bin/install -m 0644 "$bundle_dir/cxltee-7.0-safe.conf" \
@@ -84,7 +84,7 @@ done
 "$bundle_dir/check-modules.sh" --pre-load
 /usr/sbin/update-initramfs -u -k "$target"
 
-for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel; do
+for module in cxl_core cxl_port cxl_acpi cxl_cache cxl_type2_accel dax_cxl; do
     resolved=$(/usr/sbin/modinfo -k "$target" -n "$module")
     if [[ $resolved != "$module_dst/$module.ko" ]]; then
         echo "replacement resolution mismatch: $module -> $resolved" >&2

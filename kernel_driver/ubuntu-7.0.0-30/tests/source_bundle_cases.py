@@ -87,6 +87,10 @@ PORTED_BASELINE_FILES = {
     "drivers/cxl/cxl.h",
     "drivers/dax/cxl.c",
 }
+BASELINE_TO_BUNDLE = {
+    "drivers/dax/bus.h": "drivers/cxl/dax_bus.h",
+    "drivers/dax/cxl.c": "drivers/cxl/dax_cxl.c",
+}
 
 
 def read(path: Path) -> str:
@@ -1647,7 +1651,7 @@ class SourceBundleTests(unittest.TestCase):
         official = manifest_hashes("official-baseline-file-sha256")
         self.assertTrue(PORTED_BASELINE_FILES < set(official))
         for relative, expected in official.items():
-            path = SRC / relative
+            path = SRC / BASELINE_TO_BUNDLE.get(relative, relative)
             self.assertTrue(path.is_file(), f"missing official source: {relative}")
             actual = hashlib.sha256(path.read_bytes()).hexdigest()
             if relative in PORTED_BASELINE_FILES:

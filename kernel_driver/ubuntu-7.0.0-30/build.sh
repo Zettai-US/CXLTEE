@@ -151,7 +151,7 @@ build_log=$candidate/build.log
   fail 'Kbuild module compilation failed'
 }
 
-expected_modules=(cxl_core.ko cxl_port.ko cxl_acpi.ko cxl_cache.ko cxl_type2_accel.ko)
+expected_modules=(cxl_core.ko cxl_port.ko cxl_acpi.ko cxl_cache.ko cxl_type2_accel.ko dax_cxl.ko)
 for module in "${expected_modules[@]}"; do
   [[ -f $work_src/$module && ! -L $work_src/$module ]] || \
     fail "Kbuild did not produce regular $module"
@@ -227,7 +227,7 @@ fi
   printf '/proc/version_signature: %s\n' "$(< /proc/version_signature)"
   printf '\nEXACT COMPILER:\n%s\n' "$observed_compiler"
   printf '\nCOMMAND: exact clean-environment Kbuild command (see build.log)\n'
-  printf 'RESULT: exit 0; exactly five requested .ko files copied from fixed clean work path\n'
+  printf 'RESULT: exit 0; exactly six requested .ko files copied from fixed clean work path\n'
   printf '\nMODULE SHA256SUMS:\n'
   /usr/bin/cat -- "$candidate/SHA256SUMS"
   printf '\n%s\n' "$reproducibility"

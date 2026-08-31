@@ -28,6 +28,7 @@ EXPECTED_MODULES = (
     "cxl_acpi.ko",
     "cxl_cache.ko",
     "cxl_type2_accel.ko",
+    "dax_cxl.ko",
 )
 EXPECTED_SHARED_IMPORTS = {"cxl_mem": 12, "cxl_pmem": 14}
 TOOLS = {
@@ -53,6 +54,7 @@ EXPECTED_PARAMS = {
         "type2_hpa_base": ("ullong", 8, 0x2080000000),
         "type2_hpa_size": ("ullong", 8, 0),
     },
+    "dax_cxl.ko": {},
 }
 
 
@@ -465,6 +467,10 @@ def parse_depmod(root: Path, modules: dict[str, Path]) -> None:
     if not required_type2.issubset(type2_deps):
         fail(f"cxl_type2_accel dependency closure mismatch: {sorted(type2_deps)}")
 
+    dax_deps = set(dependencies["updates/cxl/dax_cxl.ko"])
+    if "updates/cxl/cxl_core.ko" not in dax_deps:
+        fail(f"dax_cxl dependency closure mismatch: {sorted(dax_deps)}")
+
     with tempfile.TemporaryDirectory(prefix=".depmod-check.", dir=BUNDLE) as temp:
         dep_root = Path(temp)
         release_root = dep_root / "lib" / "modules" / RELEASE
@@ -627,7 +633,7 @@ def main() -> int:
                 f"expected {EXPECTED_VERMAGIC!r}"
             )
 
-    print("CHECK: exact five-module set and SHA-256 manifest")
+    print("CHECK: exact six-module set and SHA-256 manifest")
     print(f"  vermagic: {EXPECTED_VERMAGIC}")
     check_exports_and_versions(root, modules)
     parse_depmod(root, modules)

@@ -63,6 +63,8 @@ e8c0b104687170c3b3a9c2dd0083e312e2b11a3f02d533666dfe46b60f5c9ae1  drivers/cxl/pc
 d96725d82a7ae7c9b1f6b4b416672ddef9dad433d0a379e379d350ede52f048b  drivers/cxl/pmu.h
 eae66fa3fbbe4e9775a62117462c44f812a36435e51310b58c0042e082dddee2  drivers/cxl/port.c
 fb1374e4d30b855b811e93bbfda95d7475cfcce9e926de74c884dfa25db50c02  drivers/cxl/security.c
+785a7fc18fa53e331fc9796d125640b7a982052e69351db1e91752bc8a916913  drivers/dax/bus.h
+ea79f523babd1f8de8e811c8940a5f5b46101ee4561123050d35143f2bbe3317  drivers/dax/cxl.c
 1a7f78c0b1b608d3cdfae46a3ced0b0a2ef89e503a85c843bb3f999552a9f84f  include/uapi/linux/cxl_mem.h
 
 [custom-reference]
@@ -112,9 +114,10 @@ f954701175d516ff7422bb0650ac2977cea010c42a4bf90bf1c51ba0bc86ae98  drivers/cxl/Kc
 19=Keep standard cxl_pci_find_port lookup first, then for an RCiEP only match its exact PCI host bridge to a CXL root dport; accept the live normal-root dport as well as an RCH-tagged dport, and use that same fail-closed lookup for admission, register discovery, HPA pinning, and revalidation without changing generic CXL topology semantics.
 20=When the IA-780I PCIe extended configuration space does not expose the Register Locator DVSEC, use the generated RTL BAR0 component and memory-device offsets only after BAR type, start, length, and addition-overflow checks, then require the normal CXL register parser to validate the capability blocks.
 21=When PCIe extended configuration also hides the Device DVSEC, validate the exact generated BAR0 mirror headers before abstracted access; claim the SOF reset-enabled CXL.mem state only by clearing MEM_ENABLE and proving every MEM_ACTIVE bit clears, then map the 4-GiB capacity inside the firmware RAM CFMWS for UID 3 at HPA 0x2080000000.
+22=Mark only accelerator-owned volatile Type-2 regions before endpoint attach and replace dax_cxl with an exact-ABI module that selects IORESOURCE_DAX_STATIC for that mark; every unmarked CXL region retains the stock IORESOURCE_DAX_KMEM and memmap-on-memory policy.
 
 [module-set]
-replacement=cxl_core,cxl_port,cxl_acpi,cxl_cache,cxl_type2_accel
+replacement=cxl_core,cxl_port,cxl_acpi,cxl_cache,cxl_type2_accel,dax_cxl
 external_existing_dependencies=cxl_mem,cxl_pmem
-abi_note=No exported 7.0 core type or prototype changed; the sole added export is the existing cxl_rwsem object in namespace CXL for shared region serialization. CXL_TYPE2_ACCEL depends on CXL_MEM, every stock export tuple remains exact, and the temporary compile proves imported-symbol CRC closure for the installed cxl_mem and cxl_pmem modules.
+abi_note=No exported 7.0 core type or prototype changed; the sole added export is the existing cxl_rwsem object in namespace CXL for shared region serialization. CXL_TYPE2_ACCEL depends on CXL_MEM, dax_cxl consumes only the in-bundle cxl_core ABI, every stock export tuple remains exact, and the temporary compile proves imported-symbol CRC closure for the installed cxl_mem and cxl_pmem modules.
 load_status=no bundle module installed, inserted, removed, or reloaded; the pre-existing boot-safe cxl_type2_accel installation remains untouched and activation is outside Task 2

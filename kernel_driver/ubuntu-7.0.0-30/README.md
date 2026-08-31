@@ -77,11 +77,11 @@ bundle-local candidate with an existing `out/` in one filesystem operation (or
 an initial same-filesystem rename creates `out/` when no prior artifact exists).
 There is no interval in an update where the published `out/` path is absent.
 
-The deliverables are exactly five `.ko` files under
+The deliverables are exactly six `.ko` files under
 `out/modules/7.0.0-30-generic/`, plus `out/SHA256SUMS`, `out/Module.symvers`,
 the preserved build/check/depmod logs, a normalized `out/dependency/modules.dep`,
 and `out/verification.txt`. The dependency checker recreates a disposable
-bundle-local depmod tree from those five modules and read-only copies of the
+bundle-local depmod tree from those six modules and read-only copies of the
 matching installed `cxl_mem` and `cxl_pmem`, compares the fresh result with the
 stored dependency manifest, resolves every dependency with an isolated empty
 modprobe configuration, and deletes the disposable tree. It reads export CRCs,
@@ -116,8 +116,8 @@ python3 ./kernel_driver/ubuntu-7.0.0-30/tests/build_contract_cases.py
 That gate validates the official Ubuntu baseline hashes, required sources and
 Kbuild entries, Type-2 safety invariants, and absence of copied 6.18 binaries
 or generated files. It also copies `src/drivers/cxl` into a temporary directory,
-builds `cxl_core`, `cxl_port`, `cxl_acpi`, `cxl_cache`, and
-`cxl_type2_accel` against the exact installed headers, verifies their vermagic,
+builds `cxl_core`, `cxl_port`, `cxl_acpi`, `cxl_cache`, `cxl_type2_accel`, and
+`dax_cxl` against the exact installed headers, verifies their vermagic,
 checks that every stock replacement-module export is unchanged, permits only
 the deliberate internal `CXL`-namespace export of `cxl_rwsem`, and compares the
 installed `cxl_mem` and `cxl_pmem` modules' imported modversion CRCs against
@@ -155,13 +155,15 @@ drop, generic-only devres unwind, read-lock HDM mutation, decoder-0-only scan,
 committed-only extra-decoder check, and unsafe fallback behaviors and require
 each mutant to fail.
 
-The five-module replacement set deliberately uses the matching installed
+The six-module replacement set deliberately uses the matching installed
 `cxl_mem` and `cxl_pmem` modules as external ABI dependencies. `cxl_mem`
 provides the class-memory/topology attachment path, while `cxl_pmem` provides
 the optional persistent-memory bridge selected by that path. The source gate
 checks every imported symbol shared with the replacement modules against both
 installed modules' recorded modversion CRCs. `CXL_TYPE2_ACCEL` therefore has an
-explicit `depends on CXL_MEM` Kconfig constraint.
+explicit `depends on CXL_MEM` Kconfig constraint. The replacement `dax_cxl`
+selects device-dax only for volatile regions tagged by `cxl_type2_accel` before
+endpoint attach; untagged CXL regions retain Ubuntu's stock KMEM policy.
 
 Environment variables beginning with `KERNEL_DRIVER_` are test seams and are
 not needed for normal use. With no overrides, the script reads the live
@@ -175,17 +177,17 @@ module insertion, device probe, region creation, or hardware runtime support.
 ## Clean staging
 
 `stage-7.0-safe.sh` is the root-only deployment boundary. It first validates
-the five published module inputs, then creates a unique backup under
+the six published module inputs, then creates a unique backup under
 `/var/backups`. The backup receives the target initramfs, known legacy
 modprobe configurations, any prior `updates/cxltee` installation, the complete
 `updates/cxl-tmatmul-devdax-*` generation, and known loose IA-780I/TMM1
 modules. Existing backups are never overwritten.
 
-After installing the five CXLTEE modules and the strict configuration, staging
+After installing the six CXLTEE modules and the strict configuration, staging
 first runs `depmod` so kmod no longer retains paths into the archived legacy
 directory. It then runs the artifact checker's `--pre-load` gate against the
 resulting effective modprobe configuration and rebuilds only the
-`7.0.0-30-generic` initramfs. Staging fails unless all five replacement names
+`7.0.0-30-generic` initramfs. Staging fails unless all six replacement names
 resolve to `updates/cxltee`, both `ia780i_eth` and `type2_common` are
 unresolvable, and the rebuilt initramfs has no legacy bundle path or
 legacy-only module. The final line prints the unique recovery backup path.
