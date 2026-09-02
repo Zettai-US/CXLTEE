@@ -89,7 +89,10 @@ Automated source-contract tests must prove:
 Build verification must rebuild and validate the matched six-module bundle.
 After staging and reboot, live verification must show:
 
-- PF0 bound to `cxl_type2_accel` with no `-ENXIO`, oops, or panic;
+- PF0 bound to `cxl_type2_accel`; an initial `-ENXIO` attach warning is
+  acceptable only before upstream-decoder adoption and must be followed by
+  successful Type-2 registration, with no terminal serialized-validation
+  failure, oops, or panic;
 - endpoint and upstream decoders mapped to
   `0x2080000000-0x287fffffff` (32 GiB);
 - a committed region and a device-DAX instance of exactly `0x800000000` bytes;
