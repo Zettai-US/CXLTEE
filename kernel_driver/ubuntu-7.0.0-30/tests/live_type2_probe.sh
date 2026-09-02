@@ -2,6 +2,7 @@
 set -eu
 
 BDF=${CXLTEE_BDF:-0000:15:00.0}
+EXPECTED_BYTES=${CXLTEE_EXPECTED_BYTES:-0x800000000}
 DEVICE="/sys/bus/pci/devices/$BDF"
 DRIVER=/sys/bus/pci/drivers/cxl_type2_accel
 DECODER=/sys/bus/cxl/devices/decoder0.0
@@ -26,7 +27,7 @@ set -- /sys/bus/cxl/devices/mem*
 test "$#" -eq 1
 test -e "$1"
 test "$(readlink -f "$1/driver")" = /sys/bus/cxl/drivers/cxl_mem
-test "$(cat "$1/ram/size")" = 0x100000000
+test "$(cat "$1/ram/size")" = "$EXPECTED_BYTES"
 
 set -- /sys/bus/cxl/devices/endpoint*
 test "$#" -eq 1

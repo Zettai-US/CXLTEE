@@ -80,6 +80,7 @@ Expected: `FAIL` because `construct_region()` does not set the policy bit and th
 **Files:**
 - Modify: `kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/core/region.c:4013-4052`
 - Modify: `kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/cxl_type2_accel.c:1948-2008`
+- Modify: `kernel_driver/ubuntu-7.0.0-30/source.sha256`
 - Test: `kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py`
 
 **Interfaces:**
@@ -123,6 +124,10 @@ Keep all existing endpoint, parent, committed-state, single-target, and target-i
 
 - [ ] **Step 4: Run focused and complete tests**
 
+First regenerate the two changed entries in `source.sha256`, using the exact
+SHA-256 output for `src/drivers/cxl/core/region.c` and
+`src/drivers/cxl/cxl_type2_accel.c`. Then run:
+
 ```bash
 python3 kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py -k test_type2_region_requests_devdax_before_attach
 python3 kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py
@@ -142,7 +147,7 @@ Expected: no whitespace errors and only the intended source/test files.
 - [ ] **Step 6: Commit the source and test change**
 
 ```bash
-git add kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/core/region.c kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/cxl_type2_accel.c kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py
+git add kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/core/region.c kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/cxl_type2_accel.c kernel_driver/ubuntu-7.0.0-30/source.sha256 kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py
 git commit -m "fix: reconstruct Type-2 region after decoder adoption"
 ```
 

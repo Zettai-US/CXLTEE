@@ -773,12 +773,13 @@ class SourceBundleTests(unittest.TestCase):
         ):
             self.assertNotIn(forbidden, driver)
 
-    def test_live_hpa_defaults_to_uid3_firmware_ram_window(self) -> None:
+    def test_live_hpa_uses_uid3_window_and_dvsec_capacity(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
         config = read(BUNDLE / "cxltee-7.0-safe.conf")
         self.assertIn("CXL_TYPE2_DEFAULT_HPA_BASE\t0x2080000000ULL", driver)
         self.assertIn("type2_hpa_base=0x2080000000", config)
-        self.assertIn("type2_hpa_size=0x100000000", config)
+        self.assertIn("type2_hpa_size=0", config)
+        self.assertNotIn("type2_hpa_size=0x100000000", config)
 
     def test_activation_pins_topology_until_quiesce_and_hdm_restore(self) -> None:
         driver = read(CXL / "cxl_type2_accel.c")
@@ -1404,17 +1405,32 @@ class SourceBundleTests(unittest.TestCase):
     def test_type2_region_requests_devdax_before_attach(self) -> None:
         header = read(CXL / "cxl.h")
         driver = read(CXL / "cxl_type2_accel.c")
+        region = read(CXL / "core" / "region.c")
         dax = read(CXL / "dax_cxl.c")
 
         self.assertIn("CXL_REGION_F_TYPE2_DEVDAX", header)
+        construct = c_function(region, "construct_region")
         attach = c_function(driver, "cxl_type2_attach_auto_region")
+        validate = c_function(driver, "cxl_type2_validate_auto_region_locked")
+        self.assertIn("CXL_DECODER_DEVMEM", construct)
+        self.assertIn("CXL_DECODER_F_TYPE2", construct)
+        assert_in_order(
+            self,
+            construct,
+            "cxlr = __create_region",
+            "set_bit(CXL_REGION_F_TYPE2_DEVDAX",
+            "rc = __construct_region",
+        )
         assert_in_order(
             self,
             attach,
-            "set_bit(CXL_REGION_F_TYPE2_DEVDAX",
             "cxl_add_to_region(cxled)",
+            "cxl_type2_validate_auto_region_locked",
         )
-        self.assertIn("clear_bit(CXL_REGION_F_TYPE2_DEVDAX", attach)
+        self.assertNotIn("set_bit(CXL_REGION_F_TYPE2_DEVDAX", attach)
+        self.assertNotIn("clear_bit(CXL_REGION_F_TYPE2_DEVDAX", attach)
+        self.assertNotIn("if (!cxled->cxld.region)", attach)
+        self.assertIn("test_bit(CXL_REGION_F_TYPE2_DEVDAX", validate)
         self.assertIn("IORESOURCE_DAX_STATIC", dax)
         self.assertIn("IORESOURCE_DAX_KMEM", dax)
         self.assertRegex(

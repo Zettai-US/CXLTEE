@@ -4042,6 +4042,10 @@ static struct cxl_region *construct_region(struct cxl_root_decoder *cxlrd,
 		return cxlr;
 	}
 
+	if (cxled->cxld.target_type == CXL_DECODER_DEVMEM &&
+	    (cxlrd->cxlsd.cxld.flags & CXL_DECODER_F_TYPE2))
+		set_bit(CXL_REGION_F_TYPE2_DEVDAX, &cxlr->flags);
+
 	rc = __construct_region(cxlr, ctx);
 	if (rc) {
 		devm_release_action(port->uport_dev, unregister_region, cxlr);
