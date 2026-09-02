@@ -1438,6 +1438,10 @@ class SourceBundleTests(unittest.TestCase):
             r"type2_devdax\s*\?\s*IORESOURCE_DAX_STATIC\s*:\s*"
             r"IORESOURCE_DAX_KMEM",
         )
+        self.assertRegex(
+            dax,
+            r"\.id\s*=\s*type2_devdax\s*\?\s*0\s*:\s*-1",
+        )
         self.assertRegex(dax, r"memmap_on_memory\s*=\s*!type2_devdax")
 
         mutant = dax.replace(
@@ -1450,6 +1454,17 @@ class SourceBundleTests(unittest.TestCase):
             mutant,
             r"type2_devdax\s*\?\s*IORESOURCE_DAX_STATIC\s*:\s*"
             r"IORESOURCE_DAX_KMEM",
+        )
+
+        dynamic_id_mutant = dax.replace(
+            ".id = type2_devdax ? 0 : -1",
+            ".id = -1",
+            1,
+        )
+        self.assertNotEqual(dynamic_id_mutant, dax)
+        self.assertNotRegex(
+            dynamic_id_mutant,
+            r"\.id\s*=\s*type2_devdax\s*\?\s*0\s*:\s*-1",
         )
 
     def test_memdev_mode_defaults_enabled_and_strict(self) -> None:

@@ -27,7 +27,7 @@ static int cxl_dax_region_probe(struct device *dev)
 
 	data = (struct dev_dax_data) {
 		.dax_region = dax_region,
-		.id = -1,
+		.id = type2_devdax ? 0 : -1,
 		.size = range_len(&cxlr_dax->hpa_range),
 		.memmap_on_memory = !type2_devdax,
 	};

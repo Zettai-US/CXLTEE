@@ -46,7 +46,9 @@ Region lifetime and the Type-2 device-DAX policy belong in the CXL core:
    flag or invalid region state fails the probe before CXL.mem is enabled.
 5. Keep `dax_cxl` behavior unchanged: a region carrying
    `CXL_REGION_F_TYPE2_DEVDAX` receives `IORESOURCE_DAX_STATIC` and
-   `memmap_on_memory=false`, preventing automatic System-RAM onlining.
+   `memmap_on_memory=false`, preventing automatic System-RAM onlining. Its
+   single device uses fixed ID 0 because the DAX core rejects a dynamic ID
+   (`-1`) for a static region; non-Type-2/kmem regions retain dynamic IDs.
 
 This makes the policy atomic with region creation and avoids a window in which
 `device_attach()` could bind `dax_cxl` before the Type-2 flag is visible.
@@ -83,6 +85,8 @@ Automated source-contract tests must prove:
   `cxled->cxld.region`.
 - Post-retry validation requires `CXL_REGION_F_TYPE2_DEVDAX` in addition to the
   existing registered/committed/single-target checks.
+- The Type-2 static device uses ID 0 while non-Type-2/kmem devices retain ID
+  `-1`.
 - Failed automatic attachment still rolls back its target and unregisters a
   newly created region.
 

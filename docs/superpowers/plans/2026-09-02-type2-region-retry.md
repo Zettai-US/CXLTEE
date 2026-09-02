@@ -17,6 +17,7 @@
 - Require both `CXL_DECODER_DEVMEM` and `CXL_DECODER_F_TYPE2` for automatic Type-2 device-DAX policy.
 - Keep activation fail-closed: retry or validation failure must occur before CXL.mem enablement.
 - Keep `dax_cxl` on `IORESOURCE_DAX_STATIC` with `memmap_on_memory=false` for Type-2 regions.
+- Use fixed device ID 0 for the single static Type-2 DAX device; retain dynamic ID `-1` for non-Type-2/kmem regions.
 - Preserve DVSEC-derived capacity: `type2_hpa_size=0`, expected live size `0x800000000`.
 - Live verification is read-only and performs no payload access.
 
@@ -80,6 +81,7 @@ Expected: `FAIL` because `construct_region()` does not set the policy bit and th
 **Files:**
 - Modify: `kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/core/region.c:4013-4052`
 - Modify: `kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/cxl_type2_accel.c:1948-2008`
+- Modify: `kernel_driver/ubuntu-7.0.0-30/src/drivers/cxl/dax_cxl.c:28-33`
 - Modify: `kernel_driver/ubuntu-7.0.0-30/source.sha256`
 - Test: `kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py`
 
@@ -124,9 +126,14 @@ Keep all existing endpoint, parent, committed-state, single-target, and target-i
 
 - [ ] **Step 4: Run focused and complete tests**
 
+Set `.id = type2_devdax ? 0 : -1` in the `dev_dax_data` initializer so the
+static Type-2 region satisfies the DAX bus contract without changing the
+dynamic/kmem path.
+
 First regenerate the two changed entries in `source.sha256`, using the exact
 SHA-256 output for `src/drivers/cxl/core/region.c` and
-`src/drivers/cxl/cxl_type2_accel.c`. Then run:
+`src/drivers/cxl/cxl_type2_accel.c`, plus the changed entry for
+`src/drivers/cxl/dax_cxl.c`. Then run:
 
 ```bash
 python3 kernel_driver/ubuntu-7.0.0-30/tests/source_bundle_cases.py -k test_type2_region_requests_devdax_before_attach
