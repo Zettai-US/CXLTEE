@@ -2,6 +2,7 @@
 /* Copyright(c) 2023 Intel Corporation. All rights reserved. */
 #include <linux/module.h>
 #include <linux/dax.h>
+#include <linux/memremap.h>
 
 #include "cxl.h"
 #include "dax_bus.h"
@@ -15,6 +16,10 @@ static int cxl_dax_region_probe(struct device *dev)
 				     &cxlr->flags);
 	unsigned long flags = type2_devdax ? IORESOURCE_DAX_STATIC : IORESOURCE_DAX_KMEM;
 	struct dax_region *dax_region;
+	struct dev_pagemap pgmap = {
+		.nr_range = 1,
+		.range = cxlr_dax->hpa_range,
+	};
 	struct dev_dax_data data;
 
 	if (nid == NUMA_NO_NODE)
@@ -28,6 +33,7 @@ static int cxl_dax_region_probe(struct device *dev)
 	data = (struct dev_dax_data) {
 		.dax_region = dax_region,
 		.id = type2_devdax ? 0 : -1,
+		.pgmap = type2_devdax ? &pgmap : NULL,
 		.size = range_len(&cxlr_dax->hpa_range),
 		.memmap_on_memory = !type2_devdax,
 	};

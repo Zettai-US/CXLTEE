@@ -48,7 +48,10 @@ Region lifetime and the Type-2 device-DAX policy belong in the CXL core:
    `CXL_REGION_F_TYPE2_DEVDAX` receives `IORESOURCE_DAX_STATIC` and
    `memmap_on_memory=false`, preventing automatic System-RAM onlining. Its
    single device uses fixed ID 0 because the DAX core rejects a dynamic ID
-   (`-1`) for a static region; non-Type-2/kmem regions retain dynamic IDs.
+   (`-1`) for a static region. The static device also supplies a copied
+   `dev_pagemap` with one range equal to the complete CXL HDM range, as required
+   by `device_dax`; non-Type-2/kmem regions retain dynamic IDs and a null page
+   map so their stock dynamic behavior is unchanged.
 
 This makes the policy atomic with region creation and avoids a window in which
 `device_attach()` could bind `dax_cxl` before the Type-2 flag is visible.

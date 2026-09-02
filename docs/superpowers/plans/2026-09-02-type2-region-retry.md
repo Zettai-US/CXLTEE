@@ -18,6 +18,8 @@
 - Keep activation fail-closed: retry or validation failure must occur before CXL.mem enablement.
 - Keep `dax_cxl` on `IORESOURCE_DAX_STATIC` with `memmap_on_memory=false` for Type-2 regions.
 - Use fixed device ID 0 for the single static Type-2 DAX device; retain dynamic ID `-1` for non-Type-2/kmem regions.
+- Supply the static Type-2 device with a one-range `dev_pagemap` covering the
+  exact HDM range; retain a null page map for non-Type-2/kmem regions.
 - Preserve DVSEC-derived capacity: `type2_hpa_size=0`, expected live size `0x800000000`.
 - Live verification is read-only and performs no payload access.
 
@@ -129,6 +131,10 @@ Keep all existing endpoint, parent, committed-state, single-target, and target-i
 Set `.id = type2_devdax ? 0 : -1` in the `dev_dax_data` initializer so the
 static Type-2 region satisfies the DAX bus contract without changing the
 dynamic/kmem path.
+
+Initialize a local `struct dev_pagemap` with `.nr_range = 1` and `.range =
+cxlr_dax->hpa_range`, then set `.pgmap = type2_devdax ? &pgmap : NULL`. The DAX
+bus copies the page map for static devices, so the local lifetime is sufficient.
 
 First regenerate the two changed entries in `source.sha256`, using the exact
 SHA-256 output for `src/drivers/cxl/core/region.c` and

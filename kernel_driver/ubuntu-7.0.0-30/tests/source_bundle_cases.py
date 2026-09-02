@@ -1442,6 +1442,16 @@ class SourceBundleTests(unittest.TestCase):
             dax,
             r"\.id\s*=\s*type2_devdax\s*\?\s*0\s*:\s*-1",
         )
+        self.assertRegex(dax, r"struct\s+dev_pagemap\s+pgmap\s*=\s*\{")
+        self.assertRegex(dax, r"\.nr_range\s*=\s*1")
+        self.assertRegex(
+            dax,
+            r"\.range\s*=\s*cxlr_dax->hpa_range",
+        )
+        self.assertRegex(
+            dax,
+            r"\.pgmap\s*=\s*type2_devdax\s*\?\s*&pgmap\s*:\s*NULL",
+        )
         self.assertRegex(dax, r"memmap_on_memory\s*=\s*!type2_devdax")
 
         mutant = dax.replace(
@@ -1465,6 +1475,17 @@ class SourceBundleTests(unittest.TestCase):
         self.assertNotRegex(
             dynamic_id_mutant,
             r"\.id\s*=\s*type2_devdax\s*\?\s*0\s*:\s*-1",
+        )
+
+        no_pgmap_mutant = dax.replace(
+            ".pgmap = type2_devdax ? &pgmap : NULL",
+            ".pgmap = NULL",
+            1,
+        )
+        self.assertNotEqual(no_pgmap_mutant, dax)
+        self.assertNotRegex(
+            no_pgmap_mutant,
+            r"\.pgmap\s*=\s*type2_devdax\s*\?\s*&pgmap\s*:\s*NULL",
         )
 
     def test_memdev_mode_defaults_enabled_and_strict(self) -> None:
