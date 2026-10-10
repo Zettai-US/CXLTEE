@@ -1,0 +1,9 @@
+067bc6a562d8c21c02b35a06b0b48634735382300fa2f67f70224dfa0ed4a5be  patches/0001-cxlcc-p1-native-software-producer.patch
+8490bf3e8736d5427b62a6822a6a92644eb2647c6b7f87118e83531604c5ee98  patches/0002-cxlcc-p2-buffer-provider.patch
+7a2fbaa91b3bc89f2ef9c456cd60fa818564db185f9c7f25c3d42f9418f0cdff  prepare_driver.py
+300ff178b38bd629b80b952803f5a7857136a9ccd1464a9875d28e2d575ba439  prepare_provider_driver.py
+ee8c830a507af7504175b6bfe7c350a9d96161bd15411a21fe147138e9243956  /tmp/cxlcc-p2-verified.2rpqV8/driver/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
+a72b03c6ef7419120417d756374110e5c110f562154a56244983249f3ea24cbf  /tmp/cxlcc-p2-verified.2rpqV8/driver/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.c
+72d9a338398a326e265634938754433a92c1ce4e49770b3ff67101b7eadf1a5a  /tmp/cxlcc-p2-verified.2rpqV8/driver/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
+5660ef629321c178510d0fe0336bef5141f39909f6e9b3ffc2d95d7ff7078224  /tmp/cxlcc-p2-verified.2rpqV8/driver/kernel-open/nvidia.ko
+7af8bba722e5eaed7d38048f3668d7b0db40e3030432ba56e9afd72154eb0754  /tmp/cxlcc-p2-verified.2rpqV8/driver/kernel-open/nvidia-uvm.ko
