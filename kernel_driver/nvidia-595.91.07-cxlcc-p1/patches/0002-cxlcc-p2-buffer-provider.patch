@@ -1,3 +1,16 @@
+diff --git a/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild b/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
+index 85cdb48..a14c6c5 100644
+--- a/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
++++ b/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
+@@ -98,6 +98,8 @@ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_push_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_channel_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_ce_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_cxlcc_p1.c
++NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_cxlcc_buffer_provider.c
++NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_cxlcc_buffer_sysmem.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_host_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_lock_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_perf_utils_test.c
 diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
 new file mode 100644
 index 0000000..c5311a9
@@ -268,3 +281,243 @@ index 0000000..f75220b
 +NV_STATUS cxlcc_buffer_release(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *);
 +
 +#endif
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.c b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.c
+new file mode 100644
+index 0000000..af15281
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.c
+@@ -0,0 +1,73 @@
++/* SPDX-License-Identifier: MIT */
++#include "uvm_mem.h"
++#include "uvm_cxlcc_buffer_sysmem.h"
++
++static NV_STATUS sysmem_acquire(void *ctx, const cxlcc_buffer_span_t *span, void **cookie)
++{
++    uvm_mem_t *mem = NULL;
++    NV_STATUS status;
++    if (span->capacity != 4096) return NV_ERR_INVALID_ARGUMENT;
++    status = uvm_mem_alloc_sysmem_dma(span->capacity, ctx, NULL, &mem);
++    if (status == NV_OK) *cookie = mem;
++    return status;
++}
++
++static NV_STATUS sysmem_map_cpu(void *ctx, void *cookie, void **address)
++{
++    NV_STATUS status = uvm_mem_map_cpu_kernel(cookie);
++    (void)ctx;
++    if (status == NV_OK) *address = uvm_mem_get_cpu_addr_kernel(cookie);
++    return status;
++}
++
++static NV_STATUS sysmem_map_gpu(void *ctx, void *cookie, cxlcc_gpu_va_t *address)
++{
++    NV_STATUS status = uvm_mem_map_gpu_kernel(cookie, ctx);
++    if (status == NV_OK) {
++        uvm_gpu_address_t native = uvm_mem_gpu_address_virtual_kernel(cookie, ctx);
++        address->value = native.address;
++        address->is_unprotected = native.is_unprotected;
++    }
++    /* Native virtual mapping failure unwinds its range. DMA ownership was
++     * acquired with the allocation and is released by uvm_mem_free.
++     */
++    return status;
++}
++
++static NV_STATUS sysmem_write(void *ctx, void *cookie, cxlcc_buffer_offset_t offset,
++                              const NvU8 *bytes, NvU64 length)
++{
++    uvm_mem_t *mem = cookie;
++    (void)ctx;
++    if (!bytes || offset.value > mem->size || length > mem->size - offset.value)
++        return NV_ERR_INVALID_ARGUMENT;
++    memcpy((NvU8 *)uvm_mem_get_cpu_addr_kernel(mem) + offset.value, bytes, length);
++    return NV_OK;
++}
++
++static NV_STATUS sysmem_sync_gpu(void *ctx, void *cookie)
++{
++    (void)ctx;
++    (void)cookie;
++    /* Preserve the original P1 ordering for native coherent DMA allocations.
++     * This is NOT a synchronization implementation for a future DAX backend.
++     */
++    mb();
++    return NV_OK;
++}
++
++static void sysmem_unmap_gpu(void *ctx, void *cookie) { uvm_mem_unmap_gpu_kernel(cookie, ctx); }
++static void sysmem_unmap_cpu(void *ctx, void *cookie) { (void)ctx; uvm_mem_unmap_cpu_kernel(cookie); }
++static void sysmem_release(void *ctx, void *cookie) { (void)ctx; uvm_mem_free(cookie); }
++
++const cxlcc_buffer_ops_t cxlcc_buffer_sysmem_ops = {
++    CXLCC_BUFFER_SYSMEM, sysmem_acquire, sysmem_map_cpu, sysmem_map_gpu,
++    sysmem_write, sysmem_sync_gpu, sysmem_unmap_gpu, sysmem_unmap_cpu, sysmem_release
++};
++
++uvm_gpu_address_t cxlcc_buffer_sysmem_address(cxlcc_gpu_va_t source)
++{
++    uvm_gpu_address_t address = uvm_gpu_address_virtual(source.value);
++    address.is_unprotected = source.is_unprotected;
++    return address;
++}
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.h b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.h
+new file mode 100644
+index 0000000..f54cf3a
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_sysmem.h
+@@ -0,0 +1,13 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef UVM_CXLCC_BUFFER_SYSMEM_H
++#define UVM_CXLCC_BUFFER_SYSMEM_H
++#include "uvm_hal_types.h"
++#include "uvm_cxlcc_buffer_provider.h"
++
++/* ctx is the retained uvm_gpu_t. DMA backing and virtual mappings belong to
++ * uvm_mem_t until release. This backend creates fresh 4 KiB allocations; it
++ * does not import physical addresses, DAX pages, or existing user mappings.
++ */
++extern const cxlcc_buffer_ops_t cxlcc_buffer_sysmem_ops;
++uvm_gpu_address_t cxlcc_buffer_sysmem_address(cxlcc_gpu_va_t source);
++#endif
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c b/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
+index c599d7b..1e9219b 100644
+--- a/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
+@@ -12,6 +12,7 @@
+ #include "uvm_tracker.h"
+ #include "uvm_va_space.h"
+ #include "uvm_cxlcc_p1_lease.h"
++#include "uvm_cxlcc_buffer_sysmem.h"
+ #include <crypto/aead.h>
+ #include <linux/capability.h>
+ #include <linux/delay.h>
+@@ -28,10 +29,14 @@ module_param(uvm_cxlcc_p1_enable, bool, 0444);
+ MODULE_PARM_DESC(uvm_cxlcc_p1_enable, "Enable experimental TDX-only CXLCC P1 test (default: false)");
+ static DEFINE_MUTEX(p1_mutex);
+ static cxlcc_p1_lease_t p1_lease;
++/* The existing p1_mutex serializes this scope; the lease binds the GPU UUID. */
++static cxlcc_buffer_scope_t p1_source_scope = {1, 0, NULL};
+ 
+ typedef struct {
+     uvm_gpu_t *gpu;
+-    uvm_mem_t *cipher, *tag, *destination, *return_cipher, *return_tag;
++    uvm_mem_t *destination, *return_cipher, *return_tag;
++    cxlcc_buffer_provider_t source;
++    cxlcc_buffer_view_t source_view;
+     uvm_tracker_t tracker;
+ } p1_buffers_t;
+ 
+@@ -50,15 +55,18 @@ static NV_STATUS p1_shared_alloc(uvm_gpu_t *gpu, uvm_mem_t **mem)
+     return status;
+ }
+ 
+-static void p1_buffers_free(p1_buffers_t *b)
++static NV_STATUS p1_buffers_free(p1_buffers_t *b)
+ {
++    if (b->source.state != CXLCC_BUFFER_EMPTY) {
++        NV_STATUS status = cxlcc_buffer_release(&b->source, &b->source_view);
++        if (status != NV_OK) return status;
++    }
+     uvm_tracker_deinit(&b->tracker);
+     uvm_mem_free(b->return_tag);
+     uvm_mem_free(b->return_cipher);
+     uvm_mem_free(b->destination);
+-    uvm_mem_free(b->tag);
+-    uvm_mem_free(b->cipher);
+     kfree(b);
++    return NV_OK;
+ }
+ 
+ static NV_STATUS p1_wait(uvm_tracker_t *tracker)
+@@ -89,6 +97,13 @@ static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
+     uvm_push_t push;
+     bool push_open = false;
+     NV_STATUS status = NV_ERR_NO_MEMORY;
++    cxlcc_buffer_desc_t source_desc = {
++        .backend = CXLCC_BUFFER_SYSMEM,
++        .owner = p1_source_scope.owner,
++        .generation = p1_source_scope.generation + 1,
++        .spans = {{1, P1_SIZE, {0}, P1_SIZE}, {2, P1_SIZE, {0}, 16}}
++    };
++    cxlcc_gpu_va_t source_addresses[2];
+ 
+     b = kzalloc(sizeof(*b), GFP_KERNEL);
+     if (b == NULL)
+@@ -120,9 +135,8 @@ static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
+     if (!req)
+         goto out;
+ 
+-    status = p1_shared_alloc(gpu, &b->cipher);
+-    if (status != NV_OK) goto out;
+-    status = p1_shared_alloc(gpu, &b->tag);
++    status = cxlcc_buffer_open(&b->source, &p1_source_scope, &source_desc,
++                               &cxlcc_buffer_sysmem_ops, gpu, &b->source_view);
+     if (status != NV_OK) goto out;
+     status = p1_shared_alloc(gpu, &b->return_cipher);
+     if (status != NV_OK) goto out;
+@@ -140,6 +154,8 @@ static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
+     push_open = true;
+     generation = uvm_channel_pool_key_version(push.channel->pool);
+     lease->stage = CXLCC_P1_RESERVED;
++    status = cxlcc_buffer_reserve(&b->source, &b->source_view);
++    if (status != NV_OK) goto out;
+     status = uvm_conf_computing_cxlcc_reserve(push.channel, key, nonce, &reserved);
+     lease->reservations = reserved ? 1 : 0;
+     if (status != NV_OK) goto out;
+@@ -166,14 +182,15 @@ static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
+     }
+     if (lease->fault == 1) cipher[0] ^= 1;
+     if (lease->fault == 2) cipher[P1_SIZE] ^= 1;
+-    memcpy(uvm_mem_get_cpu_addr_kernel(b->cipher), cipher, P1_SIZE);
+-    memcpy(uvm_mem_get_cpu_addr_kernel(b->tag), cipher + P1_SIZE, 16);
++    status = cxlcc_buffer_produce(&b->source, &b->source_view, cipher, cipher + P1_SIZE);
++    if (status != NV_OK) goto out;
+     lease->stage = CXLCC_P1_PRODUCED;
+-    mb();
++    status = cxlcc_buffer_submit(&b->source, &b->source_view, source_addresses);
++    if (status != NV_OK) goto out;
+     gpu->parent->ce_hal->decrypt(&push,
+         uvm_mem_gpu_address_virtual_kernel(b->destination, gpu),
+-        uvm_mem_gpu_address_virtual_kernel(b->cipher, gpu), P1_SIZE,
+-        uvm_mem_gpu_address_virtual_kernel(b->tag, gpu));
++        cxlcc_buffer_sysmem_address(source_addresses[0]), P1_SIZE,
++        cxlcc_buffer_sysmem_address(source_addresses[1]));
+     lease->stage = CXLCC_P1_SUBMITTED;
+     lease->submissions = 1;
+     uvm_push_end(&push);
+@@ -209,6 +226,8 @@ static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
+         status = NV_ERR_INVALID_STATE;
+         goto out;
+     }
++    status = cxlcc_buffer_complete(&b->source, &b->source_view);
++    if (status != NV_OK) goto out;
+     lease->stage = CXLCC_P1_VERIFIED;
+     lease->verified = 1;
+ 
+@@ -223,15 +242,19 @@ out:
+     kfree_sensitive(plain);
+     if (push_open)
+         uvm_push_end(&push); // Release native reservation without a data retry.
+-    if (status != NV_OK && lease->stage >= CXLCC_P1_RESERVED) {
+-        lease->stage = CXLCC_P1_QUARANTINED;
+-        p1_quarantine = b;
+-        __module_get(THIS_MODULE);
+-        uvm_global_set_fatal_error(status);
+-    }
+-    else {
+-        p1_buffers_free(b);
++    if (!(status != NV_OK && lease->stage >= CXLCC_P1_RESERVED)) {
++        NV_STATUS cleanup_status = p1_buffers_free(b);
++        if (cleanup_status == NV_OK) return status;
++        status = cleanup_status;
+     }
++    /* Preserve P1's conservative boundary even if the native IV helper failed
++     * before reporting consumption. No normal provider release for uncertainty.
++     */
++    (void)cxlcc_buffer_abort(&b->source, &b->source_view);
++    lease->stage = CXLCC_P1_QUARANTINED;
++    p1_quarantine = b;
++    __module_get(THIS_MODULE);
++    uvm_global_set_fatal_error(status);
+     return status;
+ }
