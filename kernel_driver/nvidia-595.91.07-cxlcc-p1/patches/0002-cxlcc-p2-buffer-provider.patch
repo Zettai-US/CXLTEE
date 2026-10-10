@@ -1,0 +1,270 @@
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
+new file mode 100644
+index 0000000..c5311a9
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
+@@ -0,0 +1,171 @@
++/* SPDX-License-Identifier: MIT */
++#include "uvm_cxlcc_buffer_provider.h"
++
++static NvBool matches(const cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
++{
++    return p && v && p->scope && v->owner == p->desc.owner &&
++           v->generation == p->desc.generation &&
++           p->scope->owner == v->owner && p->scope->generation == v->generation &&
++           (p->scope->active == p || p->state == CXLCC_BUFFER_RELEASED);
++}
++
++static void unwind(cxlcc_buffer_provider_t *p)
++{
++    int i;
++    for (i = 1; i >= 0; --i) {
++        if (p->gpu_mapped[i]) p->ops->unmap_gpu(p->ctx, p->cookies[i]);
++        if (p->cpu_mapped[i]) p->ops->unmap_cpu(p->ctx, p->cookies[i]);
++        p->gpu_mapped[i] = p->cpu_mapped[i] = NV_FALSE;
++        p->gpu[i] = (cxlcc_gpu_va_t){0};
++        p->cpu[i] = 0;
++    }
++    for (i = 1; i >= 0; --i) {
++        if (p->acquired[i]) p->ops->release(p->ctx, p->cookies[i]);
++        p->acquired[i] = NV_FALSE;
++        p->cookies[i] = 0;
++    }
++    p->state = CXLCC_BUFFER_RELEASED;
++    p->scope->active = 0;
++}
++
++static NvBool valid_desc(const cxlcc_buffer_desc_t *d, const cxlcc_buffer_ops_t *ops)
++{
++    unsigned i;
++    if (!d || !ops || d->backend != CXLCC_BUFFER_SYSMEM || ops->backend != d->backend ||
++        !ops->acquire || !ops->map_cpu || !ops->map_gpu || !ops->write ||
++        !ops->sync_gpu || !ops->unmap_gpu || !ops->unmap_cpu || !ops->release ||
++        d->spans[0].length != 4096 || d->spans[1].length != 16)
++        return NV_FALSE;
++    for (i = 0; i < 2; ++i) {
++        const cxlcc_buffer_span_t *s = &d->spans[i];
++        if (!s->backing_id || (s->offset.value & 4095) ||
++            s->offset.value > s->capacity || s->length > s->capacity - s->offset.value)
++            return NV_FALSE;
++    }
++    if (d->spans[0].backing_id == d->spans[1].backing_id &&
++        (d->spans[0].capacity != d->spans[1].capacity ||
++         (d->spans[0].offset.value < d->spans[1].offset.value + d->spans[1].length &&
++          d->spans[1].offset.value < d->spans[0].offset.value + d->spans[0].length)))
++        return NV_FALSE;
++    return NV_TRUE;
++}
++
++NV_STATUS cxlcc_buffer_open(cxlcc_buffer_provider_t *p, cxlcc_buffer_scope_t *scope,
++                            const cxlcc_buffer_desc_t *d, const cxlcc_buffer_ops_t *ops,
++                            void *ctx, cxlcc_buffer_view_t *view)
++{
++    NV_STATUS status;
++    unsigned i;
++    if (!p || !scope || !ctx || !view || !valid_desc(d, ops))
++        return NV_ERR_INVALID_ARGUMENT;
++    if ((p->state != CXLCC_BUFFER_EMPTY && p->state != CXLCC_BUFFER_RELEASED) ||
++        scope->active || !scope->owner || d->owner != scope->owner ||
++        scope->generation == ~(NvU64)0 || d->generation != scope->generation + 1)
++        return NV_ERR_INVALID_STATE;
++
++    *p = (cxlcc_buffer_provider_t){0};
++    p->desc = *d;
++    p->scope = scope;
++    p->ops = ops;
++    p->ctx = ctx;
++    scope->generation = d->generation;
++    scope->active = p;
++    *view = (cxlcc_buffer_view_t){d->owner, d->generation};
++    for (i = 0; i < 2; ++i) {
++        status = ops->acquire(ctx, &d->spans[i], &p->cookies[i]);
++        if (status != NV_OK) goto fail;
++        p->acquired[i] = NV_TRUE;
++    }
++    p->state = CXLCC_BUFFER_ACQUIRED;
++    for (i = 0; i < 2; ++i) {
++        status = ops->map_cpu(ctx, p->cookies[i], &p->cpu[i]);
++        if (status != NV_OK) goto fail;
++        p->cpu_mapped[i] = NV_TRUE;
++        status = ops->map_gpu(ctx, p->cookies[i], &p->gpu[i]);
++        if (status != NV_OK) goto fail;
++        p->gpu_mapped[i] = NV_TRUE;
++        if (p->gpu[i].value > ~(NvU64)0 - d->spans[i].offset.value ||
++            p->gpu[i].value + d->spans[i].offset.value > ~(NvU64)0 - (d->spans[i].length - 1)) {
++            status = NV_ERR_INVALID_ARGUMENT;
++            goto fail;
++        }
++    }
++    p->state = CXLCC_BUFFER_MAPPED;
++    return NV_OK;
++fail:
++    unwind(p);
++    return status;
++}
++
++NV_STATUS cxlcc_buffer_reserve(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
++{
++    if (!matches(p, v) || p->reserved ||
++        (p->state != CXLCC_BUFFER_MAPPED && p->state != CXLCC_BUFFER_READY))
++        return NV_ERR_INVALID_STATE;
++    p->reserved = NV_TRUE;
++    return NV_OK;
++}
++
++NV_STATUS cxlcc_buffer_produce(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v,
++                               const NvU8 *cipher, const NvU8 *tag)
++{
++    NV_STATUS status;
++    unsigned i;
++    if (!matches(p, v) || p->state != CXLCC_BUFFER_MAPPED)
++        return NV_ERR_INVALID_STATE;
++    if (!cipher || !tag) return NV_ERR_INVALID_ARGUMENT;
++    for (i = 0; i < 2; ++i) {
++        status = p->ops->write(p->ctx, p->cookies[i], p->desc.spans[i].offset,
++                               i ? tag : cipher, p->desc.spans[i].length);
++        if (status != NV_OK) goto fail;
++    }
++    for (i = 0; i < 2; ++i) {
++        status = p->ops->sync_gpu(p->ctx, p->cookies[i]);
++        if (status != NV_OK) goto fail;
++    }
++    p->state = CXLCC_BUFFER_READY;
++    return NV_OK;
++fail:
++    (void)cxlcc_buffer_abort(p, v);
++    return status;
++}
++
++NV_STATUS cxlcc_buffer_submit(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v,
++                              cxlcc_gpu_va_t addresses[2])
++{
++    unsigned i;
++    if (!matches(p, v) || !addresses || !p->reserved || p->state != CXLCC_BUFFER_READY)
++        return NV_ERR_INVALID_STATE;
++    for (i = 0; i < 2; ++i) {
++        addresses[i] = p->gpu[i];
++        addresses[i].value += p->desc.spans[i].offset.value;
++    }
++    p->state = CXLCC_BUFFER_IN_FLIGHT;
++    return NV_OK;
++}
++
++NV_STATUS cxlcc_buffer_complete(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
++{
++    if (!matches(p, v) || p->state != CXLCC_BUFFER_IN_FLIGHT)
++        return NV_ERR_INVALID_STATE;
++    p->state = CXLCC_BUFFER_COMPLETE;
++    return NV_OK;
++}
++
++NV_STATUS cxlcc_buffer_abort(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
++{
++    if (!matches(p, v)) return NV_ERR_INVALID_STATE;
++    if (p->state == CXLCC_BUFFER_RELEASED) return NV_OK;
++    if (p->reserved) p->state = CXLCC_BUFFER_QUARANTINED;
++    else unwind(p);
++    return NV_OK;
++}
++
++NV_STATUS cxlcc_buffer_release(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
++{
++    if (!matches(p, v) || p->state == CXLCC_BUFFER_QUARANTINED ||
++        (p->reserved && p->state != CXLCC_BUFFER_COMPLETE && p->state != CXLCC_BUFFER_RELEASED))
++        return NV_ERR_INVALID_STATE;
++    if (p->state != CXLCC_BUFFER_RELEASED) unwind(p);
++    return NV_OK;
++}
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.h b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.h
+new file mode 100644
+index 0000000..f75220b
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.h
+@@ -0,0 +1,87 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef UVM_CXLCC_BUFFER_PROVIDER_H
++#define UVM_CXLCC_BUFFER_PROVIDER_H
++
++#include "nvtypes.h"
++#include "nvstatus.h"
++
++/* Trusted, serialized driver API. Not a userspace ABI or a DMA address oracle.
++ * The caller holds its scope lock and owns scope/ops/context for the lifetime
++ * of every registration, including reboot-only quarantine. Zero-init objects.
++ */
++typedef struct { NvU64 value; } cxlcc_buffer_offset_t;
++typedef struct { NvU64 value; } cxlcc_dma_address_t;
++typedef struct { NvU64 value; NvBool is_unprotected; } cxlcc_gpu_va_t;
++
++typedef enum { CXLCC_BUFFER_SYSMEM = 1 } cxlcc_buffer_backend_t;
++typedef enum {
++    CXLCC_BUFFER_EMPTY, CXLCC_BUFFER_ACQUIRED, CXLCC_BUFFER_MAPPED,
++    CXLCC_BUFFER_READY, CXLCC_BUFFER_IN_FLIGHT, CXLCC_BUFFER_COMPLETE,
++    CXLCC_BUFFER_QUARANTINED, CXLCC_BUFFER_RELEASED
++} cxlcc_buffer_state_t;
++
++typedef struct {
++    NvU64 backing_id;
++    NvU64 capacity;
++    cxlcc_buffer_offset_t offset;
++    NvU64 length;
++} cxlcc_buffer_span_t;
++
++typedef struct {
++    cxlcc_buffer_backend_t backend;
++    NvU64 owner;
++    NvU64 generation;
++    cxlcc_buffer_span_t spans[2]; /* ciphertext, then native tag */
++} cxlcc_buffer_desc_t;
++
++typedef struct { NvU64 owner, generation; } cxlcc_buffer_view_t;
++struct cxlcc_buffer_provider;
++typedef struct {
++    NvU64 owner, generation;
++    struct cxlcc_buffer_provider *active;
++} cxlcc_buffer_scope_t;
++
++/* A failed acquire/map callback must undo its own partial acquisition. Success
++ * transfers one reference/mapping to the provider. write/sync may fail after
++ * touching memory; neither failure publishes the record. No callback submits
++ * GPU work. release must not invalidate any other registration's reference.
++ */
++typedef struct {
++    cxlcc_buffer_backend_t backend;
++    NV_STATUS (*acquire)(void *, const cxlcc_buffer_span_t *, void **);
++    NV_STATUS (*map_cpu)(void *, void *, void **);
++    NV_STATUS (*map_gpu)(void *, void *, cxlcc_gpu_va_t *);
++    NV_STATUS (*write)(void *, void *, cxlcc_buffer_offset_t, const NvU8 *, NvU64);
++    NV_STATUS (*sync_gpu)(void *, void *);
++    void (*unmap_gpu)(void *, void *);
++    void (*unmap_cpu)(void *, void *);
++    void (*release)(void *, void *);
++} cxlcc_buffer_ops_t;
++
++typedef struct cxlcc_buffer_provider {
++    cxlcc_buffer_state_t state;
++    NvBool reserved;
++    cxlcc_buffer_desc_t desc;
++    cxlcc_buffer_scope_t *scope;
++    const cxlcc_buffer_ops_t *ops;
++    void *ctx;
++    void *cookies[2];
++    void *cpu[2];
++    cxlcc_gpu_va_t gpu[2];
++    NvBool acquired[2], cpu_mapped[2], gpu_mapped[2];
++} cxlcc_buffer_provider_t;
++
++NV_STATUS cxlcc_buffer_open(cxlcc_buffer_provider_t *, cxlcc_buffer_scope_t *,
++                            const cxlcc_buffer_desc_t *, const cxlcc_buffer_ops_t *,
++                            void *, cxlcc_buffer_view_t *);
++NV_STATUS cxlcc_buffer_reserve(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *);
++NV_STATUS cxlcc_buffer_produce(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *,
++                               const NvU8 *, const NvU8 *);
++NV_STATUS cxlcc_buffer_submit(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *,
++                              cxlcc_gpu_va_t [2]);
++/* complete is trusted evidence, never a shared flag or userspace assertion. */
++NV_STATUS cxlcc_buffer_complete(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *);
++NV_STATUS cxlcc_buffer_abort(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *);
++NV_STATUS cxlcc_buffer_release(cxlcc_buffer_provider_t *, const cxlcc_buffer_view_t *);
++
++#endif
