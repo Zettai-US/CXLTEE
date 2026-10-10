@@ -1,0 +1,48 @@
+PASS: 36 provider lifecycle/failure cases (synthetic backend, no GPU)
+.PASS: 7 actual sysmem backend cases (native memory boundary shim)
+.PASS: 26 actual P1 worker cases (native/crypto boundary shims, no GPU)
+.
+----------------------------------------------------------------------
+Ran 3 tests in 1.651s
+
+OK
+PASS: 4 ioctl replay/copy-error cases (synthetic kernel boundaries)
+.PASS: 8 single-lease cases (no GPU)
+.PASS: 20 native snapshot cases (synthetic, no GPU)
+.PASS: 72 real-platform RM/UVM cases (synthetic fixed topology, no GPU)
+.PASS: 24 snapshot diagnostic cases (synthetic, no GPU)
+PASS: 25 snapshot diagnostic cases (synthetic, no GPU)
+PASS: 18 snapshot diagnostic cases (synthetic, no GPU)
+PASS: 18 snapshot diagnostic cases (synthetic, no GPU)
+.PASS: 18 UVM reservation/accounting cases (synthetic kernel boundaries)
+.
+----------------------------------------------------------------------
+Ran 6 tests in 3.617s
+
+OK
+test_dangling_destination_link_rejected (test_prepare_provider.PrepareTests.test_dangling_destination_link_rejected) ... ok
+test_distributed_patch_is_parseable (test_prepare_provider.PrepareTests.test_distributed_patch_is_parseable) ... FAIL
+test_existing_destination_untouched (test_prepare_provider.PrepareTests.test_existing_destination_untouched) ... ok
+test_failure_stops_and_preserves_source (test_prepare_provider.PrepareTests.test_failure_stops_and_preserves_source) ... ok
+test_missing_inputs_rejected_before_clone (test_prepare_provider.PrepareTests.test_missing_inputs_rejected_before_clone) ... ok
+test_ordered_checked_patch_application (test_prepare_provider.PrepareTests.test_ordered_checked_patch_application) ... ok
+test_driver_release_is_pinned (test_probe.ProbeTests.test_driver_release_is_pinned) ... ok
+test_every_required_gate_fails_closed (test_probe.ProbeTests.test_every_required_gate_fails_closed) ... ok
+test_multiple_gpus_rejected (test_probe.ProbeTests.test_multiple_gpus_rejected) ... ok
+test_parameter_abi (test_probe.ProbeTests.test_parameter_abi) ... ok
+test_qualified_preflight_is_only_ready_to_attempt (test_probe.ProbeTests.test_qualified_preflight_is_only_ready_to_attempt) ... ok
+
+======================================================================
+FAIL: test_distributed_patch_is_parseable (test_prepare_provider.PrepareTests.test_distributed_patch_is_parseable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_prepare_provider.py", line 44, in test_distributed_patch_is_parseable
+    self.assertEqual(len(result.splitlines()), 6)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 6
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.018s
+
+FAILED (failures=1)
+Prepared P2_PROVIDER_SOFTWARE_ONLY source at /tmp/cxlcc-prepare-test-yv4xg7l3/new-driver; nothing installed.

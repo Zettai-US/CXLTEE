@@ -1,0 +1,43 @@
+FFF
+======================================================================
+FAIL: test_provider_contract (__main__.ProviderTests.test_provider_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_buffer_provider.py", line 57, in test_provider_contract
+    self.assertTrue(source.is_file() and header.is_file(),
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "missing actual driver buffer-provider implementation")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : missing actual driver buffer-provider implementation
+
+======================================================================
+FAIL: test_sysmem_backend (__main__.ProviderTests.test_sysmem_backend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_buffer_provider.py", line 40, in test_sysmem_backend
+    self.run_native(self.backend_source() + "\n" + (ROOT / "buffer_native_cases.c").read_text())
+                    ~~~~~~~~~~~~~~~~~~~^^
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_buffer_provider.py", line 29, in backend_source
+    self.assertTrue((native / "uvm_cxlcc_buffer_sysmem.c").is_file(),
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "missing actual UVM buffer backend")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : missing actual UVM buffer backend
+
+======================================================================
+FAIL: test_worker_integration (__main__.ProviderTests.test_worker_integration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_buffer_provider.py", line 43, in test_worker_integration
+    code = self.backend_source()
+  File "/home/5iri/ia780i_type2_vortex/.worktrees/cxlcc-p2-provider/kernel_driver/nvidia-595.91.07-cxlcc-p1/tests/test_buffer_provider.py", line 29, in backend_source
+    self.assertTrue((native / "uvm_cxlcc_buffer_sysmem.c").is_file(),
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "missing actual UVM buffer backend")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : missing actual UVM buffer backend
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.003s
+
+FAILED (failures=3)

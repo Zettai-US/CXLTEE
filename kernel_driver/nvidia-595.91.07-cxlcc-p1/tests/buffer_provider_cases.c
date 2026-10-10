@@ -178,6 +178,7 @@ int main(void)
         assert(!p.cookies[0] && !p.cookies[1] && !p.cpu[0] && !p.cpu[1]);
         assert(!p.gpu[0].value && !p.gpu[1].value && !s.active);
         assert(cxlcc_buffer_release(&p, &v) == NV_OK && b.count == 16);
+        assert(cxlcc_buffer_abort(&p, &v) == NV_ERR_INVALID_STATE);
         stale = v; d.generation = 2;
         assert(cxlcc_buffer_open(&p, &s, &d, &ops, &b, &v) == NV_OK);
         assert(cxlcc_buffer_release(&p, &stale) == NV_ERR_INVALID_STATE);

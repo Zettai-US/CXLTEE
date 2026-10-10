@@ -13,7 +13,7 @@ index 85cdb48..a14c6c5 100644
  NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_perf_utils_test.c
 diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
 new file mode 100644
-index 0000000..c5311a9
+index 0000000..26bfc24
 --- /dev/null
 +++ b/kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.c
 @@ -0,0 +1,171 @@
@@ -174,7 +174,7 @@ index 0000000..c5311a9
 +NV_STATUS cxlcc_buffer_abort(cxlcc_buffer_provider_t *p, const cxlcc_buffer_view_t *v)
 +{
 +    if (!matches(p, v)) return NV_ERR_INVALID_STATE;
-+    if (p->state == CXLCC_BUFFER_RELEASED) return NV_OK;
++    if (p->state == CXLCC_BUFFER_RELEASED) return NV_ERR_INVALID_STATE;
 +    if (p->reserved) p->state = CXLCC_BUFFER_QUARANTINED;
 +    else unwind(p);
 +    return NV_OK;
@@ -521,3 +521,4 @@ index c599d7b..1e9219b 100644
 +    uvm_global_set_fatal_error(status);
      return status;
  }
+ 

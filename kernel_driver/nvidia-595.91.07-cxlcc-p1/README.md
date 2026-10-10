@@ -73,7 +73,33 @@ commit `9f087a6d4e86d85acc0ce1d354d6276fe5047b29`. The handoff's CXLTEE base
 The surrounding working checkout uses the distinct `cxltee` branch; no existing
 firmware, RTL, driver bundle, or generated hardware output is changed here.
 
-## Implemented path
+## P2A source-buffer provider (software-only)
+
+The optional second patch introduces a typed, single-registration source-buffer
+provider and an ordinary shared-DMA UVM backend. P1 now uses it for ciphertext
+and tag ownership, CPU/GPU mappings, write ordering, completion, and quarantine.
+It preserves native GPU virtual-address protection attributes and keeps both
+allocations alive after any uncertain reserved operation. This does not add a
+DAX/CXL backend, change the native crypto/key schedule, or expose a new ioctl.
+
+Prepare in a **new, nonexistent destination** (the original P1 preparer and
+patch remain unchanged):
+
+```bash
+python3 prepare_provider_driver.py /path/to/new-p2-driver
+python3 tests/test_buffer_provider.py /path/to/new-p2-driver
+python3 tests/test_native_snapshot.py /path/to/new-p2-driver
+python3 -m unittest discover -s tests -p 'test_p*.py' -v
+```
+
+The provider suite compiles the actual production lifecycle/backend and P1
+worker with instrumented native boundaries, using ASan/UBSan. It is not a GPU
+emulator. See [P2A evidence](evidence/2026-10-11-p2-provider.md) for build identity,
+test counts, preserved failed attempts, and outstanding hardware gates. The
+result label is `P2_PROVIDER_SOFTWARE_ONLY`; prior P1 live passes do not qualify
+this new patch. Do not deploy it as a production confidential-computing service.
+
+## Implemented P1 path
 
 1. The opt-in, privileged UVM test accepts one GPU UUID, a monotonic nonzero
    request ID, and an optional explicit fault type. It requires built-in tests,
