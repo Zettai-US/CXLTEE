@@ -1,6 +1,6 @@
 # CXLCC P2A Buffer Provider Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Implement and software-verify the approved P2A source-buffer contract without changing native crypto, live devices, or the original P1 patch.
 
@@ -53,8 +53,8 @@ undo their own partial acquisition; preceding successes remain provider-owned.
 **Files:** native `kernel-open/nvidia-uvm/uvm_cxlcc_buffer_provider.h` and `.c`;
 package `tests/test_buffer_provider.py`, `tests/buffer_provider_cases.c`.
 
-- [ ] Write a runner which asserts the actual provider files exist before compiling them; run it against P1-only source and observe a named missing-provider assertion.
-- [ ] Write C behavioral cases before implementation. They use fixed independent byte patterns and an instrumented backend with allocation/map/write/sync failure points.
+- [x] Write a runner which asserts the actual provider files exist before compiling them; run it against P1-only source and observe a named missing-provider assertion.
+- [x] Write C behavioral cases before implementation. They use fixed independent byte patterns and an instrumented backend with allocation/map/write/sync failure points.
 
 Required success-path assertions:
 
@@ -69,10 +69,10 @@ assert(cxlcc_buffer_release(&provider, &view) == NV_OK);
 assert(cxlcc_buffer_release(&provider, &view) == NV_OK);
 ```
 
-- [ ] Add table-driven invalid descriptors: zero/wrong lengths, offset/capacity overflow, alignment, overlap, wrong owner/generation/backend, generation wrap, incomplete callback tables, and concurrent open. No backend callback may run for these rejects.
-- [ ] Test failure at each acquire/map/write/sync boundary; exact reverse cleanup before reserve, no cleanup after reserve. Invalid tag write/sync never yields READY.
-- [ ] Test invalid transitions, stale views after reopen, double submit, premature/stale completion, release during IN_FLIGHT, and abort/close of uncertain work. Quarantine has no normal release path.
-- [ ] Implement only the specified lifecycle and run the hosted suite under `-Wall -Wextra -Werror -fsanitize=address,undefined`.
+- [x] Add table-driven invalid descriptors: zero/wrong lengths, offset/capacity overflow, alignment, overlap, wrong owner/generation/backend, generation wrap, incomplete callback tables, and concurrent open. No backend callback may run for these rejects.
+- [x] Test failure at each acquire/map/write/sync boundary; exact reverse cleanup before reserve, no cleanup after reserve. Invalid tag write/sync never yields READY.
+- [x] Test invalid transitions, stale views after reopen, double submit, premature/stale completion, release during IN_FLIGHT, and abort/close of uncertain work. Quarantine has no normal release path.
+- [x] Implement only the specified lifecycle and run the hosted suite under `-Wall -Wextra -Werror -fsanitize=address,undefined`.
 
 The release guard must enforce the reserved boundary, not just IN_FLIGHT:
 
@@ -82,7 +82,7 @@ if (provider->state == CXLCC_BUFFER_QUARANTINED ||
     return NV_ERR_INVALID_STATE;
 ```
 
-- [ ] Generate the additive patch from the P1 source baseline and checkpoint the tested lifecycle plus tests.
+- [x] Generate the additive patch from the P1 source baseline and checkpoint the tested lifecycle plus tests.
 
 Run: `python3 tests/test_buffer_provider.py /tmp/cxlcc-p2a-20261011.wDXReU/driver`.
 Expected: missing-provider assertion before implementation; all behavioral cases green afterward.
@@ -92,8 +92,8 @@ Expected: missing-provider assertion before implementation; all behavioral cases
 **Files:** native `uvm_cxlcc_buffer_sysmem.h`, `.c`, `uvm_cxlcc_p1.c`,
 `nvidia-uvm-sources.Kbuild`; package backend and worker hosted C fixtures.
 
-- [ ] Add failing tests for native backend allocation/map errors, correct unmap/free order, exact ciphertext/tag bytes, and preservation of GPU address protection attributes.
-- [ ] Adapt the existing UVM sysmem calls into explicit callbacks. Keep DMA lifetime with `uvm_mem_t`; never synthesize an IOVA from a pointer. The address adapter is:
+- [x] Add failing tests for native backend allocation/map errors, correct unmap/free order, exact ciphertext/tag bytes, and preservation of GPU address protection attributes.
+- [x] Adapt the existing UVM sysmem calls into explicit callbacks. Keep DMA lifetime with `uvm_mem_t`; never synthesize an IOVA from a pointer. The address adapter is:
 
 ```c
 uvm_gpu_address_t cxlcc_buffer_sysmem_address(cxlcc_gpu_va_t source)
@@ -104,11 +104,11 @@ uvm_gpu_address_t cxlcc_buffer_sysmem_address(cxlcc_gpu_va_t source)
 }
 ```
 
-- [ ] Execute the actual backend with native-boundary shims, not a replacement backend implementation. Derive fixtures from the inspected UVM ownership contracts.
-- [ ] Add a hosted worker integration test that exercises the actual `p1_transfer` function with instrumented native/crypto boundaries. Catch premature source release, changed reservation/submission counts, and loss of quarantine on IV failure.
-- [ ] Replace only H2D source allocation/write/address access in P1. Keep return buffers and crypto code unchanged. Insert reserve immediately after the existing lease RESERVED transition, submit before CE decrypt, complete after readback comparison, and abort before existing quarantine.
-- [ ] Register the provider/backend C files in Kbuild. Regenerate patch 0002 and run provider, backend, worker, and all old native/launcher tests.
-- [ ] Commit the integration only after the combined suite is green.
+- [x] Execute the actual backend with native-boundary shims, not a replacement backend implementation. Derive fixtures from the inspected UVM ownership contracts.
+- [x] Add a hosted worker integration test that exercises the actual `p1_transfer` function with instrumented native/crypto boundaries. Catch premature source release, changed reservation/submission counts, and loss of quarantine on IV failure.
+- [x] Replace only H2D source allocation/write/address access in P1. Keep return buffers and crypto code unchanged. Insert reserve immediately after the existing lease RESERVED transition, submit before CE decrypt, complete after readback comparison, and abort before existing quarantine.
+- [x] Register the provider/backend C files in Kbuild. Regenerate patch 0002 and run provider, backend, worker, and all old native/launcher tests.
+- [x] Commit the integration only after the combined suite is green.
 
 Run: provider runner, existing `tests/test_native_snapshot.py DRIVER`, and
 `python3 -m unittest discover -s tests -p test_probe.py -v`.
@@ -119,13 +119,13 @@ Expected: all hosted checks pass with no GPU calls; original P1 patch hash uncha
 **Files:** package `prepare_provider_driver.py`, `tests/test_prepare_provider.py`,
 README addition, new evidence record and logs; final patch 0002.
 
-- [ ] Write preparation tests before the script: existing destination rejected without mutation; missing patches rejected before clone; pinned original preparation followed by checked second patch; patch failure propagated with no installation.
-- [ ] Implement a fail-closed wrapper which runs the existing P1 preparation script, then `git apply --check` and `git apply` for patch 0002. Check fixed patch paths relative to the script, not cwd. No automatic rollback/deletion of failed evidence.
-- [ ] Run preparation in a fresh nonexistent destination and rerun the complete package suite there, proving the distributed patch rather than only the development checkout.
-- [ ] Compile `nvidia` and `nvidia-uvm` against available matching installed host headers, recording actual target/compiler. A host build is not deployment or guest compatibility proof. If target guest headers are absent, explicitly record guest build NOT_RUN.
-- [ ] Record input/output hashes, red/green results, warning details, package scope, and all untested hardware items. Add README commands without changing old evidence or the original patch.
-- [ ] Run fresh-context final code review and fix Important/Critical findings with red-green regressions, then rerun the whole suite and affected build.
-- [ ] Leave the reviewed branch/worktree available; no merge/push/device changes without a separate request.
+- [x] Write preparation tests before the script: existing destination rejected without mutation; missing patches rejected before clone; pinned original preparation followed by checked second patch; patch failure propagated with no installation.
+- [x] Implement a fail-closed wrapper which runs the existing P1 preparation script, then `git apply --check` and `git apply` for patch 0002. Check fixed patch paths relative to the script, not cwd. No automatic rollback/deletion of failed evidence.
+- [x] Run preparation in a fresh nonexistent destination and rerun the complete package suite there, proving the distributed patch rather than only the development checkout.
+- [x] Compile `nvidia` and `nvidia-uvm` against available matching installed host headers, recording actual target/compiler. A host build is not deployment or guest compatibility proof. If target guest headers are absent, explicitly record guest build NOT_RUN.
+- [x] Record input/output hashes, red/green results, warning details, package scope, and all untested hardware items. Add README commands without changing old evidence or the original patch.
+- [x] Run fresh-context final code review and fix Important/Critical findings with red-green regressions, then rerun the whole suite and affected build.
+- [x] Leave the reviewed branch/worktree available; no merge/push/device changes without a separate request.
 
 Preparation command after implementation:
 
