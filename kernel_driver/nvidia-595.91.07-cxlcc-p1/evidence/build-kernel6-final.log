@@ -1,0 +1,69 @@
+make -C src/nvidia
+make -C src/nvidia-modeset
+make[1]: Entering directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/src/nvidia'
+make[1]: Entering directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/src/nvidia-modeset'
+make[1]: Nothing to be done for 'default'.
+make[1]: Leaving directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/src/nvidia-modeset'
+cd kernel-open/nvidia-modeset/ && ln -sf ../../src/nvidia-modeset/_out/Linux_x86_64/nv-modeset-kernel.o nv-modeset-kernel.o_binary
+ [ nvidia            ]  CC           src/kernel/rmapi/nv_gpu_ops.c
+ [ nvidia            ]  CC           _out/Linux_x86_64/g_nvid_string.c
+ [ nvidia            ]  LD           _out/Linux_x86_64/nv-kernel.o
+ [ nvidia            ]  OBJCOPY      _out/Linux_x86_64/nv-kernel.o
+make[1]: Leaving directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/src/nvidia'
+cd kernel-open/nvidia/ && ln -sf ../../src/nvidia/_out/Linux_x86_64/nv-kernel.o nv-kernel.o_binary
+make -C kernel-open modules
+make[1]: Entering directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/kernel-open'
+make[2]: Entering directory '/home/victoryang00/cxl'
+make[3]: Entering directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/kernel-open'
+  LD [M]  nvidia.o
+  CC [M]  nvidia-uvm/uvm.o
+  CC [M]  nvidia-uvm/uvm_gpu.o
+  CC [M]  nvidia-uvm/uvm_va_space.o
+  CC [M]  nvidia-uvm/uvm_va_space_mm.o
+  CC [M]  nvidia-uvm/uvm_range_group.o
+  CC [M]  nvidia-uvm/uvm_gpu_replayable_faults.o
+  CC [M]  nvidia-uvm/uvm_perf_events.o
+  CC [M]  nvidia-uvm/uvm_pmm_gpu.o
+  CC [M]  nvidia-uvm/uvm_user_channel.o
+  CC [M]  nvidia-uvm/uvm_perf_thrashing.o
+  CC [M]  nvidia-uvm/uvm_perf_prefetch.o
+  CC [M]  nvidia-uvm/uvm_test.o
+  CC [M]  nvidia-uvm/uvm_test_rng.o
+  CC [M]  nvidia-uvm/uvm_range_tree_test.o
+  CC [M]  nvidia-uvm/uvm_range_allocator_test.o
+  CC [M]  nvidia-uvm/uvm_gpu_semaphore_test.o
+  CC [M]  nvidia-uvm/uvm_mem_test.o
+  CC [M]  nvidia-uvm/uvm_rm_mem_test.o
+  CC [M]  nvidia-uvm/uvm_page_tree_test.o
+  CC [M]  nvidia-uvm/uvm_tracker_test.o
+  CC [M]  nvidia-uvm/uvm_push_test.o
+  CC [M]  nvidia-uvm/uvm_channel_test.o
+  CC [M]  nvidia-uvm/uvm_ce_test.o
+  CC [M]  nvidia-uvm/uvm_cxlcc_p1.o
+  CC [M]  nvidia-uvm/uvm_host_test.o
+  CC [M]  nvidia-uvm/uvm_lock_test.o
+  CC [M]  nvidia-uvm/uvm_perf_utils_test.o
+  CC [M]  nvidia-uvm/uvm_kvmalloc_test.o
+  CC [M]  nvidia-uvm/uvm_pmm_test.o
+  CC [M]  nvidia-uvm/uvm_pmm_sysmem_test.o
+  CC [M]  nvidia-uvm/uvm_perf_events_test.o
+  CC [M]  nvidia-uvm/uvm_perf_module_test.o
+  CC [M]  nvidia-uvm/uvm_get_rm_ptes_test.o
+  CC [M]  nvidia-uvm/uvm_fault_buffer_flush_test.o
+  CC [M]  nvidia-uvm/uvm_peer_identity_mappings_test.o
+  CC [M]  nvidia-uvm/uvm_va_block_test.o
+  CC [M]  nvidia-uvm/uvm_range_group_tree_test.o
+  CC [M]  nvidia-uvm/uvm_thread_context_test.o
+  CC [M]  nvidia-uvm/uvm_rb_tree_test.o
+  CC [M]  nvidia-uvm/uvm_sec2_test.o
+  CC [M]  nvidia-uvm/uvm_test_file.o
+  LD [M]  nvidia-uvm.o
+  MODPOST Module.symvers
+  LD [M]  nvidia.ko
+  CC [M]  nvidia-uvm.mod.o
+  BTF [M] nvidia.ko
+  LD [M]  nvidia-uvm.ko
+  BTF [M] nvidia-uvm.ko
+make[3]: Leaving directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/kernel-open'
+make[2]: Leaving directory '/home/victoryang00/cxl'
+make[1]: Leaving directory '/tmp/cxlcc-p1-595.91.07.gSD3Em/driver/kernel-open'

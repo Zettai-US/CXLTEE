@@ -1,0 +1,61 @@
+{
+  "result": "P2_EMU_TEST_KERNEL_BUILD_BLOCKED",
+  "recorded_utc": "2026-10-10T15:21:00Z",
+  "evidence_root": "/root/tdx/guest-tools/image/cxlcc-p2-emu-kernel-20261010.Ri0I0G",
+  "scope": "User-approved separate emulation-only guest kernel with CONFIG_CXL_REGION_INVALIDATION_TEST=y; no TDX or physical devices",
+  "source_package": "linux-source-6.8.0_6.8.0-101.101_all.deb",
+  "source_url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-source-6.8.0_6.8.0-101.101_all.deb",
+  "source_sha256": "39c8272e693c496fff33cb01d74b90bb61ce7ba47559fafd39ebb3a46bbfa924",
+  "source_kernel_version": "6.8.12",
+  "planned_kernel_release": "6.8.12-cxlcc-p2-emu-test",
+  "compiler": "gcc-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0",
+  "configuration_basis": "x86_64_defconfig plus CXL/DAX, built-in boot drivers, embedded config and emulation-only local version",
+  "not_single_variable_comparison_with_generic_kernel": true,
+  "build": {
+    "exit_code": 2,
+    "bootable_image_produced": false,
+    "CONFIG_WERROR": true,
+    "original_ubuntu_generic_CONFIG_WERROR": false,
+    "original_config_verified_from": "Read-only extraction of /boot/config-6.8.0-101-generic from preceding stopped overlay",
+    "fatal_warnings": [
+      "security/security.c:793: lsm_key_alloc missing previous prototype",
+      "drivers/cpufreq/cpufreq.c:2947: array address always non-null",
+      "drivers/net/ethernet/realtek/r8169_main.c:5314: parentheses suggested around && within ||"
+    ],
+    "source_patched": false,
+    "warnings_suppressed": false,
+    "next_decision": "Use verified Ubuntu WERROR=n build policy or separately repair the source warnings; awaiting user direction"
+  },
+  "prepared_harness": {
+    "shell_syntax": "PASS",
+    "python_syntax": "PASS",
+    "vm_launch": "NOT_RUN",
+    "region_activation": "NOT_RUN",
+    "synthetic_cpu_mapping_tests": "NOT_RUN"
+  },
+  "prior_failure_preserved": "2026-10-10-p2-emulation-blocked.json",
+  "production_claims": {
+    "gpu_dma": "NOT_RUN",
+    "tdx_cxl_shared_memory": "NOT_RUN",
+    "fpga_crypto_or_isolation": "NOT_RUN",
+    "direct_path": "NOT_RUN",
+    "earlier_tdx_gpu_stability_failure": "UNRESOLVED"
+  },
+  "host": {
+    "kernel": "7.0.0-38-generic",
+    "boot_id": "bcff4692-7af5-444f-b566-2b09475e73ea",
+    "boot_unchanged": true,
+    "gpu_0000_8a_00_0_driver": "nvidia",
+    "fpga_0000_3b_00_0_driver": "unbound",
+    "host_software_or_bindings_changed": false,
+    "test_vm_left_running": false,
+    "build_left_running": false
+  },
+  "evidence_sha256": {
+    "build.log": "0525ee5ee11e50edad5c68470c43324c186b2218dc3844f7ff499ea8df4bc6cf",
+    "kernel.config": "f10313a03c28312edd689b302ecf77970376e4cbab3df56e27801d3681111c9c",
+    "build-kernel.sh": "5ed27729da3011b4c57966df09c9c7cd80ffd9278f4c4821475132b041aa9fd4",
+    "launch.sh": "759443b6cbf61135d931d8b2916388a61fa0eacf113728b1726c71718e35d9c4",
+    "test-dax.py": "fbb024f389af2bafc30d338897e358e39fb5c6fa12f368ea2e6075b50643c1e9"
+  }
+}

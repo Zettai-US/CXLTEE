@@ -1,0 +1,33 @@
+{
+  "observed_at_utc": "2026-10-10T13:08:49Z",
+  "status": "BLOCKED_GUEST_STALL",
+  "new_hardware_tests": "NOT_RUN",
+  "prior_positive_result_preserved": true,
+  "prior_positive_sha256": "bae69fffd3e83650baf443494095083a32135558eb45cf533bb08cccd55e2317",
+  "host_kernel": "7.0.0-38-generic",
+  "host_boot_id": "2b041ee5-3285-4181-bbf1-b472426fef56",
+  "qemu_pid": 174659,
+  "qemu_status": "running",
+  "guest_boot_id_last_verified": "f730d01a-ece1-4595-b5e6-2f4e4411c506",
+  "ssh_attempts": 2,
+  "ssh_result": "Both attempts timed out during banner exchange, exit status 255; no guest command executed.",
+  "first_serial_soft_lockup_guest_seconds": 2546.752079,
+  "first_serial_rcu_stall_guest_seconds": 2553.034323,
+  "serial_observations": [
+    "Repeated CPU 1 soft lockups naming kworker/1:1:79",
+    "Repeated CPU 3 soft lockups naming unattended-upgr:1644",
+    "CPU 4 RCU stall and possible timer handling issue; NMI backtrace unavailable",
+    "systemd and sa1 tasks subsequently reported blocked"
+  ],
+  "root_cause": "UNDETERMINED; task names do not establish causation or attribute the stall to P1, NVIDIA, unattended upgrades, or TDX.",
+  "current_gpu_cc_and_loaded_build_ids": "UNVERIFIED because guest SSH is unavailable; prior ON/Ready and signed build IDs are historical evidence only.",
+  "gpu_host_bdf": "0000:8a:00.0",
+  "gpu_host_driver": "vfio-pci",
+  "gpu_iommu_group": 34,
+  "unsafe_interrupts": false,
+  "unsafe_noiommu_mode": false,
+  "resets_or_recovery_actions": "NONE; guest and original disk remain running and untouched",
+  "evidence_root": "/root/tdx/guest-tools/image/cxlcc-p1-followup-20261010.7i6r3R",
+  "serial_snapshot_sha256": "859816d8acb04315b2d6d0a69dd468fa7587a6dbf5346a8dabacc1735d12cd58",
+  "next_step_requires_approval": "Stop only the stalled disposable TD, preserve its disk and logs, inspect guest disk logs offline if needed, and launch a fresh test TD with new admission. Recovery is not a root-cause fix."
+}

@@ -1,0 +1,29 @@
+{
+  "platform": {
+    "kernel": "6.18.0-rc5",
+    "gpus": [
+      {
+        "name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "driver": "595.91.07",
+        "uuid": "GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174"
+      }
+    ],
+    "cc_state": "OFF",
+    "ready": "Not Ready",
+    "tdx_guest": false,
+    "builtin_tests": "0",
+    "p1_enabled": null,
+    "query_errors": []
+  },
+  "blockers": [
+    "GPU CC state must be ON (DevTools is not admitted)",
+    "GPU CC ready state must be Ready",
+    "this process must run inside a TDX guest",
+    "UVM built-in test entry points are disabled",
+    "patched UVM P1 test is absent or disabled"
+  ],
+  "hardware_test": "NOT_RUN",
+  "placement": "ordinary-shared-DMA",
+  "p5_receipt": "NOT_IMPLEMENTED",
+  "status": "BLOCKED"
+}

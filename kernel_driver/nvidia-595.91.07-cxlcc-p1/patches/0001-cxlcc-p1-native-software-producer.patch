@@ -1,0 +1,790 @@
+diff --git a/kernel-open/common/inc/nv_uvm_interface.h b/kernel-open/common/inc/nv_uvm_interface.h
+index f119cc2..4354ee7 100644
+--- a/kernel-open/common/inc/nv_uvm_interface.h
++++ b/kernel-open/common/inc/nv_uvm_interface.h
+@@ -1744,6 +1744,17 @@ Arguments:
+                               - The size of the data is 0 bytes.
+                               - The encryptIv has already been used.
+ */
++/* CXLCC P1: TD-private buffers; consumes the latest reserved H2D IV and charges
++ * native accounting once only when the caller's live pool enables key rotation.
++ * logEncryption is that trusted pool capability, never a userspace option.
++ * Caller holds the CSL context lock and channel lease.
++ * Output sizes are exactly 32 key bytes and 12 effective-IV bytes; AAD is empty.
++ * Experimental, kernel-only, and usable only inside a TDX guest.
++ */
++NV_STATUS nvUvmInterfaceCxlccPrepareH2d(UvmCslContext *context, NvU32 size,
++                                       UvmCslIv *iv, NvU8 *key, NvU8 *effectiveIv,
++                                       NvBool logEncryption);
++
+ NV_STATUS nvUvmInterfaceCslEncrypt(UvmCslContext *uvmCslContext,
+                                    NvU32 bufferSize,
+                                    NvU8 const *inputBuffer,
+diff --git a/kernel-open/common/inc/rm-gpu-ops.h b/kernel-open/common/inc/rm-gpu-ops.h
+index cacf1e7..f70d54b 100644
+--- a/kernel-open/common/inc/rm-gpu-ops.h
++++ b/kernel-open/common/inc/rm-gpu-ops.h
+@@ -111,6 +111,7 @@ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_context_init(nvidia_stack_t *, struct ccs
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_context_clear(nvidia_stack_t *, struct ccslContext_t *);
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_rotate_key(nvidia_stack_t *, UvmCslContext *[], NvU32);
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_rotate_iv(nvidia_stack_t *, struct ccslContext_t *, NvU8);
++NV_STATUS  NV_API_CALL rm_gpu_ops_cxlcc_prepare_h2d(nvidia_stack_t *, struct ccslContext_t *, NvU32, NvU8 *, NvU8 *, NvU8 *, NvBool);
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_encrypt(nvidia_stack_t *, struct ccslContext_t *, NvU32, NvU8 const *, NvU8 *, NvU8 *);
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_encrypt_with_iv(nvidia_stack_t *, struct ccslContext_t *, NvU32, NvU8 const *, NvU8*, NvU8 *, NvU8 *);
+ NV_STATUS  NV_API_CALL rm_gpu_ops_ccsl_decrypt(nvidia_stack_t *, struct ccslContext_t *, NvU32, NvU8 const *, NvU8 const *, NvU32, NvU8 *, NvU8 const *, NvU32, NvU8 const *);
+diff --git a/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild b/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
+index fd4d5c2..85cdb48 100644
+--- a/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
++++ b/kernel-open/nvidia-uvm/nvidia-uvm-sources.Kbuild
+@@ -97,6 +97,7 @@ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_tracker_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_push_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_channel_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_ce_test.c
++NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_cxlcc_p1.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_host_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_lock_test.c
+ NVIDIA_UVM_SOURCES += nvidia-uvm/uvm_perf_utils_test.c
+diff --git a/kernel-open/nvidia-uvm/uvm_conf_computing.c b/kernel-open/nvidia-uvm/uvm_conf_computing.c
+index c0177a3..84fb093 100644
+--- a/kernel-open/nvidia-uvm/uvm_conf_computing.c
++++ b/kernel-open/nvidia-uvm/uvm_conf_computing.c
+@@ -468,6 +468,41 @@ void uvm_conf_computing_acquire_encryption_iv(uvm_channel_t *channel, UvmCslIv *
+     UVM_ASSERT(status == NV_OK);
+ }
+ 
++/* P1 only. The native push reservation excludes rotation until end_push.
++ * The short context mutex is released before the alternative producer runs.
++ */
++NV_STATUS uvm_conf_computing_cxlcc_reserve(uvm_channel_t *channel, NvU8 key[32],
++                                          NvU8 nonce[12], NvBool *reserved)
++{
++    NV_STATUS status;
++    UvmCslIv iv = {0};
++    uvm_channel_pool_t *pool = channel->pool;
++    NvBool log_encryption;
++
++    *reserved = NV_FALSE;
++    memset(key, 0, 32);
++    memset(nonce, 0, 12);
++    if (!g_uvm_global.conf_computing_enabled || !uvm_channel_is_ce(channel) ||
++        uvm_channel_is_wlc(channel) || uvm_channel_is_lcic(channel) ||
++        !uvm_channel_is_locked_for_push(channel))
++        return NV_ERR_NOT_SUPPORTED;
++
++    // Match native CPU encryption: Blackwell kernel pools need not rotate keys.
++    // Channel ownership keeps the capability/key scope stable across this call.
++    log_encryption = uvm_conf_computing_is_key_rotation_enabled_in_pool(pool);
++    uvm_mutex_lock(&channel->csl.ctx_lock);
++    status = nvUvmInterfaceCslIncrementIv(&channel->csl.ctx, UVM_CSL_OPERATION_ENCRYPT, 1, &iv);
++    if (status == NV_OK) {
++        *reserved = NV_TRUE;
++        status = nvUvmInterfaceCxlccPrepareH2d(&channel->csl.ctx, 4096, &iv, key, nonce, log_encryption);
++        if (status == NV_OK && log_encryption && !key_rotation_is_notifier_driven())
++            atomic64_add(4096, &pool->conf_computing.key_rotation.decrypted);
++    }
++    memzero_explicit(&iv, sizeof(iv));
++    uvm_mutex_unlock(&channel->csl.ctx_lock);
++    return status;
++}
++
+ void uvm_conf_computing_cpu_encrypt(uvm_channel_t *channel,
+                                     void *dst_cipher,
+                                     const void *src_plain,
+diff --git a/kernel-open/nvidia-uvm/uvm_conf_computing.h b/kernel-open/nvidia-uvm/uvm_conf_computing.h
+index 45ae81d..14ebb5f 100644
+--- a/kernel-open/nvidia-uvm/uvm_conf_computing.h
++++ b/kernel-open/nvidia-uvm/uvm_conf_computing.h
+@@ -155,6 +155,9 @@ void uvm_conf_computing_log_gpu_encryption(uvm_channel_t *channel, size_t size,
+ // Acquires next CPU encryption IV and returns it.
+ void uvm_conf_computing_acquire_encryption_iv(uvm_channel_t *channel, UvmCslIv *iv);
+ 
++NV_STATUS uvm_conf_computing_cxlcc_reserve(uvm_channel_t *channel, NvU8 key[32],
++                                          NvU8 nonce[12], NvBool *reserved);
++
+ // CPU side encryption helper with explicit IV, which is obtained from
+ // uvm_conf_computing_acquire_encryption_iv. Without an explicit IV
+ // the function uses the next IV in order. Encrypts data in src_plain and
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c b/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
+new file mode 100644
+index 0000000..c599d7b
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_p1.c
+@@ -0,0 +1,306 @@
++// SPDX-License-Identifier: MIT
++// Experimental P1 producer: one 4 KiB native H2D data record on shared DMA RAM.
++// No FPGA delegation, CXL mapping, object publication, or P5 GPU receipt here.
++#include "uvm_channel.h"
++#include "uvm_conf_computing.h"
++#include "uvm_global.h"
++#include "uvm_gpu.h"
++#include "uvm_hal.h"
++#include "uvm_mem.h"
++#include "uvm_push.h"
++#include "uvm_test.h"
++#include "uvm_tracker.h"
++#include "uvm_va_space.h"
++#include "uvm_cxlcc_p1_lease.h"
++#include <crypto/aead.h>
++#include <linux/capability.h>
++#include <linux/delay.h>
++#include <linux/jiffies.h>
++#include <linux/random.h>
++#include <linux/scatterlist.h>
++#ifdef CONFIG_X86_64
++#include <asm/cpufeature.h>
++#endif
++
++#define P1_SIZE 4096
++static bool uvm_cxlcc_p1_enable;
++module_param(uvm_cxlcc_p1_enable, bool, 0444);
++MODULE_PARM_DESC(uvm_cxlcc_p1_enable, "Enable experimental TDX-only CXLCC P1 test (default: false)");
++static DEFINE_MUTEX(p1_mutex);
++static cxlcc_p1_lease_t p1_lease;
++
++typedef struct {
++    uvm_gpu_t *gpu;
++    uvm_mem_t *cipher, *tag, *destination, *return_cipher, *return_tag;
++    uvm_tracker_t tracker;
++} p1_buffers_t;
++
++/* On uncertainty, retain mappings, GPU reference AND module reference until
++ * reboot. A native fatal error alone is not proof that DMA has stopped.
++ */
++static p1_buffers_t *p1_quarantine;
++
++static NV_STATUS p1_shared_alloc(uvm_gpu_t *gpu, uvm_mem_t **mem)
++{
++    NV_STATUS status = uvm_mem_alloc_sysmem_dma(P1_SIZE, gpu, NULL, mem);
++    if (status == NV_OK)
++        status = uvm_mem_map_cpu_kernel(*mem);
++    if (status == NV_OK)
++        status = uvm_mem_map_gpu_kernel(*mem, gpu);
++    return status;
++}
++
++static void p1_buffers_free(p1_buffers_t *b)
++{
++    uvm_tracker_deinit(&b->tracker);
++    uvm_mem_free(b->return_tag);
++    uvm_mem_free(b->return_cipher);
++    uvm_mem_free(b->destination);
++    uvm_mem_free(b->tag);
++    uvm_mem_free(b->cipher);
++    kfree(b);
++}
++
++static NV_STATUS p1_wait(uvm_tracker_t *tracker)
++{
++    unsigned long deadline = jiffies + msecs_to_jiffies(10000);
++    while (!uvm_tracker_is_completed(tracker)) {
++        NV_STATUS status = uvm_tracker_check_errors(tracker);
++        if (status != NV_OK)
++            return status;
++        if (time_after_eq(jiffies, deadline))
++            return NV_ERR_TIMEOUT;
++        msleep(1);
++    }
++    return uvm_tracker_check_errors(tracker);
++}
++
++static NV_STATUS p1_transfer(uvm_gpu_t *gpu, cxlcc_p1_lease_t *lease)
++{
++    p1_buffers_t *b = NULL;
++    struct crypto_aead *tfm = NULL;
++    struct aead_request *req = NULL;
++    struct scatterlist src, dst;
++    NvU8 *plain = NULL, *cipher = NULL, *returned = NULL;
++    NvU8 key[32] = {0}, nonce[12] = {0};
++    UvmCslIv return_iv = {0};
++    NvBool reserved = NV_FALSE;
++    NvU32 generation, return_generation;
++    uvm_push_t push;
++    bool push_open = false;
++    NV_STATUS status = NV_ERR_NO_MEMORY;
++
++    b = kzalloc(sizeof(*b), GFP_KERNEL);
++    if (b == NULL)
++        return status;
++    b->gpu = gpu;
++    uvm_tracker_init(&b->tracker);
++    plain = kmalloc(P1_SIZE, GFP_KERNEL);
++    cipher = kmalloc(P1_SIZE + 16, GFP_KERNEL);
++    returned = kmalloc(P1_SIZE, GFP_KERNEL);
++    if (!plain || !cipher || !returned)
++        goto out;
++    get_random_bytes(plain, P1_SIZE);
++
++    /* Exclude asynchronous algorithms; allocate before the native reservation.
++     * These ordinary kernel allocations stay TD-private. Only final ciphertext
++     * and tags are copied to DMA/shared pages.
++     */
++    tfm = crypto_alloc_aead("gcm(aes)", 0, CRYPTO_ALG_ASYNC);
++    if (IS_ERR(tfm)) {
++        tfm = NULL;
++        status = NV_ERR_NOT_SUPPORTED;
++        goto out;
++    }
++    if (crypto_aead_ivsize(tfm) != 12 || crypto_aead_setauthsize(tfm, 16)) {
++        status = NV_ERR_NOT_SUPPORTED;
++        goto out;
++    }
++    req = aead_request_alloc(tfm, GFP_KERNEL);
++    if (!req)
++        goto out;
++
++    status = p1_shared_alloc(gpu, &b->cipher);
++    if (status != NV_OK) goto out;
++    status = p1_shared_alloc(gpu, &b->tag);
++    if (status != NV_OK) goto out;
++    status = p1_shared_alloc(gpu, &b->return_cipher);
++    if (status != NV_OK) goto out;
++    status = p1_shared_alloc(gpu, &b->return_tag);
++    if (status != NV_OK) goto out;
++    status = uvm_mem_alloc_vidmem(P1_SIZE, gpu, &b->destination);
++    if (status != NV_OK) goto out;
++    status = uvm_mem_map_gpu_kernel(b->destination, gpu);
++    if (status != NV_OK) goto out;
++    lease->stage = CXLCC_P1_ALLOCATED;
++
++    status = uvm_push_begin(gpu->channel_manager, UVM_CHANNEL_TYPE_CPU_TO_GPU,
++                           &push, "CXLCC P1 H2D record");
++    if (status != NV_OK) goto out;
++    push_open = true;
++    generation = uvm_channel_pool_key_version(push.channel->pool);
++    lease->stage = CXLCC_P1_RESERVED;
++    status = uvm_conf_computing_cxlcc_reserve(push.channel, key, nonce, &reserved);
++    lease->reservations = reserved ? 1 : 0;
++    if (status != NV_OK) goto out;
++    if (lease->fault == 3)
++        nonce[0] ^= 1;
++    if (crypto_aead_setkey(tfm, key, sizeof(key))) {
++        status = NV_ERR_GENERIC;
++        goto out;
++    }
++    memzero_explicit(key, sizeof(key));
++    sg_init_one(&src, plain, P1_SIZE);
++    sg_init_one(&dst, cipher, P1_SIZE + 16);
++    aead_request_set_callback(req, 0, NULL, NULL);
++    aead_request_set_ad(req, 0); // Exact AAD of nvGpuOpsCcslEncryptWithIv.
++    aead_request_set_crypt(req, &src, &dst, P1_SIZE, nonce);
++    if (crypto_aead_encrypt(req)) {
++        status = NV_ERR_GENERIC;
++        goto out;
++    }
++    memzero_explicit(nonce, sizeof(nonce));
++    if (generation != uvm_channel_pool_key_version(push.channel->pool)) {
++        status = NV_ERR_INVALID_STATE;
++        goto out;
++    }
++    if (lease->fault == 1) cipher[0] ^= 1;
++    if (lease->fault == 2) cipher[P1_SIZE] ^= 1;
++    memcpy(uvm_mem_get_cpu_addr_kernel(b->cipher), cipher, P1_SIZE);
++    memcpy(uvm_mem_get_cpu_addr_kernel(b->tag), cipher + P1_SIZE, 16);
++    lease->stage = CXLCC_P1_PRODUCED;
++    mb();
++    gpu->parent->ce_hal->decrypt(&push,
++        uvm_mem_gpu_address_virtual_kernel(b->destination, gpu),
++        uvm_mem_gpu_address_virtual_kernel(b->cipher, gpu), P1_SIZE,
++        uvm_mem_gpu_address_virtual_kernel(b->tag, gpu));
++    lease->stage = CXLCC_P1_SUBMITTED;
++    lease->submissions = 1;
++    uvm_push_end(&push);
++    push_open = false;
++    status = uvm_tracker_add_push(&b->tracker, &push);
++    if (status != NV_OK) goto out;
++
++    /* Native GPU-side dependency orders the authenticated baseline readback.
++     * Fresh random expected bytes stay private; no host completion flag alone
++     * can make this test report verified. This is not the P5 GPU HMAC receipt.
++     */
++    status = uvm_push_begin_acquire(gpu->channel_manager, UVM_CHANNEL_TYPE_GPU_TO_CPU,
++                                    &b->tracker, &push, "CXLCC P1 protected readback");
++    if (status != NV_OK) goto out;
++    push_open = true;
++    uvm_conf_computing_log_gpu_encryption(push.channel, P1_SIZE, &return_iv);
++    return_generation = uvm_channel_pool_key_version(push.channel->pool);
++    gpu->parent->ce_hal->encrypt(&push,
++        uvm_mem_gpu_address_virtual_kernel(b->return_cipher, gpu),
++        uvm_mem_gpu_address_virtual_kernel(b->destination, gpu), P1_SIZE,
++        uvm_mem_gpu_address_virtual_kernel(b->return_tag, gpu));
++    uvm_push_end(&push);
++    push_open = false;
++    status = uvm_tracker_add_push(&b->tracker, &push);
++    if (status != NV_OK) goto out;
++    status = p1_wait(&b->tracker);
++    if (status != NV_OK) goto out;
++    status = uvm_conf_computing_cpu_decrypt(push.channel, returned,
++        uvm_mem_get_cpu_addr_kernel(b->return_cipher), &return_iv, return_generation,
++        P1_SIZE, uvm_mem_get_cpu_addr_kernel(b->return_tag));
++    if (status != NV_OK) goto out;
++    if (memcmp(returned, plain, P1_SIZE) || lease->fault) {
++        status = NV_ERR_INVALID_STATE;
++        goto out;
++    }
++    lease->stage = CXLCC_P1_VERIFIED;
++    lease->verified = 1;
++
++out:
++    memzero_explicit(key, sizeof(key));
++    memzero_explicit(nonce, sizeof(nonce));
++    memzero_explicit(&return_iv, sizeof(return_iv));
++    aead_request_free(req);
++    if (tfm) crypto_free_aead(tfm);
++    kfree_sensitive(returned);
++    kfree_sensitive(cipher);
++    kfree_sensitive(plain);
++    if (push_open)
++        uvm_push_end(&push); // Release native reservation without a data retry.
++    if (status != NV_OK && lease->stage >= CXLCC_P1_RESERVED) {
++        lease->stage = CXLCC_P1_QUARANTINED;
++        p1_quarantine = b;
++        __module_get(THIS_MODULE);
++        uvm_global_set_fatal_error(status);
++    }
++    else {
++        p1_buffers_free(b);
++    }
++    return status;
++}
++
++NV_STATUS uvm_test_cxlcc_p1(UVM_TEST_CXLCC_P1_PARAMS *params, struct file *filp)
++{
++    uvm_gpu_t *gpu = NULL;
++    NV_STATUS status;
++    int action;
++    (void)filp;
++    params->verified = params->stage = params->reservations = params->submissions = 0;
++    if (!capable(CAP_SYS_ADMIN) || !uvm_enable_builtin_tests || !uvm_cxlcc_p1_enable ||
++        !g_uvm_global.conf_computing_enabled)
++        return NV_ERR_NOT_SUPPORTED;
++#if defined(CONFIG_X86_64) && defined(X86_FEATURE_TDX_GUEST)
++    if (!boot_cpu_has(X86_FEATURE_TDX_GUEST))
++        return NV_ERR_NOT_SUPPORTED;
++#else
++    return NV_ERR_NOT_SUPPORTED;
++#endif
++    if (!mutex_trylock(&p1_mutex))
++        return NV_ERR_BUSY_RETRY;
++    action = cxlcc_p1_begin(&p1_lease, (NvU8 *)&params->gpu_uuid, params->request_id, params->fault);
++    if (action == CXLCC_P1_REJECT) {
++        status = NV_ERR_INVALID_STATE;
++        goto out;
++    }
++    if (action == CXLCC_P1_REPLAY) {
++        status = p1_lease.status;
++        goto result;
++    }
++    /* Cached results remain readable after a native fatal error. New work
++     * never bypasses the global gate, even when this scope was not its cause.
++     */
++    status = uvm_global_get_status();
++    if (status != NV_OK) {
++        p1_lease.poisoned = NV_TRUE;
++        cxlcc_p1_finish(&p1_lease, status);
++        goto result;
++    }
++    uvm_mutex_lock(&g_uvm_global.global_lock);
++    gpu = uvm_gpu_get_by_uuid(&params->gpu_uuid);
++    if (gpu) uvm_gpu_retain(gpu);
++    uvm_mutex_unlock(&g_uvm_global.global_lock);
++    status = gpu ? p1_transfer(gpu, &p1_lease) : NV_ERR_INVALID_DEVICE;
++    cxlcc_p1_finish(&p1_lease, status);
++    status = p1_lease.status;
++    if (gpu && !p1_quarantine) uvm_gpu_release(gpu);
++result:
++    params->verified = p1_lease.verified;
++    params->stage = p1_lease.stage;
++    params->reservations = p1_lease.reservations;
++    params->submissions = p1_lease.submissions;
++out:
++    mutex_unlock(&p1_mutex);
++    return status;
++}
++
++long uvm_cxlcc_p1_ioctl(struct file *filp, unsigned long arg)
++{
++    UVM_TEST_CXLCC_P1_PARAMS params;
++    BUILD_BUG_ON(sizeof(params) != 48);
++    if (copy_from_user(&params, (void __user *)arg, sizeof(params)))
++        return -EFAULT;
++    params.verified = params.stage = params.reservations = params.submissions = 0;
++    if (!uvm_fd_va_space(filp))
++        params.rmStatus = NV_ERR_ILLEGAL_ACTION;
++    else
++        params.rmStatus = uvm_test_cxlcc_p1(&params, filp);
++    if (copy_to_user((void __user *)arg, &params, sizeof(params)))
++        return -EFAULT;
++    return 0;
++}
+diff --git a/kernel-open/nvidia-uvm/uvm_cxlcc_p1_lease.h b/kernel-open/nvidia-uvm/uvm_cxlcc_p1_lease.h
+new file mode 100644
+index 0000000..fc8e4e4
+--- /dev/null
++++ b/kernel-open/nvidia-uvm/uvm_cxlcc_p1_lease.h
+@@ -0,0 +1,64 @@
++/* SPDX-License-Identifier: MIT
++ * Trusted, in-kernel ledger for the bounded P1 experiment. Serialize callers.
++ */
++#ifndef UVM_CXLCC_P1_LEASE_H
++#define UVM_CXLCC_P1_LEASE_H
++
++enum { CXLCC_P1_NEW, CXLCC_P1_REPLAY, CXLCC_P1_REJECT };
++enum { CXLCC_P1_NEW_STAGE, CXLCC_P1_ALLOCATED, CXLCC_P1_RESERVED,
++       CXLCC_P1_PRODUCED, CXLCC_P1_SUBMITTED, CXLCC_P1_VERIFIED,
++       CXLCC_P1_QUARANTINED };
++
++typedef struct {
++    NvBool seen, poisoned, running;
++    NvU8 gpu[16];
++    NvU64 request_id;
++    NvU32 fault, stage, verified, reservations, submissions;
++    NV_STATUS status;
++} cxlcc_p1_lease_t;
++
++static inline int cxlcc_p1_begin(cxlcc_p1_lease_t *lease, const NvU8 gpu[16],
++                                NvU64 request_id, NvU32 fault)
++{
++    if (!request_id || fault > 3 || lease->running)
++        return CXLCC_P1_REJECT;
++    if (lease->seen) {
++        if (memcmp(lease->gpu, gpu, 16) != 0)
++            return CXLCC_P1_REJECT;
++        if (request_id == lease->request_id) {
++            if (fault == lease->fault)
++                return CXLCC_P1_REPLAY;
++            lease->poisoned = NV_TRUE;
++            lease->verified = 0;
++            lease->status = NV_ERR_INVALID_STATE;
++            return CXLCC_P1_REJECT;
++        }
++        if (request_id < lease->request_id)
++            return CXLCC_P1_REJECT;
++    }
++    if (lease->poisoned)
++        return CXLCC_P1_REJECT;
++    memset(lease, 0, sizeof(*lease));
++    memcpy(lease->gpu, gpu, 16);
++    lease->seen = lease->running = NV_TRUE;
++    lease->request_id = request_id;
++    lease->fault = fault;
++    lease->status = NV_ERR_BUSY_RETRY;
++    return CXLCC_P1_NEW;
++}
++
++static inline void cxlcc_p1_finish(cxlcc_p1_lease_t *lease, NV_STATUS status)
++{
++    if (status == NV_OK && (lease->stage != CXLCC_P1_VERIFIED ||
++                           lease->verified != 1 || lease->reservations != 1 ||
++                           lease->submissions != 1))
++        status = NV_ERR_INVALID_STATE;
++    lease->running = NV_FALSE;
++    lease->status = status;
++    if (status != NV_OK) {
++        lease->verified = 0;
++        if (lease->stage >= CXLCC_P1_RESERVED)
++            lease->poisoned = NV_TRUE;
++    }
++}
++#endif
+diff --git a/kernel-open/nvidia-uvm/uvm_test.c b/kernel-open/nvidia-uvm/uvm_test.c
+index 26ca35c..723d060 100644
+--- a/kernel-open/nvidia-uvm/uvm_test.c
++++ b/kernel-open/nvidia-uvm/uvm_test.c
+@@ -248,6 +248,8 @@ long uvm_test_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 
+     switch (cmd)
+     {
++        case UVM_TEST_CXLCC_P1:
++            return uvm_cxlcc_p1_ioctl(filp, arg);
+         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_TEST_GET_GPU_REF_COUNT,            uvm_test_get_gpu_ref_count);
+         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_TEST_RNG_SANITY,                   uvm_test_rng_sanity);
+         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_TEST_RANGE_TREE_DIRECTED,          uvm_test_range_tree_directed);
+diff --git a/kernel-open/nvidia-uvm/uvm_test.h b/kernel-open/nvidia-uvm/uvm_test.h
+index 0475271..54366c9 100644
+--- a/kernel-open/nvidia-uvm/uvm_test.h
++++ b/kernel-open/nvidia-uvm/uvm_test.h
+@@ -116,6 +116,8 @@ NV_STATUS uvm_test_push_sanity(UVM_TEST_PUSH_SANITY_PARAMS *params, struct file
+ NV_STATUS uvm_test_channel_sanity(UVM_TEST_CHANNEL_SANITY_PARAMS *params, struct file *filp);
+ NV_STATUS uvm_test_channel_stress(UVM_TEST_CHANNEL_STRESS_PARAMS *params, struct file *filp);
+ 
++NV_STATUS uvm_test_cxlcc_p1(UVM_TEST_CXLCC_P1_PARAMS *params, struct file *filp);
++long uvm_cxlcc_p1_ioctl(struct file *filp, unsigned long arg);
+ NV_STATUS uvm_test_ce_sanity(UVM_TEST_CE_SANITY_PARAMS *params, struct file *filp);
+ NV_STATUS uvm_test_host_sanity(UVM_TEST_HOST_SANITY_PARAMS *params, struct file *filp);
+ 
+diff --git a/kernel-open/nvidia-uvm/uvm_test_ioctl.h b/kernel-open/nvidia-uvm/uvm_test_ioctl.h
+index f2938f6..d34c9a1 100644
+--- a/kernel-open/nvidia-uvm/uvm_test_ioctl.h
++++ b/kernel-open/nvidia-uvm/uvm_test_ioctl.h
+@@ -35,6 +35,20 @@ extern "C" {
+ // Offset the test ioctl to leave space for the api ones
+ #define UVM_TEST_IOCTL_BASE(i)                          UVM_IOCTL_BASE(200 + i)
+ 
++/* Project-local ABI for the P1 experiment; never returns keys or plaintext. */
++#define UVM_TEST_CXLCC_P1                                UVM_TEST_IOCTL_BASE(115)
++typedef struct
++{
++    NvProcessorUuid gpu_uuid;
++    NvU64 request_id NV_ALIGN_BYTES(8);
++    NvU32 fault;             // 0: valid, 1: ciphertext bit, 2: tag bit, 3: nonce bit
++    NvU32 verified;          // Out: 1 only after authenticated native D2H comparison
++    NvU32 stage;             // Out: trusted lease stage
++    NvU32 reservations;      // Out: successful H2D data IV reservations
++    NvU32 submissions;       // Out: H2D data submissions
++    NV_STATUS rmStatus;
++} UVM_TEST_CXLCC_P1_PARAMS;
++
+ #define UVM_TEST_GET_GPU_REF_COUNT                       UVM_TEST_IOCTL_BASE(0)
+ typedef struct
+ {
+diff --git a/kernel-open/nvidia/nv_gpu_ops.h b/kernel-open/nvidia/nv_gpu_ops.h
+index f4e36e4..eca3c8b 100644
+--- a/kernel-open/nvidia/nv_gpu_ops.h
++++ b/kernel-open/nvidia/nv_gpu_ops.h
+@@ -313,6 +313,9 @@ NV_STATUS nvGpuOpsTogglePrefetchFaults(gpuFaultInfo *pFaultInfo,
+ void nvGpuOpsReportFatalError(NV_STATUS error);
+ 
+ // Interface used for CCSL
++NV_STATUS nvGpuOpsCxlccPrepareH2d(struct ccslContext_t *ctx, NvU32 bufferSize,
++                                  NvU8 *encryptIv, NvU8 *key, NvU8 *effectiveIv,
++                                  NvBool logEncryption);
+ NV_STATUS nvGpuOpsCcslContextInit(struct ccslContext_t **ctx,
+                                   gpuChannelHandle channel);
+ NV_STATUS nvGpuOpsCcslContextClear(struct ccslContext_t *ctx);
+diff --git a/kernel-open/nvidia/nv_uvm_interface.c b/kernel-open/nvidia/nv_uvm_interface.c
+index b008a84..538edff 100644
+--- a/kernel-open/nvidia/nv_uvm_interface.c
++++ b/kernel-open/nvidia/nv_uvm_interface.c
+@@ -31,6 +31,9 @@
+ 
+ #include "os-interface.h"
+ #include "nv-linux.h"
++#ifdef CONFIG_X86_64
++#include <asm/cpufeature.h>
++#endif
+ 
+ #if defined(NV_UVM_ENABLE)
+ 
+@@ -1650,6 +1653,54 @@ NV_STATUS nvUvmInterfaceCslRotateIv(UvmCslContext *uvmCslContext,
+ }
+ EXPORT_SYMBOL(nvUvmInterfaceCslRotateIv);
+ 
++NV_STATUS nvUvmInterfaceCxlccPrepareH2d(UvmCslContext *context, NvU32 size,
++                                       UvmCslIv *iv, NvU8 *key, NvU8 *effectiveIv,
++                                       NvBool logEncryption)
++{
++    if (key != NULL)
++        memset(key, 0, 32);
++    if (effectiveIv != NULL)
++        memset(effectiveIv, 0, 12);
++#if defined(CONFIG_X86_64) && defined(X86_FEATURE_TDX_GUEST)
++    if (!boot_cpu_has(X86_FEATURE_TDX_GUEST)) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:tdx\n");
++        return NV_ERR_NOT_SUPPORTED;
++    }
++#else
++    nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:tdx_build\n");
++    return NV_ERR_NOT_SUPPORTED;
++#endif
++    // Fixed labels only, in the original short-circuit order.
++    if (context == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:context\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (context->ctx == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:csl_context\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    // Native non-altstack builds intentionally keep this pointer NULL.
++    if (rm_is_altstack_in_use() && context->nvidia_stack == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:stack\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (iv == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:iv\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (key == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:key\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (effectiveIv == NULL) {
++        nv_printf(NV_DBG_ERRORS, "CXLCC_P1_REJECT wrapper:nonce\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    return rm_gpu_ops_cxlcc_prepare_h2d(context->nvidia_stack, context->ctx, size,
++                                      (NvU8 *)iv, key, effectiveIv, logEncryption);
++}
++EXPORT_SYMBOL(nvUvmInterfaceCxlccPrepareH2d);
++
+ NV_STATUS nvUvmInterfaceCslEncrypt(UvmCslContext *uvmCslContext,
+                                    NvU32 bufferSize,
+                                    NvU8 const *inputBuffer,
+diff --git a/src/nvidia/arch/nvalloc/unix/src/rm-gpu-ops.c b/src/nvidia/arch/nvalloc/unix/src/rm-gpu-ops.c
+index 688b4c5..b19f90f 100644
+--- a/src/nvidia/arch/nvalloc/unix/src/rm-gpu-ops.c
++++ b/src/nvidia/arch/nvalloc/unix/src/rm-gpu-ops.c
+@@ -972,6 +972,22 @@ NV_STATUS NV_API_CALL rm_gpu_ops_ccsl_rotate_iv(nvidia_stack_t *sp,
+     return rmStatus;
+ }
+ 
++NV_STATUS NV_API_CALL rm_gpu_ops_cxlcc_prepare_h2d(nvidia_stack_t *sp,
++                                                 struct ccslContext_t *ctx,
++                                                 NvU32 bufferSize,
++                                                 NvU8 *encryptIv,
++                                                 NvU8 *key,
++                                                 NvU8 *effectiveIv,
++                                                 NvBool logEncryption)
++{
++    NV_STATUS status;
++    void *fp;
++    NV_ENTER_RM_RUNTIME(sp,fp);
++    status = nvGpuOpsCxlccPrepareH2d(ctx, bufferSize, encryptIv, key, effectiveIv, logEncryption);
++    NV_EXIT_RM_RUNTIME(sp,fp);
++    return status;
++}
++
+ NV_STATUS NV_API_CALL rm_gpu_ops_ccsl_encrypt_with_iv(nvidia_stack_t *sp,
+                                                       struct ccslContext_t *ctx,
+                                                       NvU32 bufferSize,
+diff --git a/src/nvidia/exports_link_command.txt b/src/nvidia/exports_link_command.txt
+index 03530a6..0a1419f 100644
+--- a/src/nvidia/exports_link_command.txt
++++ b/src/nvidia/exports_link_command.txt
+@@ -132,6 +132,7 @@
+ --undefined=rm_gpu_ops_report_fatal_error
+ --undefined=rm_gpu_ops_ccsl_sign
+ --undefined=rm_gpu_ops_ccsl_encrypt
++--undefined=rm_gpu_ops_cxlcc_prepare_h2d
+ --undefined=rm_gpu_ops_ccsl_encrypt_with_iv
+ --undefined=rm_gpu_ops_ccsl_context_init
+ --undefined=rm_gpu_ops_ccsl_context_clear
+diff --git a/src/nvidia/inc/kernel/rmapi/nv_gpu_ops.h b/src/nvidia/inc/kernel/rmapi/nv_gpu_ops.h
+index 118d29d..2dbb7b5 100644
+--- a/src/nvidia/inc/kernel/rmapi/nv_gpu_ops.h
++++ b/src/nvidia/inc/kernel/rmapi/nv_gpu_ops.h
+@@ -307,6 +307,9 @@ NV_STATUS nvGpuOpsTogglePrefetchFaults(gpuFaultInfo *pFaultInfo,
+ void nvGpuOpsReportFatalError(NV_STATUS error);
+ 
+ // Interface used for CCSL
++NV_STATUS nvGpuOpsCxlccPrepareH2d(struct ccslContext_t *ctx, NvU32 bufferSize,
++                                  NvU8 *encryptIv, NvU8 *key, NvU8 *effectiveIv,
++                                  NvBool logEncryption);
+ NV_STATUS nvGpuOpsCcslContextInit(struct ccslContext_t **ctx,
+                                   gpuChannelHandle channel);
+ NV_STATUS nvGpuOpsCcslContextClear(struct ccslContext_t *ctx);
+diff --git a/src/nvidia/src/kernel/rmapi/nv_gpu_ops.c b/src/nvidia/src/kernel/rmapi/nv_gpu_ops.c
+index 5a34759..f696ad1 100644
+--- a/src/nvidia/src/kernel/rmapi/nv_gpu_ops.c
++++ b/src/nvidia/src/kernel/rmapi/nv_gpu_ops.c
+@@ -11876,6 +11876,110 @@ NV_STATUS nvGpuOpsCcslRotateIv(struct ccslContext_t *ctx, NvU8 direction)
+     return ccslRotateIv(ctx, direction);
+ }
+ 
++static NvBool cxlccPlatformAllowsH2d(void)
++{
++    OBJGPUMGR *pGpuMgr = SYS_GET_GPUMGR(SYS_GET_INSTANCE());
++    /* P1 requires fixed topology: one statically assigned GPU, no hotplug or
++     * reconfiguration during the experiment. CSL ownership is not an RM
++     * topology lock. Do not walk GPU objects or acquire RM locks under CSL.
++     * Count attached GPUs, including those not yet initialized. Blackwell's
++     * internal NVLE flag is also set for single-GPU CC and is not a count.
++     */
++    return pGpuMgr->gpuAttachCount == 1 &&
++           pGpuMgr->ccCaps.bHccFeatureCapable &&
++           !pGpuMgr->ccCaps.bApmFeatureCapable &&
++           pGpuMgr->ccCaps.bCCFeatureEnabled &&
++           !pGpuMgr->ccCaps.bDevToolsModeEnabled &&
++           !pGpuMgr->ccCaps.bMultiGpuProtectedPcieModeEnabled;
++}
++
++/* Project P1 experiment: caller owns the channel reservation and CSL lock.
++ * Only the current H2D data IV of a CE channel may be consumed. All outputs
++ * are TD-private, non-overlapping buffers. This is not a userspace key API.
++ * The corresponding native UVM copy has no AAD (NULL, 0).
++ * logEncryption is derived by trusted UVM from the live pool's key-rotation
++ * capability, exactly as in native CPU encryption; it is not a userspace flag.
++ */
++NV_STATUS nvGpuOpsCxlccPrepareH2d(struct ccslContext_t *ctx,
++                                  NvU32 bufferSize,
++                                  NvU8 *encryptIv,
++                                  NvU8 *key,
++                                  NvU8 *effectiveIv,
++                                  NvBool logEncryption)
++{
++    NV_STATUS status;
++    NvU32 i;
++
++    if (key != NULL)
++        portMemSet(key, 0, 32);
++    if (effectiveIv != NULL)
++        portMemSet(effectiveIv, 0, 12);
++
++    // Fixed labels only: never log keys, IVs, plaintext or private addresses.
++    // Keep the original short-circuit validation order and return statuses.
++    if (ctx == NULL) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:context\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (encryptIv == NULL) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:iv\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (key == NULL) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:key\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (effectiveIv == NULL) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:nonce\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (bufferSize != 4096) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:size\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (ctx->hChannel == 0) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:channel\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (ctx->msgCounterSize != CSL_MSG_CTR_32) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:counter_size\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (ctx->pEncStatsBuffer == NULL) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:stats\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (encryptIv[12] != 1) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:freshness\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++    if (portMemCmp(encryptIv, ctx->ivOut, 12) != 0) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:current_iv\n");
++        return NV_ERR_INVALID_ARGUMENT;
++    }
++
++    if (!cxlccPlatformAllowsH2d()) {
++        NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:platform\n");
++        return NV_ERR_NOT_SUPPORTED;
++    }
++
++    /* Once consumed, even an accounting failure requires native teardown. */
++    encryptIv[12] = 0;
++    if (logEncryption) {
++        status = ccslLogEncryption(ctx, CCSL_DIR_HOST_TO_DEVICE, bufferSize);
++        if (status != NV_OK) {
++            NV_PRINTF(LEVEL_ERROR, "CXLCC_P1_REJECT rm:accounting\n");
++            return status;
++        }
++    }
++
++    portMemCopy(key, 32, ctx->keyOut, 32);
++    for (i = 0; i < 12; ++i)
++        effectiveIv[i] = encryptIv[i] ^ ctx->ivMaskOut[i];
++
++    return NV_OK;
++}
++
+ NV_STATUS nvGpuOpsCcslEncryptWithIv(struct ccslContext_t *ctx,
+                                     NvU32 bufferSize,
+                                     NvU8 const *inputBuffer,

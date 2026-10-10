@@ -1,0 +1,18 @@
+PASS: 4 ioctl replay/copy-error cases (synthetic kernel boundaries)
+.PASS: 8 single-lease cases (no GPU)
+.PASS: 16 native snapshot cases (synthetic, no GPU)
+.
+----------------------------------------------------------------------
+Ran 3 tests in 0.754s
+
+OK
+test_driver_release_is_pinned (test_probe.ProbeTests.test_driver_release_is_pinned) ... ok
+test_every_required_gate_fails_closed (test_probe.ProbeTests.test_every_required_gate_fails_closed) ... ok
+test_multiple_gpus_rejected (test_probe.ProbeTests.test_multiple_gpus_rejected) ... ok
+test_parameter_abi (test_probe.ProbeTests.test_parameter_abi) ... ok
+test_qualified_preflight_is_only_ready_to_attempt (test_probe.ProbeTests.test_qualified_preflight_is_only_ready_to_attempt) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.011s
+
+OK

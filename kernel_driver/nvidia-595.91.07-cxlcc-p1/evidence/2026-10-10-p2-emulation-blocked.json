@@ -1,0 +1,80 @@
+{
+  "result": "P2_EMU_BLOCKED_CACHE_INVALIDATION",
+  "recorded_utc": "2026-10-10T15:10:00Z",
+  "profile": "Ordinary KVM guest, emulated CXL Type-3 volatile memory, no GPU, no TDX, synthetic-data intent only",
+  "evidence_root": "/root/tdx/guest-tools/image/cxlcc-p2-emu-20261010.8sYUtO",
+  "host_boot_id": "bcff4692-7af5-444f-b566-2b09475e73ea",
+  "host_kernel": "7.0.0-38-generic",
+  "qemu_binary": "/usr/local/bin/qemu-system-x86_64",
+  "qemu_version": "10.0.94",
+  "qemu_sha256": "5d7ca2bf22606123fd1d7caf8a0e2bcc8df89294860716c67e9b2b9b1af2cb74",
+  "guest": {
+    "qemu_pid": 35038,
+    "qemu_name": "cxlcc-p2-emu-20261010-8sYUtO",
+    "boot_id": "384091f9-6661-4b0e-bb51-bc5fd17d9d0b",
+    "kernel": "6.8.0-101-generic",
+    "base_image_sha256": "7aa6d9f5e8a3a55c7445b138d31a73d1187871211b2b7da9da2e1a6cbf169b21",
+    "cxl_daxctl_version": "77-2ubuntu2",
+    "matching_modules_extra_installed": "6.8.0-101.101",
+    "guest_kernel_version_changed": false,
+    "ssh_host_key_fingerprint": "SHA256:sGbSICFUAMFZ41Rivq7jZ406yCVaFeOzzwAgTnPhmuA",
+    "ssh_host_key_verified_against_serial": true
+  },
+  "enumeration": {
+    "result": "PASS",
+    "memdev": "mem0",
+    "serial": 20261010,
+    "guest_pci_bdf": "0000:0d:00.0",
+    "driver": "cxl_pci",
+    "ram_bytes": 268435456,
+    "root_decoder": "decoder0.0",
+    "guest_physical_window_start": "0x210000000",
+    "guest_physical_window_size": "0x10000000",
+    "host_physical_or_gpu_dma_address": "NOT_ESTABLISHED; guest physical window is not interchangeable with either"
+  },
+  "region_activation": {
+    "result": "FAIL",
+    "command": "cxl create-region -m -d decoder0.0 -t ram -s 256M mem0",
+    "error": "region0: failed to commit decode: No such device or address",
+    "kernel_warning": "cxl region0: Failed to synchronize CPU cache state",
+    "warning_guest_uptime_seconds": 166.768001,
+    "hypervisor_cpu_flag": true,
+    "CONFIG_CXL_REGION": true,
+    "CONFIG_ARCH_HAS_CPU_CACHE_INVALIDATE_MEMREGION": true,
+    "CONFIG_CXL_REGION_INVALIDATION_TEST": false,
+    "diagnosis": "Observed warning and guest configuration match Linux's refusal to activate a region when CPU cache invalidation is unavailable under a hypervisor. The test-only bypass is disabled.",
+    "source_basis": [
+      "https://github.com/torvalds/linux/blob/v6.8/drivers/cxl/core/region.c",
+      "https://github.com/torvalds/linux/blob/v6.8/arch/x86/mm/pat/set_memory.c",
+      "https://github.com/torvalds/linux/blob/v6.8/drivers/cxl/Kconfig"
+    ],
+    "source_scope": "Upstream v6.8 explanatory sources; exact Ubuntu module source was not rebuilt or patched",
+    "activated_region": false,
+    "device_dax_allocation": false
+  },
+  "harness_correction": "No-region cxl output is [], not empty text; fixed JSON-array guard, retained initial failure, checked empty accepted and nonempty rejected before creation retry",
+  "synthetic_mapping_and_data_tests": "NOT_RUN: no activated region",
+  "gpu_dma_mapping": "NOT_RUN",
+  "tdx_shared_memory_integration": "NOT_RUN",
+  "fpga_crypto_or_isolation": "NOT_RUN",
+  "direct_path": "NOT_RUN",
+  "cache_safety_gate_bypassed": false,
+  "hypervisor_flag_hidden": false,
+  "host_software_or_device_bindings_changed": false,
+  "shutdown": {
+    "requested_utc": "2026-10-10T15:09:46Z",
+    "method": "Identity-checked guest systemctl poweroff",
+    "serial_power_down_confirmed": true,
+    "no_test_qemu_at_150955_utc": true,
+    "host_boot_unchanged": true,
+    "gpu_driver_unchanged": "nvidia",
+    "fpga_driver_unchanged": "unbound",
+    "disk_and_logs_preserved": true
+  },
+  "evidence_sha256": {
+    "guest-setup.log": "83f300db71575742456415cd6fb61cda6981c4a89aab6020b88ee5f18802d685",
+    "region-setup.corrected.log": "cdf17cd28a4f7db5b31f3c0ce9caa639da6e67bcd5bfd5dff091318b29f8a4f5",
+    "guest-final-diagnostics.log": "f27ca473642fba2595889234ebdfe695e66936b298002fe17dbe6d1953b69169",
+    "launch.sh": "03aed3f7771ed77227baaf82e476ce94312ac9980310b311462614b1d927b7e6"
+  }
+}

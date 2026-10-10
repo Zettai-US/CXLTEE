@@ -1,0 +1,28 @@
+Selected diagnostics from the preserved original log (not the full log).
+Original: /tmp/cxlcc-p1-reproduce.DGKQH2/build-7.0.0-30.log
+SHA256: df6df7eea13d221a86a9ba9d66196104531e35718551335ea3d448e7dfaf24a4
+Build exit status: 0; not deployment-qualified.
+
+../common/displayport/inc/dp_evoadapter.h:370:14: warning: ‘virtual void DisplayPort::EvoMainLink::clearFlushMode(unsigned int, bool)’ was hidden [-Woverloaded-virtual=]
+../common/displayport/inc/dp_evoadapter.h:369:14: warning: ‘virtual bool DisplayPort::EvoMainLink::setFlushMode()’ was hidden [-Woverloaded-virtual=]
+../common/displayport/inc/dp_evoadapter.h:370:14: warning: ‘virtual void DisplayPort::EvoMainLink::clearFlushMode(unsigned int, bool)’ was hidden [-Woverloaded-virtual=]
+../common/displayport/inc/dp_evoadapter.h:369:14: warning: ‘virtual bool DisplayPort::EvoMainLink::setFlushMode()’ was hidden [-Woverloaded-virtual=]
+../common/displayport/inc/dp_evoadapter.h:370:14: warning: ‘virtual void DisplayPort::EvoMainLink::clearFlushMode(unsigned int, bool)’ was hidden [-Woverloaded-virtual=]
+../common/displayport/inc/dp_evoadapter.h:369:14: warning: ‘virtual bool DisplayPort::EvoMainLink::setFlushMode()’ was hidden [-Woverloaded-virtual=]
+nvidia/nv-imp.c:133:5: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:133:1: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:171:5: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:171:1: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:230:5: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:305:5: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-imp.c:364:5: warning: this use of ‘defined’ may not be portable [-Wexpansion-to-defined]
+nvidia/nv-vm.c:601:1: warning: no previous prototype for ‘nv_mem_pool_alloc_pages’ [-Wmissing-prototypes]
+nvidia/nv-vm.c:709:1: warning: no previous prototype for ‘nv_mem_pool_destroy’ [-Wmissing-prototypes]
+nvidia/nv-vm.c:739:17: warning: no previous prototype for ‘nv_mem_pool_init’ [-Wmissing-prototypes]
+nvidia/nv-vm.c:793:1: warning: no previous prototype for ‘nv_mem_pool_free_pages’ [-Wmissing-prototypes]
+nvidia/nv-vm.c:873:11: warning: no previous prototype for ‘nv_init_page_pools’ [-Wmissing-prototypes]
+nvidia/nv-vm.c:899:6: warning: no previous prototype for ‘nv_destroy_page_pools’ [-Wmissing-prototypes]
+nvidia.o: warning: objtool: resIsPartialUnmapSupported_d69453+0x6: 'naked' return found in MITIGATION_RETHUNK build
+nvidia.o: warning: objtool: __nvoc_ctor_AccessCounterBuffer+0x39: 'naked' return found in MITIGATION_RETHUNK build
+nvidia.o: warning: objtool: __nvoc_objCreate_AccessCounterBuffer+0x153: 'naked' return found in MITIGATION_RETHUNK build
+SUMMARY: warnings=11115 objtool=11096 errors=0

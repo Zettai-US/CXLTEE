@@ -1,0 +1,120 @@
+{
+  "result": "P2_EMU_CPU_MAPPING_PASS_TEST_KERNEL",
+  "recorded_utc": "2026-10-10T16:05:31Z",
+  "evidence_root": "/root/tdx/guest-tools/image/cxlcc-p2-emu-fsdax-20261010.lsHpAJ",
+  "profile": "Ordinary KVM with QEMU host-RAM-backed 256 MiB CXL Type3; synthetic CPU memory-mapping smoke test only",
+  "previous_failure": "2026-10-10-p2-emulation-mmap-blocked.json",
+  "correction": {
+    "user_approved": true,
+    "CONFIG_FS_DAX": "n -> y",
+    "dependent_CONFIG_FS_DAX_PMD": "y",
+    "other_config_changes_from_previous_build": false,
+    "source_patch": false,
+    "test_harness_changed": false,
+    "test_harness_sha256": "fbb024f389af2bafc30d338897e358e39fb5c6fa12f368ea2e6075b50643c1e9"
+  },
+  "build": {
+    "exit_code": 0,
+    "source_package": "linux-source-6.8.0_6.8.0-101.101_all.deb",
+    "source_package_sha256": "39c8272e693c496fff33cb01d74b90bb61ce7ba47559fafd39ebb3a46bbfa924",
+    "compiler": "gcc-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0",
+    "kernel_release": "6.8.12-cxlcc-p2-emu-test",
+    "kernel_sha256": "0a7fa495848fd0bb9ef0c9b0546d5cf014ccc92ebdd4d48eb7f91ab6673bd1b1",
+    "config_sha256": "2208540db71f9da304ca2ee178b4082e9fdf9967c4cd1a5d78134754f56630ac",
+    "CONFIG_WERROR": false,
+    "three_known_source_warnings_retained": true,
+    "host_or_base_guest_kernel_installed": false
+  },
+  "guest": {
+    "qemu_pid": 162411,
+    "qemu_name": "cxlcc-p2-emu-fsdax-20261010-lsHpAJ",
+    "qemu_version": "10.0.94",
+    "qemu_sha256": "5d7ca2bf22606123fd1d7caf8a0e2bcc8df89294860716c67e9b2b9b1af2cb74",
+    "boot_id": "0e7d2548-7cfc-4007-b847-a4ab9f1b7242",
+    "runtime_config_hash_matches_build": true,
+    "physical_devices_assigned": false,
+    "tdx_guest": false,
+    "hypervisor_cpu_flag_visible": true,
+    "kernel_tainted": 0,
+    "observed_kernel_oops_panic_or_stall": false,
+    "known_failed_services": {
+      "cxl-monitor.service": "Installed tool lacks libtracefs monitor support",
+      "multipathd.service": "dm-multipath is not included in minimal test kernel"
+    },
+    "fully_healthy_production_guest_claimed": false
+  },
+  "region": {
+    "result": "PASS_EMULATION_ONLY",
+    "memdev": "mem0",
+    "serial": 20261010,
+    "guest_pci_bdf": "0000:0d:00.0",
+    "root_decoder": "decoder0.0",
+    "region": "region0",
+    "decode_state": "commit",
+    "device_dax": "/dev/dax0.0",
+    "guest_physical_start": "0x210000000",
+    "size_bytes": 268435456,
+    "mapping_alignment_bytes": 2097152,
+    "CONFIG_CXL_REGION_INVALIDATION_TEST": true,
+    "cache_invalidation_safety_bypassed_for_approved_emulation_only": true,
+    "bypass_log_guest_uptime_seconds": 41.342224
+  },
+  "mapping_tests": {
+    "exit_code": 0,
+    "stderr_empty": true,
+    "checks_passed": 7,
+    "checks": [
+      "four_separated_slots_no_alias",
+      "independent_mapping_visibility",
+      "all_explicit_device_fds_closed_while_mappings_live",
+      "comparator_rejects_modified_payload",
+      "comparator_rejects_modified_tag_like_bytes",
+      "harness_rejects_out_of_bounds_ranges",
+      "unmap_close_reopen_remap_preserves_bytes"
+    ],
+    "slot_offsets": [0, 2097152, 134217728, 268427264],
+    "slot_bytes": 8192,
+    "payload_bytes_per_slot": 4096,
+    "random_tag_like_bytes_per_slot": 16,
+    "remaining_zero_padding_per_slot": 4080,
+    "full_allocation_exhaustively_tested": false,
+    "cryptographic_authentication_tested": false,
+    "bounds_check_scope": "Harness input validation, not kernel out-of-range fault injection",
+    "lifetime_check_scope": "CPU VMAs, not GPU DMA mappings or pinning"
+  },
+  "cleanup": {
+    "identity_checked_shutdown_requested_utc": "2026-10-10T16:05:08Z",
+    "serial_power_down": true,
+    "no_test_vm_or_listener_remaining": true,
+    "host_kernel": "7.0.0-38-generic",
+    "host_boot_id": "bcff4692-7af5-444f-b566-2b09475e73ea",
+    "host_boot_unchanged": true,
+    "gpu_binding_unchanged": "nvidia",
+    "fpga_binding_unchanged": "unbound",
+    "host_software_or_physical_devices_changed": false,
+    "previous_artifacts_sha256_verified_unchanged": 7,
+    "earlier_negative_evidence_preserved": true
+  },
+  "not_tested": [
+    "native NVIDIA ciphertext consumption",
+    "GPU DMA pin/map/synchronize/unmap/unpin",
+    "TDX shared-memory integration",
+    "physical CXL routing and cache coherence",
+    "FPGA cryptography and key isolation",
+    "DIRECT placement profile",
+    "long-run stability"
+  ],
+  "earlier_tdx_gpu_stability_failure": "UNRESOLVED",
+  "evidence_sha256": {
+    "build.log": "b45c3ae692943e629a29414fe67afa39a044d5cd9fa02ddf600dc7f8aaf1c14f",
+    "launch.sh": "e14302bcfa260ddccc86a759fac7c1df98603cffa0dd9b6b07047ea8931ef9b5",
+    "mapping-result.json": "6b345604f0f78660bbb7f1e25bc2695d615f6428b3091f71e7d8f46c44d4c28d",
+    "region-setup.log": "1589944db33ca8ac9c25a1812cc7e6676312479a6ed08fb5a704f604b7f7a88d",
+    "guest-initial.log": "452a4f3344cdacfd2e681535692ddfd2a4a5bb2da35170ae82b542b05fe354c7",
+    "guest-final-diagnostics.log": "d51b1773672d6e0373b04587c4a7c91b65efd16c8adff2fef12704d14a211480",
+    "shutdown.log": "09e11470308321e2141d534d4206ad5af3fd823e2cc3ed376028cae031201f9f",
+    "serial.log": "04dbd8a6aacb5222e237dbb4a966c94026cb6db1cefa7ff11e9c3c4111369456",
+    "host-final.log": "2428a76d0641ef514843a1172a54df9176f65c67f2b75b519d4f3ce19dadaf34",
+    "preservation-check.log": "c3ed138888e04ca59294db960476e8e70b310d84fdaba71d3b96ae39550b354a"
+  }
+}
