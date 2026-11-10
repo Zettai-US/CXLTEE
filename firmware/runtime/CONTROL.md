@@ -1,0 +1,188 @@
+# Runtime control path and qualification
+
+The runtime establishes the FPGA responder and verifies a complete production
+TD proof before sending a GPU request through that TD. The host only carries
+encrypted records. GPU certificate/session authentication and measurement
+verification precede persistent GPU key derivation in RISC-V C.
+
+Startup now follows this order:
+
+1. Validate the Stage-1 handoff, GPU root/measurement profile and SDM-backed
+   device identity. Open the device signer and private platform services.
+2. Require an approved TD policy and trusted clock. Establish the FPGA SPDM
+   responder and run encrypted TD enrollment. Production quote/certificate/
+   collateral checks and endpoint possession run inside firmware.
+3. Send the authenticated COMMIT acknowledgment, check admission again, move
+   the admission state, and erase enrollment storage before reusing it.
+4. Initialize the GPU requester with the typed TD relay. Verify the GPU chain,
+   handshake signature and measurement report using the current trusted time
+   sampled by TD admission, then derive persistent NVIDIA RM key state in C.
+5. Bind the authenticated RM service to both private sessions. Accept encrypted
+   TD requests for global keys and CE channel allocation/read/rotation/retirement.
+   Check fresh TD authorization before processing and before publishing replies.
+   Deliver only the necessary C-derived key copies over that encrypted channel.
+6. An authenticated TD RM request may report its live CE H2D keyOut. Firmware
+   compares it with its own C-derived channel key, pins that channel, and writes
+   only the C-derived key to the protected native K2 slot. Any mismatch or
+   ambiguous install result terminates the session and requests slot revocation.
+   The server's authenticated TD session ID supplies the hardware session field.
+7. Derive ingress producer K1 in RISC-V C from the established TD responder
+   exporter and install it in the producer vault. Require the separate native
+   RM wait predicate: POLICY_LOCKED, producer-key-ready, and no H2D, D2H, GPU
+   key or crypto-ready indication. The runtime registers reserve, result and
+   acknowledgment callbacks on the authenticated RM service.
+8. Accept an RM-owned effective IV and device-local CXL addresses only through
+   an encrypted NATIVE_RESERVE request. Re-derive a transient K1 in C, validate
+   the descriptor, issue one native CSR reservation and erase the transient
+   key. Publish a matching retained hardware result before GPU submission;
+   acknowledge it only after an authenticated result query. Neither an ACK nor
+   a successful software test proves GPU drain, address mapping or activation.
+9. Remain in hardware POLICY_LOCKED with no crypto-ready indication while
+   polling admission and hardware trust/teardown state. Installing K2 alone does
+   not activate the CXL data plane. The production TD NVIDIA RM provider, GPU
+   lifecycle coordination, physical mapping and drain/activation integration
+   remain outstanding.
+
+The previous automatic initial-key/producer-key/activation sequence is no
+longer reachable from `runtime_main`. A verified GPU alone cannot substitute
+for complete TD admission. Expiry or session replacement closes the software
+state; runtime failure/teardown separately requests hardware revocation.
+
+## Authenticated RM service contract
+
+`td_rm_service.h` defines both private endpoints. Runtime starts the server only
+after `gv_verify`, hardware GPU authorization, and `cc_session_rm_start`. The
+trusted TD client must already authenticate the FPGA and complete enrollment.
+Both endpoints use the same SPDM record counters as the GPU relay, so the TD
+provider must serialize direction changes and all commands. No concurrent use,
+automatic retry, session restoration or reinitialization on a live channel is
+permitted. INFO exposes free capacity and the current CE ratchet position so RM
+can preflight a GPU operation; any ambiguous operation requires session teardown.
+
+The ordinary request header is64 bytes: `CTRM`, version1, opcode, reserved2,
+transaction LE64, key-ID LE32, reserved4, cookie LE64, generation LE64,
+next-generation LE64, reserved16. Responses echo canonical fields with opcode
+bit7 set and actual generation, followed by64 key bytes. Global keys occupy the
+first32 bytes with a zero tail; channel keys are H2D32 then D2H32. INFO and retire
+carry zero key bytes. INFO returns capacity in ID, last-cookie in cookie and CE
+ratchet generation in generation. All reserved bytes and unused request fields
+must be zero. Ordinary encrypted records are88 and152 bytes respectively.
+
+Operations1..7 are GLOBAL_GET, GLOBAL_UPDATE, CHANNEL_ALLOC, CHANNEL_GET,
+CHANNEL_ROTATE, CHANNEL_RETIRE and INFO. Global reads specify the expected
+generation; updates return its successor. Allocation requires generation0 and
+the next global CE ratchet position; rotation names the current channel
+generation and next ratchet position. Cookies strictly increase even after
+retirement. Pinned channels cannot rotate/retire. Operation8 is NATIVE_BIND:
+it uses a 96-byte plaintext request (120-byte encrypted record), the normal
+header with channel cookie and generation, followed by the TD RM's 32-byte CE
+H2D keyOut. Its encrypted reply contains no key. The native session ID comes
+from the server's authenticated TD responder; the request cannot supply it.
+The native slot's write-only key words receive the firmware C-derived key,
+never the TD-supplied bytes. No wire operation permits unpinning, asserting DMA
+drain, or exporting the master secret.
+
+Operations 9, 10 and 11 are NATIVE_RESERVE, NATIVE_RESULT and
+NATIVE_ACK_RESULT. They require the bound cookie and generation and are
+serialized on the same authenticated SPDM record counters. RESERVE uses a
+240-byte plaintext and 264-byte encrypted record: the 64-byte header is
+followed by reservation ID LE64, input/cipher/tag device-local addresses LE64,
+length LE32 (4096), the RM-owned opaque effective IV (12 bytes) and a
+128-byte expected CXLTC001 header. RESULT and ACK use ordinary 88-byte
+encrypted requests; `next_generation` names the reservation ID. Replies are
+152-byte encrypted records with reservation ID, status (QUEUED, PENDING,
+SUCCESS or ACKED), zero error and an IV echo only for QUEUED. The server
+accepts one pending reservation, requires strictly increasing IDs and an exact
+binding, and closes both sessions and requests native revoke on terminal
+failure. A lost reply is ambiguous and must never trigger automatic retry.
+The trusted RM must retain its key-plus-IV uniqueness ledger and mapping
+through GPU consumption and drain; firmware cannot establish that from the
+wire request alone.
+
+Server failure erases admission and both firmware sessions. A server with a
+successfully bound native slot also requests slot revocation on any later
+terminal error. Client failure
+erases its local session/output. A lost response can leave the remote endpoint
+temporarily live, so each side must enforce its own bounded timeout/lease and
+erase consumed key copies. Runtime revokes hardware on service/send failure and
+scrubs retired crypto stack frames. Software close does not prove remote RM
+erasure or GPU DMA quiescence. Private opaque callback contexts must remain
+outside owned objects and I/O spans for their complete allocation extents.
+
+## Memory ownership
+
+`cxltee_control_state_t` permanently owns the TD responder and transferred
+admission. Its union contains either enrollment proof/workspace/wire buffers or
+the GPU requester, measurement evidence and relay buffers. Borrowed platform,
+certificate and callback/context storage must outlive the union and stay
+outside it. The transition erases the entire union, including unused tails.
+
+The enrollment arena is 20 KiB. Oversize complete proofs are rejected; this
+limit must be checked against the deployment's actual PCK/CRLs/collateral.
+The receive buffer permits 2,104-byte records, covering the fixed handshake
+requests and bounded enrollment fragments; certificate replies may use the
+separate 4,160-byte output buffer. The runtime RX/RW/NX regions and 16 KiB
+stack allocation remain unchanged.
+
+## Deployment inputs
+
+`generated/cxltee_td_profile.c` is explicitly unprovisioned: both the policy
+loader and trusted-clock provider return failure. Approved measurements and a
+verified clock provider must replace it through audited provisioning. A fixed
+fixture date, host timestamp, or resettable timer alone cannot authorize a TD.
+The existing unprovisioned GPU and SDM identity profiles also continue to deny.
+
+The current machine's production CPU attestation blocker is unchanged. Software
+tests do not turn its sandbox identity into an Intel production identity.
+
+## Reproducible checks
+
+```
+make runtime-control-test
+make runtime-control-rv64-test
+make runtime-rm-service-test runtime-rm-service-rv64-test
+make runtime-native-rm-binding-rv64-test
+make runtime-image runtime-layout-test runtime-host-test runtime-stack-scrub-test
+```
+
+Hosted control tests perform complete synthetic TD enrollment over actual SPDM
+engines, phase erasure, a nested modeled GPU handshake, C RM derivation, and
+expiry/early-transition rejection. Python independently checks the 13 global
+keys against NVIDIA's pinned label contract. Known TEST context snapshots are
+used only to isolate faults; deployment must never restore or reuse them.
+
+The freestanding RV64 harness replays exact authenticated TD and GPU relay
+transcripts, uses the production control-state layout, checks C-derived keys,
+and verifies expiry erasure with a 16 KiB stack and unmapped guard negative
+control. It does not execute the MMIO-bound `runtime_main`, real GPU measurement
+policy, SDM provisioning, real NVIDIA RM, or physical FPGA/CXL traffic. Its stack
+high-water result is for that harness. The actual runtime ELF separately proves
+static linkage/layout; full runtime stack and board qualification remain open.
+
+Evidence: `/home/5iri/cxltee-runtime-td-first-20261026`.
+
+RM service tests add actual encrypted requester/responder exchanges after full
+synthetic enrollment and a modeled GPU session. Independent Python HMAC/SHA256
+checks cover delivered globals, global update and two CE generations. Faults
+cover replay, corruption, stale generations, exhaustion, pinned-channel denial,
+expiry including final publication, session replacement, aliases and response
+loss. The RV64 server replays69 encrypted exchanges across three synthetic
+quote profiles, including channel allocation and NATIVE_BIND through the
+modeled K2 slot, then checks expiry-triggered slot revoke and software erasure.
+All 13 globals, the global update, and three channel generations have
+independent Python HMAC/SHA-256 key checks. The third native-bound generation
+is also checked against the RISC-V C session state and exact modeled CSR words.
+The replay retains production-root
+denial and the unmapped-stack-guard negative control. This is instruction-set
+emulation; it does not execute MMIO-bound runtime_main or real NVIDIA RM.
+
+The NATIVE_BIND hosted test exercises the encrypted extension through a modeled
+native MMIO K2 slot. It checks exact C-derived key words, authenticated TD
+session binding, mismatch denial, and revocation after a later terminal error.
+The dedicated freestanding RV64 KAT executes the binding function and modeled
+native MMIO writes with the production soft-float crypto archive under QEMU.
+The separately built runtime ELF retains the NATIVE_BIND dispatcher, bridge,
+and hardware install functions. These checks do not prove a live RM keyOut,
+actual FPGA key-slot access, or physical GPU consumption.
+
+RM service evidence: `/home/5iri/cxltee-rm-service-20261026`.
