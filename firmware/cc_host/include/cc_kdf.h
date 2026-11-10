@@ -1,6 +1,6 @@
 /* cc_kdf.h — the NVIDIA Confidential Compute key schedule.
  *
- * Everything hangs off one 32-byte secret, the SPDM `exportMasterKey`, which
+ * Everything hangs off one 32-byte secret, NVIDIA's SPDM exporter prefix, which
  * both sides (requester and GSP) hold after the DHE session handshake. Every
  * CC key is HKDF-SHA256-**Expand** of it — note Expand only, no Extract step:
  * the master key IS the PRK, and the "info" is a short ASCII label.
@@ -32,7 +32,7 @@
 #include "cc_status.h"
 
 #define CC_KEY_LEN         32   /* AES-256-GCM key */
-#define CC_MASTER_KEY_LEN  32   /* SPDM exportMasterKey */
+#define CC_MASTER_KEY_LEN  32   /* NVIDIA exportMasterKey prefix */
 #define CC_SEED_LEN        32   /* per-channel key seed */
 
 /* --- key-schedule labels (wire format — exact bytes matter) ------------- */
@@ -93,7 +93,12 @@ cc_status_t cc_keyseed_init(const uint8_t master[CC_MASTER_KEY_LEN],
 
 /* Derive this channel's (h2d, d2h) pair from the current seed, then ratchet
  * the seed forward and wipe the old one. Either output pointer may be NULL.
- * Fails CC_ERR_WEAK_KEY if a derived key is all-zero (LCEs reject those). */
+ * Both may be NULL to discard one channel position. Callers must serialize.
+ * A zeroed/wiped seed or exhausted UINT64_MAX generation fails CC_ERR_STATE;
+ * a derived all-zero key/seed fails CC_ERR_WEAK_KEY. These failures wipe state
+ * and supplied outputs. Outputs must not overlap each other or `ks`; overlap
+ * fails CC_ERR_UNSUPPORTED without modifying anything. No generation wraps.
+ * Underlying hash/HMAC stack frames still require the runtime's stack scrub. */
 cc_status_t cc_keyseed_next(cc_keyseed_t *ks,
                             uint8_t h2d[CC_KEY_LEN],
                             uint8_t d2h[CC_KEY_LEN]);

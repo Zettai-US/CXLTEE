@@ -207,8 +207,36 @@ localparam CAFU_TYPE1_CDAT_0 = 32'h00000030;        // CDAT Length
 localparam CAFU_TYPE1_CDAT_1 = 32'h0000AA01;        // CDAT Checksum and Rev.
 
 // @@copy for common_afu_pkg@@start
-localparam CAFU_TYPE2_CDAT_0 = 32'h00000060;        // CDAT Length
-localparam CAFU_TYPE2_CDAT_1 = 32'h00004101;        // CDAT Checksum and Rev.
+// No qualified device latency/bandwidth profile is supplied by this design.
+// Omit DSLBIS from Type2 DOE instead of returning its invalid all-zero template.
+// A future performance profile must supply nonzero units, valid values and an
+// updated checksum before enabling this record.
+localparam bit CAFU_TYPE2_CDAT_HAS_DSLBIS = 1'b0;
+localparam logic [31:0] CAFU_TYPE2_CDAT_0 = CAFU_TYPE2_CDAT_HAS_DSLBIS ? 32'd96 : 32'd72;
+// Reset CDAT layout: header, DSMAS, DSIS, DSEMTS (72 bytes).
+// Both memory descriptions cover the entire implemented DPA range. Latency
+// metrics remain unspecified; do not fabricate measured performance values.
+function automatic logic [31:0] cafu_type2_cdat_header1(input logic [63:0] capacity);
+    logic [23:0][31:0] words;
+    logic [7:0] sum;
+    words = '0;
+    words[0] = CAFU_TYPE2_CDAT_0;
+    words[1] = 32'h00000001; // revision 1, checksum initially zero
+    words[4] = 32'h00180000; // DSMAS, handle 0, volatile, base 0
+    words[8] = capacity[31:0];
+    words[9] = capacity[63:32];
+    if (CAFU_TYPE2_CDAT_HAS_DSLBIS) words[10] = 32'h00180001;
+    words[16] = 32'h00080003; // DSIS
+    words[17] = 32'h00000001; // memory-attached initiator, handle 0
+    words[18] = 32'h00180004; // DSEMTS, handle 0, offset 0
+    words[19] = 32'h00000100; // EfiConventionalMemory + EFI_MEMORY_SP
+    words[22] = capacity[31:0];
+    words[23] = capacity[63:32];
+    sum = 0;
+    for (int i = 0; i < 24; i++)
+        for (int b = 0; b < 4; b++) sum = sum + words[i][8*b +: 8];
+    return {16'b0, (8'h00 - sum), 8'h01};
+endfunction
 
 
 // parameters and structs copied from CXLIP for the CXLIP-to-CAFU AXI interface

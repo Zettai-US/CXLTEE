@@ -35,6 +35,7 @@ typedef struct {
 
 typedef struct {
     int certificate_chain_valid;
+    int lifecycle_valid; /* authenticated L1 DICE operational flags checked */
     int measurement_signature_valid;
     int fresh_nonce_valid;
     const uint8_t *record;

@@ -1,6 +1,7 @@
 #include "sb_spdm_cert_chain.h"
 
 #include "sb_stage1.h"
+#include "sb_dice_policy.h"
 #include "bearssl.h"
 
 #include <stddef.h>
@@ -132,16 +133,24 @@ static sb_spdm_cert_status_t build_trust_anchor(const uint8_t *root_der,
     return SB_SPDM_CERT_OK;
 }
 
-sb_spdm_cert_status_t sb_spdm_cert_chain_verify(
+static int processed_dice_extension(void *ctx, const unsigned char *oid, size_t n)
+{
+    const sb_dice_policy_t *policy = ctx;
+    return policy->present && sb_dice_extension_oid(oid, n);
+}
+
+static sb_spdm_cert_status_t verify_chain(
     const uint8_t *chain,
     size_t chain_length,
     const uint8_t *root_der,
     size_t root_der_length,
     uint32_t validation_days,
     uint32_t validation_seconds,
-    uint8_t leaf_public_key[SB_SPDM_CERT_P384_PUBLIC_KEY_SIZE])
+    uint8_t leaf_public_key[SB_SPDM_CERT_P384_PUBLIC_KEY_SIZE], int require_sdm)
 {
     cert_view_t certificates[SPDM_MAX_CERTIFICATES];
+    sb_dice_policy_t dice[SPDM_MAX_CERTIFICATES];
+    unsigned layers = 0, previous_layer = 0, firmware_count = 0;
     size_t certificate_count = 0u;
     size_t offset = SPDM_CERT_HEADER_SIZE + SPDM_ROOT_HASH_SIZE;
     uint8_t root_digest[SPDM_ROOT_HASH_SIZE];
@@ -189,6 +198,32 @@ sb_spdm_cert_status_t sb_spdm_cert_chain_verify(
     if (certificate_count == 0u || offset != chain_length)
         return SB_SPDM_CERT_DER;
 
+    for (size_t i = 0; i < certificate_count; ++i) {
+        if (!sb_dice_certificate_parse(certificates[i].data,
+                                      certificates[i].length, &dice[i]))
+            return SB_SPDM_CERT_POLICY;
+        if (require_sdm) {
+            if (!dice[i].present) {
+                if (layers != 0u) return SB_SPDM_CERT_POLICY;
+                continue;
+            }
+            if ((layers == 0u && dice[i].layer != 0u) ||
+                dice[i].layer < previous_layer ||
+                dice[i].layer > previous_layer + 1u)
+                return SB_SPDM_CERT_POLICY;
+            layers |= 1u << dice[i].layer;
+            previous_layer = dice[i].layer;
+            if (dice[i].layer == 1u &&
+                (++firmware_count != 1u || !dice[i].firmware_flags_present ||
+                 dice[i].operational_flags != 0u))
+                return SB_SPDM_CERT_POLICY;
+            if (dice[i].layer == 2u && i + 1u != certificate_count)
+                return SB_SPDM_CERT_POLICY;
+        }
+    }
+    if (require_sdm && (layers != 7u || firmware_count != 1u))
+        return SB_SPDM_CERT_POLICY;
+
     status = build_trust_anchor(root_der, root_der_length, &trust);
     if (status != SB_SPDM_CERT_OK) {
         secure_clear(&trust, sizeof trust);
@@ -214,6 +249,8 @@ sb_spdm_cert_status_t sb_spdm_cert_chain_verify(
     x509 = &validator.vtable;
     (*x509)->start_chain(x509, NULL);
     for (size_t index = certificate_count; index-- > first_to_feed;) {
+        validator.processed_extension = processed_dice_extension;
+        validator.processed_extension_ctx = &dice[index];
         (*x509)->start_cert(x509, (uint32_t)certificates[index].length);
         (*x509)->append(x509, certificates[index].data,
                         certificates[index].length);
@@ -241,4 +278,24 @@ sb_spdm_cert_status_t sb_spdm_cert_chain_verify(
     secure_clear(&trust, sizeof trust);
     secure_clear(certificates, sizeof certificates);
     return SB_SPDM_CERT_OK;
+}
+
+sb_spdm_cert_status_t sb_spdm_cert_chain_verify(
+    const uint8_t *chain, size_t chain_length,
+    const uint8_t *root_der, size_t root_der_length,
+    uint32_t validation_days, uint32_t validation_seconds,
+    uint8_t leaf_public_key[SB_SPDM_CERT_P384_PUBLIC_KEY_SIZE])
+{
+    return verify_chain(chain, chain_length, root_der, root_der_length,
+                        validation_days, validation_seconds, leaf_public_key, 0);
+}
+
+sb_spdm_cert_status_t sb_spdm_cert_chain_verify_sdm(
+    const uint8_t *chain, size_t chain_length,
+    const uint8_t *root_der, size_t root_der_length,
+    uint32_t validation_days, uint32_t validation_seconds,
+    uint8_t leaf_public_key[SB_SPDM_CERT_P384_PUBLIC_KEY_SIZE])
+{
+    return verify_chain(chain, chain_length, root_der, root_der_length,
+                        validation_days, validation_seconds, leaf_public_key, 1);
 }

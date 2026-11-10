@@ -43,7 +43,17 @@ module cxltee_iopmp #(
     logic [SOURCE_COUNT-1:0] entry_source_mask [ENTRY_COUNT];
     logic lock_validation_error;
     logic req_valid_q;
+    logic delta_valid_q;
     logic end_valid_q;
+    logic [32:0] delta_q;
+    logic delta_nonzero_q;
+    logic delta_write_q;
+    logic [SOURCE_WIDTH-1:0] delta_source_q;
+    logic [63:0] delta_address_q;
+    logic delta_locked_q;
+    logic delta_config_ok_q;
+    logic delta_bulk_q;
+    logic delta_keyed_q;
     logic req_write_q;
     logic eval_write_q;
     logic [SOURCE_WIDTH-1:0] req_source_q;
@@ -119,7 +129,17 @@ module cxltee_iopmp #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             req_valid_q <= 1'b0;
+            delta_valid_q <= 1'b0;
             end_valid_q <= 1'b0;
+            delta_q <= '0;
+            delta_nonzero_q <= 1'b0;
+            delta_write_q <= 1'b0;
+            delta_source_q <= '0;
+            delta_address_q <= '0;
+            delta_locked_q <= 1'b0;
+            delta_config_ok_q <= 1'b0;
+            delta_bulk_q <= 1'b0;
+            delta_keyed_q <= 1'b0;
             decision_valid <= 1'b0;
             grant <= 1'b0;
             deny <= 1'b0;
@@ -141,7 +161,8 @@ module cxltee_iopmp #(
             eval_end_q <= '0;
         end else begin
             req_valid_q <= req_valid;
-            end_valid_q <= req_valid_q;
+            delta_valid_q <= req_valid_q;
+            end_valid_q <= delta_valid_q;
             decision_valid <= end_valid_q;
             grant <= end_valid_q && (|entry_match);
             deny <= end_valid_q && !(|entry_match);
@@ -156,39 +177,62 @@ module cxltee_iopmp #(
                 req_bulk_q <= bulk_data_enable;
                 req_keyed_q <= keyed;
             end
+            // N+1: subtract in its own unsigned stage, carrying the entire
+            // original-edge authority snapshot alongside the request delta.
             if (req_valid_q) begin
-                eval_write_q <= req_write_q;
-                eval_source_q <= req_source_q;
-                eval_address_q <= req_address_q;
-                eval_locked_q <= req_locked_q;
-                eval_config_ok_q <= req_config_ok_q;
-                eval_bulk_q <= req_bulk_q;
-                eval_keyed_q <= req_keyed_q;
-                if (req_length_q == 0)
+                delta_q <= {1'b0, req_length_q} - 33'd1;
+                delta_nonzero_q <= (req_length_q != 0);
+                delta_write_q <= req_write_q;
+                delta_source_q <= req_source_q;
+                delta_address_q <= req_address_q;
+                delta_locked_q <= req_locked_q;
+                delta_config_ok_q <= req_config_ok_q;
+                delta_bulk_q <= req_bulk_q;
+                delta_keyed_q <= req_keyed_q;
+            end
+            // N+2: a single 65-bit add preserves carry beyond the address.
+            // Zero length uses the existing overflow sentinel and denies.
+            if (delta_valid_q) begin
+                eval_write_q <= delta_write_q;
+                eval_source_q <= delta_source_q;
+                eval_address_q <= delta_address_q;
+                eval_locked_q <= delta_locked_q;
+                eval_config_ok_q <= delta_config_ok_q;
+                eval_bulk_q <= delta_bulk_q;
+                eval_keyed_q <= delta_keyed_q;
+                if (!delta_nonzero_q)
                     eval_end_q <= {1'b1, 64'h0};
                 else
-                    eval_end_q <= {1'b0, req_address_q} +
-                                  {33'b0, req_length_q} - 65'd1;
+                    eval_end_q <= {1'b0, delta_address_q} + {32'b0, delta_q};
             end
         end
     end
 
 `ifndef SYNTHESIS
+    // R34 advances on every clock. Registered outputs observed at this edge
+    // correspond to the preceding edge's end-stage authority and entry match.
+    // Reset aborts pending checks; these properties do not alter the pipeline.
     property grant_requires_complete_policy;
-        @(posedge clk) (decision_valid && grant) |->
+        @(posedge clk) disable iff (!rst_n) (decision_valid && grant) |->
                 $past(end_valid_q && eval_locked_q && eval_config_ok_q &&
                       eval_bulk_q && eval_keyed_q && !eval_end_q[64] &&
                       (|entry_match));
     endproperty
     assert property (grant_requires_complete_policy);
 
+    property decision_tracks_previous_edge;
+        @(posedge clk) disable iff (!rst_n)
+            1'b1 |=> (decision_valid == $past(end_valid_q));
+    endproperty
+    assert property (decision_tracks_previous_edge);
+
     property decision_outputs_are_one_hot;
-        @(posedge clk) decision_valid |-> (grant ^ deny);
+        @(posedge clk) disable iff (!rst_n) decision_valid |-> (grant ^ deny);
     endproperty
     assert property (decision_outputs_are_one_hot);
 
     property outputs_clear_without_decision;
-        @(posedge clk) !decision_valid |-> (!grant && !deny);
+        @(posedge clk) disable iff (!rst_n) !decision_valid |-> (!grant && !deny);
     endproperty
     assert property (outputs_clear_without_decision);
 `endif

@@ -26,6 +26,7 @@ module cxltee_stage1_mmio (
     output logic         root_production_lifecycle,
     output logic         root_debug_locked,
     output logic [383:0] root_configuration_measurement,
+    output logic [31:0]  root_evidence_generation,
 
     output logic         iopmp_cfg_write,
     output logic [1:0]   iopmp_cfg_index,
@@ -69,7 +70,13 @@ module cxltee_stage1_mmio (
     input  logic         root_of_trust_ready,
     input  logic         root_evidence_seen,
     input  logic         root_lost,
-    input  logic         security_zeroize
+    input  logic         root_refresh_current,
+    input  logic [31:0]  fresh_root_generation,
+    input  logic         security_zeroize,
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch
 );
     logic [31:0] measurement_words [0:11];
     logic [31:0] root_measurement_words [0:11];
@@ -81,6 +88,8 @@ module cxltee_stage1_mmio (
     logic key_install_done_latched, key_rotate_done_latched;
     logic kdf_done_latched, kdf_seed_done_latched;
     logic kdf_derive_done_latched;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
+    wire recoverable_scrub = scrub_pending || scrub_request;
 
     always_comb begin
         measurement_digest = {
@@ -107,7 +116,8 @@ module cxltee_stage1_mmio (
         if (rd_en) begin
             case (addr)
                 12'h000:
-                    rdata = {24'h0, root_lost, root_evidence_seen,
+                    rdata = {23'h0, root_refresh_current,
+                             root_lost, root_evidence_seen,
                              root_of_trust_ready,
                              evidence_error, iopmp_locked,
                              attestation_authorized, debug_policy_ok,
@@ -121,6 +131,7 @@ module cxltee_stage1_mmio (
                              kdf_seed_done_latched, kdf_operation_error,
                              kdf_done_latched, kdf_busy, kdf_seeded};
                 12'h268: rdata = kdf_generation;
+                12'h338: rdata = fresh_root_generation;
                 default: rdata = 32'h0;
             endcase
         end
@@ -140,6 +151,7 @@ module cxltee_stage1_mmio (
             root_configuration_authenticated <= 1'b0;
             root_production_lifecycle <= 1'b0;
             root_debug_locked <= 1'b0;
+            root_evidence_generation <= '0;
             iopmp_cfg_write <= 1'b0;
             iopmp_cfg_index <= '0;
             iopmp_cfg_entry_enable <= 1'b0;
@@ -176,6 +188,8 @@ module cxltee_stage1_mmio (
                 key_words[i] <= '0;
             for (int i = 0; i < 8; i++)
                 kdf_emk_words[i] <= '0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
             measurement_commit <= 1'b0;
             debug_commit <= 1'b0;
@@ -191,22 +205,30 @@ module cxltee_stage1_mmio (
             kdf_derive_valid <= 1'b0;
             kdf_clear_error <= 1'b0;
 
-            if (key_install_accepted)
+            if (scrub_pending) begin
+                scrub_done <= 1'b0;
+                if (scrub_request) begin
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end
+
+            if (!recoverable_scrub && key_install_accepted)
                 key_install_done_latched <= 1'b1;
-            if (key_rotate_accepted)
+            if (!recoverable_scrub && key_rotate_accepted)
                 key_rotate_done_latched <= 1'b1;
-            if (kdf_done)
+            if (!recoverable_scrub && kdf_done)
                 kdf_done_latched <= 1'b1;
-            if (kdf_seed_accepted) begin
+            if (!recoverable_scrub && kdf_seed_accepted) begin
                 kdf_done_latched <= 1'b1;
                 kdf_seed_done_latched <= 1'b1;
             end
-            if (kdf_derive_accepted) begin
+            if (!recoverable_scrub && kdf_derive_accepted) begin
                 kdf_done_latched <= 1'b1;
                 kdf_derive_done_latched <= 1'b1;
             end
 
-            if (security_zeroize) begin
+            if (security_zeroize || recoverable_scrub) begin
                 key_install_done_latched <= 1'b0;
                 key_rotate_done_latched <= 1'b0;
                 kdf_done_latched <= 1'b0;
@@ -218,13 +240,33 @@ module cxltee_stage1_mmio (
                 end
             end
 
+            if (recoverable_scrub) begin
+                attestation_commit <= 1'b0;
+                attestation_allow <= 1'b0;
+                attested_session_lo <= '0;
+                attested_session_hi <= '0;
+                key_install_valid <= 1'b0;
+                key_install_producer <= 1'b0;
+                key_install_direction <= 1'b0;
+                key_install_next <= 1'b0;
+                key_install_data <= '0;
+                key_rotate_valid <= 1'b0;
+                key_rotate_producer <= 1'b0;
+                key_rotate_direction <= 1'b0;
+                kdf_seed_valid <= 1'b0;
+                kdf_seed_data <= '0;
+                kdf_derive_valid <= 1'b0;
+                kdf_clear_error <= 1'b0;
+                root_evidence_generation <= '0;
+            end
+
             /*
              * Non-secret boot policy and root-evidence CSRs remain writable
              * while zeroization is asserted; Stage 1 needs them to establish
              * the prerequisites for POLICY_LOCKED. Secret key/KDF staging is
              * separately gated below and can never override the wipe.
              */
-            if (wr_en) begin
+            if (wr_en && !recoverable_scrub) begin
                 if (addr >= 12'h100 && addr <= 12'h12c &&
                     addr[1:0] == 2'b00) begin
                     measurement_words[addr[5:2]] <= wdata;
@@ -254,6 +296,7 @@ module cxltee_stage1_mmio (
                             if (wdata[0])
                                 root_evidence_commit <= 1'b1;
                         end
+                        12'h338: root_evidence_generation <= wdata;
                         12'h180: iopmp_cfg_index <= wdata[1:0];
                         12'h184: begin
                             iopmp_cfg_entry_enable <= wdata[0];
@@ -348,5 +391,23 @@ module cxltee_stage1_mmio (
         @(posedge clk) root_evidence_commit |=> !root_evidence_commit;
     endproperty
     assert property (root_commit_is_one_cycle);
+
+    // Simulation history is valid only after one active edge in this reset
+    // epoch, including resets that assert between sampled clock edges.
+    logic scrub_checker_active;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) scrub_checker_active <= 1'b0;
+        else scrub_checker_active <= 1'b1;
+    end
+    assert property (@(posedge clk) disable iff (!rst_n)
+        scrub_checker_active &&
+        $past(scrub_request && scrub_epoch != scrub_ack_epoch) |->
+        scrub_done && scrub_ack_epoch == scrub_epoch &&
+        attested_session_lo == 0 && attested_session_hi == 0 &&
+        !key_install_valid && key_install_data == 0 &&
+        !kdf_seed_valid && kdf_seed_data == 0 &&
+        !key_install_done_latched && !key_rotate_done_latched &&
+        !kdf_done_latched && !kdf_seed_done_latched &&
+        !kdf_derive_done_latched);
 `endif
 endmodule

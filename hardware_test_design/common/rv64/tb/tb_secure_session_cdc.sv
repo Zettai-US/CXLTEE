@@ -19,6 +19,10 @@ module tb_secure_session_cdc;
     logic direction_dst;
     logic [15:0] stream_id_dst;
     logic [255:0] k1_key_dst, k2_key_dst;
+    logic src_flush_active, src_flush_epoch;
+    logic src_flush_done, src_flush_ack_epoch;
+    logic dst_flush_active, dst_flush_epoch;
+    logic dst_flush_done, dst_flush_ack_epoch;
 
     secure_session_cdc dut (.*);
 
@@ -71,6 +75,8 @@ module tb_secure_session_cdc;
     initial begin
         src_rst_n = 0; dst_rst_n = 0;
         src_commit = 0; src_revoke = 0;
+        src_flush_active = 0; src_flush_epoch = 0;
+        dst_flush_active = 0; dst_flush_epoch = 0;
         session_id_src = 64'h1111_2222_3333_4444;
         epoch_src = 32'h0102_0304;
         direction_src = 1'b0;
@@ -141,10 +147,78 @@ module tb_secure_session_cdc;
         wait_source_ready();
         check("one revoke produces one revoke pulse", revoke_count == 1);
 
-        if (errors == 0) $display("ALL secure_session_cdc TESTS PASSED");
-        else $display("%0d secure_session_cdc TESTS FAILED", errors);
-        $finish;
+        // Accept a source request, then change both local teardown epochs
+        // before the destination's next capture edge.
+        session_id_src = 64'haaaa_bbbb_cccc_dddd;
+        epoch_src = 32'h1122_3344;
+        direction_src = 1'b1;
+        stream_id_src = 16'h55aa;
+        initial_sequence_src = 64'h1234_5678_9abc_def0;
+        k1_key_src = {8{32'hcafe_f00d}};
+        k2_key_src = {8{32'hdead_beef}};
+        @(negedge src_clk);
+        while (!src_ready) @(negedge src_clk);
+        src_commit = 1'b1;
+        @(posedge src_clk);
+        src_flush_epoch = 1'b1;
+        dst_flush_epoch = 1'b1;
+        src_flush_active = 1'b1;
+        dst_flush_active = 1'b1;
+        @(negedge src_clk);
+        src_commit = 1'b0;
+        check("old-epoch commit is held in source", !src_ready);
+
+        repeat (4) @(posedge src_clk);
+        repeat (4) @(posedge dst_clk);
+        check("session source flush acknowledges exact epoch",
+              src_flush_done && src_flush_ack_epoch == 1'b1);
+        check("session destination flush acknowledges exact epoch",
+              dst_flush_done && dst_flush_ack_epoch == 1'b1);
+        check("session source flush erases held payload and toggle",
+              dut.revoke_hold == 1'b0 && dut.session_id_hold == '0 &&
+              dut.epoch_hold == '0 && dut.direction_hold == 1'b0 &&
+              dut.stream_id_hold == '0 && dut.initial_sequence_hold == '0 &&
+              dut.k1_key_hold == '0 && dut.k2_key_hold == '0 &&
+              dut.req_toggle_src == dut.ack_sync_src);
+        check("session destination flush erases published state",
+              !session_valid_dst && !session_update_dst && !session_revoke_dst &&
+              session_id_dst == '0 && epoch_dst == '0 && direction_dst == 1'b0 &&
+              stream_id_dst == '0 && initial_sequence_dst == '0 &&
+              k1_key_dst == '0 && k2_key_dst == '0);
+        check("source remains closed while teardown active", !src_ready);
+
+        src_flush_active = 1'b0;
+        dst_flush_active = 1'b0;
+        repeat (4) @(posedge src_clk);
+        check("matching session flush epochs reopen source", src_ready);
+
+        // A fresh post-flush transaction must work; no stale payload/update
+        // from the discarded epoch may reappear.
+        session_id_src = 64'h0102_0304_0506_0708;
+        epoch_src = 32'h1020_3040;
+        direction_src = 1'b0;
+        stream_id_src = 16'h7788;
+        initial_sequence_src = 64'd77;
+        k1_key_src = 256'h1234;
+        k2_key_src = 256'h5678;
+        pulse_commit();
+        wait (session_update_dst);
+        @(negedge dst_clk);
+        check("post-flush commit publishes only fresh session",
+              session_valid_dst &&
+              session_id_dst == 64'h0102_0304_0506_0708 &&
+              epoch_dst == 32'h1020_3040 &&
+              initial_sequence_dst == 64'd77 &&
+              k1_key_dst == 256'h1234 && k2_key_dst == 256'h5678);
+        wait_source_ready();
+
+        if (errors == 0) begin
+            $display("ALL secure_session_cdc TESTS PASSED");
+            $finish;
+        end else begin
+            $fatal(1, "%0d secure_session_cdc TESTS FAILED", errors);
+        end
     end
 
-    initial begin #20000; $display("TIMEOUT"); $finish; end
+    initial begin #20000; $fatal(1, "TIMEOUT"); end
 endmodule

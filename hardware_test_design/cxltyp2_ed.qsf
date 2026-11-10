@@ -1,3 +1,40 @@
+#
+# Notes:
+#
+# 1) The default values for assignments are stored in the file:
+#		cxltyp2_ed_assignment_defaults.qdf
+#    If this file doesn't exist, see file:
+#		assignment_defaults.qdf
+#
+# 2) Intel recommends that you do not modify this file. This
+#    file is updated automatically by the Quartus Prime software
+#    and any changes you make may be lost or overwritten.
+#
+# -------------------------------------------------------------------------- #
+# -------------------------------------------------------------------------- #
+#
+# Copyright (C) 2025  Altera Corporation. All rights reserved.
+# Your use of Altera Corporation's design tools, logic functions 
+# and other software and tools, and any partner logic 
+# functions, and any output files from any of the foregoing 
+# (including device programming or simulation files), and any 
+# associated documentation or information are expressly subject 
+# to the terms and conditions of the Altera Program License 
+# Subscription Agreement, the Altera Quartus Prime License Agreement,
+# the Altera IP License Agreement, or other applicable license
+# agreement, including, without limitation, that your use is for
+# the sole purpose of programming logic devices manufactured by
+# Altera and sold by Altera or its authorized distributors.  Please
+# refer to the Altera Software License Subscription Agreements 
+# on the Quartus Prime software download page.
+#
+# -------------------------------------------------------------------------- #
+#
+# Quartus Prime
+# Version 25.1.0 Build 129 03/26/2025 SC Pro Edition
+# Date created = 09:02:04  September 07, 2026
+#
+# -------------------------------------------------------------------------- #
 # (C) 2001-2025 Altera Corporation. All rights reserved.
 # Your use of Altera Corporation's design tools, logic functions and other 
 # software and tools, and its AMPP partner logic functions, and any output 
@@ -138,9 +175,6 @@ set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_av
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ecc_rsp.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_top.sv
 set_global_assignment -name IP_FILE ./common/cdc_fifos/fifo_12b_256w_show_ahead.ip 
-
-set_global_assignment -name SYSTEMVERILOG_FILE ./common/ex_default_csr/ex_default_csr_avmm_slave.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ./common/ex_default_csr/ex_default_csr_top.sv
 
 set_global_assignment -name IP_FILE ./common/cdc_fifos/cfg_to_iosf_fifo_vcd_ED.ip 
 set_global_assignment -name IP_FILE ./common/cdc_fifos/iosf_to_cfg_fifo_vcd_ED.ip 
@@ -304,6 +338,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxl_memuring_pkg.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_axi_error_responder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_training_ready_bridge.sv
+# Retained secure teardown sources must precede the production top so Quartus
+# can elaborate the reusable PF1 teardown integration and status CDC blocks.
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_pf1_secure_teardown_boundary.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_teardown_status_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_rocket_security_island.sv
 # RocketChip FPGA top-level (replaces ed_top_wrapper_typ2 + cxltyp2_ed)
 set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_fpga_top.sv
 
@@ -948,7 +987,7 @@ set_instance_assignment -name VIRTUAL_PIN ON -to crypto_error -entity rv64_cxl_f
 # emif_ddr4/emif_cal QIP files keeps the top entity and EMIF black boxes at
 # [63:0]/[7:0], matching the routed pinout with no phantom ECC lane warnings.
 
-set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 SP0.36 Pro Edition"
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 Pro Edition"
 
 # Include generated AVMM interconnect synthesis HDL omitted from the generated R-Tile CXL QIP.
 set_global_assignment -name QIP_FILE ./../intel_rtile_cxl_top_cxltyp2_ed/avmm_ic_synth_files.qip
@@ -966,6 +1005,9 @@ set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw
 # coreclkout_hip at 400 MHz with default flow settings. Raise physical
 # synthesis effort and enable register retiming (logic moves, semantics do
 # not change; the RTL test suite pins behavior).
-set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
+set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT WITH MAXIMUM PLACEMENT EFFORT"
 # Obsolete assignment in <Version 25.1> "set_global_assignment -name PHYSICAL_SYNTHESIS_EFFORT EXTRA"
 set_global_assignment -name ALLOW_REGISTER_RETIMING ON
+
+# PF1 accepted-read ownership and registered completions.
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_pf1_response_router.sv

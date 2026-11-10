@@ -28,6 +28,10 @@ module tb_key_install_mailbox;
     logic              msg_ready;
     logic [18:0][63:0] msg_data;
     logic              msg_consume = 0;
+    logic              scrub_request = 0;
+    logic              scrub_epoch = 0;
+    logic              scrub_done;
+    logic              scrub_ack_epoch;
 
     key_install_mailbox dut (.*);
 
@@ -139,15 +143,38 @@ module tb_key_install_mailbox;
             check("T4 status[0]=msg_ready=0 after consume", stat[0] == 1'b0);
         end
 
+        // Recoverable teardown must erase all 19 payload words, completion
+        // bitmap, ready flag, and write-idle tracking before exact-epoch ack.
+        test_num = 6;
+        for (int i = 0; i < 19; i++)
+            avmm_wr8(22'(i * 8), 64'hCC00_0000_0000_0000 | 64'(i));
+        repeat (5) @(posedge clk);
+        check("T6 every mailbox holder class is preloaded",
+              msg_ready && dut.word_written == {19{1'b1}} &&
+              dut.idle_cnt != 0 && msg_data[0] != 0 && msg_data[18] != 0);
+        scrub_epoch = 1;
+        repeat (2) @(posedge clk);
+        check("T6 withheld client blocks epoch acknowledgement",
+              !scrub_done && scrub_ack_epoch == 0);
+        scrub_request = 1;
+        @(posedge clk); @(negedge clk);
+        check("T6 matching epoch acknowledged", scrub_done && scrub_ack_epoch);
+        check("T6 all mailbox storage and metadata erased",
+              !msg_ready && dut.word_written == 0 && dut.idle_cnt == 0 &&
+              msg_data == 0);
+        repeat (3) @(posedge clk);
+        check("T6 held scrub request remains idempotent",
+              scrub_done && scrub_ack_epoch);
+        scrub_request = 0;
+
         if (errors == 0) $display("\n*** ALL TESTS PASSED ***");
-        else             $display("\n*** %0d FAILURES ***", errors);
+        else             $fatal(1, "\n*** %0d FAILURES ***", errors);
         $finish;
     end
 
     initial begin
         #100000;
-        $display("TIMEOUT");
-        $finish;
+        $fatal(1, "TIMEOUT");
     end
 
 endmodule

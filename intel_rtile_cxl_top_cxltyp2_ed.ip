@@ -12654,7 +12654,7 @@ https://fpgasoftware.intel.com/eula.-->
         <ipxact:parameter parameterId="QHIP_PLDCLK_FREQ" type="string">
           <ipxact:name>QHIP_PLDCLK_FREQ</ipxact:name>
           <ipxact:displayName>PLD clk frequency</ipxact:displayName>
-          <ipxact:value>400 MHz</ipxact:value>
+          <ipxact:value>350 MHz</ipxact:value>
         </ipxact:parameter>
         <ipxact:parameter parameterId="CXL_LANE_WIDTH" type="string">
           <ipxact:name>CXL_LANE_WIDTH</ipxact:name>

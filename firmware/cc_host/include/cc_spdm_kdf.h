@@ -2,8 +2,8 @@
  *
  * This is the seam between the SPDM handshake and everything downstream: it
  * turns the ECDHE shared secret into the session's traffic keys AND into the
- * **export master secret** — which is exactly NVIDIA's `exportMasterKey`, the
- * single root of the CC key schedule in cc_kdf.h.
+ * **export master secret**. NVIDIA's CC `exportMasterKey` is its first 32
+ * bytes, including when the SPDM session uses SHA-384 (48-byte secrets).
  *
  *   dhe_secret ──Extract(salt=0)──> handshake_secret
  *                                     ├─Expand("req hs data", TH1)─> req handshake secret
@@ -80,7 +80,7 @@ typedef struct {
     uint8_t   master_secret[CC_HASH_MAX_SIZE];
     uint8_t   request_data_secret[CC_HASH_MAX_SIZE];
     uint8_t   response_data_secret[CC_HASH_MAX_SIZE];
-    uint8_t   export_master_secret[CC_HASH_MAX_SIZE];   /* == NVIDIA exportMasterKey */
+    uint8_t   export_master_secret[CC_HASH_MAX_SIZE];
 } cc_spdm_secrets_t;
 
 /* Stage 1 (after KEY_EXCHANGE_RSP): DHE secret + TH1 -> handshake secrets. */
@@ -110,6 +110,12 @@ cc_status_t cc_spdm_derive_finished_key(const cc_spdm_secrets_t *s,
  * 32 bytes, which is exactly CC_MASTER_KEY_LEN. */
 cc_status_t cc_spdm_export_master_key(const cc_spdm_secrets_t *s,
                                       uint8_t *out, size_t out_len);
+
+/* NVIDIA 595.91.07 requests exactly 32 bytes from libspdm's prefix exporter,
+ * then uses HKDF-SHA256 for CC regardless of the negotiated SPDM hash.
+ * This explicit adapter leaves the generic full-secret exporter unchanged. */
+cc_status_t cc_spdm_export_nvidia_master_key(const cc_spdm_secrets_t *s,
+                                             uint8_t *out, size_t out_len);
 
 /* Wipe all session secrets. */
 void cc_spdm_secrets_wipe(cc_spdm_secrets_t *s);

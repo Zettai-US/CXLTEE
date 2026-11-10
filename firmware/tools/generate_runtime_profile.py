@@ -90,7 +90,17 @@ def public_key(value: Any, field: str) -> bytes:
 def normalize(config: Any) -> dict[str, Any]:
     if not isinstance(config, dict):
         fail("profile must be a JSON object")
-    flash = config.get("flash")
+    media = config.get("media")
+    media_kind = 0
+    if media is not None:
+        if not isinstance(media, dict) or media.get("kind") != "embedded_rom":
+            fail("media.kind must be embedded_rom")
+        if "flash" in config:
+            fail("choose exactly one boot medium")
+        media_kind = 1
+        flash = {**media, "chip_select": 0}
+    else:
+        flash = config.get("flash")
     manifest = config.get("manifest")
     pmp = config.get("pmp")
     keys = config.get("signing_keys")
@@ -111,8 +121,10 @@ def normalize(config: Any) -> dict[str, Any]:
         fail("flash slot must fit uint32 and start at a word-aligned offset")
     if slot_size < 256 or slot_base + slot_size > 0x100000000:
         fail("flash slot is empty or overflows the SDM QSPI address space")
-    if chip_select > 7:
-        fail("flash.chip_select must be between zero and seven")
+    if chip_select > 3:
+        fail("flash.chip_select must be between zero and three")
+    if media_kind == 1 and (slot_base != 0x800a0000 or slot_size != 0x20000):
+        fail("embedded ROM slot must match the fixed 128 KiB private hardware window")
     if minimum == 0 or minimum > 0xFFFFFFFF:
         fail("manifest.min_security_version must be a nonzero uint32")
 
@@ -133,6 +145,8 @@ def normalize(config: Any) -> dict[str, Any]:
 
     shared = region(pmp.get("shared_ciphertext"),
                     "pmp.shared_ciphertext", "SB_PMP_RW")
+    if shared["base"] < 0x800c0000 and shared["base"] + shared["size"] > 0x800a0000:
+        fail("shared ciphertext must not overlap the private boot ROM")
     safe_mmio = region(pmp.get("safe_mmio"), "pmp.safe_mmio", "SB_PMP_RW")
     if (safe_mmio["base"] != SAFE_MMIO_BASE or
             safe_mmio["size"] != SAFE_MMIO_SIZE):
@@ -159,7 +173,7 @@ def normalize(config: Any) -> dict[str, Any]:
 
     return {
         "slot_base": slot_base, "slot_size": slot_size,
-        "chip_select": chip_select, "minimum": minimum,
+        "chip_select": chip_select, "media_kind": media_kind, "minimum": minimum,
         "key_mask": key_mask, "keys": normalized_keys,
         "shared": shared, "safe_mmio": safe_mmio,
         "iopmp": normalized_iopmp,
@@ -199,6 +213,7 @@ int sb_runtime_load_profile(sb_runtime_profile_t *profile)
     if (profile == NULL)
         return 0;
     *profile = (sb_runtime_profile_t){{
+        .media_kind = {profile["media_kind"]}u,
         .flash_slot_base = UINT32_C(0x{profile["slot_base"]:x}),
         .flash_chip_select = {profile["chip_select"]}u,
         .signing_key_count = {len(profile["keys"])}u,

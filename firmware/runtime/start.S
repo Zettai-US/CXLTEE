@@ -55,4 +55,48 @@ runtime_trap:
     j runtime_fail_stop
     .size runtime_trap, .-runtime_trap
 
+    .globl cxltee_teardown_ack_and_park
+    .type cxltee_teardown_ack_and_park, @function
+cxltee_teardown_ack_and_park:
+    csrw sie, zero
+    li t0, 2
+    csrc sstatus, t0
+    mv ra, zero
+    mv sp, zero
+    mv gp, zero
+    mv tp, zero
+    mv t0, zero
+    mv t1, zero
+    mv t2, zero
+    mv s0, zero
+    mv s1, zero
+    mv a2, zero
+    mv a3, zero
+    mv a4, zero
+    mv a5, zero
+    mv a6, zero
+    mv a7, zero
+    mv s2, zero
+    mv s3, zero
+    mv s4, zero
+    mv s5, zero
+    mv s6, zero
+    mv s7, zero
+    mv s8, zero
+    mv s9, zero
+    mv s10, zero
+    mv s11, zero
+    mv t3, zero
+    mv t4, zero
+    mv t5, zero
+    mv t6, zero
+    sw a1, 0(a0)
+    fence iorw, iorw
+    mv a0, zero
+    mv a1, zero
+6:
+    wfi
+    j 6b
+    .size cxltee_teardown_ack_and_park, .-cxltee_teardown_ack_and_park
+
     .section .note.GNU-stack, "", @progbits

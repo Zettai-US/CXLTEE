@@ -64,34 +64,47 @@ module mc_single_chan_hdm2ip_axi_resp_chans
 // ================================================================================================
 /* handle the axi response channels ready signals
  */
-assign o_toMC_hdm2ip_axi_bready = ip2hdm_aximm_bready;
-assign o_toMC_hdm2ip_axi_rready = ip2hdm_aximm_rready;
+// The FIFO is show-ahead. A read acknowledges custody into this output
+// register, independently of whether the AXI consumer is ready this cycle.
+// A full, stalled output register preserves VALID and every payload bit.
+assign o_toMC_hdm2ip_axi_bready = ipresetn &&
+    (!hdm2ip_aximm_bvalid || ip2hdm_aximm_bready);
+assign o_toMC_hdm2ip_axi_rready = ipresetn &&
+    (!hdm2ip_aximm_rvalid || ip2hdm_aximm_rready);
 
-// ================================================================================================
-/* handle the axi response channels signals -> writes
- */
-always_ff @( posedge ipclk )
+always_ff @(posedge ipclk)
 begin
-    hdm2ip_aximm_bvalid <= (~ipresetn | i_bchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_write_resp_ipclk.write_resp_valid;
-	
-    hdm2ip_aximm_bid    <= i_rspfifo2ip_new_write_resp_ipclk.write_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_ID_BW-1:0];
-    hdm2ip_aximm_buser  <= i_rspfifo2ip_new_write_resp_ipclk.write_user;
-    hdm2ip_aximm_bresp  <= i_rspfifo2ip_new_write_resp_ipclk.write_axi_resp;
+    if (!ipresetn)
+        hdm2ip_aximm_bvalid <= 1'b0;
+    else if (o_toMC_hdm2ip_axi_bready) begin
+        hdm2ip_aximm_bvalid <= !i_bchan_rspfifo_rdempty_ipclk &&
+            i_rspfifo2ip_new_write_resp_ipclk.write_resp_valid;
+        if (!i_bchan_rspfifo_rdempty_ipclk) begin
+            hdm2ip_aximm_bid <= i_rspfifo2ip_new_write_resp_ipclk.write_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_WRC_ID_BW-1:0];
+            hdm2ip_aximm_buser <= i_rspfifo2ip_new_write_resp_ipclk.write_user;
+            hdm2ip_aximm_bresp <= i_rspfifo2ip_new_write_resp_ipclk.write_axi_resp;
+        end
+    end
 end
 
-// ================================================================================================
-/* handle the axi response channels signals -> reads
- */
-always_ff @( posedge ipclk )
+always_ff @(posedge ipclk)
 begin
-    hdm2ip_aximm_rvalid <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
-    hdm2ip_aximm_rlast  <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
-    hdm2ip_aximm_ruser  <= (~ipresetn | i_rchan_rspfifo_rdempty_ipclk) ? 1'b0 : i_rspfifo2ip_new_read_resp_ipclk.read_poison;	
-	
-	
-    hdm2ip_aximm_rid    <= i_rspfifo2ip_new_read_resp_ipclk.read_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_ID_BW-1:0];
-    hdm2ip_aximm_rdata  <= i_rspfifo2ip_new_read_resp_ipclk.read_data;
-    hdm2ip_aximm_rresp  <= i_rspfifo2ip_new_read_resp_ipclk.read_axi_resp;
+    if (!ipresetn) begin
+        hdm2ip_aximm_rvalid <= 1'b0;
+        hdm2ip_aximm_rlast <= 1'b0;
+        hdm2ip_aximm_ruser <= 1'b0;
+    end else if (o_toMC_hdm2ip_axi_rready) begin
+        hdm2ip_aximm_rvalid <= !i_rchan_rspfifo_rdempty_ipclk &&
+            i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
+        hdm2ip_aximm_rlast <= !i_rchan_rspfifo_rdempty_ipclk &&
+            i_rspfifo2ip_new_read_resp_ipclk.read_resp_valid;
+        if (!i_rchan_rspfifo_rdempty_ipclk) begin
+            hdm2ip_aximm_ruser <= i_rspfifo2ip_new_read_resp_ipclk.read_poison;
+            hdm2ip_aximm_rid <= i_rspfifo2ip_new_read_resp_ipclk.read_id[ddr_mc_top_common_pkg::MCTOP_MC_AXI_RRC_ID_BW-1:0];
+            hdm2ip_aximm_rdata <= i_rspfifo2ip_new_read_resp_ipclk.read_data;
+            hdm2ip_aximm_rresp <= i_rspfifo2ip_new_read_resp_ipclk.read_axi_resp;
+        end
+    end
 end
 
 // ================================================================================================

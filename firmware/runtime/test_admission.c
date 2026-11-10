@@ -119,9 +119,57 @@ int main(void)
                       UINT32_C(0x12345678)) >= 0,
            "hardware current and attested session IDs are identical");
 
+    unsigned before = fake.writes;
+    expect(cxltee_runtime_waiting_for_rm(&io) && fake.writes == before,
+           "verified GPU remains POLICY_LOCKED without installing keys or committing");
+    const uint32_t forbidden_pending[] = {
+        CXLTEE_SESSION_STATUS_KEYS_READY, CXLTEE_SESSION_STATUS_GPU_KEYS_READY,
+        CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY, CXLTEE_SESSION_STATUS_CRYPTO_READY
+    };
+    for (unsigned i = 0; i < sizeof forbidden_pending / sizeof forbidden_pending[0]; ++i) {
+        fake.session_status = forbidden_pending[i];
+        expect(!cxltee_runtime_waiting_for_rm(&io) && fake.writes == before,
+               "pending RM state rejects premature key or crypto readiness");
+    }
+    fake.session_status = 0;
+    fake.trust_status |= SB_TRUST_STATUS_ROOT_LOST;
+    expect(!cxltee_runtime_waiting_for_rm(&io), "pending RM state rejects lost root");
+    fake.trust_status &= ~SB_TRUST_STATUS_ROOT_LOST;
+    fake.trust_status &= ~SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
+    expect(!cxltee_runtime_waiting_for_rm(&io), "pending RM state requires GPU authorization");
+    fake.trust_status |= SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
+
+    fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+    expect(cxltee_runtime_waiting_for_native_rm(&io) && fake.writes == before,
+           "native RM wait requires the installed producer K1 while policy stays locked");
+    fake.session_status = 0;
+    expect(!cxltee_runtime_waiting_for_native_rm(&io),
+           "native RM wait refuses a missing producer K1");
+    const uint32_t forbidden_native[] = {
+        CXLTEE_SESSION_STATUS_KEYS_READY, CXLTEE_SESSION_STATUS_GPU_KEYS_READY,
+        CXLTEE_SESSION_STATUS_CRYPTO_READY
+    };
+    for (unsigned i = 0; i < sizeof forbidden_native / sizeof forbidden_native[0]; ++i) {
+        fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+                              forbidden_native[i];
+        expect(!cxltee_runtime_waiting_for_native_rm(&io),
+               "native RM wait refuses premature data-plane key or crypto readiness");
+    }
+    fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+    fake.boot_state = CXLTEE_BOOT_RUN;
+    expect(!cxltee_runtime_waiting_for_native_rm(&io),
+           "native RM wait refuses RUN state");
+    fake.boot_state = CXLTEE_BOOT_POLICY_LOCKED;
+    fake.trust_status &= ~SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
+    expect(!cxltee_runtime_waiting_for_native_rm(&io),
+           "native RM wait requires fresh attestation authorization");
+    fake.trust_status |= SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
+    fake.session_status = 0;
+
     fake.session_status = session_ready;
     expect(cxltee_runtime_activate_data_plane(&io, 7u, 0u, 3u, 9u),
            "keyed session commit reaches RUN");
+    expect(!cxltee_runtime_waiting_for_rm(&io), "RUN is not an inactive pending RM state");
     const int epoch_write = find_write(
         &fake, CXLTEE_SESSION_EPOCH_ADDR, 7u);
     const int commit_write = find_write(

@@ -10,7 +10,8 @@ module rv64_cxl_top #(
     // CXL.mem transactions in [BASE, END) go through AES-GCM.
     // Matches WithAFUMemPort 16GB. R-Tile CXL IP uses zero-based offsets.
     parameter logic [51:0] ENCRYPTED_BASE = 52'h0_0000_0000,
-    parameter logic [51:0] ENCRYPTED_END  = 52'h4_0000_0000   // 16GB
+    parameter logic [51:0] ENCRYPTED_END  = 52'h4_0000_0000,  // 16GB
+    parameter bit NATIVE_MMIO_ENABLE = 1'b0
 ) (
     // System clocks
     input  logic        sys_clk,
@@ -68,6 +69,14 @@ module rv64_cxl_top #(
     // TEE key status (key loaded via MMIO from firmware)
     output logic         tee_key_ready,
 
+    // Protected Rocket-owned native CSR path (sys_clk). No host bus owner.
+    output logic native_cfg_write, native_cfg_read,
+    output logic [11:0] native_cfg_address,
+    output logic [31:0] native_cfg_writedata,
+    output logic [3:0] native_cfg_byteenable,
+    input logic native_cfg_ready,
+    input logic [31:0] native_cfg_readdata,
+
     // K1/K2 key outputs for P2P DMA re-encryption engine
     output logic [255:0] k1_aes_key,
     output logic [95:0]  k1_aes_iv_base,
@@ -83,6 +92,13 @@ module rv64_cxl_top #(
     output logic [63:0]  secure_session_initial_sequence,
     output logic         secure_session_commit,
     output logic         secure_session_revoke,
+    output logic         secure_session_lease_refresh,
+    output logic         trusted_policy_run,
+    output logic         trusted_attestation_authorized,
+    output logic [63:0]  trusted_authorized_session_id,
+    output logic         trusted_root_evidence_live,
+    // Observational only; cannot write the private boot/trust CSRs from PF1.
+    output logic [63:0]  boot_diagnostic_status,
     // Transport readiness controls whether a new atomic CDC snapshot can be
     // accepted.  Crypto readiness is returned by the live HDM translator and
     // is the security-policy prerequisite for entering RUN.
@@ -152,7 +168,44 @@ module rv64_cxl_top #(
     // connects these to the transactional IOPMP/data-path gate.
     output logic        bulk_data_enable,
     output logic        control_plane_enable,
-    output logic        security_zeroize
+    output logic        security_zeroize,
+
+    input  logic        security_scrub_request,
+    input  logic        security_scrub_epoch,
+    output logic        security_clients_scrub_done,
+    output logic        security_clients_scrub_ack_epoch,
+
+    // Retained PF1 teardown controller phase interface.  These are requests
+    // and epoch-qualified proofs; none is itself a platform reset.
+    input  logic        teardown_epoch,
+    input  logic        fw_quiesce_request,
+    input  logic        rocket_stop_new_axi,
+    input  logic        rocket_local_reset_request,
+    input  logic        private_scrub_request,
+    input  logic        restart_release_request,
+    input  logic        pre_reset_fault,
+    input  logic        post_reset_fault,
+    input  logic        candidate_protocol_fault,
+    input  logic        runtime_reload_enable,
+    output logic        firmware_quiesced_ack,
+    output logic        firmware_quiesced_ack_epoch,
+    output logic        rocket_initial_drain_done,
+    output logic        rocket_initial_drain_ack_epoch,
+    output logic        rocket_local_reset_observed,
+    output logic        rocket_local_reset_ack_epoch,
+    output logic        sys_scrub_done,
+    output logic        sys_scrub_ack_epoch,
+    output logic        restart_locked_ready,
+    output logic        restart_locked_ready_epoch,
+    output logic        restart_drain_done,
+    output logic        restart_drain_ack_epoch,
+    output logic        runtime_reload_request,
+    output logic        runtime_reload_unlocked_state,
+    output logic        runtime_reload_lock_rearmed,
+    output logic [31:0] security_island_boot_generation,
+    output logic        fresh_root_generation_valid,
+    output logic [31:0] fresh_root_generation,
+    output logic        root_refresh_pending
 );
 
     // =========================================================================
@@ -248,7 +301,8 @@ module rv64_cxl_top #(
 
     axi4_512_to_64_cacheline_adapter u_private_cacheline_adapter (
         .clk(sys_clk), .rst_n(sys_rst_n),
-        .s_axi_awvalid(rocket_aw_valid && aw_is_private),
+        .s_axi_awvalid(rocket_aw_valid && aw_is_private &&
+                       rocket_accept_enable),
         .s_axi_awready(private_aw_ready), .s_axi_awid(rocket_aw_id),
         .s_axi_awaddr(rocket_aw_addr), .s_axi_awlen(rocket_aw_len),
         .s_axi_awsize(rocket_aw_size), .s_axi_awburst(rocket_aw_burst),
@@ -261,7 +315,8 @@ module rv64_cxl_top #(
         .s_axi_wstrb(rocket_w_strb), .s_axi_wlast(rocket_w_last),
         .s_axi_bvalid(private_b_valid), .s_axi_bready(rocket_b_ready),
         .s_axi_bid(private_b_id), .s_axi_bresp(private_b_resp),
-        .s_axi_arvalid(rocket_ar_valid && ar_is_private),
+        .s_axi_arvalid(rocket_ar_valid && ar_is_private &&
+                       rocket_accept_enable),
         .s_axi_arready(private_ar_ready), .s_axi_arid(rocket_ar_id),
         .s_axi_araddr(rocket_ar_addr), .s_axi_arlen(rocket_ar_len),
         .s_axi_arsize(rocket_ar_size), .s_axi_arburst(rocket_ar_burst),
@@ -333,11 +388,9 @@ module rv64_cxl_top #(
     logic        rocket_mmio_r_last;
 
     // =========================================================================
-    // TEE MMIO Registers (firmware writes key + config here)
-    //   0x00..0x1C : KEY_REG[0..7]   (256-bit key material / K1)
-    //   0x20       : KEY_TRIGGER     (write 1 to start HKDF)
-    //   0x24       : STATUS          (read: [0]=keys_valid [1]=crypto_error)
-    //   0x28..0x44 : SALT_REG[0..7]  (256-bit HKDF salt / TRNG nonce)
+    // TEE MMIO Registers. Legacy readable key/salt/HKDF CSRs have been
+    // removed; all key staging is write-only through cxltee_stage1_mmio.
+    //   0x24       : STATUS          (read: trust key/error status)
     //   0x30       : DEBUG_STATUS    (write: status code visible via JTAG)
     // =========================================================================
     // =========================================================================
@@ -362,19 +415,17 @@ module rv64_cxl_top #(
     localparam logic [34:0] MMIO_BASE = 35'h4_7FFC_0000;
     localparam logic [34:0] MMIO_END  = 35'h4_8000_0000;
 
-    logic [255:0] tee_root_key;
-    logic [255:0] tee_salt;
-    logic         tee_salt_valid;
-    logic         tee_key_valid;
-    logic         keys_valid;
-    logic [31:0]  mmio_key_reg [0:7];
-    logic [31:0]  mmio_salt_reg [0:7];
     logic [31:0]  debug_status_reg;
     logic [1:0]  mem_fence_reg;  // [0]=fence_enable [1]=cfg_window
     logic [1:0] mmio_region;  // 00=mbox, 01=dma, 10=trng, 11=tee_csr
     logic [31:0] secure_boot_rdata;
     logic [2:0]  secure_boot_state;
     logic [7:0]  secure_boot_error;
+    assign boot_diagnostic_status = {
+        debug_status_reg, 16'h5331, secure_boot_error,
+        security_zeroize, runtime_exec_admitted, trusted_root_evidence_live,
+        control_plane_enable, bulk_data_enable, secure_boot_state
+    };
     logic        secure_runtime_exec_enable;
     logic        local_mmio_idle;
     logic        local_write_busy;
@@ -391,15 +442,101 @@ module rv64_cxl_top #(
     logic [255:0] trust_producer_key;
     logic         trust_producer_valid, trust_gpu_keys_ready;
     logic         trust_keys_ready;
+    logic         runtime_evidence_current;
+    logic         runtime_evidence_epoch;
+    logic [63:0]  trust_authorized_session_id;
+    logic         trust_root_of_trust_ready;
+    logic         trust_scrub_done, trust_scrub_ack_epoch;
+    logic         fw_teardown_ack_valid, fw_teardown_ack_epoch;
+    logic         boot_reset_locked, boot_reset_ack_epoch;
+    (* keep *) logic rocket_local_rst_n;
+    logic         rocket_accept_enable;
+    logic         restart_quarantine_active;
+    logic         root_refresh_current;
+    wire          restart_restricted_active = restart_quarantine_active ||
+        root_refresh_pending ||
+        // Fault cancellation of the erase release must not drop this restriction.
+        (security_scrub_close && (trust_bootstrap_release_q ||
+         candidate_protocol_fault || pre_reset_fault || post_reset_fault));
+    logic         runtime_reload_request_raw;
+    logic         runtime_reload_unlocked, runtime_write_lock_active;
+    logic         runtime_exec_admitted;
+    logic         stage1_scrub_busy, stage1_scrub_done, stage1_scrub_epoch;
+    logic         workspace_scrub_busy, workspace_scrub_done;
+    logic         workspace_scrub_epoch;
+    logic [7:0]   rocket_obligation_count;
+    logic [1:0]   rocket_axi_accept_count, rocket_axi_retire_count;
+    logic [1:0]   rocket_mmio_accept_count, rocket_mmio_retire_count;
+    logic [1:0]   converter_accept_count, converter_retire_count;
+    wire security_scrub_pending =
+        security_scrub_epoch != security_clients_scrub_ack_epoch;
+    wire security_scrub_close = security_scrub_request ||
+                                security_scrub_pending ||
+                                private_scrub_request;
+    // Release only the trust-client erase command after the existing
+    // restricted-restart proofs. Public close and native admission stay closed.
+    logic trust_bootstrap_release_q, trust_bootstrap_release_epoch;
+    wire trust_bootstrap_release_current = trust_bootstrap_release_q &&
+        trust_bootstrap_release_epoch == security_scrub_epoch &&
+        !candidate_protocol_fault && !pre_reset_fault && !post_reset_fault;
+    wire trust_scrub_request_wire = private_scrub_request ||
+        (security_scrub_request && !trust_bootstrap_release_current);
+    always_ff @(posedge sys_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n) begin
+            trust_bootstrap_release_q <= 1'b0;
+            trust_bootstrap_release_epoch <= 1'b0;
+        end else if (!security_scrub_request || private_scrub_request ||
+                     candidate_protocol_fault || pre_reset_fault ||
+                     post_reset_fault ||
+                     trust_bootstrap_release_epoch != security_scrub_epoch) begin
+            trust_bootstrap_release_q <= 1'b0;
+            trust_bootstrap_release_epoch <= security_scrub_epoch;
+        end else if (restart_release_request && restart_quarantine_active &&
+                     rocket_accept_enable && sys_scrub_done &&
+                     sys_scrub_ack_epoch == security_scrub_epoch &&
+                     trust_scrub_done &&
+                     trust_scrub_ack_epoch == security_scrub_epoch &&
+                     session_staging_zero) begin
+            // Retain through quarantine exit/root refresh until public reopen.
+            trust_bootstrap_release_q <= 1'b1;
+            trust_bootstrap_release_epoch <= security_scrub_epoch;
+        end
+    end
+    wire trust_scrub_epoch_wire = private_scrub_request ? teardown_epoch :
+                                  security_scrub_epoch;
+    wire session_staging_zero = secure_session_id == 0 &&
+        secure_session_epoch == 0 && !secure_session_direction &&
+        secure_session_stream_id == 0 &&
+        secure_session_initial_sequence == 0 &&
+        !secure_session_commit && !secure_session_revoke;
+    assign runtime_exec_admitted = secure_runtime_exec_enable &&
+                                   runtime_write_lock_active;
+
+    // Signed runtime source: immutable data, never an execution window.
+    localparam logic [34:0] IMAGE_BASE = 35'h0_800a_0000;
+    localparam logic [34:0] IMAGE_END = 35'h0_800c_0000;
 
     // Address decode
     wire aw_is_mmio = (rocket_mmio_aw_addr >= MMIO_BASE) &&
-                      (rocket_mmio_aw_addr < MMIO_END);
+                      (rocket_mmio_aw_addr < MMIO_END) &&
+                      !native_claim_aw;
     wire ar_is_mmio = (rocket_mmio_ar_addr >= MMIO_BASE) &&
-                      (rocket_mmio_ar_addr < MMIO_END);
+                      (rocket_mmio_ar_addr < MMIO_END) &&
+                      !native_claim_ar;
+    logic restart_mmio_aw_allowed;
+    logic restart_mmio_ar_allowed;
+    cxltee_restart_mmio_filter u_restart_mmio_filter (
+        .awaddr(rocket_mmio_aw_addr), .araddr(rocket_mmio_ar_addr),
+        .root_refresh_phase(root_refresh_pending &&
+                            !restart_quarantine_active),
+        .aw_allowed(restart_mmio_aw_allowed),
+        .ar_allowed(restart_mmio_ar_allowed)
+    );
     wire ar_is_boot = (rocket_ar_addr >= BOOT_BASE) && (rocket_ar_addr < BOOT_END);
+    wire aw_is_image = (rocket_aw_addr >= IMAGE_BASE) && (rocket_aw_addr < IMAGE_END);
     wire aw_is_stage1 = (rocket_aw_addr >= STAGE1_BASE) &&
                         (rocket_aw_addr < STAGE1_END);
+    wire ar_is_image = (rocket_ar_addr >= IMAGE_BASE) && (rocket_ar_addr < IMAGE_END);
     wire ar_is_stage1 = (rocket_ar_addr >= STAGE1_BASE) &&
                         (rocket_ar_addr < STAGE1_END);
     wire aw_is_runtime = (rocket_aw_addr >= RUNTIME_BASE) &&
@@ -412,12 +549,13 @@ module rv64_cxl_top #(
                            (rocket_ar_addr < WORKSPACE_END);
     wire aw_is_boot = (rocket_aw_addr >= BOOT_BASE) &&
                       (rocket_aw_addr < BOOT_END);
-     assign aw_is_private = aw_is_boot || aw_is_stage1 || aw_is_runtime ||
+     assign aw_is_private = aw_is_image || aw_is_boot || aw_is_stage1 || aw_is_runtime ||
                             aw_is_workspace;
-     assign ar_is_private = ar_is_boot || ar_is_stage1 || ar_is_runtime ||
+     assign ar_is_private = ar_is_image || ar_is_boot || ar_is_stage1 || ar_is_runtime ||
                             ar_is_workspace;
     wire private_aw_is_boot = (private_aw_addr >= BOOT_BASE) &&
                               (private_aw_addr < BOOT_END);
+    wire private_aw_is_image = (private_aw_addr >= IMAGE_BASE) && (private_aw_addr < IMAGE_END);
     wire private_aw_is_stage1 = (private_aw_addr >= STAGE1_BASE) &&
                                 (private_aw_addr < STAGE1_END);
     wire private_aw_is_runtime = (private_aw_addr >= RUNTIME_BASE) &&
@@ -426,6 +564,7 @@ module rv64_cxl_top #(
                                    (private_aw_addr < WORKSPACE_END);
     wire private_ar_is_boot = (private_ar_addr >= BOOT_BASE) &&
                               (private_ar_addr < BOOT_END);
+    wire private_ar_is_image = (private_ar_addr >= IMAGE_BASE) && (private_ar_addr < IMAGE_END);
     wire private_ar_is_stage1 = (private_ar_addr >= STAGE1_BASE) &&
                                 (private_ar_addr < STAGE1_END);
     wire private_ar_is_runtime = (private_ar_addr >= RUNTIME_BASE) &&
@@ -484,7 +623,15 @@ module rv64_cxl_top #(
         .s_axi_rresp(stage1_rresp),
         .s_axi_rlast(stage1_rlast),
         .write_selected(stage1_write_selected),
-        .read_selected(stage1_read_selected)
+        .read_selected(stage1_read_selected),
+        .scrub_request(private_scrub_request),
+        .scrub_epoch(teardown_epoch),
+        .firmware_quiesced(firmware_quiesced_ack &&
+                            firmware_quiesced_ack_epoch == teardown_epoch),
+        .local_reset_active(!rocket_local_rst_n),
+        .scrub_busy(stage1_scrub_busy),
+        .scrub_done(stage1_scrub_done),
+        .scrub_done_epoch(stage1_scrub_epoch)
     );
 
     logic        runtime_awready;
@@ -532,7 +679,75 @@ module rv64_cxl_top #(
         .s_axi_rid(runtime_rid), .s_axi_rdata(runtime_rdata),
         .s_axi_rresp(runtime_rresp), .s_axi_rlast(runtime_rlast),
         .write_selected(runtime_write_selected),
-        .read_selected(runtime_read_selected)
+        .read_selected(runtime_read_selected),
+        .scrub_request(1'b0), .scrub_epoch(teardown_epoch),
+        .firmware_quiesced(firmware_quiesced_ack),
+        .local_reset_active(!rocket_local_rst_n),
+        .scrub_busy(), .scrub_done(), .scrub_done_epoch(),
+        .reload_unlock_request(runtime_reload_enable &&
+                               secure_boot_state != 3'd3),
+        .reload_unlock_epoch(teardown_epoch),
+        .current_reset_epoch(teardown_epoch),
+        .reload_unlocked(runtime_reload_unlocked),
+        .write_lock_active(runtime_write_lock_active)
+    );
+
+    logic        image_awready;
+    logic        image_wready;
+    logic        image_bvalid;
+    logic        image_bready;
+    logic [3:0]  image_bid;
+    logic [1:0]  image_bresp;
+    logic        image_arready;
+    logic        image_rvalid;
+    logic        image_rready;
+    logic [3:0]  image_rid;
+    logic [63:0] image_rdata;
+    logic [1:0]  image_rresp;
+    logic        image_rlast;
+    logic        image_write_selected;
+    logic        image_read_selected;
+
+    rv64_secure_local_ram #(
+        .BASE_ADDR(IMAGE_BASE),
+        .END_ADDR(IMAGE_END),
+        .EXECUTABLE(1'b0),
+        .LOCK_WRITES_ON_EXEC(1'b0),
+        .READ_ONLY(1'b1),
+        .INIT_FILE("rv64/runtime.signed.hex")
+    ) u_image_ram (
+        .clk(sys_clk), .rst_n(sys_rst_n),
+        .exec_enable(1'b0),
+         .s_axi_awvalid(private_aw_valid && private_aw_is_image &&
+                        !local_write_busy),
+        .s_axi_awready(image_awready),
+         .s_axi_awid(private_aw_id), .s_axi_awaddr(private_aw_addr),
+         .s_axi_awlen(private_aw_len), .s_axi_awsize(private_aw_size),
+         .s_axi_awburst(private_aw_burst),
+         .s_axi_wvalid(private_w_valid), .s_axi_wready(image_wready),
+         .s_axi_wdata(private_w_data), .s_axi_wstrb(private_w_strb),
+         .s_axi_wlast(private_w_last),
+        .s_axi_bvalid(image_bvalid), .s_axi_bready(image_bready),
+        .s_axi_bid(image_bid), .s_axi_bresp(image_bresp),
+         .s_axi_arvalid(private_ar_valid && private_ar_is_image &&
+                        !local_read_busy),
+        .s_axi_arready(image_arready),
+         .s_axi_arid(private_ar_id), .s_axi_araddr(private_ar_addr),
+         .s_axi_arlen(private_ar_len), .s_axi_arsize(private_ar_size),
+         .s_axi_arburst(private_ar_burst), .s_axi_arprot(private_ar_prot),
+        .s_axi_rvalid(image_rvalid), .s_axi_rready(image_rready),
+        .s_axi_rid(image_rid), .s_axi_rdata(image_rdata),
+        .s_axi_rresp(image_rresp), .s_axi_rlast(image_rlast),
+        .write_selected(image_write_selected),
+        .read_selected(image_read_selected),
+        .scrub_request(1'b0), .scrub_epoch(teardown_epoch),
+        .firmware_quiesced(firmware_quiesced_ack),
+        .local_reset_active(!rocket_local_rst_n),
+        .scrub_busy(), .scrub_done(), .scrub_done_epoch(),
+        .reload_unlock_request(1'b0),
+        .reload_unlock_epoch(teardown_epoch),
+        .current_reset_epoch(teardown_epoch),
+        .reload_unlocked(), .write_lock_active()
     );
 
     logic        workspace_awready;
@@ -558,7 +773,7 @@ module rv64_cxl_top #(
         .LOCK_WRITES_ON_EXEC(1'b0)
     ) u_workspace_ram (
         .clk(sys_clk), .rst_n(sys_rst_n),
-        .exec_enable(secure_runtime_exec_enable),
+        .exec_enable(runtime_exec_admitted),
          .s_axi_awvalid(private_aw_valid && private_aw_is_workspace &&
                         !local_write_busy),
         .s_axi_awready(workspace_awready),
@@ -580,7 +795,18 @@ module rv64_cxl_top #(
         .s_axi_rid(workspace_rid), .s_axi_rdata(workspace_rdata),
         .s_axi_rresp(workspace_rresp), .s_axi_rlast(workspace_rlast),
         .write_selected(workspace_write_selected),
-        .read_selected(workspace_read_selected)
+        .read_selected(workspace_read_selected),
+        .scrub_request(private_scrub_request),
+        .scrub_epoch(teardown_epoch),
+        .firmware_quiesced(firmware_quiesced_ack &&
+                            firmware_quiesced_ack_epoch == teardown_epoch),
+        .local_reset_active(!rocket_local_rst_n),
+        .scrub_busy(workspace_scrub_busy),
+        .scrub_done(workspace_scrub_done),
+        .scrub_done_epoch(workspace_scrub_epoch),
+        .reload_unlock_request(1'b0), .reload_unlock_epoch(1'b0),
+        .current_reset_epoch(teardown_epoch),
+        .reload_unlocked(), .write_lock_active()
     );
 
     // Local bus FSM (handles MMIO registers + boot ROM reads)
@@ -594,6 +820,16 @@ module rv64_cxl_top #(
     logic [3:0]  mmio_pending_id;
     logic [11:0] mmio_reg_addr;  // 12 bits: covers boot ROM (4KB) and MMIO regs
     logic [31:0] mmio_write_data32;
+    // One accepted peripheral request owns one buffered AXI response. Policy
+    // closure cannot discard this obligation; reset retains its existing scope.
+    logic        mmio_read_issued, mmio_read_valid;
+    logic [63:0] mmio_read_data;
+    logic        mmio_read_source_valid;
+    logic [63:0] mmio_read_source_data;
+    wire mmio_read_accept = (mmio_state == MMIO_READ_RESP) &&
+        !mmio_read_issued && !mmio_read_valid &&
+        ((mmio_region == 2'b10) ? !sdm_avmm_waitrequest :
+         (mmio_region == 2'b00) ? !attest_fw_waitrequest : 1'b1);
     logic        boot_read_active;
     logic [34:0] boot_read_addr;
     logic [2:0]  boot_read_beat;
@@ -611,34 +847,68 @@ module rv64_cxl_top #(
         mmio_pack32 = upper_lane ? {value, 32'h0} : {32'h0, value};
     endfunction
 
-    assign local_mmio_idle = (mmio_state == MMIO_IDLE);
+    // Native access requires admitted runtime, live root generation and a
+    // verified GPU session binding. Do not require native key-ready here:
+    // firmware must first provision the driver-owned reservation/key.
+    wire native_mmio_admitted = NATIVE_MMIO_ENABLE && runtime_exec_admitted &&
+        runtime_evidence_current && trusted_root_evidence_live &&
+        trusted_attestation_authorized && rocket_accept_enable &&
+        !security_scrub_close && !restart_restricted_active;
+    logic native_claim_aw,native_claim_ar,native_mmio_busy;
+    logic native_awready,native_wready,native_bvalid,native_arready,native_rvalid,native_rlast;
+    logic [3:0] native_bid,native_rid;
+    logic [1:0] native_bresp,native_rresp;
+    logic [63:0] native_rdata;
+    cxltee_native_mmio_axi #(.ENABLE(NATIVE_MMIO_ENABLE)) u_native_mmio (
+        .clk(sys_clk),.rst_n(sys_rst_n),.admission_enable(native_mmio_admitted),
+        .accept_enable(rocket_accept_enable && local_mmio_idle &&
+                       !stage1_write_selected && !runtime_write_selected &&
+                       !workspace_write_selected && !image_write_selected && !stage1_read_selected &&
+                       !runtime_read_selected && !workspace_read_selected && !image_read_selected),
+        .awvalid(rocket_mmio_aw_valid),.awready(native_awready),
+        .awaddr(rocket_mmio_aw_addr),.awid(rocket_mmio_aw_id),
+        .awlen(rocket_mmio_aw_len),.awsize(rocket_mmio_aw_size),.awburst(rocket_mmio_aw_burst),
+        .wvalid(rocket_mmio_w_valid),.wready(native_wready),
+        .wdata(rocket_mmio_w_data),.wstrb(rocket_mmio_w_strb),.wlast(rocket_mmio_w_last),
+        .bvalid(native_bvalid),.bready(rocket_mmio_b_ready),.bid(native_bid),.bresp(native_bresp),
+        .arvalid(rocket_mmio_ar_valid),.arready(native_arready),
+        .araddr(rocket_mmio_ar_addr),.arid(rocket_mmio_ar_id),
+        .arlen(rocket_mmio_ar_len),.arsize(rocket_mmio_ar_size),.arburst(rocket_mmio_ar_burst),
+        .rvalid(native_rvalid),.rready(rocket_mmio_r_ready),.rid(native_rid),
+        .rdata(native_rdata),.rresp(native_rresp),.rlast(native_rlast),
+        .claim_aw(native_claim_aw),.claim_ar(native_claim_ar),.busy(native_mmio_busy),
+        .cfg_write(native_cfg_write),.cfg_read(native_cfg_read),.cfg_address(native_cfg_address),
+        .cfg_writedata(native_cfg_writedata),.cfg_byteenable(native_cfg_byteenable),
+        .cfg_ready(native_cfg_ready),.cfg_readdata(native_cfg_readdata)
+    );
+    assign local_mmio_idle = (mmio_state == MMIO_IDLE) && !native_mmio_busy;
     assign local_write_busy = !local_mmio_idle || stage1_write_selected ||
                               runtime_write_selected ||
-                              workspace_write_selected;
+                              workspace_write_selected || image_write_selected;
     assign local_read_busy = !local_mmio_idle || stage1_read_selected ||
-                             runtime_read_selected || workspace_read_selected;
+                             runtime_read_selected || workspace_read_selected || image_read_selected;
 
     wire secure_boot_csr_hit = (mmio_region == 2'b11) &&
-                               (mmio_reg_addr[7:4] == 4'h8);
+                               (mmio_reg_addr[11:4] == 8'h08);
     wire secure_boot_wr_en = (mmio_state == MMIO_WRITE_DATA) &&
                              rocket_mmio_w_valid && rocket_mmio_w_ready &&
                              secure_boot_csr_hit;
     assign trust_wr_en = (mmio_state == MMIO_WRITE_DATA) &&
                          rocket_mmio_w_valid && rocket_mmio_w_ready &&
                          (mmio_region == 2'b11) &&
-                         (mmio_reg_addr >= 12'h100);
+                         (mmio_reg_addr >= 12'h100) &&
+                         !(mmio_reg_addr >= 12'h800 && mmio_reg_addr < 12'ha00);
     assign trust_rd_en = (mmio_state == MMIO_READ_RESP) &&
+                         !mmio_read_issued && !mmio_read_valid &&
                          (mmio_region == 2'b11) &&
-                         (mmio_reg_addr >= 12'h100);
+                         (mmio_reg_addr == 12'h000 ||
+                          mmio_reg_addr >= 12'h100) &&
+                         !(mmio_reg_addr >= 12'h800 && mmio_reg_addr < 12'ha00);
     assign attest_fw_write = (mmio_state == MMIO_WRITE_DATA) &&
                              rocket_mmio_w_valid && (mmio_region == 2'b00);
     assign attest_fw_read = (mmio_state == MMIO_READ_RESP) &&
+                            !mmio_read_issued && !mmio_read_valid &&
                             (mmio_region == 2'b00);
-
-    assign tee_root_key = {mmio_key_reg[7], mmio_key_reg[6], mmio_key_reg[5], mmio_key_reg[4],
-                           mmio_key_reg[3], mmio_key_reg[2], mmio_key_reg[1], mmio_key_reg[0]};
-    assign tee_salt = {mmio_salt_reg[7], mmio_salt_reg[6], mmio_salt_reg[5], mmio_salt_reg[4],
-                       mmio_salt_reg[3], mmio_salt_reg[2], mmio_salt_reg[1], mmio_salt_reg[0]};
 
     // The full composed trust controller is in the production hierarchy.
     // Agilex SDM configuration evidence is intentionally tied invalid until
@@ -657,6 +927,9 @@ module rv64_cxl_top #(
         .configuration_authenticated(1'b0),
         .production_lifecycle(1'b0), .debug_locked(1'b0),
         .configuration_measurement('0),
+        .root_refresh_authorized(restart_locked_ready &&
+                                 !restart_quarantine_active),
+        .current_boot_generation(security_island_boot_generation),
         .attest_host_address(attest_host_address),
         .attest_host_write(attest_host_write),
         .attest_host_read(attest_host_read),
@@ -694,9 +967,16 @@ module rv64_cxl_top #(
         .security_zeroize(security_zeroize),
         .iopmp_locked(), .keys_ready(trust_keys_ready),
         .runtime_measurement_digest(), .runtime_security_version(),
-        .authorized_session_id(), .root_of_trust_ready(),
+        .runtime_evidence_current(runtime_evidence_current),
+        .runtime_evidence_epoch(runtime_evidence_epoch),
+        .authorized_session_id(trust_authorized_session_id),
+        .root_of_trust_ready(trust_root_of_trust_ready),
         .sdm_evidence_seen(), .sdm_root_lost(),
         .configuration_measurement_latched(),
+        .fresh_root_generation_valid(fresh_root_generation_valid),
+        .fresh_root_generation(fresh_root_generation),
+        .root_refresh_current(root_refresh_current),
+        .root_refresh_pending(root_refresh_pending),
         .iopmp_mirror_cfg_write(iopmp_mirror_cfg_write),
         .iopmp_mirror_cfg_index(iopmp_mirror_cfg_index),
         .iopmp_mirror_entry_enable(iopmp_mirror_entry_enable),
@@ -705,7 +985,95 @@ module rv64_cxl_top #(
         .iopmp_mirror_base(iopmp_mirror_base),
         .iopmp_mirror_limit(iopmp_mirror_limit),
         .iopmp_mirror_source_mask(iopmp_mirror_source_mask),
-        .iopmp_mirror_lock(iopmp_mirror_lock)
+        .iopmp_mirror_lock(iopmp_mirror_lock),
+        .scrub_request(trust_scrub_request_wire),
+        .scrub_epoch(trust_scrub_epoch_wire),
+        .scrub_done(trust_scrub_done),
+        .scrub_ack_epoch(trust_scrub_ack_epoch),
+        .teardown_reset_request(private_scrub_request),
+        .teardown_reset_epoch(teardown_epoch),
+        .teardown_reset_locked(boot_reset_locked),
+        .teardown_reset_ack_epoch(boot_reset_ack_epoch)
+    );
+
+    assign rocket_axi_accept_count =
+        {1'b0, rocket_aw_valid && rocket_aw_ready} +
+        {1'b0, rocket_ar_valid && rocket_ar_ready};
+    assign rocket_axi_retire_count =
+        {1'b0, rocket_b_valid && rocket_b_ready} +
+        {1'b0, rocket_r_valid && rocket_r_ready && rocket_r_last};
+    assign rocket_mmio_accept_count =
+        {1'b0, rocket_mmio_aw_valid && rocket_mmio_aw_ready} +
+        {1'b0, rocket_mmio_ar_valid && rocket_mmio_ar_ready};
+    assign rocket_mmio_retire_count =
+        {1'b0, rocket_mmio_b_valid && rocket_mmio_b_ready} +
+        {1'b0, rocket_mmio_r_valid && rocket_mmio_r_ready &&
+                rocket_mmio_r_last};
+    assign converter_accept_count =
+        {1'b0, private_aw_valid && private_aw_ready_target} +
+        {1'b0, private_ar_valid && private_ar_ready_target};
+    assign converter_retire_count =
+        {1'b0, private_b_valid_target && private_b_ready} +
+        {1'b0, private_r_valid_target && private_r_ready &&
+                private_r_last_target};
+
+    cxltee_rocket_security_island u_rocket_security_island (
+        .clk(sys_clk), .sys_rst_n(sys_rst_n),
+        .teardown_epoch(teardown_epoch),
+        .fw_quiesce_request(fw_quiesce_request),
+        .rocket_stop_new_axi(rocket_stop_new_axi),
+        .rocket_local_reset_request(rocket_local_reset_request),
+        .private_scrub_request(private_scrub_request),
+        .restart_release_request(restart_release_request),
+        .pre_reset_fault(pre_reset_fault),
+        .post_reset_fault(post_reset_fault),
+        .fw_ack_valid(fw_teardown_ack_valid),
+        .fw_ack_epoch(fw_teardown_ack_epoch),
+        .axi_accept(rocket_axi_accept_count),
+        .axi_retire(rocket_axi_retire_count),
+        .mmio_accept(rocket_mmio_accept_count),
+        .mmio_retire(rocket_mmio_retire_count),
+        .converter_accept(converter_accept_count),
+        .converter_retire(converter_retire_count),
+        .stage1_done(stage1_scrub_done),
+        .stage1_epoch(stage1_scrub_epoch),
+        .workspace_done(workspace_scrub_done),
+        .workspace_epoch(workspace_scrub_epoch),
+        .fabric_done(trust_scrub_done && session_staging_zero),
+        .fabric_epoch(trust_scrub_ack_epoch),
+        .boot_reset_locked(boot_reset_locked &&
+                           boot_reset_ack_epoch == teardown_epoch),
+        .zeroized_proof(security_zeroize && !trust_keys_ready),
+        .runtime_reload_lock_rearmed(runtime_write_lock_active),
+        .measured_locked_ready(secure_boot_state == 3'd3 &&
+                               runtime_write_lock_active &&
+                               runtime_evidence_current),
+        .measured_epoch(runtime_evidence_epoch),
+        .ip2hdm_reset_n(cxl_rst_n), .cxl_rst_n_sync(cxl_rst_n),
+        .secure_writer_rst_n_sync(cxl_rst_n),
+        .ip2cafu_avmm_rstn(cxl_rst_n), .mc_ipresetn(cxl_rst_n),
+        .emif_reset_n(cxl_rst_n), .emif_cal_reset_n(cxl_rst_n),
+        .firmware_quiesced_ack(firmware_quiesced_ack),
+        .firmware_quiesced_ack_epoch(firmware_quiesced_ack_epoch),
+        .rocket_initial_drain_done(rocket_initial_drain_done),
+        .rocket_initial_drain_ack_epoch(rocket_initial_drain_ack_epoch),
+        .rocket_local_reset_observed(rocket_local_reset_observed),
+        .rocket_local_reset_ack_epoch(rocket_local_reset_ack_epoch),
+        .sys_scrub_done(sys_scrub_done),
+        .sys_scrub_ack_epoch(sys_scrub_ack_epoch),
+        .restart_locked_ready(restart_locked_ready),
+        .restart_locked_ready_epoch(restart_locked_ready_epoch),
+        .restart_drain_done(restart_drain_done),
+        .restart_drain_ack_epoch(restart_drain_ack_epoch),
+        .rocket_local_rst_n(rocket_local_rst_n),
+        .rocket_uncore_rst_n(), .rocket_debug_rst_n(),
+        .rocket_debug_jtag_rst_n(),
+        .rocket_accept_enable(rocket_accept_enable),
+        .restart_quarantine_active(restart_quarantine_active),
+        .runtime_reload_authorized(runtime_reload_request_raw),
+        .boot_generation(security_island_boot_generation),
+        .boot_generation_exhausted(),
+        .obligation_count(rocket_obligation_count)
     );
 
     // MMIO register writes + state transitions
@@ -713,9 +1081,10 @@ module rv64_cxl_top #(
         if (!sys_rst_n) begin
             mmio_state <= MMIO_IDLE;
             mmio_pending_id <= '0;
+            mmio_read_issued <= 1'b0;
+            mmio_read_valid <= 1'b0;
+            mmio_read_data <= '0;
             mmio_reg_addr <= '0;
-            tee_key_valid <= 1'b0;
-            tee_salt_valid <= 1'b0;
             debug_status_reg <= '0;
             secure_session_id <= '0;
             secure_session_epoch <= '0;
@@ -724,30 +1093,41 @@ module rv64_cxl_top #(
             secure_session_initial_sequence <= '0;
             secure_session_commit <= 1'b0;
             secure_session_revoke <= 1'b0;
+            secure_session_lease_refresh <= 1'b0;
             mem_fence_reg <= 2'b01;  // fence_enable=1, cfg_window=0 → block all host writes
-            for (int i = 0; i < 8; i++) mmio_key_reg[i] <= '0;
-            for (int i = 0; i < 8; i++) mmio_salt_reg[i] <= '0;
             kim_msg_consume <= 1'b0;
+            fw_teardown_ack_valid <= 1'b0;
+            fw_teardown_ack_epoch <= 1'b0;
             mmio_region <= 2'b11;
         end else begin
-            tee_key_valid <= 1'b0;
             kim_msg_consume <= 1'b0;
+            fw_teardown_ack_valid <= 1'b0;
             secure_session_commit <= 1'b0;
             secure_session_revoke <= 1'b0;
+            secure_session_lease_refresh <= 1'b0;
 
             case (mmio_state)
                 MMIO_IDLE: begin
                     if (aw_is_mmio && rocket_mmio_aw_valid &&
-                        !local_write_busy) begin
+                        rocket_accept_enable &&
+                        (!restart_restricted_active ||
+                         restart_mmio_aw_allowed) && !local_write_busy) begin
                         mmio_pending_id <= rocket_mmio_aw_id;
                         mmio_region <= rocket_mmio_aw_addr[17:16];
                         mmio_reg_addr <= rocket_mmio_aw_addr[11:0];
                         mmio_state <= MMIO_WRITE_DATA;
                     end else if (ar_is_mmio && rocket_mmio_ar_valid &&
+                                 !rocket_mmio_aw_valid &&
+                                 rocket_accept_enable &&
+                                 (!restart_restricted_active ||
+                                  restart_mmio_ar_allowed) &&
                                  !local_read_busy) begin
                         mmio_pending_id <= rocket_mmio_ar_id;
                         mmio_region <= rocket_mmio_ar_addr[17:16];
                         mmio_reg_addr <= rocket_mmio_ar_addr[11:0];
+                        mmio_read_issued <= 1'b0;
+                        mmio_read_valid <= 1'b0;
+                        mmio_read_data <= '0;
                         mmio_state <= MMIO_READ_RESP;
                     end
                 end
@@ -755,33 +1135,22 @@ module rv64_cxl_top #(
                 MMIO_WRITE_DATA: begin
                     kim_msg_consume <= 1'b0;
                     if (rocket_mmio_w_valid && rocket_mmio_w_ready) begin
+                        if ((mmio_region == 2'b11) &&
+                            (mmio_reg_addr == 12'h094) &&
+                            (mmio_write_data32[31:2] == 0) &&
+                            mmio_write_data32[0] &&
+                            (mmio_write_data32[1] == teardown_epoch) &&
+                            fw_quiesce_request) begin
+                            fw_teardown_ack_valid <= 1'b1;
+                            fw_teardown_ack_epoch <= teardown_epoch;
+                        end
                         case (mmio_region)
                             2'b11: begin  // TEE CSR (0x4_7FFF_xxxx)
                                 if (!secure_boot_csr_hit &&
                                     mmio_reg_addr < 12'h100) begin
                                   case (mmio_reg_addr[6:2])
-                                    5'd0:  mmio_key_reg[0] <= mmio_write_data32;
-                                    5'd1:  mmio_key_reg[1] <= mmio_write_data32;
-                                    5'd2:  mmio_key_reg[2] <= mmio_write_data32;
-                                    5'd3:  mmio_key_reg[3] <= mmio_write_data32;
-                                    5'd4:  mmio_key_reg[4] <= mmio_write_data32;
-                                    5'd5:  mmio_key_reg[5] <= mmio_write_data32;
-                                    5'd6:  mmio_key_reg[6] <= mmio_write_data32;
-                                    5'd7:  mmio_key_reg[7] <= mmio_write_data32;
-                                    5'd8:  tee_key_valid <= mmio_write_data32[0];
-                                    5'd10: mmio_salt_reg[0] <= mmio_write_data32;
-                                    5'd11: mmio_salt_reg[1] <= mmio_write_data32;
                                     5'd12: begin
-                                        mmio_salt_reg[2] <= mmio_write_data32;
                                         debug_status_reg <= mmio_write_data32;
-                                    end
-                                    5'd13: mmio_salt_reg[3] <= mmio_write_data32;
-                                    5'd14: mmio_salt_reg[4] <= mmio_write_data32;
-                                    5'd15: mmio_salt_reg[5] <= mmio_write_data32;
-                                    5'd16: mmio_salt_reg[6] <= mmio_write_data32;
-                                    5'd17: begin
-                                        mmio_salt_reg[7] <= mmio_write_data32;
-                                        tee_salt_valid <= 1'b1;
                                     end
                                     5'd18: mem_fence_reg <= mmio_write_data32[1:0]; // MEM_FENCE CSR
                                     5'd20: kim_msg_consume <= mmio_write_data32[0]; // 0x50: KIM_CONSUME
@@ -802,6 +1171,10 @@ module rv64_cxl_top #(
                                         else if (secure_session_transport_ready && trust_keys_ready &&
                                                  mmio_write_data32[0])
                                             secure_session_commit <= 1'b1;
+                                        else if (secure_session_transport_ready &&
+                                                 trust_keys_ready &&
+                                                 mmio_write_data32[2])
+                                            secure_session_lease_refresh <= 1'b1;
                                     end
                                     default: ;
                                   endcase
@@ -827,11 +1200,41 @@ module rv64_cxl_top #(
                 end
 
                 MMIO_READ_RESP: begin
-                    if (rocket_mmio_r_ready && rocket_mmio_r_valid)
+                    if (mmio_read_accept)
+                        mmio_read_issued <= 1'b1;
+                    // Include the launch edge for zero-latency Avalon slaves.
+                    // Ignore unsolicited validity before acceptance and extra
+                    // late validity once the first response is in custody.
+                    if (!mmio_read_valid && mmio_read_source_valid &&
+                        (mmio_read_issued || mmio_read_accept)) begin
+                        mmio_read_data <= mmio_read_source_data;
+                        mmio_read_valid <= 1'b1;
+                    end
+                    if (rocket_mmio_r_ready && rocket_mmio_r_valid) begin
                         mmio_state <= MMIO_IDLE;
+                        mmio_read_issued <= 1'b0;
+                        mmio_read_valid <= 1'b0;
+                        mmio_read_data <= '0;
+                    end
                 end
 
             endcase
+
+            // Teardown cannot discard an in-flight MMIO response, but it
+            // does override every session-dependent side effect on the same
+            // edge and leaves the host-memory fence closed.
+            if (security_scrub_close) begin
+                secure_session_id <= '0;
+                secure_session_epoch <= '0;
+                secure_session_direction <= 1'b0;
+                secure_session_stream_id <= '0;
+                secure_session_initial_sequence <= '0;
+                secure_session_commit <= 1'b0;
+                secure_session_revoke <= 1'b0;
+                secure_session_lease_refresh <= 1'b0;
+                kim_msg_consume <= 1'b0;
+                mem_fence_reg <= 2'b01;
+            end
         end
     end
 
@@ -866,7 +1269,8 @@ module rv64_cxl_top #(
             boot_write_active <= 1'b0;
             boot_write_response <= 1'b0;
         end else begin
-            if (private_ar_valid && private_ar_ready && ar_is_boot) begin
+            if (private_ar_valid && private_ar_ready_target &&
+                private_ar_is_boot) begin
                 boot_read_active <= 1'b1;
                 boot_read_addr <= private_ar_addr;
                 boot_read_beat <= '0;
@@ -929,20 +1333,27 @@ module rv64_cxl_top #(
     // registers are served exclusively by the dedicated mmio_axi4_0 port.
     always_comb begin
         // Dedicated control-port defaults.
-        rocket_mmio_aw_ready = (mmio_state == MMIO_IDLE) && aw_is_mmio;
+        rocket_mmio_aw_ready = rocket_accept_enable &&
+            (mmio_state == MMIO_IDLE) && !local_write_busy && aw_is_mmio &&
+            (!restart_restricted_active || restart_mmio_aw_allowed);
         rocket_mmio_w_ready = 1'b0;
         rocket_mmio_b_valid = (mmio_state == MMIO_WRITE_RESP);
         rocket_mmio_b_id = mmio_pending_id;
         rocket_mmio_b_resp = 2'b00;
-        rocket_mmio_ar_ready = (mmio_state == MMIO_IDLE) && ar_is_mmio;
+        rocket_mmio_ar_ready = rocket_accept_enable &&
+            (mmio_state == MMIO_IDLE) && !local_read_busy &&
+            !rocket_mmio_aw_valid && ar_is_mmio &&
+            (!restart_restricted_active || restart_mmio_ar_allowed);
         rocket_mmio_r_valid = 1'b0;
         rocket_mmio_r_id = mmio_pending_id;
         rocket_mmio_r_data = 64'h0;
         rocket_mmio_r_resp = 2'b00;
         rocket_mmio_r_last = 1'b1;
 
-        // SDM writes and reads remain asserted while waitrequest/response
-        // backpressures the AXI transaction.
+        mmio_read_source_valid = 1'b0;
+        mmio_read_source_data = '0;
+
+        // SDM commands remain asserted only until Avalon acceptance.
         sdm_avmm_write = (mmio_state == MMIO_WRITE_DATA) &&
                          rocket_mmio_w_valid && (mmio_region == 2'b10);
         sdm_avmm_writedata = mmio_write_data32;
@@ -968,6 +1379,8 @@ module rv64_cxl_top #(
         stage1_rready = 1'b0;
         runtime_bready = 1'b0;
         runtime_rready = 1'b0;
+        image_bready = 1'b0;
+        image_rready = 1'b0;
         workspace_bready = 1'b0;
         workspace_rready = 1'b0;
 
@@ -979,6 +1392,9 @@ module rv64_cxl_top #(
         end
         if (private_aw_is_runtime) begin
             private_aw_ready_target = !local_write_busy ? runtime_awready : 1'b0;
+        end
+        if (private_aw_is_image) begin
+            private_aw_ready_target = !local_write_busy ? image_awready : 1'b0;
         end
         if (private_aw_is_workspace) begin
             private_aw_ready_target = !local_write_busy ? workspace_awready : 1'b0;
@@ -999,6 +1415,13 @@ module rv64_cxl_top #(
             private_b_id_target = runtime_bid;
             private_b_resp_target = runtime_bresp;
             runtime_bready = private_b_ready;
+        end
+        if (image_write_selected) begin
+            private_w_ready_target = image_wready;
+            private_b_valid_target = image_bvalid;
+            private_b_id_target = image_bid;
+            private_b_resp_target = image_bresp;
+            image_bready = private_b_ready;
         end
         if (workspace_write_selected) begin
             private_w_ready_target = workspace_wready;
@@ -1027,6 +1450,9 @@ module rv64_cxl_top #(
         if (private_ar_is_runtime) begin
             private_ar_ready_target = !local_read_busy ? runtime_arready : 1'b0;
         end
+        if (private_ar_is_image) begin
+            private_ar_ready_target = !local_read_busy ? image_arready : 1'b0;
+        end
         if (private_ar_is_workspace) begin
             private_ar_ready_target = !local_read_busy ? workspace_arready : 1'b0;
         end
@@ -1054,6 +1480,14 @@ module rv64_cxl_top #(
             private_r_last_target = runtime_rlast;
             runtime_rready = private_r_ready;
         end
+        if (image_read_selected) begin
+            private_r_valid_target = image_rvalid;
+            private_r_id_target = image_rid;
+            private_r_data_target = image_rdata;
+            private_r_resp_target = image_rresp;
+            private_r_last_target = image_rlast;
+            image_rready = private_r_ready;
+        end
         if (workspace_read_selected) begin
             private_r_valid_target = workspace_rvalid;
             private_r_id_target = workspace_rid;
@@ -1063,7 +1497,8 @@ module rv64_cxl_top #(
             workspace_rready = private_r_ready;
         end
 
-        wc_awvalid = rocket_aw_valid && !aw_is_private;
+        wc_awvalid = rocket_aw_valid && !aw_is_private &&
+                     rocket_accept_enable && !restart_restricted_active;
         wc_awid = rocket_aw_id;
         wc_awaddr = {{17{1'b0}}, rocket_aw_addr};
         wc_awlen = rocket_aw_len;
@@ -1074,7 +1509,9 @@ module rv64_cxl_top #(
         wc_awprot = rocket_aw_prot;
         wc_awqos = rocket_aw_qos;
         wc_awregion = 4'b0;
-        rocket_aw_ready = aw_is_private ? private_aw_ready : wc_awready;
+        rocket_aw_ready = rocket_accept_enable &&
+            (aw_is_private ? private_aw_ready :
+             (!restart_restricted_active && wc_awready));
 
         wc_wvalid = rocket_w_valid &&
                     (external_write_route ||
@@ -1092,7 +1529,8 @@ module rv64_cxl_top #(
         rocket_b_resp = private_write_route ? private_b_resp : wc_bresp;
         wc_bready = rocket_b_ready && !private_write_route;
 
-        wc_arvalid = rocket_ar_valid && !ar_is_private;
+        wc_arvalid = rocket_ar_valid && !ar_is_private &&
+                     rocket_accept_enable && !restart_restricted_active;
         wc_arid = rocket_ar_id;
         wc_araddr = {{17{1'b0}}, rocket_ar_addr};
         wc_arlen = rocket_ar_len;
@@ -1103,7 +1541,9 @@ module rv64_cxl_top #(
         wc_arprot = rocket_ar_prot;
         wc_arqos = rocket_ar_qos;
         wc_arregion = 4'b0;
-        rocket_ar_ready = ar_is_private ? private_ar_ready : wc_arready;
+        rocket_ar_ready = rocket_accept_enable &&
+            (ar_is_private ? private_ar_ready :
+             (!restart_restricted_active && wc_arready));
 
         rocket_r_valid = private_read_route ? private_r_valid : wc_rvalid;
         rocket_r_id = private_read_route ? private_r_id : wc_rid;
@@ -1114,91 +1554,104 @@ module rv64_cxl_top #(
         if (mmio_state == MMIO_READ_RESP) begin
             case (mmio_region)
                 2'b11: begin  // TEE CSR
-                    rocket_mmio_r_valid = 1'b1;
-                    if (secure_boot_csr_hit) begin
-                        rocket_mmio_r_data = mmio_pack32(
+                    mmio_read_source_valid = 1'b1;
+                    if (mmio_reg_addr == 12'h000) begin
+                        mmio_read_source_data = mmio_pack32(
+                            trust_rdata, mmio_reg_addr[2]);
+                    end else if (mmio_reg_addr == 12'h090) begin
+                        mmio_read_source_data = mmio_pack32(
+                            {27'h0, root_refresh_pending,
+                             restart_locked_ready,
+                             pre_reset_fault || post_reset_fault,
+                             teardown_epoch, fw_quiesce_request},
+                            mmio_reg_addr[2]);
+                    end else if (mmio_reg_addr == 12'h094) begin
+                        mmio_read_source_data = 64'h0;
+                    end else if (mmio_reg_addr == 12'h098) begin
+                        mmio_read_source_data = mmio_pack32(
+                            security_island_boot_generation,
+                            mmio_reg_addr[2]);
+                    end else if (secure_boot_csr_hit) begin
+                        mmio_read_source_data = mmio_pack32(
                             secure_boot_rdata, mmio_reg_addr[2]);
                     end else if (mmio_reg_addr >= 12'h100) begin
-                        rocket_mmio_r_data = mmio_pack32(
+                        mmio_read_source_data = mmio_pack32(
                             trust_rdata, mmio_reg_addr[2]);
                     end else begin
                       case (mmio_reg_addr[6:2])
-                        5'd0:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[0], mmio_reg_addr[2]);
-                        5'd1:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[1], mmio_reg_addr[2]);
-                        5'd2:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[2], mmio_reg_addr[2]);
-                        5'd3:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[3], mmio_reg_addr[2]);
-                        5'd4:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[4], mmio_reg_addr[2]);
-                        5'd5:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[5], mmio_reg_addr[2]);
-                        5'd6:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[6], mmio_reg_addr[2]);
-                        5'd7:  rocket_mmio_r_data = mmio_pack32(mmio_key_reg[7], mmio_reg_addr[2]);
-                        5'd9:  rocket_mmio_r_data = mmio_pack32(
-                            {30'h0, crypto_error, keys_valid}, mmio_reg_addr[2]);
-                        5'd10: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[0], mmio_reg_addr[2]);
-                        5'd11: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[1], mmio_reg_addr[2]);
-                        5'd12: rocket_mmio_r_data = mmio_pack32(debug_status_reg, mmio_reg_addr[2]);
-                        5'd13: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[3], mmio_reg_addr[2]);
-                        5'd14: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[4], mmio_reg_addr[2]);
-                        5'd15: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[5], mmio_reg_addr[2]);
-                        5'd16: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[6], mmio_reg_addr[2]);
-                        5'd17: rocket_mmio_r_data = mmio_pack32(mmio_salt_reg[7], mmio_reg_addr[2]);
-                        5'd18: rocket_mmio_r_data = mmio_pack32(
+                        5'd9:  mmio_read_source_data = mmio_pack32(
+                            {30'h0, crypto_error, trust_keys_ready},
+                            mmio_reg_addr[2]);
+                        5'd12: mmio_read_source_data = mmio_pack32(debug_status_reg, mmio_reg_addr[2]);
+                        5'd18: mmio_read_source_data = mmio_pack32(
                             {30'h0, mem_fence_reg}, mmio_reg_addr[2]);
-                        5'd19: rocket_mmio_r_data = mmio_pack32(
+                        5'd19: mmio_read_source_data = mmio_pack32(
                             {31'h0, kim_msg_ready}, mmio_reg_addr[2]);
-                        5'd21: rocket_mmio_r_data = mmio_pack32(
+                        5'd21: mmio_read_source_data = mmio_pack32(
                             secure_session_id[31:0], mmio_reg_addr[2]);
-                        5'd22: rocket_mmio_r_data = mmio_pack32(
+                        5'd22: mmio_read_source_data = mmio_pack32(
                             secure_session_id[63:32], mmio_reg_addr[2]);
-                        5'd23: rocket_mmio_r_data = mmio_pack32(
+                        5'd23: mmio_read_source_data = mmio_pack32(
                             secure_session_epoch, mmio_reg_addr[2]);
-                        5'd24: rocket_mmio_r_data = mmio_pack32(
+                        5'd24: mmio_read_source_data = mmio_pack32(
                             {15'h0, secure_session_stream_id,
                              secure_session_direction}, mmio_reg_addr[2]);
-                        5'd25: rocket_mmio_r_data = mmio_pack32(
+                        5'd25: mmio_read_source_data = mmio_pack32(
                             secure_session_initial_sequence[31:0], mmio_reg_addr[2]);
-                        5'd26: rocket_mmio_r_data = mmio_pack32(
+                        5'd26: mmio_read_source_data = mmio_pack32(
                             secure_session_initial_sequence[63:32], mmio_reg_addr[2]);
-                        5'd27: rocket_mmio_r_data = 64'h0;
-                        5'd28: rocket_mmio_r_data = mmio_pack32(
+                        5'd27: mmio_read_source_data = 64'h0;
+                        5'd28: mmio_read_source_data = mmio_pack32(
                             {27'h0, trust_producer_valid,
                              trust_gpu_keys_ready, secure_session_crypto_ready,
                              trust_keys_ready, secure_session_transport_ready},
                             mmio_reg_addr[2]);
-                        default: rocket_mmio_r_data = 64'h0;
+                        default: mmio_read_source_data = 64'h0;
                       endcase
                     end
                 end
                 2'b10: begin  // SDM mailbox FIFO — wait for AVMM read response
                     sdm_avmm_address = mmio_reg_addr[5:2];
-                    sdm_avmm_read = 1'b1;
-                    rocket_mmio_r_valid = sdm_avmm_readdatavalid;
-                    rocket_mmio_r_data = mmio_pack32(
+                    sdm_avmm_read = !mmio_read_issued && !mmio_read_valid;
+                    mmio_read_source_valid = sdm_avmm_readdatavalid;
+                    mmio_read_source_data = mmio_pack32(
                         sdm_avmm_readdata, mmio_reg_addr[2]);
                 end
                 2'b01: begin  // KIM_MSG payload (was DMA region) — read-only
-                    rocket_mmio_r_valid = 1'b1;
+                    mmio_read_source_valid = 1'b1;
                     // 19 × 8B words = 152 bytes; mmio_reg_addr[7:3] indexes 8B words
                     if (mmio_reg_addr[7:3] < 5'd19)
-                        rocket_mmio_r_data = kim_msg_data[mmio_reg_addr[7:3]];
+                        mmio_read_source_data = kim_msg_data[mmio_reg_addr[7:3]];
                     else
-                        rocket_mmio_r_data = 64'h0;
+                        mmio_read_source_data = 64'h0;
                 end
                 2'b00: begin  // (former AVMM mailbox tx — no longer used)
-                    rocket_mmio_r_valid = attest_fw_readdatavalid;
-                    rocket_mmio_r_data = attest_fw_readdata;
+                    mmio_read_source_valid = attest_fw_readdatavalid;
+                    mmio_read_source_data = attest_fw_readdata;
                 end
             endcase
+            rocket_mmio_r_valid = mmio_read_valid;
+            rocket_mmio_r_data = mmio_read_data;
         end
-    end
+        // Sole response mux for the uncached master. Policy closure never
+        // masks native responses accepted before closure.
+        if (native_claim_aw && mmio_state == MMIO_IDLE)
+            rocket_mmio_aw_ready = native_awready;
+        if (native_claim_ar && mmio_state == MMIO_IDLE)
+            rocket_mmio_ar_ready = native_arready;
+        if (native_mmio_busy) begin
+            rocket_mmio_w_ready = native_wready;
+            rocket_mmio_b_valid = native_bvalid;
+            rocket_mmio_b_id = native_bid;
+            rocket_mmio_b_resp = native_bresp;
+            rocket_mmio_r_valid = native_rvalid;
+            rocket_mmio_r_id = native_rid;
+            rocket_mmio_r_data = native_rdata;
+            rocket_mmio_r_resp = native_rresp;
+            rocket_mmio_r_last = native_rlast;
+        end
 
-    // =========================================================================
-    // Crypto engine signals
-    // =========================================================================
-    // Derived keys from HKDF (K1 for CXL.mem encryption, K2 for P2P re-encryption)
-    logic [255:0] aes_key;       // K1
-    logic [95:0]  aes_iv_base;   // K1 IV
-    logic [255:0] aes_k2_key;    // K2
-    logic [95:0]  aes_k2_iv_base; // K2 IV
+    end
 
     // // Write path crypto (encrypt plaintext -> ciphertext)
     // logic         enc_start, enc_ready, enc_done;
@@ -1222,21 +1675,22 @@ module rv64_cxl_top #(
     // =========================================================================
     // Chipyard DigitalTop Instantiation
     // =========================================================================
+    // Preserve security state at its registers; instance-wide preservation prevents M20K inference.
     DigitalTop u_digital_top (
         .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_clock(sys_clk),
-        .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_reset(!sys_rst_n),
+        .auto_chipyard_prcictrl_domain_reset_setter_clock_in_member_allClocks_uncore_reset(!rocket_local_rst_n),
          .auto_mbus_fixedClockNode_anon_out_clock(),
          .auto_cbus_fixedClockNode_anon_out_clock(),
          .auto_cbus_fixedClockNode_anon_out_reset(),
          .auto_sbus_fixedClockNode_anon_out_clock(),
         .resetctrl_hartIsInReset_0(1'b0),
         .debug_clock(sys_clk),
-        .debug_reset(!sys_rst_n),
+        .debug_reset(!rocket_local_rst_n),
         .debug_systemjtag_jtag_TCK(jtag_tck),
         .debug_systemjtag_jtag_TMS(jtag_tms),
         .debug_systemjtag_jtag_TDI(jtag_tdi),
         .debug_systemjtag_jtag_TDO_data(jtag_tdo),
-        .debug_systemjtag_reset(!sys_rst_n),
+        .debug_systemjtag_reset(!rocket_local_rst_n),
         .debug_dmactive(debug_dmactive),
         .debug_dmactiveAck(debug_dmactive),
         .mem_axi4_0_aw_ready(rocket_aw_ready),
@@ -1326,176 +1780,51 @@ module rv64_cxl_top #(
         .clock_tap()
     );
 
-    // =========================================================================
-    // HKDF Key Derivation
-    // K1 = tee_root_key (pass-through from firmware, used to decrypt CXL.mem)
-    // K2 = HKDF-SHA256(ikm=K1, salt=TRNG_nonce) (derived, used for GPU re-encrypt)
-    // =========================================================================
-    logic        hkdf_start, hkdf_ready, hkdf_done;
-    logic [1023:0] hkdf_okm;
-    logic        hkdf_okm_valid;
-
-    hkdf_sha256 #(
-        .MAX_IKM_BYTES(32),
-        .MAX_INFO_BYTES(16),
-        .MAX_OKM_BYTES(128)
-    ) u_hkdf (
-        .clk(sys_clk),
-        .rst_n(sys_rst_n),
-        .start(hkdf_start),
-        .ready(hkdf_ready),
-        .done(hkdf_done),
-        .ikm(tee_root_key),
-        .ikm_len(8'd32),
-        .salt(tee_salt),
-        .salt_valid(tee_salt_valid),
-        .info({48'h0, "CXL-TEE-K2"}),
-        .info_len(8'd10),
-        .okm_len(8'd44),  // K2 only: 32 bytes AES key + 12 bytes IV base
-        .okm(hkdf_okm),
-        .okm_valid(hkdf_okm_valid)
-    );
-
-    // Key derivation state machine
-    typedef enum logic [1:0] {
-        KEY_IDLE,
-        KEY_DERIVE,
-        KEY_READY
-    } key_state_t;
-    key_state_t key_state;
+    // The legacy readable key/salt bank and standalone HKDF path are gone.
+    // Keep a registered, non-secret indication that the authenticated control
+    // plane may accept write-only Stage-1 key commands.
+    always_ff @(posedge sys_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n)
+            tee_key_ready <= 1'b0;
+        else
+            tee_key_ready <= control_plane_enable && !security_zeroize &&
+                             !security_scrub_close;
+    end
 
     always_ff @(posedge sys_clk or negedge sys_rst_n) begin
         if (!sys_rst_n) begin
-            key_state <= KEY_IDLE;
-            keys_valid <= 1'b0;
-            aes_key <= '0;
-            aes_iv_base <= '0;
-            aes_k2_key <= '0;
-            aes_k2_iv_base <= '0;
-            tee_key_ready <= 1'b1;
-            hkdf_start <= 1'b0;
-        end else begin
-            hkdf_start <= 1'b0;
-
-            case (key_state)
-                KEY_IDLE: begin
-                    tee_key_ready <= 1'b1;
-                    if (tee_key_valid && hkdf_ready) begin
-                        // K1 passes through directly from key registers
-                        aes_key <= tee_root_key;
-                        aes_iv_base <= 96'h0;  // IV base for K1 (firmware can set separately)
-                        // Start HKDF to derive K2
-                        hkdf_start <= 1'b1;
-                        tee_key_ready <= 1'b0;
-                        key_state <= KEY_DERIVE;
-                    end
-                end
-
-                KEY_DERIVE: begin
-                    if (hkdf_done && hkdf_okm_valid) begin
-                        // K2: HKDF output (first 44 bytes)
-                        aes_k2_key <= hkdf_okm[1023:768];
-                        aes_k2_iv_base <= hkdf_okm[767:672];
-                        keys_valid <= 1'b1;
-                        key_state <= KEY_READY;
-                    end
-                end
-
-                KEY_READY: begin
-                    tee_key_ready <= 1'b1;
-                    if (tee_key_valid && hkdf_ready) begin
-                        aes_key <= tee_root_key;
-                        aes_iv_base <= 96'h0;
-                        hkdf_start <= 1'b1;
-                        tee_key_ready <= 1'b0;
-                        keys_valid <= 1'b0;
-                        key_state <= KEY_DERIVE;
-                    end
-                end
-            endcase
+            security_clients_scrub_done <= 1'b1;
+            security_clients_scrub_ack_epoch <= 1'b0;
+        end else if (security_scrub_pending) begin
+            security_clients_scrub_done <= 1'b0;
+            if (trust_scrub_done &&
+                trust_scrub_ack_epoch == security_scrub_epoch &&
+                session_staging_zero) begin
+                security_clients_scrub_ack_epoch <= security_scrub_epoch;
+                security_clients_scrub_done <= 1'b1;
+            end
         end
     end
 
     assign crypto_ready = trust_keys_ready;
+    assign trusted_policy_run = secure_boot_state == 3'd4;
+    assign trusted_attestation_authorized =
+        trust_authorized_session_id != 64'b0 &&
+        trust_authorized_session_id == secure_session_id;
+    assign trusted_authorized_session_id = trust_authorized_session_id;
+    assign trusted_root_evidence_live = trust_root_of_trust_ready &&
+        root_refresh_current && fresh_root_generation_valid &&
+        fresh_root_generation == security_island_boot_generation;
+    assign runtime_reload_request = runtime_reload_request_raw;
+    assign runtime_reload_unlocked_state = runtime_reload_unlocked;
+    assign runtime_reload_lock_rearmed = runtime_write_lock_active;
 
     // Memory fence outputs (firmware-controlled, gates host ip2hdm writes)
     assign mem_fence_enable = mem_fence_reg[0];
     assign mem_cfg_window   = mem_fence_reg[1];
 
-    // =========================================================================
-    // AES-GCM Encryption Engine (Write Path) — commented out
-    // =========================================================================
-    // logic [95:0] enc_iv;
-    // assign enc_iv = {aes_iv_base[95:32], write_iv_counter};  // NIST SP 800-38D: nonce || counter
-
-    // aes_gcm_256 u_aes_encrypt (
-    //     .clk(sys_clk),
-    //     .rst_n(sys_rst_n),
-    //     .start(enc_start),
-    //     .encrypt(1'b1),
-    //     .ready(enc_ready),
-    //     .done(enc_done),
-    //     .auth_fail(),  // N/A for encryption
-    //     .key(aes_key),
-    //     .key_valid(keys_valid && (key_state == KEY_READY)),
-    //     .iv(enc_iv),
-    //     .data_in(enc_data_in),
-    //     .data_valid(enc_data_valid),
-    //     .data_last(enc_data_last),
-    //     .data_out(enc_data_out),
-    //     .data_out_valid(enc_out_valid),
-    //     .aad({16'h0, wc_awaddr, wc_awid, wc_awlen, 24'h0}),  // Authenticate address
-    //     .aad_valid(enc_start),
-    //     .aad_last(1'b1),
-    //     .tag_out(enc_tag),
-    //     .tag_in(128'h0),
-    //     .tag_valid()
-    // );
-
-    // =========================================================================
-    // AES-GCM Decryption Engine (Read Path) — commented out
-    // =========================================================================
-    // logic [95:0] dec_iv;
-    // assign dec_iv = {aes_iv_base[95:32], read_iv_counter};  // NIST SP 800-38D: nonce || counter
-
-    // aes_gcm_256 u_aes_decrypt (
-    //     .clk(sys_clk),
-    //     .rst_n(sys_rst_n),
-    //     .start(dec_start),
-    //     .encrypt(1'b0),
-    //     .ready(dec_ready),
-    //     .done(dec_done),
-    //     .auth_fail(dec_auth_fail),
-    //     .key(aes_key),
-    //     .key_valid(keys_valid && (key_state == KEY_READY)),
-    //     .iv(dec_iv),
-    //     .data_in(dec_data_in),
-    //     .data_valid(dec_data_valid),
-    //     .data_last(dec_data_last),
-    //     .data_out(dec_data_out),
-    //     .data_out_valid(dec_out_valid),
-    //     .aad({16'h0, wc_araddr, wc_arid, wc_arlen, 24'h0}),
-    //     .aad_valid(dec_start),
-    //     .aad_last(1'b1),
-    //     .tag_out(),
-    //     .tag_in(dec_tag_expected),
-    //     .tag_valid()
-    // );
-
-    // =========================================================================
-    // Selective encryption: address range check — commented out
-    // =========================================================================
-    // Before keys are loaded, all traffic bypasses crypto — no stall.
-    // This is safe: DMA engine doesn't start until after key derivation,
-    // and no host CXL.mem data should be flowing during firmware boot.
-    // Corrected model: TD encrypts with K_app in software before CXL.mem write.
-    // DDR4 stores K_app ciphertext as-is. No host→DDR4 encryption needed.
-    // Re-encryption (K_app→K_gpu) happens only in the P2P DMA path.
-    // wire write_needs_crypto = 1'b0;
-    // wire read_needs_crypto  = 1'b0;
-
-    // // Latched per-transaction (captured in CRYPTO_IDLE)
-    // logic txn_encrypted;
+    // DDR stores application ciphertext as-is. Re-encryption is owned by the
+    // authenticated HDM record path, not by a second key owner here.
 
     // =========================================================================
     // Crypto Bridge FSM - bypass only (encrypt/decrypt commented out)

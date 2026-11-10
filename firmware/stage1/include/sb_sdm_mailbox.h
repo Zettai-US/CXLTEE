@@ -15,6 +15,7 @@
 typedef uint32_t (*sb_sdm_mailbox_read32_fn)(void *ctx, uint32_t offset);
 typedef void (*sb_sdm_mailbox_write32_fn)(void *ctx, uint32_t offset,
                                           uint32_t value);
+typedef int (*sb_sdm_mailbox_cancel_fn)(void *ctx);
 
 typedef struct {
     sb_sdm_mailbox_read32_fn read32;
@@ -22,6 +23,12 @@ typedef struct {
     void *io_ctx;
     uint32_t max_polls;
     uint8_t next_job_id;
+    sb_sdm_mailbox_cancel_fn cancel;
+    void *cancel_ctx;
+    /* Public diagnostics only: no command payload, key or certificate data. */
+    uint16_t last_command;
+    uint16_t first_error_command;
+    uint16_t first_error_code;
 } sb_sdm_mailbox_t;
 
 typedef enum {
@@ -31,7 +38,8 @@ typedef enum {
     SB_SDM_MAILBOX_FRAMING,
     SB_SDM_MAILBOX_RESPONSE_ERROR,
     SB_SDM_MAILBOX_WRONG_JOB,
-    SB_SDM_MAILBOX_CAPACITY
+    SB_SDM_MAILBOX_CAPACITY,
+    SB_SDM_MAILBOX_CANCELLED
 } sb_sdm_mailbox_status_t;
 
 typedef enum {
@@ -45,6 +53,9 @@ void sb_sdm_mailbox_init(sb_sdm_mailbox_t *mailbox,
                          void *io_ctx,
                          uint32_t max_polls,
                          uint8_t first_job_id);
+void sb_sdm_mailbox_set_cancel(sb_sdm_mailbox_t *mailbox,
+                               sb_sdm_mailbox_cancel_fn cancel,
+                               void *cancel_ctx);
 
 /* Execute one direct or indirect SDM command and consume exactly one framed
  * response. Indirect mode is the documented header bit used by FCS key import;

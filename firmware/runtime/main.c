@@ -3,25 +3,30 @@
 
 #include "admission.h"
 #include "cc_responder.h"
+#include "control_state.h"
 #include "cc_session.h"
 #include "cxltee_runtime_handoff.h"
 #include "device_identity.h"
 #include "gpu_profile.h"
+#include "native_rm_binding.h"
+#include "native_rm_reservation.h"
+#include "producer_key.h"
 #include "gv_settings.h"
 #include "gv_verify.h"
 #include "gv_x509.h"
 #include "platform.h"
-#include "producer_key.h"
+#include "td_profile.h"
 #include "sb_attestation_transport.h"
 #include "sb_cc_platform.h"
 #include "sb_trust_mmio.h"
 #include "spdm_chain.h"
+#include "teardown.h"
 
 #define RUNTIME_MAX_POLLS UINT32_C(1000000)
-#define RUNTIME_EVIDENCE_CAPACITY 8192u
 #define RUNTIME_SPDM_VERSION 0x11u
 #define RUNTIME_GPU_SLOT 0u
 #define RUNTIME_TD_MAX_EXCHANGES 64u
+#define RUNTIME_ENROLL_MAX_EXCHANGES 64u
 
 static volatile uint64_t runtime_canary = UINT64_C(0x43584c5452554e31);
 static volatile uint64_t runtime_seen_security_version;
@@ -31,15 +36,18 @@ static gv_trust_anchor_t gpu_trust_anchor;
 static sb_attestation_transport_t attestation_transport;
 static sb_cc_platform_ctx_t platform_context;
 static cc_platform_t cc_platform;
-static cc_session_t cc_session;
-static cc_responder_t td_responder;
+static cxltee_control_state_t control;
+#define cc_session control.storage.gpu.requester
+#define td_responder control.responder
+#define evidence control.storage.gpu.evidence
 static cxltee_device_identity_t device_identity;
-static uint8_t evidence[RUNTIME_EVIDENCE_CAPACITY];
-static uint8_t td_response[CC_RESPONDER_BUF_LEN];
 static uint8_t attestation_nonce[CC_ATTEST_NONCE_LEN];
-static int session_initialized;
-static int responder_initialized;
+static int control_initialized;
 static int signer_open;
+static cxltee_teardown_t runtime_teardown;
+static int runtime_teardown_initialized;
+static cxltee_native_io_t native_io;
+static int runtime_handle_teardown(void);
 
 static void io_fence(void *unused)
 {
@@ -67,6 +75,41 @@ static const cxltee_runtime_admission_io_t admission_io = {
     admission_read32, admission_write32, io_fence, NULL, RUNTIME_MAX_POLLS
 };
 
+static uint32_t teardown_read32(void *unused, uintptr_t address)
+{
+    (void)unused;
+    return admission_read32(NULL, address);
+}
+
+static void __attribute__((noreturn)) teardown_write32(
+    void *unused, uintptr_t address, uint32_t value)
+{
+    (void)unused;
+    cxltee_teardown_ack_and_park(address, value);
+}
+
+static void teardown_revoke(void *unused)
+{
+    (void)unused;
+    cxltee_runtime_revoke(&admission_io);
+}
+
+static void teardown_close_control(void *unused)
+{
+    (void)unused;
+    cxltee_control_close(&control);
+    control_initialized = 0;
+}
+
+static void teardown_close_signer(void *unused)
+{
+    (void)unused;
+    if (signer_open) {
+        (void)sb_cc_platform_close_device_signer(&platform_context);
+        signer_open = 0;
+    }
+}
+
 static void secure_zero(void *memory, size_t length)
 {
     volatile uint8_t *bytes = memory;
@@ -82,21 +125,203 @@ static int measurement_is_nonzero(const uint8_t measurement[CXLTEE_SHA384_SIZE])
     return combined != 0u;
 }
 
+static int runtime_teardown_cancel(void *unused)
+{
+    (void)unused;
+    return cxltee_teardown_poll(&runtime_teardown) != CXLTEE_TEARDOWN_NONE;
+}
+
+static cc_status_t runtime_native_bind(void *ctx, cc_session_t *gpu,
+    uint64_t cookie, uint64_t generation, uint64_t td_session,
+    const uint8_t rm_keyout[32])
+{
+    if (ctx != &native_io || !runtime_handle_teardown())
+        return CC_ERR_STATE;
+    return cxltee_native_bind_rm_h2d(gpu, &native_io, cookie, generation,
+                                    td_session, rm_keyout);
+}
+
+static void runtime_native_revoke(void *ctx)
+{
+    if (ctx == &native_io)
+        (void)cxltee_native_revoke(&native_io);
+}
+
+static cc_status_t runtime_native_reserve(void *ctx,
+    const td_rm_native_reservation_t *descriptor,uint64_t generation,
+    uint64_t session)
+{
+    if(ctx!=&native_io || !runtime_handle_teardown() ||
+       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+        return CC_ERR_STATE;
+    return cxltee_native_reserve_rm(&td_responder,&native_io,descriptor,
+                                    generation,session);
+}
+
+static cc_status_t runtime_native_result(void *ctx,uint64_t reservation,
+    uint8_t *ready,uint8_t *success,uint8_t *error)
+{
+    if(ctx!=&native_io || !runtime_handle_teardown() ||
+       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+        return CC_ERR_STATE;
+    return cxltee_native_result_rm(&native_io,reservation,ready,success,error);
+}
+
+static cc_status_t runtime_native_ack(void *ctx,uint64_t reservation)
+{
+    if(ctx!=&native_io || !runtime_handle_teardown() ||
+       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+        return CC_ERR_STATE;
+    return cxltee_native_ack_rm(&native_io,reservation);
+}
+
+static int runtime_handle_teardown(void)
+{
+    cxltee_teardown_poll_result_t result;
+
+    if (!runtime_teardown_initialized)
+        return 1;
+    result = cxltee_teardown_poll(&runtime_teardown);
+    if (result == CXLTEE_TEARDOWN_REQUESTED) {
+        (void)cxltee_teardown_quiesce_and_ack(
+            &runtime_teardown, cxltee_teardown_epoch(&runtime_teardown));
+        for (;;)
+            __asm__ volatile("wfi");
+    }
+    return result == CXLTEE_TEARDOWN_NONE;
+}
+
+static int runtime_teardown_setup(void)
+{
+    cxltee_teardown_init(&runtime_teardown, teardown_read32,
+                         teardown_write32, NULL);
+    cxltee_teardown_set_close_callbacks(
+        &runtime_teardown, teardown_revoke, teardown_close_control,
+        NULL, teardown_close_signer, NULL);
+    runtime_teardown_initialized = 1;
+
+#define REGISTER_TEARDOWN_BUFFER(object) \
+    cxltee_teardown_add_buffer(&runtime_teardown, &(object), sizeof(object))
+    return REGISTER_TEARDOWN_BUFFER(gpu_profile) &&
+           REGISTER_TEARDOWN_BUFFER(gpu_trust_anchor) &&
+           REGISTER_TEARDOWN_BUFFER(attestation_transport) &&
+           REGISTER_TEARDOWN_BUFFER(platform_context) &&
+           REGISTER_TEARDOWN_BUFFER(cc_platform) &&
+           REGISTER_TEARDOWN_BUFFER(control) &&
+           REGISTER_TEARDOWN_BUFFER(native_io) &&
+           REGISTER_TEARDOWN_BUFFER(device_identity) &&
+           REGISTER_TEARDOWN_BUFFER(attestation_nonce) &&
+           REGISTER_TEARDOWN_BUFFER(control_initialized) &&
+           REGISTER_TEARDOWN_BUFFER(signer_open);
+#undef REGISTER_TEARDOWN_BUFFER
+}
+
 static void __attribute__((noreturn)) runtime_fail(void)
 {
+    (void)runtime_handle_teardown();
     cxltee_runtime_revoke(&admission_io);
-    if (responder_initialized)
-        cc_responder_close(&td_responder);
-    if (session_initialized)
-        cc_session_close(&cc_session);
+    cxltee_control_close(&control);
     if (signer_open)
         (void)sb_cc_platform_close_device_signer(&platform_context);
-    secure_zero(evidence, sizeof evidence);
-    secure_zero(td_response, sizeof td_response);
     secure_zero(attestation_nonce, sizeof attestation_nonce);
+    cxltee_scrub_retired_stack(__stack_bottom);
     cxltee_runtime_force_fail();
     for (;;)
         __asm__ volatile("wfi");
+}
+
+static void runtime_safe_point(void)
+{
+    if (!runtime_handle_teardown())
+        runtime_fail();
+    if (control_initialized) {
+        cc_status_t status = cxltee_control_poll(&control);
+        cxltee_scrub_retired_stack(__stack_bottom);
+        if (status != CC_OK)
+            runtime_fail();
+    }
+}
+
+static int runtime_td_random(void *ctx, uint8_t *out, size_t length)
+{
+    const cc_platform_t *platform = ctx;
+    return platform->random(platform->ctx, out, length) == CC_OK;
+}
+
+static int runtime_td_clock(void *unused, uint64_t *wall, uint64_t *ticks)
+{
+    (void)unused;
+    return cxltee_runtime_trusted_clock(wall, ticks);
+}
+
+/* Borrow only the time most recently sampled by complete TD admission. */
+static void runtime_gpu_time(void)
+{
+    runtime_safe_point();
+    uint64_t now = control.admission.last_unix;
+    uint64_t days = now / UINT64_C(86400) + UINT64_C(719528);
+    if (control.phase != CXLTEE_CONTROL_GPU || !now || days > UINT32_MAX)
+        runtime_fail();
+    gpu_profile.validation_days = (uint32_t)days;
+    gpu_profile.validation_seconds = (uint32_t)(now % UINT64_C(86400));
+}
+
+static void runtime_td_enroll(const uint8_t identity[48])
+{
+    td_admission_policy_t td_policy;
+    td_admission_services_t services = {runtime_td_random, runtime_td_clock, &cc_platform};
+    uint64_t wall, ticks;
+    if (!cxltee_td_policy_load(&td_policy) ||
+        !cxltee_runtime_trusted_clock(&wall, &ticks))
+        runtime_fail();
+    for (uint32_t exchange = 0; exchange < RUNTIME_TD_MAX_EXCHANGES &&
+         td_responder.state != CC_RSP_ESTABLISHED; ++exchange) {
+        uint32_t input_len = sizeof control.storage.enroll.input;
+        size_t output_len = sizeof control.storage.enroll.output;
+        runtime_safe_point();
+        if (sb_attestation_receive(&attestation_transport,
+                control.storage.enroll.input, &input_len) != SB_ATTEST_OK)
+            runtime_fail();
+        cc_status_t status = cc_responder_handle(&td_responder,
+            control.storage.enroll.input, input_len,
+            control.storage.enroll.output, &output_len);
+        secure_zero(control.storage.enroll.input, sizeof control.storage.enroll.input);
+        cxltee_scrub_retired_stack(__stack_bottom);
+        if (status != CC_OK || !output_len ||
+            sb_attestation_send(&attestation_transport, control.storage.enroll.output,
+                                (uint32_t)output_len) != SB_ATTEST_OK)
+            runtime_fail();
+        secure_zero(control.storage.enroll.output, sizeof control.storage.enroll.output);
+    }
+    runtime_safe_point();
+    if (cxltee_control_begin_enrollment(&control, &td_policy, &services, identity) != CC_OK)
+        runtime_fail();
+    secure_zero(&td_policy, sizeof td_policy);
+    for (uint32_t exchange = 0; exchange < RUNTIME_ENROLL_MAX_EXCHANGES &&
+         control.storage.enroll.context.phase != TD_ENROLL_ADMITTED; ++exchange) {
+        uint32_t input_len = sizeof control.storage.enroll.input;
+        size_t output_len = sizeof control.storage.enroll.output;
+        runtime_safe_point();
+        if (sb_attestation_receive(&attestation_transport,
+                control.storage.enroll.input, &input_len) != SB_ATTEST_OK)
+            runtime_fail();
+        td_enroll_status_t status = td_enroll_handle(&control.storage.enroll.context,
+            control.storage.enroll.input, input_len, control.storage.enroll.output, &output_len);
+        secure_zero(control.storage.enroll.input, sizeof control.storage.enroll.input);
+        cxltee_scrub_retired_stack(__stack_bottom);
+        runtime_safe_point();
+        if (status != TD_ENROLL_OK || !output_len ||
+            sb_attestation_send(&attestation_transport, control.storage.enroll.output,
+                                (uint32_t)output_len) != SB_ATTEST_OK)
+            runtime_fail();
+        secure_zero(control.storage.enroll.output, sizeof control.storage.enroll.output);
+    }
+    runtime_safe_point();
+    /* Only after COMMIT ACK delivery do these buffers change ownership. */
+    if (cxltee_control_enter_gpu(&control, &cc_platform,
+                                 cc_platform.send_recv, cc_platform.ctx) != CC_OK)
+        runtime_fail();
+    cxltee_scrub_retired_stack(__stack_bottom);
 }
 
 void __attribute__((noreturn)) runtime_main(
@@ -112,9 +337,10 @@ void __attribute__((noreturn)) runtime_main(
     const char *failed_stage = NULL;
     size_t spdm_chain_len;
     size_t evidence_len = sizeof evidence;
-    uint32_t fabric_kdf_generation;
-    uint32_t status;
 
+    if (!runtime_teardown_setup())
+        runtime_fail();
+    runtime_safe_point();
     if (handoff == NULL || handoff->magic != CXLTEE_HANDOFF_MAGIC ||
         handoff->version != CXLTEE_HANDOFF_VERSION ||
         handoff->security_version == 0u ||
@@ -127,6 +353,7 @@ void __attribute__((noreturn)) runtime_main(
 
     /* No deployment root or no independently audited RIM means no GPU trust.
      * The checked-in profile intentionally fails here before any session. */
+    runtime_safe_point();
     if (!cxltee_gpu_profile_load(&gpu_profile) ||
         !cxltee_gpu_profile_validate(&gpu_profile) ||
         gv_x509_build_ta(gpu_profile.root_der, gpu_profile.root_der_len,
@@ -136,13 +363,18 @@ void __attribute__((noreturn)) runtime_main(
     sb_attestation_transport_init_mmio(&attestation_transport,
                                        (uintptr_t)CXLTEE_ATTESTATION_BASE,
                                        RUNTIME_MAX_POLLS);
+    sb_attestation_transport_set_cancel(
+        &attestation_transport, runtime_teardown_cancel, NULL);
     platform_context.attestation = &attestation_transport;
     sb_cc_platform_set_sdm_rng_mmio(&platform_context,
                                     (uintptr_t)CXLTEE_SDM_MAILBOX_BASE,
                                     RUNTIME_MAX_POLLS);
+    sb_sdm_mailbox_set_cancel(&platform_context.sdm_rng,
+                              runtime_teardown_cancel, NULL);
     sb_cc_platform_set_trust_mmio(&platform_context,
                                   (uintptr_t)CXLTEE_TRUST_BASE,
                                   RUNTIME_MAX_POLLS);
+    runtime_safe_point();
     if (!cxltee_device_identity_load(&device_identity) ||
         !cxltee_device_identity_validate(&device_identity) ||
         sb_cc_platform_open_device_signer(
@@ -155,22 +387,23 @@ void __attribute__((noreturn)) runtime_main(
             device_identity.leaf_public_key_len) != CC_OK)
         runtime_fail();
     signer_open = 1;
+    runtime_safe_point();
     if (sb_cc_platform_bind(&cc_platform, &platform_context) != CC_OK ||
-        cc_responder_init(&td_responder, &cc_platform,
-                          RUNTIME_SPDM_VERSION, CC_SPDM_HASH_SHA_384,
-                          device_identity.spdm_cert_chain,
-                          device_identity.spdm_cert_chain_len) != CC_OK)
+        cxltee_control_init(&control, &cc_platform,
+                            device_identity.spdm_cert_chain,
+                            device_identity.spdm_cert_chain_len) != CC_OK)
         runtime_fail();
-    responder_initialized = 1;
-    if (cc_session_init(&cc_session, &cc_platform) != CC_OK)
-        runtime_fail();
-    session_initialized = 1;
+    control_initialized = 1;
+    runtime_td_enroll(handoff->runtime_measurement);
 
+    runtime_safe_point();
     if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
-                        CC_SPDM_HASH_SHA_256, RUNTIME_GPU_SLOT) != CC_OK ||
-        cc_session_cert_chain(&cc_session, &spdm_chain,
+                        CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
+        runtime_fail();
+    runtime_gpu_time();
+    if (cc_session_cert_chain(&cc_session, &spdm_chain,
                               &spdm_chain_len) != CC_OK ||
-        !cxltee_spdm_chain_parse_sha256(spdm_chain, spdm_chain_len,
+        !cxltee_spdm_chain_parse_sha384(spdm_chain, spdm_chain_len,
                                         gpu_profile.root_der,
                                         gpu_profile.root_der_len,
                                         &parsed_chain) ||
@@ -185,6 +418,7 @@ void __attribute__((noreturn)) runtime_main(
                           evidence, &evidence_len) != CC_OK)
         runtime_fail();
 
+    runtime_gpu_time();
     goldens.g = gpu_profile.goldens;
     goldens.n = gpu_profile.golden_count;
     gpu_evidence.report = evidence;
@@ -205,63 +439,71 @@ void __attribute__((noreturn)) runtime_main(
     /* This call is intentionally after GPU_TRUSTED and before key derivation:
      * it binds the policy FSM to the exact SPDM session that produced the
      * verified report. */
-    if (!cxltee_runtime_authorize_gpu(&admission_io, cc_session.session_id) ||
-        cc_session_cc_keys(&cc_session, NULL,
-                           SB_CC_SLOT_H2D_ACTIVE,
-                           SB_CC_SLOT_D2H_ACTIVE) != CC_OK)
+    runtime_safe_point();
+    if (!cxltee_runtime_authorize_gpu(&admission_io, cc_session.session_id))
         runtime_fail();
-    fabric_kdf_generation = cc_session.fabric_kdf_generation;
-    cc_session_close(&cc_session);
-    session_initialized = 0;
+    cc_status_t derive_status = cc_session_rm_start(&cc_session);
+    cxltee_scrub_retired_stack(__stack_bottom);
+    if (derive_status != CC_OK)
+        runtime_fail();
+    runtime_safe_point();
 
-    /* The same BAR mailbox is now handed from the untrusted GPU courier to
-     * the TD courier. SPDM authenticates the byte stream; the courier can
-     * delay or corrupt it, but cannot establish the responder session. */
-    for (uint32_t exchange = 0u;
-         exchange < RUNTIME_TD_MAX_EXCHANGES &&
-         cc_responder_state(&td_responder) != CC_RSP_ESTABLISHED;
-         ++exchange) {
-        uint32_t request_len = sizeof evidence;
-        size_t response_len = sizeof td_response;
-        cc_status_t responder_status;
-
-        if (sb_attestation_receive(&attestation_transport,
-                                   evidence, &request_len) != SB_ATTEST_OK)
-            runtime_fail();
-        responder_status = cc_responder_handle(
-            &td_responder, evidence, request_len,
-            td_response, &response_len);
-        secure_zero(evidence, sizeof evidence);
-        if (response_len == 0u ||
-            sb_attestation_send(&attestation_transport,
-                                td_response,
-                                (uint32_t)response_len) != SB_ATTEST_OK)
-            runtime_fail();
-        secure_zero(td_response, sizeof td_response);
-        if (responder_status != CC_OK)
-            runtime_fail();
-    }
-    if (cc_responder_state(&td_responder) != CC_RSP_ESTABLISHED ||
-        cxltee_install_producer_key(&td_responder, &cc_platform,
-                                    SB_CC_SLOT_PRODUCER_ACTIVE) != CC_OK ||
-        !cxltee_runtime_activate_data_plane(
-            &admission_io, fabric_kdf_generation,
-            0u, 0u, UINT64_C(0)))
+    /* K1 is independent of GPU K2. Keep the native control path locked until
+     * the authenticated TD ingress key is installed in its write-only vault. */
+    if (cxltee_install_producer_key(&td_responder, &cc_platform,
+                                    SB_CC_SLOT_PRODUCER_ACTIVE) != CC_OK)
+        runtime_fail();
+    cxltee_scrub_retired_stack(__stack_bottom);
+    if (!cxltee_runtime_waiting_for_native_rm(&admission_io))
         runtime_fail();
 
+    /* Persistent firmware C key state is ready. Hardware slots and the data
+     * plane remain closed until channel installation, IV reservation and drain
+     * integration is qualified. The authenticated service can now deliver RM's
+     * necessary copies of these C-derived keys to the admitted TD. */
     secure_zero(evidence, sizeof evidence);
-    secure_zero(td_response, sizeof td_response);
     secure_zero(attestation_nonce, sizeof attestation_nonce);
+    if (cxltee_control_start_rm(&control) != CC_OK)
+        runtime_fail();
+    native_io = cxltee_native_riscv_io(NULL, RUNTIME_MAX_POLLS,
+                                      runtime_teardown_cancel);
+    if (td_rm_server_enable_native(&control.storage.gpu.rm_service,
+                                   runtime_native_bind, runtime_native_revoke,
+                                   &native_io) != CC_OK)
+        runtime_fail();
+    if (td_rm_server_enable_native_reservation(
+            &control.storage.gpu.rm_service,runtime_native_reserve,
+            runtime_native_result,runtime_native_ack) != CC_OK)
+        runtime_fail();
+    cxltee_scrub_retired_stack(__stack_bottom);
     for (;;) {
-        status = admission_read32(NULL,
-                                  CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
-        if ((status & (SB_TRUST_STATUS_EVIDENCE_ERROR |
-                       SB_TRUST_STATUS_ROOT_LOST)) != 0u ||
-            (status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) == 0u ||
-            admission_read32(NULL, CXLTEE_BOOT_STATE_ADDR) != CXLTEE_BOOT_RUN ||
-            (admission_read32(NULL, CXLTEE_SESSION_STATUS_ADDR) &
-             CXLTEE_SESSION_STATUS_CRYPTO_READY) == 0u)
+        runtime_safe_point();
+        if (!cxltee_runtime_waiting_for_native_rm(&admission_io))
             runtime_fail();
-        __asm__ volatile("nop");
+        uint64_t mailbox = attestation_transport.read64(attestation_transport.ctx,
+                                                        SB_ATTEST_STATUS);
+        if ((mailbox & SB_ATTEST_STATUS_ERROR) != 0)
+            runtime_fail();
+        if ((mailbox & SB_ATTEST_STATUS_H2D_PENDING) == 0) {
+            __asm__ volatile("nop");
+            continue;
+        }
+        uint32_t input_len = TD_RM_RESERVE_REQUEST_RECORD_BYTES;
+        size_t output_len = TD_RM_REPLY_RECORD_BYTES;
+        if (sb_attestation_receive(&attestation_transport, control.storage.gpu.rx,
+                                   &input_len) != SB_ATTEST_OK)
+            runtime_fail();
+        runtime_safe_point();
+        cc_status_t status = td_rm_server_handle(&control.storage.gpu.rm_service,
+            control.storage.gpu.rx, input_len, control.storage.gpu.tx, &output_len);
+        secure_zero(control.storage.gpu.rx, sizeof control.storage.gpu.rx);
+        cxltee_scrub_retired_stack(__stack_bottom);
+        runtime_safe_point();
+        if (status != CC_OK || !output_len ||
+            !cxltee_runtime_waiting_for_native_rm(&admission_io) ||
+            sb_attestation_send(&attestation_transport, control.storage.gpu.tx,
+                                (uint32_t)output_len) != SB_ATTEST_OK)
+            runtime_fail();
+        secure_zero(control.storage.gpu.tx, sizeof control.storage.gpu.tx);
     }
 }

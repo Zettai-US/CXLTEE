@@ -56,7 +56,9 @@ module hdm_secure_record_parser #(
     output logic [127:0] tag,
 
     output logic         fatal_error,
-    output logic [7:0]   error_status
+    // Fault-injection benches seed this holder hierarchically. Keep one live
+    // simulator signal instead of a coroutine-local alias (Verilator 5.028).
+    output logic [7:0]   error_status /* verilator public_flat_rw */
 );
 
     localparam logic [31:0] RECORD_MAGIC = 32'h4358_4c54;

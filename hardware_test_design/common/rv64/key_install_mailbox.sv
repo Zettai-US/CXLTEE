@@ -47,7 +47,12 @@ module key_install_mailbox #(
     // Rocket-side
     output logic                       msg_ready,
     output logic [N_WORDS-1:0][63:0]   msg_data,    // packed: 19 × 64-bit
-    input  logic                       msg_consume
+    input  logic                       msg_consume,
+
+    input  logic                       scrub_request,
+    input  logic                       scrub_epoch,
+    output logic                       scrub_done,
+    output logic                       scrub_ack_epoch
 );
 
     // ---------------------------------------------------------------------
@@ -59,6 +64,7 @@ module key_install_mailbox #(
     logic [N_WORDS-1:0] word_written;
     wire all_written = &word_written;
     logic [3:0] idle_cnt;     // cycles since last write strobe
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
 
     // Internal address decode (word index)
     wire [4:0] word_idx = avmm_address[7:3];   // bits [7:3] = 8B word index 0..31; mailbox uses 0..18
@@ -70,7 +76,7 @@ module key_install_mailbox #(
     // overwrite payload while Rocket is consuming. Reads (e.g., status at
     // 0xFF0) must remain unblocked so the host can poll msg_consumed.
     // ---------------------------------------------------------------------
-    assign avmm_waitrequest = msg_ready && avmm_write;
+    assign avmm_waitrequest = (msg_ready || scrub_pending) && avmm_write;
 
     // ---------------------------------------------------------------------
     // Write path
@@ -81,7 +87,29 @@ module key_install_mailbox #(
             word_written <= '0;
             idle_cnt     <= 4'd0;
             msg_ready    <= 1'b0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
+            if (scrub_pending) begin
+                // Epoch mismatch closes the mailbox immediately.  Payload
+                // erasure and acknowledgement wait for the held local request.
+                msg_ready <= 1'b0;
+                scrub_done <= 1'b0;
+                if (scrub_request) begin
+                    for (int i = 0; i < N_WORDS; i++) payload[i] <= 64'h0;
+                    word_written <= '0;
+                    idle_cnt <= 4'd0;
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end else if (scrub_request) begin
+                // Keep the acknowledged epoch observably clean until the
+                // held domain request is released.
+                for (int i = 0; i < N_WORDS; i++) payload[i] <= 64'h0;
+                word_written <= '0;
+                idle_cnt <= 4'd0;
+                msg_ready <= 1'b0;
+            end else begin
             // Track host quiet
             if (avmm_write && !avmm_waitrequest) begin
                 idle_cnt <= 4'd0;
@@ -110,6 +138,7 @@ module key_install_mailbox #(
                 word_written <= '0;
                 idle_cnt     <= 4'd0;
             end
+            end
         end
     end
 
@@ -123,7 +152,7 @@ module key_install_mailbox #(
         end else begin
             avmm_readdatavalid <= 1'b0;
             if (avmm_read && !avmm_waitrequest) begin
-                if (is_status)
+                if (is_status && !scrub_pending)
                     avmm_readdata <= {63'h0, msg_ready};
                 else
                     avmm_readdata <= 64'h0;
@@ -134,7 +163,23 @@ module key_install_mailbox #(
 
     // Expose payload to Rocket (combinational view)
     always_comb begin
-        for (int i = 0; i < N_WORDS; i++) msg_data[i] = payload[i];
+        for (int i = 0; i < N_WORDS; i++)
+            msg_data[i] = scrub_pending ? 64'h0 : payload[i];
     end
+
+`ifndef SYNTHESIS
+    // Simulation history is valid only after one active edge in this reset
+    // epoch, including resets that assert between sampled clock edges.
+    logic scrub_checker_active;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) scrub_checker_active <= 1'b0;
+        else scrub_checker_active <= 1'b1;
+    end
+    assert property (@(posedge clk) disable iff (!rst_n)
+        scrub_checker_active &&
+        $past(scrub_request && scrub_epoch != scrub_ack_epoch) |->
+        scrub_done && scrub_ack_epoch == scrub_epoch &&
+        !msg_ready && word_written == 0 && idle_cnt == 0 && msg_data == 0);
+`endif
 
 endmodule

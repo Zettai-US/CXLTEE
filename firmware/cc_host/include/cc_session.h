@@ -4,7 +4,9 @@
  *   cc_session_open()      GET_VERSION … KEY_EXCHANGE/FINISH  -> keyed session
  *   cc_session_attest()    GET_MEASUREMENTS inside it -> evidence for gv_verify()
  *   cc_session_cc_keys()   exportMasterKey -> NVIDIA CC copy-engine keys
- *   cc_session_close()     wipe everything
+ *   cc_session_install_initial_keys_in_firmware() explicit C-custody boot path
+ *   cc_session_init_firmware() / cc_session_rm_*() persistent private RM custody
+ *   cc_session_close()     wipe session storage (hardware scrub is separate)
  *
  * The ordering is the security argument. Keys exist before attestation, so the
  * report is fetched over a channel bound to those keys; and the CC data-path
@@ -32,6 +34,7 @@
 #include "cc_spdm_transcript.h"
 #include "cc_ecdhe.h"
 #include "cc_kdf.h"
+#include "cc_rm_state.h"
 #include "cc_attest.h"
 
 /* Largest certificate chain we will accept from a responder. NVIDIA's device
@@ -60,9 +63,17 @@ typedef enum {
     CC_SESSION_FAILED          /* terminal: any failure lands here */
 } cc_session_state_t;
 
+typedef enum {
+    CC_CUSTODY_FABRIC = 0,
+    CC_CUSTODY_FIRMWARE = 1
+} cc_custody_t;
+
 typedef struct {
     const cc_platform_t *plat;
+    cc_plat_spdm_send_recv_fn spdm_transport;
+    void *spdm_transport_ctx;
     cc_session_state_t   state;
+    cc_custody_t         custody;
 
     cc_spdm_conn_t       conn;         /* negotiated version + algorithms */
     cc_hash_t            hash;
@@ -94,6 +105,10 @@ typedef struct {
      * closed. Both are safe to read by anyone — that is the point. */
     uint8_t              fabric_kdf_seeded;
     uint32_t             fabric_kdf_generation;
+    /* C custody is claimed once, either by initial-only installation (transient
+     * key buffers) or by the persistent RM manager below, never both. */
+    uint8_t              firmware_keys_attempted;
+    cc_rm_state_t        rm; /* persistent private C-custody key manager */
 
     /* The responder's certificate chain, as received. Handed to the verifier;
      * this module authenticates the handshake, it does not judge the chain. */
@@ -113,10 +128,60 @@ typedef struct {
 /* Bind a session to a platform. Fails if the platform table is incomplete. */
 cc_status_t cc_session_init(cc_session_t *s, const cc_platform_t *plat);
 
+/* Explicit production C-custody mode; requires transport, entropy and hardware
+ * key installation, but no fabric KDF. It is not the legacy software fallback. */
+cc_status_t cc_session_init_firmware(cc_session_t *s, const cc_platform_t *plat);
+
+/* Select typed SPDM transport before opening this private session. RESET only;
+ * close clears the selection. Once selected, every SPDM exchange uses it and
+ * any callback/type/length error is terminal, with no byte-only fallback.
+ * Callback/context must remain valid, private and serialized for the session;
+ * callbacks must not reenter or mutate session state. The base platform's
+ * mandatory services still apply. No TD/GPU authorization is supplied here. */
+cc_status_t cc_session_set_spdm_transport(cc_session_t *s,
+    cc_plat_spdm_send_recv_fn transport,void *context);
+
+/* Persistent firmware-owned RM state. These are private C APIs, not a host
+ * mailbox. GPU handshake authentication is checked here; GPU measurement policy
+ * is the runtime's responsibility. Production TD authentication and encryption
+ * MUST precede delivery of any output to RM. Callers serialize all operations.
+ *
+ * Start derives all globals and the CE seed from this GPU session exactly once.
+ * Global rotations are per key; CE allocation/rotation consumes a single ordered
+ * session ratchet. Cookies are strictly increasing firmware identifiers, not
+ * reusable RM channel handles. Reads never consume a ratchet position.
+ *
+ * Output objects must be outside `s`; overlap returns CC_ERR_UNSUPPORTED without
+ * mutation. Other errors clear a supplied output. Wipe output copies and retired
+ * crypto stack frames after use. Close/SPDM failure clears all cached material;
+ * hardware slots must separately be revoked and drained by the runtime.
+ */
+cc_status_t cc_session_rm_start(cc_session_t *s);
+cc_status_t cc_session_rm_global(const cc_session_t *s, uint32_t id,
+                                  cc_rm_global_material_t *out);
+cc_status_t cc_session_rm_update_global(cc_session_t *s, uint32_t id,
+                                         uint64_t expected_generation,
+                                         cc_rm_global_material_t *out);
+unsigned cc_session_rm_channel_capacity(const cc_session_t *s);
+cc_status_t cc_session_rm_allocate_channel(cc_session_t *s, uint64_t cookie,
+                                            uint64_t next_generation,
+                                            cc_rm_channel_material_t *out);
+cc_status_t cc_session_rm_channel(const cc_session_t *s, uint64_t cookie,
+                                   uint64_t generation, cc_rm_channel_material_t *out);
+cc_status_t cc_session_rm_rotate_channel(cc_session_t *s, uint64_t cookie,
+                                          uint64_t generation, uint64_t next_generation,
+                                          cc_rm_channel_material_t *out);
+cc_status_t cc_session_rm_pin_channel(cc_session_t *s, uint64_t cookie, uint64_t generation);
+/* Unpin only after the trusted caller establishes GPU DMA drain and FPGA revoke
+ * plus idle. This API records that decision; it cannot prove hardware quiescence.
+ * Never expose it as an unauthenticated command or treat a host flag as proof. */
+cc_status_t cc_session_rm_unpin_channel(cc_session_t *s, uint64_t cookie, uint64_t generation);
+cc_status_t cc_session_rm_retire_channel(cc_session_t *s, uint64_t cookie, uint64_t generation);
+
 /* Run the full handshake to an established session.
  *   `spdm_version`  on-wire version byte to negotiate (0x11 for SPDM 1.1)
- *   `base_hash_algo` CC_SPDM_HASH_SHA_256 or _384; SHA-256 yields the 32-byte
- *                    exportMasterKey the NVIDIA CC schedule expects
+ *   `base_hash_algo` CC_SPDM_HASH_SHA_256 or _384. NVIDIA's reference profile
+ *                    uses SHA-384; CC takes a separate 32-byte exporter prefix.
  *   `slot_id`        responder certificate slot to use
  * On any failure the session moves to CC_SESSION_FAILED and all key material
  * is wiped before returning. */
@@ -147,16 +212,17 @@ cc_status_t cc_session_authenticate_peer_p384(cc_session_t *s,
 /* Derive the NVIDIA CC copy-engine keys for one channel from this session's
  * export master secret and install them into fabric key slots.
  *
- * The keys are NEVER returned: bulk crypto runs in fabric at line rate, the
- * Rocket only orchestrates, and a key firmware never holds cannot leak from it
- * (Inv-B). There is deliberately no variant that hands them back.
+ * Keys are not returned to the caller. Bulk crypto runs in fabric. This API
+ * prefers fabric derivation; the separate explicit C-custody API below derives
+ * transient AES keys in firmware and installs them through key_install.
  *
  * TWO CUSTODY MODELS, chosen automatically by what the platform provides:
  *
  *   fabric KDF present (cc_platform_has_fabric_kdf) — HARDENED. The ratchet
  *     lives in fabric; firmware hands over the export master secret once and
  *     thereafter only commands "advance and derive". It holds no seed and no
- *     key at any instant. `ratchet` is unused and SHOULD be NULL.
+ *     AES key at any instant. SPDM secrets still permit regeneration of those
+ *     keys. `ratchet` is unused and SHOULD be NULL.
  *
  *   otherwise — software ratchet. Keys still go only into fabric slots, but
  *     `*ratchet` holds seed_n for the session's lifetime, and seed_n yields
@@ -173,9 +239,30 @@ cc_status_t cc_session_cc_keys(cc_session_t *s,
                                cc_keyseed_t *ratchet,
                                unsigned h2d_slot, unsigned d2h_slot);
 
-/* Send an application message over the established session and receive the
+/* Explicit C-custody boot path, independent of CC_ALLOW_SOFTWARE_RATCHET:
+ * derive seed and initial H2D/D2H AES keys in firmware, write the slots, then
+ * erase its explicitly owned key buffers. Publish generation 1 only after both
+ * writes. The runtime MUST scrub retired stack frames after return: underlying
+ * crypto helpers can leave key-equivalent copies. Kept out of line for this
+ * erasure boundary. The standalone API does not erase its entire call stack.
+ * Call only after GPU evidence authorization, with the data plane closed and
+ * empty destination slots. This is not a channel rotation API.
+ *
+ * Any operational failure terminally wipes the software session. Hardware
+ * writes are NOT atomic: the caller MUST revoke/scrub even if a slot write
+ * reports failure, before permitting traffic or attempting a new session.
+ * Repeated installation and mixing with the fabric-KDF path are rejected. */
+cc_status_t cc_session_install_initial_keys_in_firmware(
+    cc_session_t *s, unsigned h2d_slot, unsigned d2h_slot,
+    uint32_t *generation);
+
+/* Send an APPLICATION message over the established session and receive the
  * reply, both as secured records. This is the general-purpose path the GSP RPC
- * layer will sit on. */
+ * layer will sit on. Encoding, transport or decoding failure is terminal: the
+ * peer's sequence progress may be uncertain. Clear the response capacity and
+ * length, erase session keys/cache, and require a fresh session; the caller must
+ * also revoke hardware slots and scrub retired crypto stack frames.
+ * GET_MEASUREMENTS uses the separate SECURED-SPDM path inside attest(). */
 cc_status_t cc_session_exchange(cc_session_t *s,
                                 const uint8_t *req, size_t req_len,
                                 uint8_t *resp, size_t *resp_len);

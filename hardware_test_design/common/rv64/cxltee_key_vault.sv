@@ -22,6 +22,10 @@ module cxltee_key_vault (
     output logic         rotation_error,
 
     input  logic         security_zeroize,
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch,
 
     input  logic         crypto_direction,
     output logic [255:0] active_key_to_crypto,
@@ -52,12 +56,29 @@ module cxltee_key_vault (
             rotate_accepted <= 1'b0;
             rotate_pair_accepted <= 1'b0;
             rotation_error <= 1'b0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
             install_accepted <= 1'b0;
             rotate_accepted <= 1'b0;
             rotate_pair_accepted <= 1'b0;
 
-            if (security_zeroize) begin
+            if (scrub_epoch != scrub_ack_epoch) begin
+                scrub_done <= 1'b0;
+                if (scrub_request) begin
+                    tx_active_key <= '0;
+                    tx_next_key <= '0;
+                    rx_active_key <= '0;
+                    rx_next_key <= '0;
+                    tx_active_valid <= 1'b0;
+                    tx_next_valid <= 1'b0;
+                    rx_active_valid <= 1'b0;
+                    rx_next_valid <= 1'b0;
+                    rotation_error <= 1'b0;
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end else if (scrub_request || security_zeroize) begin
                 tx_active_key <= '0;
                 tx_next_key <= '0;
                 rx_active_key <= '0;
@@ -143,6 +164,17 @@ module cxltee_key_vault (
         @(posedge clk) security_zeroize |=> !any_key_valid;
     endproperty
     assert property (zeroize_clears_all_slots);
+
+    property scrub_ack_proves_exact_erasure;
+        @(posedge clk) $past(scrub_epoch != scrub_ack_epoch &&
+                            scrub_request) |->
+            scrub_done && scrub_ack_epoch == scrub_epoch &&
+            tx_active_key == 0 && tx_next_key == 0 &&
+            rx_active_key == 0 && rx_next_key == 0 &&
+            !tx_active_valid && !tx_next_valid &&
+            !rx_active_valid && !rx_next_valid && !rotation_error;
+    endproperty
+    assert property (scrub_ack_proves_exact_erasure);
 
     property pair_rotation_is_atomic;
         @(posedge clk) rotate_pair_accepted |=>

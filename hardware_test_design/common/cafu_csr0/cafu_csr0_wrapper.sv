@@ -878,7 +878,8 @@ mwae_top   inst_mwae_top
  
     assign POR_DVSEC_FBCAP_HDR2.mem_capable     = VFIO_ONLY_ENABLE ? 1'b0 : 1'b1;
     assign new_CDAT_0_In                        = cafu_common_pkg::CAFU_TYPE2_CDAT_0; // CDAT Length
-    assign new_CDAT_1_In                        = cafu_common_pkg::CAFU_TYPE2_CDAT_1; // CDAT Checksum and Revision
+    assign new_CDAT_1_In                        = cafu_common_pkg::cafu_type2_cdat_header1(
+      ddr_mc_top_common_pkg::MCTOP_HDM_TOTAL_BYTES); // CDAT Checksum and Revision
 
   // DOE CDAT POR Value assignments
   // Cast strap values to CxlDeviceType_e type
@@ -913,9 +914,9 @@ mwae_top   inst_mwae_top
         assign POR_DVSEC_FBRANGE1SZHIGH.memory_size          = hdm_size_256mb[35:4];
         //DVSEC_FBRANGE1SZLOW    
         assign POR_DVSEC_FBRANGE1SZLOW.media_type            = 3'b010;
-        // The host owns CXL.mem enable.  DDR readiness alone must not leave
-        // MEM_ACTIVE asserted after software clears MEM_ENABLE.
-        assign POR_DVSEC_FBRANGE1SZLOW.mem_active            = mc_mem_active & dvsec_fbctrl_status.mem_enable;
+        // Hardware initialization reports readiness independently of host
+        // Mem_Enable, so firmware can observe ready memory before enabling it.
+        assign POR_DVSEC_FBRANGE1SZLOW.mem_active            = mc_mem_active;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_active_timeout = 3'b001;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_class          = 3'b010;
         assign POR_DVSEC_FBRANGE1SZLOW.memory_size_low       = hdm_size_256mb[3:0];
@@ -1013,7 +1014,9 @@ mwae_top   inst_mwae_top
 `endif  // `ifdef INTEL_ONLY_CXLIPDEV 
 
   // =================================================================================================
-  cafu_csr0_cfg   inst_cafu_csr0_cfg
+  cafu_csr0_cfg #(
+    .HDM_SIZE_BYTES(ddr_mc_top_common_pkg::MCTOP_HDM_TOTAL_BYTES)
+  ) inst_cafu_csr0_cfg
   (
     .gated_clk ( gated_clk ),
     .rtl_clk   ( rtl_clk   ),

@@ -52,6 +52,37 @@ int cxltee_runtime_authorize_gpu(
            (status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) != 0u;
 }
 
+int cxltee_runtime_waiting_for_rm(const cxltee_runtime_admission_io_t *io)
+{
+    if (!valid_io(io))
+        return 0;
+    uint32_t status = io->read32(io->ctx, CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
+    return foundation_ready(status) &&
+           (status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) != 0u &&
+           io->read32(io->ctx, CXLTEE_BOOT_STATE_ADDR) == CXLTEE_BOOT_POLICY_LOCKED &&
+           (io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) &
+            (CXLTEE_SESSION_STATUS_KEYS_READY | CXLTEE_SESSION_STATUS_GPU_KEYS_READY |
+             CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY | CXLTEE_SESSION_STATUS_CRYPTO_READY)) == 0u;
+}
+
+int cxltee_runtime_waiting_for_native_rm(
+    const cxltee_runtime_admission_io_t *io)
+{
+    if (!valid_io(io))
+        return 0;
+    uint32_t status = io->read32(io->ctx, CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
+    if (!foundation_ready(status) ||
+        (status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) == 0u ||
+        io->read32(io->ctx, CXLTEE_BOOT_STATE_ADDR) != CXLTEE_BOOT_POLICY_LOCKED)
+        return 0;
+    const uint32_t key_mask = CXLTEE_SESSION_STATUS_KEYS_READY |
+                              CXLTEE_SESSION_STATUS_GPU_KEYS_READY |
+                              CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+                              CXLTEE_SESSION_STATUS_CRYPTO_READY;
+    return (io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) & key_mask) ==
+           CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+}
+
 int cxltee_runtime_activate_data_plane(
     const cxltee_runtime_admission_io_t *io, uint32_t generation,
     uint8_t direction, uint16_t stream_id, uint64_t initial_sequence)

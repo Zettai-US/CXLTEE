@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2026.08.12.17:59:56"
+ date="2026.08.24.09:06:53"
  outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_mailbox/">
  <perimeter>
   <parameter

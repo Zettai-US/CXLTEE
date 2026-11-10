@@ -9,6 +9,8 @@
 #define HEADER_JOB_SHIFT      24u
 #define HEADER_JOB_MASK       0x0fu
 #define MAX_DRAIN_WORDS       (SB_SDM_MBOX_MAX_WORDS + 1u)
+#define WAIT_TIMEOUT          (-1)
+#define WAIT_CANCELLED        (-2)
 
 static void secure_clear(void *memory, size_t length)
 {
@@ -27,20 +29,29 @@ static uint8_t allocate_job_id(sb_sdm_mailbox_t *mailbox)
     return job;
 }
 
+static int cancelled(const sb_sdm_mailbox_t *mailbox)
+{
+    return mailbox->cancel != NULL && mailbox->cancel(mailbox->cancel_ctx);
+}
+
 static int wait_command_space(sb_sdm_mailbox_t *mailbox)
 {
     for (uint32_t poll = 0; poll < mailbox->max_polls; poll++) {
+        if (cancelled(mailbox))
+            return WAIT_CANCELLED;
         if (mailbox->read32(mailbox->io_ctx,
                             SB_SDM_MBOX_COMMAND_SPACE) != 0u)
             return 0;
     }
-    return -1;
+    return WAIT_TIMEOUT;
 }
 
 static int pop_response_word(sb_sdm_mailbox_t *mailbox,
                              uint32_t *word, uint32_t *flags)
 {
     for (uint32_t poll = 0; poll < mailbox->max_polls; poll++) {
+        if (cancelled(mailbox))
+            return WAIT_CANCELLED;
         uint32_t fill = mailbox->read32(mailbox->io_ctx,
                                         SB_SDM_MBOX_RESPONSE_FILL);
         if ((fill >> RESPONSE_FILL_SHIFT) != 0u) {
@@ -50,19 +61,21 @@ static int pop_response_word(sb_sdm_mailbox_t *mailbox,
             return 0;
         }
     }
-    return -1;
+    return WAIT_TIMEOUT;
 }
 
-static void drain_to_eop(sb_sdm_mailbox_t *mailbox)
+static int drain_to_eop(sb_sdm_mailbox_t *mailbox)
 {
     for (uint32_t count = 0; count < MAX_DRAIN_WORDS; count++) {
         uint32_t word;
         uint32_t flags;
-        if (pop_response_word(mailbox, &word, &flags) != 0)
-            return;
+        int wait_status = pop_response_word(mailbox, &word, &flags);
+        if (wait_status != 0)
+            return wait_status;
         if ((flags & RESPONSE_EOP) != 0u)
-            return;
+            return 0;
     }
+    return WAIT_TIMEOUT;
 }
 
 static sb_sdm_mailbox_status_t fail_response(
@@ -95,6 +108,21 @@ void sb_sdm_mailbox_init(sb_sdm_mailbox_t *mailbox,
     mailbox->next_job_id = first_job_id & HEADER_JOB_MASK;
     if (mailbox->next_job_id == 0u)
         mailbox->next_job_id = 1u;
+    mailbox->cancel = NULL;
+    mailbox->cancel_ctx = NULL;
+    mailbox->last_command = 0u;
+    mailbox->first_error_command = 0u;
+    mailbox->first_error_code = 0u;
+}
+
+void sb_sdm_mailbox_set_cancel(sb_sdm_mailbox_t *mailbox,
+                               sb_sdm_mailbox_cancel_fn cancel,
+                               void *cancel_ctx)
+{
+    if (mailbox == NULL)
+        return;
+    mailbox->cancel = cancel;
+    mailbox->cancel_ctx = cancel_ctx;
 }
 
 sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
@@ -114,6 +142,7 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
     size_t response_length;
     uint8_t response_job;
     uint8_t job;
+    int wait_status;
 
     if (response_word_count != NULL)
         *response_word_count = 0;
@@ -131,7 +160,12 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
         (response_capacity_words != 0u && response_words == NULL))
         return SB_SDM_MAILBOX_ARGUMENT;
 
-    if (wait_command_space(mailbox) != 0)
+    mailbox->last_command = command;
+    wait_status = wait_command_space(mailbox);
+    if (wait_status == WAIT_CANCELLED)
+        return fail_response(SB_SDM_MAILBOX_CANCELLED, response_words,
+                             response_capacity_words, response_word_count);
+    if (wait_status != 0)
         return fail_response(SB_SDM_MAILBOX_TIMEOUT, response_words,
                              response_capacity_words, response_word_count);
 
@@ -140,13 +174,21 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
                      ((uint32_t)request_word_count << HEADER_LENGTH_SHIFT) |
                      ((uint32_t)mode << HEADER_INDIRECT_SHIFT) |
                      command;
+    if (cancelled(mailbox))
+        return fail_response(SB_SDM_MAILBOX_CANCELLED, response_words,
+                             response_capacity_words, response_word_count);
     mailbox->write32(mailbox->io_ctx,
                      request_word_count == 0u ? SB_SDM_MBOX_COMMAND_EOP :
                                                 SB_SDM_MBOX_COMMAND_DATA,
                      command_header);
 
     for (size_t i = 0; i < request_word_count; i++) {
-        if (wait_command_space(mailbox) != 0)
+        wait_status = wait_command_space(mailbox);
+        if (wait_status == WAIT_CANCELLED)
+            return fail_response(SB_SDM_MAILBOX_CANCELLED, response_words,
+                                 response_capacity_words,
+                                 response_word_count);
+        if (wait_status != 0)
             return fail_response(SB_SDM_MAILBOX_TIMEOUT, response_words,
                                  response_capacity_words,
                                  response_word_count);
@@ -156,7 +198,11 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
                          request_words[i]);
     }
 
-    if (pop_response_word(mailbox, &response_header, &flags) != 0)
+    wait_status = pop_response_word(mailbox, &response_header, &flags);
+    if (wait_status == WAIT_CANCELLED)
+        return fail_response(SB_SDM_MAILBOX_CANCELLED, response_words,
+                             response_capacity_words, response_word_count);
+    if (wait_status != 0)
         return fail_response(SB_SDM_MAILBOX_TIMEOUT, response_words,
                              response_capacity_words, response_word_count);
 
@@ -169,25 +215,47 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
     if ((flags & RESPONSE_SOP) == 0u ||
         ((response_length == 0u) != ((flags & RESPONSE_EOP) != 0u))) {
         if ((flags & RESPONSE_EOP) == 0u)
-            drain_to_eop(mailbox);
+            if (drain_to_eop(mailbox) == WAIT_CANCELLED)
+                return fail_response(SB_SDM_MAILBOX_CANCELLED,
+                                     response_words,
+                                     response_capacity_words,
+                                     response_word_count);
         return fail_response(SB_SDM_MAILBOX_FRAMING, response_words,
                              response_capacity_words, response_word_count);
     }
     if (response_error != 0u) {
+        /* Do not attribute an error from another transaction to this command.
+         * Retain the first error across cleanup commands for diagnosis. */
+        if (response_job == job && mailbox->first_error_code == 0u) {
+            mailbox->first_error_command = command;
+            mailbox->first_error_code = (uint16_t)response_error;
+        }
         if ((flags & RESPONSE_EOP) == 0u)
-            drain_to_eop(mailbox);
+            if (drain_to_eop(mailbox) == WAIT_CANCELLED)
+                return fail_response(SB_SDM_MAILBOX_CANCELLED,
+                                     response_words,
+                                     response_capacity_words,
+                                     response_word_count);
         return fail_response(SB_SDM_MAILBOX_RESPONSE_ERROR, response_words,
                              response_capacity_words, response_word_count);
     }
     if (response_job != job) {
         if ((flags & RESPONSE_EOP) == 0u)
-            drain_to_eop(mailbox);
+            if (drain_to_eop(mailbox) == WAIT_CANCELLED)
+                return fail_response(SB_SDM_MAILBOX_CANCELLED,
+                                     response_words,
+                                     response_capacity_words,
+                                     response_word_count);
         return fail_response(SB_SDM_MAILBOX_WRONG_JOB, response_words,
                              response_capacity_words, response_word_count);
     }
     if (response_length > response_capacity_words) {
         if ((flags & RESPONSE_EOP) == 0u)
-            drain_to_eop(mailbox);
+            if (drain_to_eop(mailbox) == WAIT_CANCELLED)
+                return fail_response(SB_SDM_MAILBOX_CANCELLED,
+                                     response_words,
+                                     response_capacity_words,
+                                     response_word_count);
         return fail_response(SB_SDM_MAILBOX_CAPACITY, response_words,
                              response_capacity_words, response_word_count);
     }
@@ -196,7 +264,12 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
         uint32_t word;
         uint32_t expected_eop = i + 1u == response_length ?
                                 RESPONSE_EOP : 0u;
-        if (pop_response_word(mailbox, &word, &flags) != 0)
+        wait_status = pop_response_word(mailbox, &word, &flags);
+        if (wait_status == WAIT_CANCELLED)
+            return fail_response(SB_SDM_MAILBOX_CANCELLED, response_words,
+                                 response_capacity_words,
+                                 response_word_count);
+        if (wait_status != 0)
             return fail_response(SB_SDM_MAILBOX_TIMEOUT, response_words,
                                  response_capacity_words,
                                  response_word_count);
@@ -204,7 +277,11 @@ sb_sdm_mailbox_status_t sb_sdm_mailbox_command_mode(
         if ((flags & RESPONSE_SOP) != 0u ||
             (flags & RESPONSE_EOP) != expected_eop) {
             if ((flags & RESPONSE_EOP) == 0u)
-                drain_to_eop(mailbox);
+                if (drain_to_eop(mailbox) == WAIT_CANCELLED)
+                    return fail_response(SB_SDM_MAILBOX_CANCELLED,
+                                         response_words,
+                                         response_capacity_words,
+                                         response_word_count);
             return fail_response(SB_SDM_MAILBOX_FRAMING, response_words,
                                  response_capacity_words,
                                  response_word_count);

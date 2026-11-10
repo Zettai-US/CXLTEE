@@ -4,7 +4,8 @@
 `timescale 1ns/1ps
 
 module hdm_record_encrypt #(
-    parameter int MAX_RECORD_BYTES = 4096
+    parameter int MAX_RECORD_BYTES = 4096,
+    parameter bit GPU_NATIVE_OUTPUT = 1'b0
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -86,6 +87,7 @@ module hdm_record_encrypt #(
 
     logic [511:0] plaintext_assemble;
     logic [511:0] plaintext_chunk_reg;
+    (* altera_attribute = "-name ALLOW_REGISTER_RETIMING OFF" *)
     logic [511:0] ciphertext_output_chunk;
     logic [511:0] aad_latched;
     logic [95:0] nonce_latched;
@@ -192,12 +194,16 @@ module hdm_record_encrypt #(
     always_comb begin
         plain_ram_wr_en = 1'b0;
         plain_ram_wr_addr = '0;
-        plain_ram_wr_data = '0;
+        // The write enable owns handshake qualification. Keep ready/valid
+        // feedback out of the 512-bit RAM data mux; scrub/consume states
+        // always select zero regardless of the external payload.
+        plain_ram_wr_data = state == ST_COLLECT ?
+            {data, plaintext_assemble[447:0]} : '0;
         plain_ram_rd_en = 1'b0;
         plain_ram_rd_addr = '0;
         cipher_ram_wr_en = 1'b0;
         cipher_ram_wr_addr = '0;
-        cipher_ram_wr_data = '0;
+        cipher_ram_wr_data = state == ST_WAIT_DATA ? aes_data_out : '0;
         cipher_ram_rd_en = 1'b0;
         cipher_ram_rd_addr = '0;
 
@@ -213,8 +219,6 @@ module hdm_record_encrypt #(
                 input_word_in_chunk == 3'd7) begin
                 plain_ram_wr_en = 1'b1;
                 plain_ram_wr_addr = CHUNK_W'(plaintext_occupied_count);
-                plain_ram_wr_data = plaintext_assemble;
-                plain_ram_wr_data[511:448] = data;
             end else if (state == ST_LATCH_PLAIN) begin
                 plain_ram_wr_en = 1'b1;
                 plain_ram_wr_addr = crypto_chunk_index;
@@ -230,7 +234,6 @@ module hdm_record_encrypt #(
             if (state == ST_WAIT_DATA && aes_data_out_valid) begin
                 cipher_ram_wr_en = 1'b1;
                 cipher_ram_wr_addr = crypto_chunk_index;
-                cipher_ram_wr_data = aes_data_out;
             end else if (state == ST_LATCH_CIPHER) begin
                 cipher_ram_wr_en = 1'b1;
                 cipher_ram_wr_addr = output_chunk_index;
@@ -291,7 +294,7 @@ module hdm_record_encrypt #(
         .data_out        (aes_data_out),
         .data_out_valid  (aes_data_out_valid),
         .aad             (aad_latched[aad_index*128 +: 128]),
-        .aad_valid       (state == ST_AAD),
+        .aad_valid       (!GPU_NATIVE_OUTPUT && state == ST_AAD),
         .aad_ready       (aes_aad_ready),
         .aad_last        (aad_index == 3'd3),
         .tag_out         (aes_tag_out),
@@ -299,12 +302,28 @@ module hdm_record_encrypt #(
         .tag_valid       (aes_tag_valid)
     );
 
+    // The output buffer is observed only in ST_OUT_CIPHER_WORDS.
+    // Load before entering that phase, hold through every stalled word,
+    // then clear in an existing non-cipher phase. Raw close still masks
+    // the public interface on its original edge; zeroize priority is exact.
+    always_ff @(posedge clk or negedge rst_n_local) begin : phase_local_cipher_output
+        if (!rst_n_local)
+            ciphertext_output_chunk <= '0;
+        else if (zeroize_request && !zeroize_seen)
+            ciphertext_output_chunk <= '0;
+        else if (!scrub_active && !zeroize_request) begin
+            if (state == ST_LATCH_CIPHER)
+                ciphertext_output_chunk <= cipher_ram_rd_data;
+            else if (state != ST_OUT_CIPHER_WORDS)
+                ciphertext_output_chunk <= '0;
+        end
+    end
+
     always_ff @(posedge clk or negedge rst_n_local) begin
         if (!rst_n_local) begin
             state <= ST_SCRUB;
             plaintext_assemble <= '0;
             plaintext_chunk_reg <= '0;
-            ciphertext_output_chunk <= '0;
             aad_latched <= '0;
             nonce_latched <= '0;
             tag_latched <= '0;
@@ -347,7 +366,6 @@ module hdm_record_encrypt #(
                 scrub_return_ready <= 1'b0;
                 plaintext_assemble <= '0;
                 plaintext_chunk_reg <= '0;
-                ciphertext_output_chunk <= '0;
                 aad_latched <= '0;
                 nonce_latched <= '0;
                 tag_latched <= '0;
@@ -424,7 +442,8 @@ module hdm_record_encrypt #(
                         if (record_fire) begin
                             if (record_length == 16'd0 ||
                                 record_length > 16'(MAX_RECORD_BYTES) ||
-                                record_length[5:0] != 6'h00) begin
+                                record_length[5:0] != 6'h00 ||
+                                (GPU_NATIVE_OUTPUT && record_length != 16'd4096)) begin
                                 error_status[0] <= 1'b1;
                             end else begin
                                 aad_latched <= record_aad;
@@ -446,7 +465,6 @@ module hdm_record_encrypt #(
                                 error_status[1] <= 1'b1;
                                 plaintext_assemble <= '0;
                                 plaintext_chunk_reg <= '0;
-                                ciphertext_output_chunk <= '0;
                                 aad_latched <= '0;
                                 nonce_latched <= '0;
                                 tag_latched <= '0;
@@ -512,7 +530,7 @@ module hdm_record_encrypt #(
                     ST_START: begin
                         if (aes_ready) begin
                             aad_index <= '0;
-                            state <= ST_AAD;
+                            state <= GPU_NATIVE_OUTPUT ? ST_READ_PLAIN : ST_AAD;
                         end
                     end
 
@@ -562,7 +580,8 @@ module hdm_record_encrypt #(
                         if (aes_tag_valid) begin
                             tag_latched <= aes_tag_out;
                             output_word_index <= '0;
-                            state <= ST_OUT_HEADER;
+                            output_chunk_index <= '0;
+                            state <= GPU_NATIVE_OUTPUT ? ST_READ_CIPHER : ST_OUT_HEADER;
                         end
                     end
 
@@ -584,7 +603,6 @@ module hdm_record_encrypt #(
                     end
 
                     ST_LATCH_CIPHER: begin
-                        ciphertext_output_chunk <= cipher_ram_rd_data;
                         state <= ST_OUT_CIPHER_WORDS;
                     end
 
@@ -592,7 +610,6 @@ module hdm_record_encrypt #(
                         if (out_fire) begin
                             if (output_word_index == 3'd7) begin
                                 output_word_index <= '0;
-                                ciphertext_output_chunk <= '0;
                                 if (output_chunk_index ==
                                     CHUNK_W'(chunks - 16'd1)) begin
                                     state <= ST_OUT_TAG_LOW;
@@ -615,9 +632,6 @@ module hdm_record_encrypt #(
 
                     ST_OUT_TAG_HIGH: begin
                         if (out_fire) begin
-                            plaintext_assemble <= '0;
-                            plaintext_chunk_reg <= '0;
-                            ciphertext_output_chunk <= '0;
                             aad_latched <= '0;
                             nonce_latched <= '0;
                             tag_latched <= '0;

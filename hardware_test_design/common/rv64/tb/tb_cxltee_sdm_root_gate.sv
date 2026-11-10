@@ -13,10 +13,16 @@ module tb_cxltee_sdm_root_gate;
     logic stage1_production_lifecycle = 1'b0;
     logic stage1_debug_locked = 1'b0;
     logic [383:0] stage1_configuration_measurement = '0;
+    logic [31:0] stage1_evidence_generation = '0;
+    logic [31:0] current_boot_generation = '0;
+    logic root_refresh_authorized = 1'b0;
     logic root_of_trust_ready;
     logic evidence_seen;
     logic root_lost;
     logic [383:0] configuration_measurement_latched;
+    logic fresh_root_generation_valid;
+    logic [31:0] fresh_root_generation;
+    logic root_refresh_current;
 
     /* verilator lint_off BLKSEQ */
     always #5 clk = ~clk;
@@ -37,10 +43,16 @@ module tb_cxltee_sdm_root_gate;
         .stage1_debug_locked(stage1_debug_locked),
         .stage1_configuration_measurement(
             stage1_configuration_measurement),
+        .stage1_evidence_generation(stage1_evidence_generation),
+        .current_boot_generation(current_boot_generation),
+        .root_refresh_authorized(root_refresh_authorized),
         .root_of_trust_ready(root_of_trust_ready),
         .evidence_seen(evidence_seen),
         .root_lost(root_lost),
-        .configuration_measurement_latched(configuration_measurement_latched)
+        .configuration_measurement_latched(configuration_measurement_latched),
+        .fresh_root_generation_valid(fresh_root_generation_valid),
+        .fresh_root_generation(fresh_root_generation),
+        .root_refresh_current(root_refresh_current)
     );
 
     task automatic tick;
@@ -66,6 +78,9 @@ module tb_cxltee_sdm_root_gate;
         stage1_production_lifecycle = 1'b0;
         stage1_debug_locked = 1'b0;
         stage1_configuration_measurement = '0;
+        stage1_evidence_generation = '0;
+        current_boot_generation = '0;
+        root_refresh_authorized = 1'b0;
         repeat (2) tick();
         rst_n = 1'b1;
         tick();
@@ -141,16 +156,117 @@ module tb_cxltee_sdm_root_gate;
         check(root_of_trust_ready && evidence_seen && !root_lost &&
               configuration_measurement_latched == measurement_a,
               "verified Stage 1 evidence qualifies a persistent boot root");
+        check(fresh_root_generation_valid && fresh_root_generation == 0 &&
+              root_refresh_current,
+              "cold root is generation-qualified");
 
-        stage1_configuration_measurement = measurement_b;
+        current_boot_generation = 1;
         tick();
-        check(root_of_trust_ready && !root_lost,
-              "post-commit staging writes cannot mutate the qualified root");
+        check(root_of_trust_ready && !root_lost && !root_refresh_current,
+              "retained root boots the next generation but is not fresh proof");
+
+        root_refresh_authorized = 1'b1;
+        stage1_evidence_generation = 1;
+        stage1_configuration_measurement = measurement_a;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_of_trust_ready && !root_lost && root_refresh_current &&
+              fresh_root_generation == 1,
+              "one exact authorized refresh qualifies the new generation");
+
         stage1_evidence_commit = 1'b1;
         tick();
         stage1_evidence_commit = 1'b0;
         check(root_lost && !root_of_trust_ready,
-              "a second Stage 1 root commit fails closed until reset");
+              "same-generation duplicate refresh fails closed");
+
+        reset_dut();
+        stage1_configuration_measurement = measurement_a;
+        stage1_configuration_authenticated = 1'b1;
+        stage1_production_lifecycle = 1'b1;
+        stage1_debug_locked = 1'b1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        current_boot_generation = 1;
+        stage1_evidence_generation = 1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_lost && !root_refresh_current,
+              "refresh before locked-ready authorization fails closed");
+
+        reset_dut();
+        stage1_configuration_measurement = measurement_a;
+        stage1_configuration_authenticated = 1'b1;
+        stage1_production_lifecycle = 1'b1;
+        stage1_debug_locked = 1'b1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        current_boot_generation = 1;
+        root_refresh_authorized = 1'b1;
+        stage1_evidence_generation = 2;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_lost && !root_refresh_current,
+              "wrong-generation root evidence fails closed");
+
+        reset_dut();
+        current_boot_generation = 1;
+        stage1_evidence_generation = 1;
+        stage1_configuration_measurement = measurement_a;
+        stage1_configuration_authenticated = 1'b1;
+        stage1_production_lifecycle = 1'b1;
+        stage1_debug_locked = 1'b1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_lost && !evidence_seen,
+              "a nonzero generation cannot manufacture an initial root");
+
+        reset_dut();
+        stage1_configuration_measurement = measurement_a;
+        stage1_configuration_authenticated = 1'b1;
+        stage1_production_lifecycle = 1'b1;
+        stage1_debug_locked = 1'b1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        current_boot_generation = 1;
+        root_refresh_authorized = 1'b1;
+        stage1_evidence_generation = 1;
+        stage1_configuration_measurement = measurement_b;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_lost && !root_refresh_current,
+              "mismatched refreshed measurement fails closed");
+
+        reset_dut();
+        stage1_configuration_measurement = measurement_a;
+        stage1_configuration_authenticated = 1'b1;
+        stage1_production_lifecycle = 1'b1;
+        stage1_debug_locked = 1'b1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        root_refresh_authorized = 1'b1;
+        current_boot_generation = 1;
+        stage1_evidence_generation = 1;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        current_boot_generation = 2;
+        stage1_evidence_generation = 2;
+        stage1_evidence_commit = 1'b1;
+        tick();
+        stage1_evidence_commit = 1'b0;
+        check(root_refresh_current && fresh_root_generation == 2 &&
+              !root_lost,
+              "each later boot generation accepts one exact fresh proof");
 
         reset_dut();
         stage1_configuration_measurement = measurement_a;

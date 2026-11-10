@@ -37,6 +37,8 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
     logic direction;
     logic [15:0] stream_id;
     logic [23:0] translator_error_status;
+    logic scrub_request, scrub_epoch;
+    logic scrub_done, scrub_ack_epoch;
 
     logic s_awvalid, s_awready;
     logic [7:0] s_awid;
@@ -144,6 +146,290 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
               dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-2] == '0 &&
               dut.u_output_line_ram.mem[MAX_OUTPUT_LINES-1] == '0);
         check_writer_registers_zero(ctx);
+    endtask
+
+    // The translator is a writer-owned client.  Exercise its physically
+    // distinct parser, replay gate, AES/GHASH engines and secure RAMs instead
+    // of treating translator_cleanup_done as a black-box assertion.
+    task automatic preload_translator_scrub_holders;
+        int timeout;
+        begin
+            timeout = 0;
+            while (!(dut.u_translator.u_decrypt.zeroize_request &&
+                     dut.u_translator.u_encrypt.zeroize_request &&
+                     dut.u_translator.u_decrypt.u_release_gate.zeroize_request) &&
+                   timeout < 64) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (timeout == 64)
+                $fatal(1, "translator child scrub capture timeout");
+
+            // The three clients can capture the common level on adjacent
+            // cycles.  Rearm their per-level capture bits together so the
+            // deliberately injected state below belongs to one fresh local
+            // scrub pass in every child.
+            dut.u_translator.u_decrypt.zeroize_seen = 1'b0;
+            dut.u_translator.u_encrypt.zeroize_seen = 1'b0;
+            dut.u_translator.u_decrypt.u_release_gate.zeroize_seen = 1'b0;
+
+            // Dirty the full storage depths immediately before each child
+            // consumes its registered zeroize request.
+            for (int i = 0; i < MAX_RECORD_BYTES / 64; i++) begin
+                dut.u_translator.u_decrypt.u_ciphertext_chunk_ram.mem[i] =
+                    {8{64'hdec0_0000_0000_0000 ^ 64'(i)}};
+                dut.u_translator.u_encrypt.u_plaintext_chunk_ram.mem[i] =
+                    {8{64'h1a10_0000_0000_0000 ^ 64'(i)}};
+                dut.u_translator.u_encrypt.u_ciphertext_chunk_ram.mem[i] =
+                    {8{64'hc1f0_0000_0000_0000 ^ 64'(i)}};
+            end
+            for (int i = 0; i < MAX_RECORD_BYTES / 8; i++)
+                dut.u_translator.u_decrypt.u_release_gate.
+                    u_record_word_ram.mem[i] =
+                        {8'hff, 64'hacce_0000_0000_0000 ^ 64'(i)};
+            dut.u_translator.u_decrypt.occupied_chunk_count =
+                7'(MAX_RECORD_BYTES / 64);
+            dut.u_translator.u_encrypt.plaintext_occupied_count =
+                7'(MAX_RECORD_BYTES / 64);
+            dut.u_translator.u_encrypt.ciphertext_occupied_count =
+                7'(MAX_RECORD_BYTES / 64);
+            dut.u_translator.u_decrypt.u_release_gate.captured_beats =
+                16'(MAX_RECORD_BYTES / 8);
+
+            dut.u_translator.u_decrypt.ciphertext_assemble = '1;
+            dut.u_translator.u_decrypt.cipher_chunk_reg = '1;
+            dut.u_translator.u_decrypt.plaintext_chunk = '1;
+            dut.u_translator.u_decrypt.record_aad_latched = '1;
+            dut.u_translator.u_decrypt.record_tag_latched = '1;
+            dut.u_translator.u_decrypt.record_nonce_latched = '1;
+            dut.u_translator.u_decrypt.u_parser.captured_tag = '1;
+            dut.u_translator.u_decrypt.u_parser.cipher_words_remaining = '1;
+            dut.u_translator.u_decrypt.u_parser.error_status = '1;
+            for (int i = 0; i < 8; i++)
+                dut.u_translator.u_decrypt.u_parser.header_word[i] =
+                    64'hface_0000_0000_0000 ^ 64'(i);
+
+            dut.u_translator.u_encrypt.plaintext_assemble = '1;
+            dut.u_translator.u_encrypt.plaintext_chunk_reg = '1;
+            dut.u_translator.u_encrypt.ciphertext_output_chunk = '1;
+            dut.u_translator.u_encrypt.aad_latched = '1;
+            dut.u_translator.u_encrypt.nonce_latched = '1;
+            dut.u_translator.u_encrypt.tag_latched = '1;
+
+            // Dirty both AES key schedules and representative state from
+            // every low-fanout secret/buffer/lane/GHASH cluster.
+            for (int i = 0; i < 15; i++) begin
+                dut.u_translator.u_decrypt.u_k1_decrypt.round_keys[i] = '1;
+                dut.u_translator.u_encrypt.u_k2_encrypt.round_keys[i] = '1;
+            end
+            dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_even = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_odd = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.key_pending_even = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.counter = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.ghash_state = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.hash_subkey = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.data_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.aad_buffer = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.hash_blocks_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h2_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h3_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h4_reg = '1;
+            dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.y_out = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_even = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_odd = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.key_pending_even = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.counter = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.ghash_state = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.hash_subkey = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.data_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.aad_buffer = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.hash_blocks_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h2_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h3_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h4_reg = '1;
+            dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.y_out = '1;
+        end
+    endtask
+
+    task automatic check_translator_holders_zero(input string ctx);
+        int holder_errors_before;
+        logic ram_zero;
+        logic aes_zero;
+        begin
+            check({ctx, ": translator snapshot zero"},
+                dut.u_translator.lifecycle_state == LC_REVOKED &&
+                dut.u_translator.active_k1_key == 0 &&
+                dut.u_translator.active_k2_key == 0 &&
+                dut.u_translator.active_session_id == 0 &&
+                dut.u_translator.active_epoch == 0 &&
+                !dut.u_translator.active_direction &&
+                dut.u_translator.active_stream_id == 0 &&
+                dut.u_translator.active_initial_sequence == 0 &&
+                !dut.u_translator.record_in_flight &&
+                !dut.u_translator.encrypt_record_pending);
+            check({ctx, ": decrypt and verified holds zero"},
+                dut.u_translator.verified_aad == 0 &&
+                dut.u_translator.verified_nonce == 0 &&
+                dut.u_translator.verified_length == 0 &&
+                dut.u_translator.plain_data == 0 &&
+                dut.u_translator.u_decrypt.ciphertext_assemble == 0 &&
+                dut.u_translator.u_decrypt.cipher_chunk_reg == 0 &&
+                dut.u_translator.u_decrypt.plaintext_chunk == 0 &&
+                dut.u_translator.u_decrypt.record_aad_latched == 0 &&
+                dut.u_translator.u_decrypt.record_tag_latched == 0 &&
+                dut.u_translator.u_decrypt.record_nonce_latched == 0 &&
+                dut.u_translator.u_decrypt.occupied_chunk_count == 0);
+            check({ctx, ": replay-release metadata zero"},
+                !dut.u_translator.u_decrypt.u_release_gate.session_active &&
+                dut.u_translator.u_decrypt.u_release_gate.active_session_id == 0 &&
+                dut.u_translator.u_decrypt.u_release_gate.active_epoch == 0 &&
+                !dut.u_translator.u_decrypt.u_release_gate.active_direction &&
+                dut.u_translator.u_decrypt.u_release_gate.active_stream_id == 0 &&
+                dut.u_translator.u_decrypt.u_release_gate.expected_sequence == 0 &&
+                dut.u_translator.u_decrypt.u_release_gate.captured_beats == 0 &&
+                dut.u_translator.u_decrypt.u_release_gate.output_word == 0 &&
+                !dut.u_translator.u_decrypt.u_release_gate.output_word_valid);
+            check({ctx, ": encrypt holds zero"},
+                dut.u_translator.u_encrypt.plaintext_assemble == 0 &&
+                dut.u_translator.u_encrypt.plaintext_chunk_reg == 0 &&
+                dut.u_translator.u_encrypt.ciphertext_output_chunk == 0 &&
+                dut.u_translator.u_encrypt.aad_latched == 0 &&
+                dut.u_translator.u_encrypt.nonce_latched == 0 &&
+                dut.u_translator.u_encrypt.tag_latched == 0 &&
+                dut.u_translator.u_encrypt.plaintext_occupied_count == 0 &&
+                dut.u_translator.u_encrypt.ciphertext_occupied_count == 0);
+            // Keep each holder read and failure observable independently.
+            // A single large automatic accumulator was code-generation sensitive
+            // with Verilator 5.028 assertions: diagnostic reads changed its result.
+            // These are the same predicates, plus named failures for attribution.
+            holder_errors_before = errors;
+            check({ctx, ": holder lifecycle_state == LC_REVOKED zero"}, dut.u_translator.lifecycle_state == LC_REVOKED);
+            check({ctx, ": holder active_k1_key zero"}, dut.u_translator.active_k1_key == 0);
+            check({ctx, ": holder active_k2_key zero"}, dut.u_translator.active_k2_key == 0);
+            check({ctx, ": holder active_session_id zero"}, dut.u_translator.active_session_id == 0);
+            check({ctx, ": holder active_epoch zero"}, dut.u_translator.active_epoch == 0);
+            check({ctx, ": holder !active_direction zero"}, !dut.u_translator.active_direction);
+            check({ctx, ": holder active_stream_id zero"}, dut.u_translator.active_stream_id == 0);
+            check({ctx, ": holder active_initial_sequence zero"}, dut.u_translator.active_initial_sequence == 0);
+            check({ctx, ": holder !record_in_flight zero"}, !dut.u_translator.record_in_flight);
+            check({ctx, ": holder !encrypt_record_pending zero"}, !dut.u_translator.encrypt_record_pending);
+            check({ctx, ": holder verified_aad zero"}, dut.u_translator.verified_aad == 0);
+            check({ctx, ": holder verified_nonce zero"}, dut.u_translator.verified_nonce == 0);
+            check({ctx, ": holder verified_length zero"}, dut.u_translator.verified_length == 0);
+            check({ctx, ": holder plain_data zero"}, dut.u_translator.plain_data == 0);
+            check({ctx, ": holder u_decrypt.ciphertext_assemble zero"}, dut.u_translator.u_decrypt.ciphertext_assemble == 0);
+            check({ctx, ": holder u_decrypt.cipher_chunk_reg zero"}, dut.u_translator.u_decrypt.cipher_chunk_reg == 0);
+            check({ctx, ": holder u_decrypt.plaintext_chunk zero"}, dut.u_translator.u_decrypt.plaintext_chunk == 0);
+            check({ctx, ": holder u_decrypt.record_aad_latched zero"}, dut.u_translator.u_decrypt.record_aad_latched == 0);
+            check({ctx, ": holder u_decrypt.record_tag_latched zero"}, dut.u_translator.u_decrypt.record_tag_latched == 0);
+            check({ctx, ": holder u_decrypt.record_nonce_latched zero"}, dut.u_translator.u_decrypt.record_nonce_latched == 0);
+            check({ctx, ": holder u_decrypt.occupied_chunk_count zero"}, dut.u_translator.u_decrypt.occupied_chunk_count == 0);
+            check({ctx, ": holder u_decrypt.u_parser.header_index zero"}, dut.u_translator.u_decrypt.u_parser.header_index == 0);
+            check({ctx, ": holder u_decrypt.u_parser. cipher_words_remaining zero"}, dut.u_translator.u_decrypt.u_parser. cipher_words_remaining == 0);
+            check({ctx, ": holder u_decrypt.u_parser.captured_tag zero"}, dut.u_translator.u_decrypt.u_parser.captured_tag == 0);
+            check({ctx, ": holder u_decrypt.u_parser.error_status zero"}, dut.u_translator.u_decrypt.u_parser.error_status == 0);
+            check({ctx, ": holder !u_decrypt.u_release_gate.session_active zero"}, !dut.u_translator.u_decrypt.u_release_gate.session_active);
+            check({ctx, ": holder u_decrypt.u_release_gate. active_session_id zero"}, dut.u_translator.u_decrypt.u_release_gate. active_session_id == 0);
+            check({ctx, ": holder u_decrypt.u_release_gate.active_epoch zero"}, dut.u_translator.u_decrypt.u_release_gate.active_epoch == 0);
+            check({ctx, ": holder !u_decrypt.u_release_gate.active_direction zero"}, !dut.u_translator.u_decrypt.u_release_gate.active_direction);
+            check({ctx, ": holder u_decrypt.u_release_gate. active_stream_id zero"}, dut.u_translator.u_decrypt.u_release_gate. active_stream_id == 0);
+            check({ctx, ": holder u_decrypt.u_release_gate. expected_sequence zero"}, dut.u_translator.u_decrypt.u_release_gate. expected_sequence == 0);
+            check({ctx, ": holder u_decrypt.u_release_gate.captured_beats zero"}, dut.u_translator.u_decrypt.u_release_gate.captured_beats == 0);
+            check({ctx, ": holder u_decrypt.u_release_gate.output_word zero"}, dut.u_translator.u_decrypt.u_release_gate.output_word == 0);
+            check({ctx, ": holder !u_decrypt.u_release_gate.output_word_valid zero"}, !dut.u_translator.u_decrypt.u_release_gate.output_word_valid);
+            check({ctx, ": holder u_encrypt.plaintext_assemble zero"}, dut.u_translator.u_encrypt.plaintext_assemble == 0);
+            check({ctx, ": holder u_encrypt.plaintext_chunk_reg zero"}, dut.u_translator.u_encrypt.plaintext_chunk_reg == 0);
+            check({ctx, ": holder u_encrypt.ciphertext_output_chunk zero"}, dut.u_translator.u_encrypt.ciphertext_output_chunk == 0);
+            check({ctx, ": holder u_encrypt.aad_latched zero"}, dut.u_translator.u_encrypt.aad_latched == 0);
+            check({ctx, ": holder u_encrypt.nonce_latched zero"}, dut.u_translator.u_encrypt.nonce_latched == 0);
+            check({ctx, ": holder u_encrypt.tag_latched zero"}, dut.u_translator.u_encrypt.tag_latched == 0);
+            check({ctx, ": holder u_encrypt.plaintext_occupied_count zero"}, dut.u_translator.u_encrypt.plaintext_occupied_count == 0);
+            check({ctx, ": holder u_encrypt.ciphertext_occupied_count zero"}, dut.u_translator.u_encrypt.ciphertext_occupied_count == 0);
+            for (int i = 0; i < 8; i++)
+                check({ctx, ": holder u_decrypt.u_parser.header_word[i] zero"}, dut.u_translator.u_decrypt.u_parser.header_word[i] == 0);
+            for (int i = 0; i < MAX_RECORD_BYTES / 64; i++) begin
+                check({ctx, ": holder u_decrypt. u_ciphertext_chunk_ram.mem[i] zero"}, dut.u_translator.u_decrypt. u_ciphertext_chunk_ram.mem[i] == 0);
+                check({ctx, ": holder u_encrypt. u_plaintext_chunk_ram.mem[i] zero"}, dut.u_translator.u_encrypt. u_plaintext_chunk_ram.mem[i] == 0);
+                check({ctx, ": holder u_encrypt. u_ciphertext_chunk_ram.mem[i] zero"}, dut.u_translator.u_encrypt. u_ciphertext_chunk_ram.mem[i] == 0);
+            end
+            for (int i = 0; i < MAX_RECORD_BYTES / 8; i++)
+                check({ctx, ": holder u_decrypt.u_release_gate. u_record_word_ram.mem[i] zero"}, dut.u_translator.u_decrypt.u_release_gate. u_record_word_ram.mem[i] == 0);
+            ram_zero = 1'b1;
+            for (int i = 0; i < MAX_RECORD_BYTES / 64; i++) begin
+                ram_zero &= dut.u_translator.u_decrypt.
+                    u_ciphertext_chunk_ram.mem[i] == 0;
+                ram_zero &= dut.u_translator.u_encrypt.
+                    u_plaintext_chunk_ram.mem[i] == 0;
+                ram_zero &= dut.u_translator.u_encrypt.
+                    u_ciphertext_chunk_ram.mem[i] == 0;
+            end
+            for (int i = 0; i < MAX_RECORD_BYTES / 8; i++)
+                ram_zero &= dut.u_translator.u_decrypt.u_release_gate.
+                    u_record_word_ram.mem[i] == 0;
+            check({ctx, ": all nested crypto RAM entries zero"}, ram_zero);
+            for (int i = 0; i < 15; i++) begin
+                check({ctx, ": holder u_decrypt. u_k1_decrypt.round_keys[i] zero"}, dut.u_translator.u_decrypt. u_k1_decrypt.round_keys[i] == 0);
+                check({ctx, ": holder u_encrypt. u_k2_encrypt.round_keys[i] zero"}, dut.u_translator.u_encrypt. u_k2_encrypt.round_keys[i] == 0);
+            end
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.key_prev_even zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_even == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.key_prev_odd zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_odd == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.key_pending_even zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.key_pending_even == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.counter zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.counter == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.ghash_state zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.ghash_state == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.hash_subkey zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.hash_subkey == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.data_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.data_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.aad_buffer zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.aad_buffer == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.hash_blocks_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.hash_blocks_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.u_ghash4.h_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.u_ghash4.h2_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h2_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.u_ghash4.h3_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h3_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.u_ghash4.h4_reg zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.h4_reg == 0);
+            check({ctx, ": holder u_decrypt.u_k1_decrypt.u_ghash4.y_out zero"}, dut.u_translator.u_decrypt.u_k1_decrypt.u_ghash4.y_out == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.key_prev_even zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_even == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.key_prev_odd zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_odd == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.key_pending_even zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.key_pending_even == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.counter zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.counter == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.ghash_state zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.ghash_state == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.hash_subkey zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.hash_subkey == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.data_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.data_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.aad_buffer zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.aad_buffer == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.hash_blocks_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.hash_blocks_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.u_ghash4.h_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.u_ghash4.h2_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h2_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.u_ghash4.h3_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h3_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.u_ghash4.h4_reg zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.h4_reg == 0);
+            check({ctx, ": holder u_encrypt.u_k2_encrypt.u_ghash4.y_out zero"}, dut.u_translator.u_encrypt.u_k2_encrypt.u_ghash4.y_out == 0);
+            aes_zero =
+                dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_even == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.key_prev_odd == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.key_pending_even == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.counter == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.ghash_state == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.hash_subkey == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.data_reg == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.aad_buffer == 0 &&
+                dut.u_translator.u_decrypt.u_k1_decrypt.hash_blocks_reg == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_even == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.key_prev_odd == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.key_pending_even == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.counter == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.ghash_state == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.hash_subkey == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.data_reg == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.aad_buffer == 0 &&
+                dut.u_translator.u_encrypt.u_k2_encrypt.hash_blocks_reg == 0;
+            for (int i = 0; i < 15; i++) begin
+                aes_zero &= dut.u_translator.u_decrypt.
+                    u_k1_decrypt.round_keys[i] == 0;
+                aes_zero &= dut.u_translator.u_encrypt.
+                    u_k2_encrypt.round_keys[i] == 0;
+            end
+            check({ctx, ": both AES schedules and working state zero"}, aes_zero);
+            check({ctx, ": parser/replay/AES/GHASH/crypto-RAM holders zero"},
+                  errors == holder_errors_before);
+        end
     endtask
 
     task automatic pulse_session_update;
@@ -1032,6 +1318,104 @@ module tb_cxltee_hdm_record_axi_writer_cacheline #(
         @(posedge clk); @(negedge clk); s_wvalid = 0;
     endtask
 
+    task automatic scrub_with_accepted_axi_obligations;
+        int timeout;
+        int aw_base;
+        int w_base;
+        logic [511:0] dirty_line;
+        begin
+            pulse_session_update();
+            dirty_line = {8{64'hc5c5_d1e7_a55a_0001}};
+            for (int line = 0; line < MAX_OUTPUT_LINES; line++)
+                dut.u_output_line_ram.mem[line] = dirty_line ^ 512'(line);
+
+            aw_base = downstream_aw_count;
+            w_base = downstream_w_count;
+            send_first_line(2'b00);
+            send_second_line_at(1, 2'b00);
+            @(negedge clk);
+            s_bready = 1'b0;
+            allow_b_response = 1'b0;
+            send_final_tag_without_waiting_for_b();
+
+            timeout = 0;
+            while (dut.state != WR_WAIT_B && timeout < 200000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (dut.state != WR_WAIT_B)
+                $fatal(1, "scrub accepted-AXI B target timeout");
+            check("scrub target has accepted downstream AW and W",
+                  downstream_aw_count == aw_base + 1 &&
+                  downstream_w_count == w_base + 1 && m_bready);
+
+            scrub_epoch = ~scrub_epoch;
+            #1;
+            check("scrub epoch mismatch immediately closes writer",
+                  !crypto_session_ready && !s_awready);
+            @(posedge clk);
+            @(negedge clk);
+            check("writer withdraws old scrub completion on epoch mismatch",
+                  !scrub_done && scrub_ack_epoch != scrub_epoch);
+            scrub_request = 1'b1;
+            preload_translator_scrub_holders();
+            repeat (8) begin
+                check("scrub ack waits for accepted downstream B",
+                      !scrub_done && dut.state == WR_WAIT_B && m_bready);
+                @(negedge clk);
+            end
+
+            allow_b_response = 1'b1;
+            timeout = 0;
+            while (!s_bvalid && timeout < 200000) begin
+                check("scrub ack also waits for host B retirement", !scrub_done);
+                @(negedge clk);
+                timeout++;
+            end
+            if (!s_bvalid)
+                $fatal(1, "scrub host B retirement timeout");
+            check("scrub returns SLVERR for the interrupted record",
+                  s_bresp == 2'b10);
+            repeat (3) begin
+                check("held host B prevents scrub acknowledgement", !scrub_done);
+                @(negedge clk);
+            end
+            s_bready = 1'b1;
+
+            timeout = 0;
+            while (!scrub_done && timeout < 200000) begin
+                @(negedge clk);
+                timeout++;
+            end
+            if (!scrub_done)
+                $fatal(1, "full writer scrub timeout");
+            check("writer scrub acknowledges the exact epoch",
+                  scrub_ack_epoch == scrub_epoch);
+            check("writer scrub retires every AXI obligation",
+                  dut.state == WR_IDLE && !m_awvalid && !m_wvalid &&
+                  !m_bready && !s_bvalid && !dut.downstream_aw_presented);
+            check_writer_ram_zero("explicit full-depth writer scrub");
+            check("writer scrub erases translator session and plaintext state",
+                  dut.u_translator.active_k1_key == 0 &&
+                  dut.u_translator.active_k2_key == 0 &&
+                  dut.u_translator.active_session_id == 0 &&
+                  dut.u_translator.active_epoch == 0 &&
+                  dut.u_translator.active_initial_sequence == 0 &&
+                  !dut.u_translator.record_in_flight &&
+                  !dut.u_translator.encrypt_record_pending &&
+                  dut.u_translator.verified_aad == 0 &&
+                  dut.u_translator.verified_nonce == 0 &&
+                  dut.u_translator.verified_length == 0 &&
+                  dut.u_translator.plain_data == 0);
+            check_translator_holders_zero("explicit full-depth writer scrub");
+            repeat (4) @(negedge clk);
+            check("held writer scrub request is idempotent",
+                  scrub_done && scrub_ack_epoch == scrub_epoch);
+            scrub_request = 1'b0;
+            pulse_session_update();
+        end
+    endtask
+
     task automatic send_first_line(input logic [1:0] expected_resp);
         logic [511:0] line;
         line = '0;
@@ -1512,6 +1896,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
         s_wvalid=0; s_wdata=0; s_wstrb=0; s_wlast=1; s_wuser=0;
         s_bready=1; m_awready=1; m_wready=1; allow_b_response=1;
         max_record_check_active=0; max_stall_enable=0; errors=0;
+        scrub_request=0; scrub_epoch=0;
         repeat (5) @(posedge clk);
         @(negedge clk);
         dut.u_output_line_ram.mem[0] = {8{64'h1111_0000_0000_0000}};
@@ -2020,6 +2405,7 @@ max_k2_cipher_lines[0] = 512'he6c2eaacb7cd1fcda1a4b06507701b8f73081a8f22b41175cd
             "32-cycle !session_valid with buffered output");
         held_lifecycle_with_output_cleanup(3,
             "32-cycle !keys_valid with buffered output");
+        scrub_with_accepted_axi_obligations();
 
         // Fault-inject a translator contract violation by reducing the
         // declared output length after the valid input header was accepted.

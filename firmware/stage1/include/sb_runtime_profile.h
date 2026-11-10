@@ -6,6 +6,9 @@
 
 #include <stdint.h>
 
+#define SB_RUNTIME_MEDIA_SDM_QSPI 0u
+#define SB_RUNTIME_MEDIA_EMBEDDED_ROM 1u
+
 #define SB_RUNTIME_PROFILE_KEY_COUNT 4u
 #define SB_RUNTIME_P384_PUBLIC_KEY_SIZE 97u
 #define SB_RUNTIME_IOPMP_ENTRY_COUNT 4u
@@ -25,6 +28,8 @@ typedef struct {
 } sb_runtime_iopmp_entry_t;
 
 typedef struct {
+    uint8_t media_kind;
+    /* Legacy field name; ROM profiles carry the private source address here. */
     uint32_t flash_slot_base;
     uint8_t flash_chip_select;
     uint8_t signing_key_count;

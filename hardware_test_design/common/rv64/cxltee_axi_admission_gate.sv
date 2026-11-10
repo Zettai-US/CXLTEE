@@ -133,6 +133,18 @@ module cxltee_axi_admission_gate #(
     logic write_admitted;
     logic write_protocol_error;
     logic [LEN_WIDTH:0] write_beats_left;
+    // Two non-fall-through W custody slots. Upstream capacity is exclusively
+    // local registered occupancy, deliberately excluding downstream READY.
+    // Hard reset requires the surrounding system's external quiescence contract;
+    // policy decisions never clear accepted W data or transaction debt.
+    logic [1:0] w_count;
+    logic w_read_ptr, w_write_ptr;
+    logic [DATA_WIDTH-1:0] w_data_q [0:1];
+    logic [DATA_WIDTH/8-1:0] w_strb_q [0:1];
+    logic w_last_q [0:1];
+    logic [USER_WIDTH-1:0] w_user_q [0:1];
+    logic w_expected_last_q [0:1];
+    logic w_push, w_pop;
     logic read_admitted;
     logic [LEN_WIDTH:0] read_beats_left;
 
@@ -174,13 +186,15 @@ module cxltee_axi_admission_gate #(
     assign m_awregion = awregion_q;
     assign m_awuser = awuser_q;
 
-    assign s_wready = write_state == WR_DATA &&
-                      (write_admitted ? m_wready : 1'b1);
-    assign m_wvalid = write_state == WR_DATA && write_admitted && s_wvalid;
-    assign m_wdata = s_wdata;
-    assign m_wstrb = s_wstrb;
-    assign m_wlast = s_wlast;
-    assign m_wuser = s_wuser;
+    assign s_wready = write_state == WR_DATA && write_beats_left != 0 &&
+                      (!write_admitted || w_count < 2);
+    assign m_wvalid = write_state == WR_DATA && write_admitted && w_count != 0;
+    assign m_wdata = w_data_q[w_read_ptr];
+    assign m_wstrb = w_strb_q[w_read_ptr];
+    assign m_wlast = w_last_q[w_read_ptr];
+    assign m_wuser = w_user_q[w_read_ptr];
+    assign w_push = s_wvalid && s_wready && write_admitted;
+    assign w_pop = m_wvalid && m_wready;
 
     assign s_bvalid = write_state == WR_RESPONSE &&
                       (write_admitted ? m_bvalid : 1'b1);
@@ -218,6 +232,16 @@ module cxltee_axi_admission_gate #(
             write_admitted <= 1'b0;
             write_protocol_error <= 1'b0;
             write_beats_left <= '0;
+            w_count <= '0;
+            w_read_ptr <= 1'b0;
+            w_write_ptr <= 1'b0;
+            for (integer slot = 0; slot < 2; slot = slot + 1) begin
+                w_data_q[slot] <= '0;
+                w_strb_q[slot] <= '0;
+                w_last_q[slot] <= 1'b0;
+                w_user_q[slot] <= '0;
+                w_expected_last_q[slot] <= 1'b0;
+            end
             awid_q <= '0;
             awaddr_q <= '0;
             awlen_q <= '0;
@@ -230,6 +254,21 @@ module cxltee_axi_admission_gate #(
             awregion_q <= '0;
             awuser_q <= '0;
         end else begin
+            case ({w_push, w_pop})
+                2'b10: w_count <= w_count + 1'b1;
+                2'b01: w_count <= w_count - 1'b1;
+                default: ;
+            endcase
+            if (w_push) begin
+                w_data_q[w_write_ptr] <= s_wdata;
+                w_strb_q[w_write_ptr] <= s_wstrb;
+                w_last_q[w_write_ptr] <= s_wlast;
+                w_user_q[w_write_ptr] <= s_wuser;
+                w_expected_last_q[w_write_ptr] <= write_beats_left == 1;
+                w_write_ptr <= ~w_write_ptr;
+            end
+            if (w_pop)
+                w_read_ptr <= ~w_read_ptr;
             case (write_state)
                 WR_EMPTY: begin
                     write_admitted <= 1'b0;
@@ -268,9 +307,14 @@ module cxltee_axi_admission_gate #(
                             write_protocol_error <= 1'b1;
                         if (write_beats_left != 0)
                             write_beats_left <= write_beats_left - 1'b1;
-                        if (write_beats_left == 1)
+                        if (!write_admitted && write_beats_left == 1)
                             write_state <= WR_RESPONSE;
                     end
+                    // Upstream final acceptance does not retire backend debt.
+                    // The declared terminal marker is independent of WLAST:
+                    // preserve malformed supplied LAST and report sticky DECERR.
+                    if (w_pop && w_expected_last_q[w_read_ptr])
+                        write_state <= WR_RESPONSE;
                 end
                 WR_RESPONSE: begin
                     if (s_bvalid && s_bready) begin
@@ -369,5 +413,14 @@ module cxltee_axi_admission_gate #(
             (write_state == WR_DATA && write_admitted);
     endproperty
     assert property (no_write_data_without_admission);
+
+    assert property (@(posedge clk) disable iff (!rst_n) w_count <= 2);
+    assert property (@(posedge clk) disable iff (!rst_n)
+        w_count != 0 |-> write_busy && write_admitted);
+    assert property (@(posedge clk) disable iff (!rst_n)
+        write_state == WR_RESPONSE |-> w_count == 0);
+    assert property (@(posedge clk) disable iff (!rst_n)
+        m_wvalid && !m_wready |=> m_wvalid &&
+        $stable({m_wdata, m_wstrb, m_wlast, m_wuser}));
 `endif
 endmodule

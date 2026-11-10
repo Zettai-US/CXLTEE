@@ -33,6 +33,7 @@ sb_sdm_root_status_t sb_sdm_root_bind_measurements(
     secure_clear(evidence, sizeof *evidence);
     secure_clear(&parsed, sizeof parsed);
     if (!authenticated->certificate_chain_valid ||
+        !authenticated->lifecycle_valid ||
         !authenticated->measurement_signature_valid ||
         !authenticated->fresh_nonce_valid)
         return SB_SDM_ROOT_UNVERIFIED;

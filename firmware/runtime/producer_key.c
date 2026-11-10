@@ -12,20 +12,19 @@ static void secure_zero(void *memory, size_t length)
         *bytes++ = 0u;
 }
 
-cc_status_t cxltee_install_producer_key(
-    const cc_responder_t *responder,
-    const cc_platform_t *platform,
-    unsigned producer_slot)
+cc_status_t cxltee_derive_producer_key(
+    const cc_responder_t *responder, uint8_t key_out[32])
 {
     static const uint8_t prefix[] = PRODUCER_INFO_PREFIX;
     uint8_t emk[CC_HASH_MAX_SIZE];
     uint8_t info[sizeof prefix - 1u + 4u];
-    uint8_t key[PRODUCER_KEY_BYTES];
     size_t emk_len;
     cc_status_t status;
 
-    if (responder == NULL || platform == NULL ||
-        platform->key_install == NULL)
+    if (key_out == NULL)
+        return CC_ERR_NULL;
+    secure_zero(key_out, PRODUCER_KEY_BYTES);
+    if (responder == NULL)
         return CC_ERR_NULL;
     if (cc_responder_state(responder) != CC_RSP_ESTABLISHED ||
         responder->session_id == 0u)
@@ -44,12 +43,26 @@ cc_status_t cxltee_install_producer_key(
     status = cc_responder_export_master_key(responder, emk, emk_len);
     if (status == CC_OK)
         status = cc_hkdf_expand(responder->hash, emk, emk_len,
-                                info, sizeof info, key, sizeof key);
+                                info, sizeof info, key_out, PRODUCER_KEY_BYTES);
+    if (status != CC_OK)
+        secure_zero(key_out, PRODUCER_KEY_BYTES);
+    secure_zero(emk, sizeof emk);
+    secure_zero(info, sizeof info);
+    return status;
+}
+
+cc_status_t cxltee_install_producer_key(
+    const cc_responder_t *responder,
+    const cc_platform_t *platform,
+    unsigned producer_slot)
+{
+    uint8_t key[PRODUCER_KEY_BYTES];
+    if (responder == NULL || platform == NULL || platform->key_install == NULL)
+        return CC_ERR_NULL;
+    cc_status_t status = cxltee_derive_producer_key(responder, key);
     if (status == CC_OK)
         status = platform->key_install(platform->ctx, producer_slot,
                                        key, sizeof key);
     secure_zero(key, sizeof key);
-    secure_zero(emk, sizeof emk);
-    secure_zero(info, sizeof info);
     return status;
 }

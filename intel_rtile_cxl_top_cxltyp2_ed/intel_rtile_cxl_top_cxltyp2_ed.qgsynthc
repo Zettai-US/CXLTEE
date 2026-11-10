@@ -26,7 +26,7 @@
           </parameter>
           <parameter>
             <name>BASE_DEV</name>
-            <value>FM8REVA</value>
+            <value>FM7</value>
           </parameter>
           <parameter>
             <name>CXL2P0_COMPLIANCE</name>
@@ -38,7 +38,7 @@
           </parameter>
           <parameter>
             <name>CXL_FREQ_ENC_VAL</name>
-            <value>4</value>
+            <value>2</value>
           </parameter>
           <parameter>
             <name>CXL_IO_CHWIDTH</name>
@@ -78,7 +78,7 @@
           </parameter>
           <parameter>
             <name>CXL_SCC_EN</name>
-            <value>true</value>
+            <value>false</value>
           </parameter>
           <parameter>
             <name>DESIGN_TYPE</name>
@@ -94,7 +94,7 @@
           </parameter>
           <parameter>
             <name>DEVICE_HIGHSPEED_TILE</name>
-            <value>F-Tile</value>
+            <value></value>
           </parameter>
           <parameter>
             <name>DEVICE_PART_NO</name>
@@ -102,19 +102,19 @@
           </parameter>
           <parameter>
             <name>DEVICE_SPEED_GRADE</name>
-            <value>1</value>
-          </parameter>
-          <parameter>
-            <name>DEV_BOARD</name>
             <value>2</value>
           </parameter>
           <parameter>
+            <name>DEV_BOARD</name>
+            <value>3</value>
+          </parameter>
+          <parameter>
             <name>DIE_REVISIONS</name>
-            <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+            <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
           </parameter>
           <parameter>
             <name>DIE_TYPES</name>
-            <value>HSSI_GDR,HSSI_RNR,MAIN_FM8</value>
+            <value>HSSI_GDR,HSSI_RNR,MAIN_FM7</value>
           </parameter>
           <parameter>
             <name>EXM_HDL_FORMAT</name>
@@ -382,7 +382,7 @@
           </parameter>
           <parameter>
             <name>PIPE_MODE_EN_GUI</name>
-            <value>true</value>
+            <value>false</value>
           </parameter>
           <parameter>
             <name>PTMCAP_EN</name>
@@ -398,11 +398,11 @@
           </parameter>
           <parameter>
             <name>QHIP_PLDCLK_FREQ</name>
-            <value>400 MHz</value>
+            <value>350 MHz</value>
           </parameter>
           <parameter>
             <name>REF_CLK_MODE</name>
-            <value>0</value>
+            <value>1</value>
           </parameter>
           <parameter>
             <name>REF_CLK_SOURCE</name>
@@ -433,7 +433,7 @@
         <className>intel_rtile_cxl_top</className>
         <version>1.16.0</version>
         <name>intel_rtile_cxl_top_0</name>
-        <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1160_rsjc3dy</uniqueName>
+        <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_top_1160_oybfmmi</uniqueName>
         <nonce>0</nonce>
         <incidentConnections></incidentConnections>
         <path>intel_rtile_cxl_top_cxltyp2_ed.intel_rtile_cxl_top_0</path>
@@ -1297,7 +1297,7 @@
               </parameter>
               <parameter>
                 <name>c_cnt_hi_div1</name>
-                <value>6</value>
+                <value>3</value>
               </parameter>
               <parameter>
                 <name>c_cnt_hi_div10</name>
@@ -1333,7 +1333,7 @@
               </parameter>
               <parameter>
                 <name>c_cnt_hi_div2</name>
-                <value>5</value>
+                <value>3</value>
               </parameter>
               <parameter>
                 <name>c_cnt_hi_div3</name>
@@ -1441,7 +1441,7 @@
               </parameter>
               <parameter>
                 <name>c_cnt_lo_div1</name>
-                <value>6</value>
+                <value>3</value>
               </parameter>
               <parameter>
                 <name>c_cnt_lo_div10</name>
@@ -1477,7 +1477,7 @@
               </parameter>
               <parameter>
                 <name>c_cnt_lo_div2</name>
-                <value>5</value>
+                <value>2</value>
               </parameter>
               <parameter>
                 <name>c_cnt_lo_div3</name>
@@ -1549,7 +1549,7 @@
               </parameter>
               <parameter>
                 <name>c_cnt_odd_div_duty_en2</name>
-                <value>false</value>
+                <value>true</value>
               </parameter>
               <parameter>
                 <name>c_cnt_odd_div_duty_en3</name>
@@ -2045,11 +2045,11 @@
               </parameter>
               <parameter>
                 <name>gui_actual_duty_cycle_range0</name>
-                <value>37.5,41.67,45.83,50.0,54.17,58.33</value>
+                <value>25.0,33.33,41.67,50.0,58.33,66.67</value>
               </parameter>
               <parameter>
                 <name>gui_actual_duty_cycle_range1</name>
-                <value>35.0,40.0,45.0,50.0,55.0,60.0</value>
+                <value>20.0,30.0,40.0,50.0,60.0,70.0</value>
               </parameter>
               <parameter>
                 <name>gui_actual_duty_cycle_range10</name>
@@ -2405,11 +2405,11 @@
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_deg_range0</name>
-                <value>0.0,3.8,7.5,11.2,15.0,18.8</value>
+                <value>0.0,7.5,15.0,22.5,30.0,37.5</value>
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_deg_range1</name>
-                <value>0.0,4.5,9.0,13.5,18.0,22.5</value>
+                <value>0.0,9.0,18.0,27.0,36.0,45.0</value>
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_deg_range10</name>
@@ -2477,11 +2477,11 @@
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_range0</name>
-                <value>0.0,83.3,166.7,250.0,333.3,416.7</value>
+                <value>0.0,166.7,333.3,500.0,666.7,833.3</value>
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_range1</name>
-                <value>0.0,83.3,166.7,250.0,333.3,416.7</value>
+                <value>0.0,166.7,333.3,500.0,666.7,833.3</value>
               </parameter>
               <parameter>
                 <name>gui_actual_phase_shift_range10</name>
@@ -2777,7 +2777,7 @@
               </parameter>
               <parameter>
                 <name>gui_device_speed_grade</name>
-                <value>1</value>
+                <value>2</value>
               </parameter>
               <parameter>
                 <name>gui_divide_factor_c0</name>
@@ -3853,15 +3853,15 @@
               </parameter>
               <parameter>
                 <name>n_cnt_bypass_en</name>
-                <value>true</value>
+                <value>false</value>
               </parameter>
               <parameter>
                 <name>n_cnt_hi_div</name>
-                <value>256</value>
+                <value>1</value>
               </parameter>
               <parameter>
                 <name>n_cnt_lo_div</name>
-                <value>256</value>
+                <value>1</value>
               </parameter>
               <parameter>
                 <name>n_cnt_odd_div_duty_en</name>
@@ -4209,7 +4209,7 @@
               </parameter>
               <parameter>
                 <name>parameterTable_values</name>
-                <value>15,1,1500.0 MHz,1,12,10,1,1,1,1,1,1,false,8,7,true,false,256,256,false,true,256,6,5,256,256,256,256,256,256,256,6,5,256,256,256,256,256,256,false,false,false,false,false,false,false,false,false,true,false,false,true,true,true,true,true,true,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,pll_cp_setting4,pll_bw_res_setting4</value>
+                <value>15,2,750.0 MHz,1,6,5,1,1,1,1,1,1,false,8,7,true,false,1,1,false,false,256,3,3,256,256,256,256,256,256,256,3,2,256,256,256,256,256,256,false,false,true,false,false,false,false,false,false,true,false,false,true,true,true,true,true,true,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,pll_cp_setting4,pll_bw_res_setting4</value>
               </parameter>
               <parameter>
                 <name>parameter_table_hex_file</name>
@@ -4389,11 +4389,11 @@
               </parameter>
               <parameter>
                 <name>pll_output_clk_frequency</name>
-                <value>1500.0 MHz</value>
+                <value>750.0 MHz</value>
               </parameter>
               <parameter>
                 <name>pll_pfd_frequency</name>
-                <value>100.0 MHz</value>
+                <value>50.0 MHz</value>
               </parameter>
               <parameter>
                 <name>pll_ripplecap_ctrl</name>
@@ -4501,7 +4501,7 @@
               </parameter>
               <parameter>
                 <name>system_info_device_speed_grade</name>
-                <value>1</value>
+                <value>2</value>
               </parameter>
               <parameter>
                 <name>system_part_trait_iobank_rev</name>
@@ -4617,7 +4617,7 @@
                   </parameter>
                   <parameter>
                     <name>c_cnt_hi_div1</name>
-                    <value>6</value>
+                    <value>3</value>
                   </parameter>
                   <parameter>
                     <name>c_cnt_hi_div10</name>
@@ -4653,7 +4653,7 @@
                   </parameter>
                   <parameter>
                     <name>c_cnt_hi_div2</name>
-                    <value>5</value>
+                    <value>3</value>
                   </parameter>
                   <parameter>
                     <name>c_cnt_hi_div3</name>
@@ -4761,7 +4761,7 @@
                   </parameter>
                   <parameter>
                     <name>c_cnt_lo_div1</name>
-                    <value>6</value>
+                    <value>3</value>
                   </parameter>
                   <parameter>
                     <name>c_cnt_lo_div10</name>
@@ -4797,7 +4797,7 @@
                   </parameter>
                   <parameter>
                     <name>c_cnt_lo_div2</name>
-                    <value>5</value>
+                    <value>2</value>
                   </parameter>
                   <parameter>
                     <name>c_cnt_lo_div3</name>
@@ -4869,7 +4869,7 @@
                   </parameter>
                   <parameter>
                     <name>c_cnt_odd_div_duty_en2</name>
-                    <value>false</value>
+                    <value>true</value>
                   </parameter>
                   <parameter>
                     <name>c_cnt_odd_div_duty_en3</name>
@@ -5365,11 +5365,11 @@
                   </parameter>
                   <parameter>
                     <name>gui_actual_duty_cycle_range0</name>
-                    <value>37.5,41.67,45.83,50.0,54.17,58.33</value>
+                    <value>25.0,33.33,41.67,50.0,58.33,66.67</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_duty_cycle_range1</name>
-                    <value>35.0,40.0,45.0,50.0,55.0,60.0</value>
+                    <value>20.0,30.0,40.0,50.0,60.0,70.0</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_duty_cycle_range10</name>
@@ -5725,11 +5725,11 @@
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_deg_range0</name>
-                    <value>0.0,3.8,7.5,11.2,15.0,18.8</value>
+                    <value>0.0,7.5,15.0,22.5,30.0,37.5</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_deg_range1</name>
-                    <value>0.0,4.5,9.0,13.5,18.0,22.5</value>
+                    <value>0.0,9.0,18.0,27.0,36.0,45.0</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_deg_range10</name>
@@ -5797,11 +5797,11 @@
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_range0</name>
-                    <value>0.0,83.3,166.7,250.0,333.3,416.7</value>
+                    <value>0.0,166.7,333.3,500.0,666.7,833.3</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_range1</name>
-                    <value>0.0,83.3,166.7,250.0,333.3,416.7</value>
+                    <value>0.0,166.7,333.3,500.0,666.7,833.3</value>
                   </parameter>
                   <parameter>
                     <name>gui_actual_phase_shift_range10</name>
@@ -6097,7 +6097,7 @@
                   </parameter>
                   <parameter>
                     <name>gui_device_speed_grade</name>
-                    <value>1</value>
+                    <value>2</value>
                   </parameter>
                   <parameter>
                     <name>gui_divide_factor_c0</name>
@@ -7173,15 +7173,15 @@
                   </parameter>
                   <parameter>
                     <name>n_cnt_bypass_en</name>
-                    <value>true</value>
+                    <value>false</value>
                   </parameter>
                   <parameter>
                     <name>n_cnt_hi_div</name>
-                    <value>256</value>
+                    <value>1</value>
                   </parameter>
                   <parameter>
                     <name>n_cnt_lo_div</name>
-                    <value>256</value>
+                    <value>1</value>
                   </parameter>
                   <parameter>
                     <name>n_cnt_odd_div_duty_en</name>
@@ -7529,7 +7529,7 @@
                   </parameter>
                   <parameter>
                     <name>parameterTable_values</name>
-                    <value>15,1,1500.0 MHz,1,12,10,1,1,1,1,1,1,false,8,7,true,false,256,256,false,true,256,6,5,256,256,256,256,256,256,256,6,5,256,256,256,256,256,256,false,false,false,false,false,false,false,false,false,true,false,false,true,true,true,true,true,true,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,pll_cp_setting4,pll_bw_res_setting4</value>
+                    <value>15,2,750.0 MHz,1,6,5,1,1,1,1,1,1,false,8,7,true,false,1,1,false,false,256,3,3,256,256,256,256,256,256,256,3,2,256,256,256,256,256,256,false,false,true,false,false,false,false,false,false,true,false,false,true,true,true,true,true,true,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,pll_cp_setting4,pll_bw_res_setting4</value>
                   </parameter>
                   <parameter>
                     <name>parameter_table_hex_file</name>
@@ -7709,11 +7709,11 @@
                   </parameter>
                   <parameter>
                     <name>pll_output_clk_frequency</name>
-                    <value>1500.0 MHz</value>
+                    <value>750.0 MHz</value>
                   </parameter>
                   <parameter>
                     <name>pll_pfd_frequency</name>
-                    <value>100.0 MHz</value>
+                    <value>50.0 MHz</value>
                   </parameter>
                   <parameter>
                     <name>pll_ripplecap_ctrl</name>
@@ -7821,7 +7821,7 @@
                   </parameter>
                   <parameter>
                     <name>system_info_device_speed_grade</name>
-                    <value>1</value>
+                    <value>2</value>
                   </parameter>
                   <parameter>
                     <name>system_part_trait_iobank_rev</name>
@@ -7844,7 +7844,7 @@
                 <className>altera_iopll</className>
                 <version>20.0.0</version>
                 <name>rnr_ial_sip_clkgen_pll</name>
-                <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_2000_u7qu56a</uniqueName>
+                <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_altera_iopll_2000_ew22aua</uniqueName>
                 <nonce>0</nonce>
                 <incidentConnections></incidentConnections>
                 <path>intel_rtile_cxl_top_cxltyp2_ed.intel_rtile_cxl_top_0.rnr_ial_sip_clkgen_pll.rnr_ial_sip_clkgen_pll</path>
@@ -7859,7 +7859,7 @@
             <parameters>
               <parameter>
                 <name>base_device</name>
-                <value>FM8REVA</value>
+                <value>FM7</value>
               </parameter>
               <parameter>
                 <name>cfg_avmm_bypass_configload_hwtcl</name>
@@ -7891,7 +7891,7 @@
               </parameter>
               <parameter>
                 <name>common_refclk_hwtcl</name>
-                <value>iapctl_comclk_true</value>
+                <value>iapctl_comclk_false</value>
               </parameter>
               <parameter>
                 <name>csr_k_clkreq_hysterisis_engineer_mode_hwtcl</name>
@@ -12399,7 +12399,7 @@
               </parameter>
               <parameter>
                 <name>device_die_revisions</name>
-                <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+                <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
               </parameter>
               <parameter>
                 <name>device_die_types</name>
@@ -12411,7 +12411,7 @@
               </parameter>
               <parameter>
                 <name>device_revision</name>
-                <value>10nm8arnrb</value>
+                <value>10nm7arnrb</value>
               </parameter>
               <parameter>
                 <name>disable_phy_timer</name>
@@ -12831,7 +12831,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_0_redundancy_en</name>
@@ -13195,7 +13195,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_13_redundancy_en</name>
@@ -13559,7 +13559,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_15_redundancy_en</name>
@@ -13923,7 +13923,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_rx_23_redundancy_en</name>
@@ -14423,7 +14423,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_0_redundancy_en</name>
@@ -14923,7 +14923,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_13_redundancy_en</name>
@@ -15423,7 +15423,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_15_redundancy_en</name>
@@ -15923,7 +15923,7 @@
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_aibnd_tx_23_redundancy_en</name>
@@ -17051,11 +17051,11 @@
               </parameter>
               <parameter>
                 <name>hssi_ctr_pld_txrx_clk_hz</name>
-                <value>pld_800mhz</value>
+                <value>pld_700mhz</value>
               </parameter>
               <parameter>
                 <name>hssi_ctr_pld_txrx_clk_hz_hwtcl</name>
-                <value>pld_800mhz</value>
+                <value>pld_700mhz</value>
               </parameter>
               <parameter>
                 <name>hssi_ctr_pldpll_rsten_warm_hwtcl</name>
@@ -17071,7 +17071,7 @@
               </parameter>
               <parameter>
                 <name>hssi_ctr_silicon_rev</name>
-                <value>10nm8arnrb</value>
+                <value>10nm7arnrb</value>
               </parameter>
               <parameter>
                 <name>hssi_ctr_sup_mode</name>
@@ -20131,7 +20131,7 @@
               </parameter>
               <parameter>
                 <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk</name>
-                <value>iapctl_comclk_true</value>
+                <value>iapctl_comclk_false</value>
               </parameter>
               <parameter>
                 <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_force_ial</name>
@@ -20139,7 +20139,7 @@
               </parameter>
               <parameter>
                 <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen</name>
-                <value>sosctl_srisen_false</value>
+                <value>sosctl_srisen_true</value>
               </parameter>
               <parameter>
                 <name>hssi_ctr_u_ial_top_rnr_ialup_icm_inst_cxl_ldid_en</name>
@@ -40379,11 +40379,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_csr_clk_hz</name>
@@ -40403,11 +40403,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -40643,7 +40643,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_0_reconfig_settings</name>
@@ -41219,11 +41219,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_csr_clk_hz</name>
@@ -41243,11 +41243,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -41483,7 +41483,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_13_reconfig_settings</name>
@@ -42059,11 +42059,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_csr_clk_hz</name>
@@ -42083,11 +42083,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -42323,7 +42323,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_15_reconfig_settings</name>
@@ -42899,11 +42899,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_csr_clk_hz</name>
@@ -42923,11 +42923,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -43163,7 +43163,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_rx_23_reconfig_settings</name>
@@ -43763,11 +43763,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -43803,11 +43803,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -44003,7 +44003,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_0_reconfig_settings</name>
@@ -44555,11 +44555,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -44595,11 +44595,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -44795,7 +44795,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_13_reconfig_settings</name>
@@ -45347,11 +45347,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -45387,11 +45387,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -45587,7 +45587,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_15_reconfig_settings</name>
@@ -46139,11 +46139,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                <value>800000000</value>
+                <value>700000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -46179,11 +46179,11 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -46379,7 +46379,7 @@
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                <value>400000000</value>
+                <value>350000000</value>
               </parameter>
               <parameter>
                 <name>hssi_pldadapt_tx_23_reconfig_settings</name>
@@ -46703,7 +46703,7 @@
               </parameter>
               <parameter>
                 <name>pld_clkfreq_user_hwtcl</name>
-                <value>400MHz</value>
+                <value>350MHz</value>
               </parameter>
               <parameter>
                 <name>pld_sbep_portid_k_pld_sbep_id_hwtcl</name>
@@ -46727,7 +46727,7 @@
               </parameter>
               <parameter>
                 <name>qhip_rtile_pipe_mode</name>
-                <value>1</value>
+                <value>0</value>
               </parameter>
               <parameter>
                 <name>rcrbbar_en_hwtcl</name>
@@ -46735,7 +46735,7 @@
               </parameter>
               <parameter>
                 <name>refclk_mode_user_hwtcl</name>
-                <value>0</value>
+                <value>1</value>
               </parameter>
               <parameter>
                 <name>revb_port_en_hwtcl</name>
@@ -46759,11 +46759,11 @@
               </parameter>
               <parameter>
                 <name>silicon_rev_hwtcl</name>
-                <value>10nm8arnrb</value>
+                <value>10nm7arnrb</value>
               </parameter>
               <parameter>
                 <name>sris_refclk_hwtcl</name>
-                <value>sosctl_srisen_false</value>
+                <value>sosctl_srisen_true</value>
               </parameter>
               <parameter>
                 <name>targeted_devkit_hwtcl</name>
@@ -46819,7 +46819,7 @@
                 <parameters>
                   <parameter>
                     <name>base_device</name>
-                    <value>FM8REVA</value>
+                    <value>FM7</value>
                   </parameter>
                   <parameter>
                     <name>cfg_avmm_bypass_configload_hwtcl</name>
@@ -46851,7 +46851,7 @@
                   </parameter>
                   <parameter>
                     <name>common_refclk_hwtcl</name>
-                    <value>iapctl_comclk_true</value>
+                    <value>iapctl_comclk_false</value>
                   </parameter>
                   <parameter>
                     <name>csr_k_clkreq_hysterisis_engineer_mode_hwtcl</name>
@@ -51359,7 +51359,7 @@
                   </parameter>
                   <parameter>
                     <name>device_die_revisions</name>
-                    <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM8_REVA</value>
+                    <value>HSSI_GDR_REVB,HSSI_RNR_REVB,MAIN_FM7_REVA</value>
                   </parameter>
                   <parameter>
                     <name>device_die_types</name>
@@ -51371,7 +51371,7 @@
                   </parameter>
                   <parameter>
                     <name>device_revision</name>
-                    <value>10nm8arnrb</value>
+                    <value>10nm7arnrb</value>
                   </parameter>
                   <parameter>
                     <name>disable_phy_timer</name>
@@ -51791,7 +51791,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_0_redundancy_en</name>
@@ -52155,7 +52155,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_13_redundancy_en</name>
@@ -52519,7 +52519,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_15_redundancy_en</name>
@@ -52883,7 +52883,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_rx_23_redundancy_en</name>
@@ -53383,7 +53383,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_0_redundancy_en</name>
@@ -53883,7 +53883,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_13_redundancy_en</name>
@@ -54383,7 +54383,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_15_redundancy_en</name>
@@ -54883,7 +54883,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_aibnd_tx_23_redundancy_en</name>
@@ -56011,11 +56011,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_pld_txrx_clk_hz</name>
-                    <value>pld_800mhz</value>
+                    <value>pld_700mhz</value>
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_pld_txrx_clk_hz_hwtcl</name>
-                    <value>pld_800mhz</value>
+                    <value>pld_700mhz</value>
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_pldpll_rsten_warm_hwtcl</name>
@@ -56031,7 +56031,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_silicon_rev</name>
-                    <value>10nm8arnrb</value>
+                    <value>10nm7arnrb</value>
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_sup_mode</name>
@@ -59091,7 +59091,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk</name>
-                    <value>iapctl_comclk_true</value>
+                    <value>iapctl_comclk_false</value>
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_force_ial</name>
@@ -59099,7 +59099,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen</name>
-                    <value>sosctl_srisen_false</value>
+                    <value>sosctl_srisen_true</value>
                   </parameter>
                   <parameter>
                     <name>hssi_ctr_u_ial_top_rnr_ialup_icm_inst_cxl_ldid_en</name>
@@ -79339,11 +79339,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_csr_clk_hz</name>
@@ -79363,11 +79363,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -79603,7 +79603,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_0_reconfig_settings</name>
@@ -80179,11 +80179,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_csr_clk_hz</name>
@@ -80203,11 +80203,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -80443,7 +80443,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_13_reconfig_settings</name>
@@ -81019,11 +81019,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_csr_clk_hz</name>
@@ -81043,11 +81043,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -81283,7 +81283,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_15_reconfig_settings</name>
@@ -81859,11 +81859,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_csr_clk_hz</name>
@@ -81883,11 +81883,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_rowclk_hz</name>
@@ -82123,7 +82123,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_rx_23_reconfig_settings</name>
@@ -82723,11 +82723,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -82763,11 +82763,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -82963,7 +82963,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_0_reconfig_settings</name>
@@ -83515,11 +83515,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -83555,11 +83555,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -83755,7 +83755,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_13_reconfig_settings</name>
@@ -84307,11 +84307,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -84347,11 +84347,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -84547,7 +84547,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_15_reconfig_settings</name>
@@ -85099,11 +85099,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz_hwtcl</name>
-                    <value>800000000</value>
+                    <value>700000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_tx_sr_clk_in_hz</name>
@@ -85139,11 +85139,11 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz_hwtcl</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_rowclk_hz</name>
@@ -85339,7 +85339,7 @@
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm</name>
-                    <value>400000000</value>
+                    <value>350000000</value>
                   </parameter>
                   <parameter>
                     <name>hssi_pldadapt_tx_23_reconfig_settings</name>
@@ -85663,7 +85663,7 @@
                   </parameter>
                   <parameter>
                     <name>pld_clkfreq_user_hwtcl</name>
-                    <value>400MHz</value>
+                    <value>350MHz</value>
                   </parameter>
                   <parameter>
                     <name>pld_sbep_portid_k_pld_sbep_id_hwtcl</name>
@@ -85687,7 +85687,7 @@
                   </parameter>
                   <parameter>
                     <name>qhip_rtile_pipe_mode</name>
-                    <value>1</value>
+                    <value>0</value>
                   </parameter>
                   <parameter>
                     <name>rcrbbar_en_hwtcl</name>
@@ -85695,7 +85695,7 @@
                   </parameter>
                   <parameter>
                     <name>refclk_mode_user_hwtcl</name>
-                    <value>0</value>
+                    <value>1</value>
                   </parameter>
                   <parameter>
                     <name>revb_port_en_hwtcl</name>
@@ -85719,11 +85719,11 @@
                   </parameter>
                   <parameter>
                     <name>silicon_rev_hwtcl</name>
-                    <value>10nm8arnrb</value>
+                    <value>10nm7arnrb</value>
                   </parameter>
                   <parameter>
                     <name>sris_refclk_hwtcl</name>
-                    <value>sosctl_srisen_false</value>
+                    <value>sosctl_srisen_true</value>
                   </parameter>
                   <parameter>
                     <name>targeted_devkit_hwtcl</name>
@@ -85766,7 +85766,7 @@
                 <className>intel_rtile_cxl_ast</className>
                 <version>23.3.1</version>
                 <name>rtile_cxl_ip</name>
-                <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_bxegcli</uniqueName>
+                <uniqueName>intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_i7e53xi</uniqueName>
                 <nonce>0</nonce>
                 <incidentConnections></incidentConnections>
                 <path>intel_rtile_cxl_top_cxltyp2_ed.intel_rtile_cxl_top_0.rtile_cxl_ip.rtile_cxl_ip</path>

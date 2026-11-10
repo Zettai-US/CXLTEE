@@ -13,7 +13,7 @@
 
 
 set FAMILY                       "Agilex 7"
-set source_ref_clk_period        1.250
+set source_ref_clk_period        1.429
 ### set side_clk_period              "4"
 set topology                     "cxl_x16_up"
 

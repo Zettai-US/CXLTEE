@@ -28,6 +28,7 @@ module tb_cxltee_attestation_fw_mmio;
     logic [1:0] resp_publish_flags;
     logic resp_pending;
     logic mailbox_error;
+    logic scrub_request, scrub_epoch, scrub_done, scrub_ack_epoch;
 
     cxltee_attestation_fw_mmio dut (.*);
 
@@ -42,6 +43,7 @@ module tb_cxltee_attestation_fw_mmio;
         req_pending = 0; req_length = 0; req_offset = 0;
         req_total = 0; req_flags = 0; req_read_data = 0;
         resp_pending = 0; mailbox_error = 0;
+        scrub_request = 0; scrub_epoch = 0;
         repeat (3) @(negedge clk); rst_n = 1;
 
         @(negedge clk); fw_address = 12'h000;
@@ -100,6 +102,39 @@ module tb_cxltee_attestation_fw_mmio;
         fw_writedata = 1; fw_write = 1; #1;
         check(req_consume, "firmware consume retires H2D ownership");
         @(negedge clk); fw_write = 0;
+
+        @(negedge clk); fw_address = 12'hf18;
+        fw_writedata = 64'h123; fw_write = 1;
+        @(negedge clk); fw_write = 0;
+        @(negedge clk); fw_address = 12'hf40;
+        fw_writedata = 64'h4567; fw_write = 1;
+        @(negedge clk); fw_write = 0;
+        @(negedge clk); fw_address = 12'hf48;
+        fw_writedata = 64'h5678; fw_write = 1;
+        @(negedge clk); fw_write = 0;
+        @(negedge clk); fw_address = 12'hf50;
+        fw_writedata = 64'h3; fw_write = 1;
+        @(negedge clk); fw_write = 0;
+        #1;
+        check(dut.staged_tx_length != 0 && dut.staged_tx_offset != 0 &&
+              dut.staged_tx_total != 0 && dut.staged_tx_flags != 0,
+              "firmware MMIO stages every response metadata holder");
+
+        scrub_epoch = 1;
+        repeat (2) @(negedge clk);
+        check(!scrub_done && scrub_ack_epoch == 0,
+              "withheld firmware-MMIO client blocks exact-epoch ack");
+        scrub_request = 1;
+        @(negedge clk); #1;
+        check(scrub_done && scrub_ack_epoch == 1,
+              "firmware MMIO acknowledges matching scrub epoch");
+        check(dut.staged_tx_length == 0 && dut.staged_tx_offset == 0 &&
+              dut.staged_tx_total == 0 && dut.staged_tx_flags == 0 &&
+              !resp_write && !resp_publish,
+              "firmware-MMIO ack follows exact staged and pulse erasure");
+        repeat (3) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1,
+              "held firmware-MMIO scrub request is idempotent");
 
         check(!fw_waitrequest, "firmware adapter is single-cycle MMIO");
         $display("ALL cxltee_attestation_fw_mmio TESTS PASSED");

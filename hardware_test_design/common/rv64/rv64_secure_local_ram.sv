@@ -11,7 +11,9 @@ module rv64_secure_local_ram #(
     parameter logic [34:0] BASE_ADDR = 35'h0_8004_0000,
     parameter logic [34:0] END_ADDR  = 35'h0_8008_0000,
     parameter logic        EXECUTABLE = 1'b1,
-    parameter logic        LOCK_WRITES_ON_EXEC = 1'b1
+    parameter logic        LOCK_WRITES_ON_EXEC = 1'b1,
+    parameter logic        READ_ONLY = 1'b0,
+    parameter string       INIT_FILE = "UNUSED"
 ) (
     input  logic        clk,
     input  logic        rst_n,
@@ -55,7 +57,20 @@ module rv64_secure_local_ram #(
     output logic        s_axi_rlast,
 
     output logic        write_selected,
-    output logic        read_selected
+    output logic        read_selected,
+
+    input  logic        scrub_request,
+    input  logic        scrub_epoch,
+    input  logic        firmware_quiesced,
+    input  logic        local_reset_active,
+    output logic        scrub_busy,
+    output logic        scrub_done,
+    output logic        scrub_done_epoch,
+    input  logic        reload_unlock_request,
+    input  logic        reload_unlock_epoch,
+    input  logic        current_reset_epoch,
+    output logic        reload_unlocked,
+    output logic        write_lock_active
 );
     localparam int unsigned WORD_COUNT = int'((END_ADDR - BASE_ADDR) >> 3);
     localparam int unsigned INDEX_WIDTH = $clog2(WORD_COUNT);
@@ -64,6 +79,11 @@ module rv64_secure_local_ram #(
     logic        ram_read_enable;
     logic [INDEX_WIDTH-1:0] ram_read_address;
     logic [63:0] ram_read_data;
+    logic [INDEX_WIDTH-1:0] ram_write_address;
+    logic [63:0] ram_write_data;
+    logic [7:0] ram_write_strobe;
+    logic [INDEX_WIDTH-1:0] scrub_index;
+    logic scrub_flush_pending;
 
     logic        write_active;
     logic [3:0]  write_id;
@@ -79,8 +99,9 @@ module rv64_secure_local_ram #(
     logic        read_error;
     logic        read_instruction;
 
-    wire writes_permitted = !LOCK_WRITES_ON_EXEC ||
-                            (!exec_enable && !write_locked);
+    wire writes_permitted = !READ_ONLY && (!LOCK_WRITES_ON_EXEC ||
+                            (!exec_enable &&
+                             (!write_locked || reload_unlocked)));
     wire write_addr_valid = (write_addr >= BASE_ADDR) &&
                             (write_addr < END_ADDR);
 
@@ -121,27 +142,33 @@ module rv64_secure_local_ram #(
                            (next_read_address < END_ADDR) &&
                            read_permission(read_instruction, exec_enable);
 
-    assign ram_write_enable = s_axi_wvalid && s_axi_wready &&
-                              !write_error && writes_permitted &&
-                              write_addr_valid;
-    assign ram_read_enable = (s_axi_arvalid && s_axi_arready &&
+    assign ram_write_enable = !READ_ONLY && (scrub_busy ||
+                              (s_axi_wvalid && s_axi_wready &&
+                               !write_error && writes_permitted &&
+                               write_addr_valid));
+    assign ram_write_address = scrub_busy ? scrub_index : write_index;
+    assign ram_write_data = scrub_busy ? 64'b0 : s_axi_wdata;
+    assign ram_write_strobe = scrub_busy ? 8'hff : s_axi_wstrb;
+    assign ram_read_enable = scrub_flush_pending ||
+                             (s_axi_arvalid && s_axi_arready &&
                               ar_beat_valid) ||
                              (s_axi_rvalid && s_axi_rready &&
                               (read_remaining != 0) && next_read_valid);
-    assign ram_read_address = (s_axi_arvalid && s_axi_arready) ?
+    assign ram_read_address = scrub_flush_pending ? '0 :
+                              (s_axi_arvalid && s_axi_arready) ?
                               word_index(s_axi_araddr) :
                               word_index(next_read_address);
 
     rv64_m20k_ram #(
         .WORD_COUNT(WORD_COUNT),
         .ADDR_WIDTH(INDEX_WIDTH),
-        .INIT_FILE("UNUSED")
+        .INIT_FILE(INIT_FILE)
     ) u_memory (
         .clk(clk),
         .write_enable(ram_write_enable),
-        .write_address(write_index),
-        .write_data(s_axi_wdata),
-        .write_strobe(s_axi_wstrb),
+        .write_address(ram_write_address),
+        .write_data(ram_write_data),
+        .write_strobe(ram_write_strobe),
         .read_enable(ram_read_enable),
         .read_address(ram_read_address),
         .read_data(ram_read_data)
@@ -154,18 +181,24 @@ module rv64_secure_local_ram #(
             $error("secure local RAM size must be a multiple of 8 bytes");
         if ((WORD_COUNT & (WORD_COUNT - 1)) != 0)
             $error("secure local RAM word count must be a power of two");
+        if (READ_ONLY && (EXECUTABLE || LOCK_WRITES_ON_EXEC || INIT_FILE == "UNUSED"))
+            $error("boot ROM must be initialized, permanently read-only and NX");
         if (LOCK_WRITES_ON_EXEC && !EXECUTABLE)
             $error("a permanently NX RAM must not use execution write-locking");
     end
 
 
-    assign s_axi_awready = rst_n && !write_active && !s_axi_bvalid;
-    assign s_axi_wready = rst_n && write_active;
+    assign s_axi_awready = rst_n && !scrub_request && !scrub_busy &&
+                           !write_active && !s_axi_bvalid;
+    assign s_axi_wready = rst_n && !scrub_request && !scrub_busy &&
+                          write_active;
     assign write_selected = write_active || s_axi_bvalid;
 
-    assign s_axi_arready = rst_n && !s_axi_rvalid;
+    assign s_axi_arready = rst_n && !scrub_request && !scrub_busy &&
+                           !s_axi_rvalid;
     assign read_selected = s_axi_rvalid;
     always_comb s_axi_rdata = read_error ? 64'h0 : ram_read_data;
+    assign write_lock_active = LOCK_WRITES_ON_EXEC && write_locked;
 
     always_ff @(posedge clk or negedge rst_n) begin
         logic [34:0] next_read_addr;
@@ -193,9 +226,70 @@ module rv64_secure_local_ram #(
             s_axi_rid <= '0;
             s_axi_rresp <= 2'b00;
             s_axi_rlast <= 1'b0;
+            scrub_busy <= 1'b0;
+            scrub_done <= 1'b0;
+            scrub_done_epoch <= 1'b0;
+            scrub_index <= '0;
+            scrub_flush_pending <= 1'b0;
+            reload_unlocked <= 1'b0;
         end else begin
-            if (LOCK_WRITES_ON_EXEC && exec_enable)
+            if (LOCK_WRITES_ON_EXEC && exec_enable) begin
                 write_locked <= 1'b1;
+                reload_unlocked <= 1'b0;
+            end else if (LOCK_WRITES_ON_EXEC && reload_unlock_request &&
+                         local_reset_active &&
+                         (reload_unlock_epoch == current_reset_epoch)) begin
+                write_locked <= 1'b0;
+                reload_unlocked <= 1'b1;
+            end else if (LOCK_WRITES_ON_EXEC && !reload_unlock_request &&
+                         reload_unlocked) begin
+                write_locked <= 1'b1;
+                reload_unlocked <= 1'b0;
+            end
+
+            if (!scrub_request)
+                scrub_done <= 1'b0;
+
+            if (!READ_ONLY && !scrub_busy && !scrub_flush_pending && !scrub_done &&
+                scrub_request && firmware_quiesced && local_reset_active) begin
+                scrub_busy <= 1'b1;
+                scrub_index <= '0;
+                scrub_done_epoch <= scrub_epoch;
+            end else if (scrub_busy) begin
+                if (scrub_index == INDEX_WIDTH'(WORD_COUNT - 1)) begin
+                    scrub_busy <= 1'b0;
+                    scrub_flush_pending <= 1'b1;
+                end else begin
+                    scrub_index <= scrub_index + 1'b1;
+                end
+            end else if (scrub_flush_pending) begin
+                scrub_flush_pending <= 1'b0;
+                scrub_done <= 1'b1;
+                write_active <= 1'b0;
+                write_id <= '0;
+                write_addr <= BASE_ADDR;
+                write_remaining <= '0;
+                write_burst <= 2'b01;
+                write_error <= 1'b0;
+                s_axi_bvalid <= 1'b0;
+                s_axi_bid <= '0;
+                s_axi_bresp <= 2'b00;
+                read_addr <= BASE_ADDR;
+                read_remaining <= '0;
+                read_burst <= 2'b01;
+                read_error <= 1'b0;
+                read_instruction <= 1'b0;
+                s_axi_rvalid <= 1'b0;
+                s_axi_rid <= '0;
+                s_axi_rresp <= 2'b00;
+                s_axi_rlast <= 1'b0;
+            end
+
+            if (scrub_busy || scrub_flush_pending) begin
+                write_active <= 1'b0;
+                s_axi_bvalid <= 1'b0;
+                s_axi_rvalid <= 1'b0;
+            end else begin
 
             if (s_axi_bvalid && s_axi_bready)
                 s_axi_bvalid <= 1'b0;
@@ -268,6 +362,7 @@ module rv64_secure_local_ram #(
                     if (!read_beat_valid)
                         read_error <= 1'b1;
                 end
+            end
             end
         end
     end

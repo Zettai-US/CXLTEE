@@ -1,0 +1,30 @@
+{
+  "purpose": "OFFICIAL TEST CORPUS ONLY; never a board provisioning profile",
+  "commit": "bac047c4365c4525e16b1db3cd05b628478a99a9",
+  "files": {
+    "pre-DICE_RootCA.cer": {
+      "sha256": "9db7d8d004d650b40ed993f2b665e19da65bd065d7bbd35d6c1439c4b4201259",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/common/pre/DICE_RootCA.cer"
+    },
+    "pre-IPCS_agilex.cer": {
+      "sha256": "d53e30fe1c73404b527dc427d69e5f4f93acf3cbfcaba20a005e8b0d8afca223",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/common/pre/IPCS_agilex.cer"
+    },
+    "DICE_RootCA.cer": {
+      "sha256": "35e08599dd52cb7533764dee65c915bbafd0e35e6252bccd77f3a694390f618b",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/common/DICE_RootCA.cer"
+    },
+    "deviceId_01458210996be470_spdm.cer": {
+      "sha256": "88b24e47c258f6451ac3856ff528166ac6686181c0ef4f89dcde9c5f60626b6f",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/aliasEfuseSpdmChain/deviceId_01458210996be470_spdm.cer"
+    },
+    "firmware_01458210996be470_spdm.cer": {
+      "sha256": "db9100c69f31b18221eefa94c79f1c29b4e76be02a90efbd7f2dbbfd9078af33",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/aliasEfuseSpdmChain/firmware_01458210996be470_spdm.cer"
+    },
+    "alias_01458210996be470_spdm.cer": {
+      "sha256": "5b91f026ab44ced4ffa54f100be2d8f4cf70448a0e49f38f1d4c53f7d12374d8",
+      "source": "https://raw.githubusercontent.com/altera-opensource/verifier/bac047c4365c4525e16b1db3cd05b628478a99a9/fpgaCertCore/src/test/resources/certs/dice/aliasEfuseSpdmChain/alias_01458210996be470_spdm.cer"
+    }
+  }
+}

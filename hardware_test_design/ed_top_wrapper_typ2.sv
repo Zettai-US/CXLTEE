@@ -63,11 +63,9 @@ import afu_axi_if_pkg::*;
     // Clocks
     input logic                ip2hdm_clk,             // SIP clk
     input   logic                     ip2cafu_avmm_clk,             //AVMM clock : 125MHz
-    input   logic                     ip2csr_avmm_clk,              //AVMM clock : 125MHz
     // Resets
     input logic                ip2hdm_reset_n ,        // SIP RST 
     input   logic                     ip2cafu_avmm_rstn,            //cafu_AVMM_rst_n
-    input   logic                     ip2csr_avmm_rstn,             //csr_AVMM_rst_n 
 
     // The direct mc_top shares ip2hdm_clk with this wrapper.  Select its
     // calibrated status only for the external-controller topology.
@@ -618,18 +616,6 @@ import afu_axi_if_pkg::*;
     input  logic  [7:0]                 ip2cafu_axisth1_tuser,  
     output logic                        cafu2ip_axisth1_tready, 
   
-
-//AFU inline CSR avmm access
-    output logic                        csr2ip_avmm_waitrequest,  
-    output logic  [63:0]                csr2ip_avmm_readdata,     
-    output logic                        csr2ip_avmm_readdatavalid,
-    input  logic  [63:0]                ip2csr_avmm_writedata,
-    input  logic                        ip2csr_avmm_poison,
-    input  logic  [21:0]                ip2csr_avmm_address,
-    input  logic                        ip2csr_avmm_write,
-    input  logic                        ip2csr_avmm_read, 
-    input  logic  [7:0]                 ip2csr_avmm_byteenable,
-
 
 // DDR interface pins 
   input  [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0]        mem_refclk     ,            // EMIF PLL reference clock
@@ -1480,8 +1466,8 @@ assign  ed_rx_header_update                      = {ed_rx_header[0][103:96], ed_
 //  (etc.)      (etc.)
 
 
-// IA-780i one-slice DDR-backed HDM: 4 GiB expressed in 256 MiB units.
-      assign hdm_size_256mb = 36'h010;
+  // DVSEC and CDAT share the actual memory-controller geometry.
+  assign hdm_size_256mb = ddr_mc_top_common_pkg::MCTOP_HDM_TOTAL_256MB;
 
 
 
@@ -1532,7 +1518,7 @@ assign emif_avmm_1_axi_0 = 1'b1;
     //    assign mc_chan_memsize[chanCount] = 64'h8_0000_0000;  // 32 GB
     //    assign mc_chan_memsize[chanCount] = 64'h2_0000_0000;  // 8 GB
     // == memory channel size in bytes (assuming 512 bit words, not counting 64 ECC bits) ==
-    assign mc_chan_memsize[chanCount] = (2**(ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_ADDR_WIDTH)) << 6;  // shift left by 6 as each row has 64 bytes
+    assign mc_chan_memsize[chanCount] = ddr_mc_top_common_pkg::MCTOP_HDM_BYTES_PER_CHANNEL;
 
     assign emif_amm_burstcount[chanCount] = {{ddr_mc_top_common_pkg::MCTOP_EMIF_AMM_BURST_WIDTH-1{1'b0}},1'b1};
 	
@@ -1541,18 +1527,8 @@ assign emif_avmm_1_axi_0 = 1'b1;
   endgenerate
 
 
-  always_comb // Size (in bytes) of memory exposed to BIOS.
-  begin
-    mc2ip_memsize = 0;
-    for (int i=0; i < ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL ; i=i+1)
-    begin
-`ifndef DRAM_DISABLE
-      mc2ip_memsize = mc2ip_memsize + mc_chan_memsize[i];
-`else
-      mc2ip_memsize = 64'h1_0000_0000;
-`endif
-    end
-  end
+  // Size in bytes exposed to the R-Tile; identical to the Device DVSEC range.
+  assign mc2ip_memsize = ddr_mc_top_common_pkg::MCTOP_HDM_TOTAL_BYTES;
   
   assign noc2hdm_aximm_awready_emifclk   = '0 ;
   assign noc2hdm_aximm_wready_emifclk    = '0 ;
@@ -2467,128 +2443,6 @@ intel_cxl_tx_tlp_fifos  inst_tlp_fifos  (
         .tx_st3_empty                (  ed_tx_st3_empty                     ),
         .tx_st3_misc_parity          (  ed_tx_st3_misc_parity               )
         );                                                                  
-
-
-//Passthrough User can implement the AFU logic here 
-
-  //-------------------------------------------------------
-  // PF1 BAR2 example CSR + Vortex GPU CSR registers     --
-  //-------------------------------------------------------
-wire [31:0] read_delay;
-
-// Vortex GPU CSR interface signals
-wire        vx_launch_trigger;
-wire [63:0] vx_kernel_addr;
-wire [63:0] vx_kernel_args;
-wire [31:0] vx_grid_dim_x;
-wire [31:0] vx_grid_dim_y;
-wire [31:0] vx_grid_dim_z;
-wire [31:0] vx_block_dim_x;
-wire [31:0] vx_block_dim_y;
-wire [31:0] vx_block_dim_z;
-
-// Vortex GPU status — when GPU core is not instantiated, report IDLE
-logic [7:0]  vx_status_r;
-logic [63:0] vx_cycles_r;
-logic [63:0] vx_instrs_r;
-
-// Simple cycle counter for testing (counts while status == RUNNING)
-localparam [7:0] VX_STATUS_IDLE    = 8'h00;
-localparam [7:0] VX_STATUS_RUNNING = 8'h01;
-localparam [7:0] VX_STATUS_DONE    = 8'h02;
-
-always_ff @(posedge ip2hdm_clk or negedge ip2hdm_reset_n_f) begin
-    if (!ip2hdm_reset_n_f) begin
-        vx_status_r <= VX_STATUS_IDLE;
-        vx_cycles_r <= 64'h0;
-        vx_instrs_r <= 64'h0;
-    end else begin
-        case (vx_status_r)
-            VX_STATUS_IDLE: begin
-                if (vx_launch_trigger) begin
-                    vx_status_r <= VX_STATUS_RUNNING;
-                    vx_cycles_r <= 64'h0;
-                    vx_instrs_r <= 64'h0;
-                end
-            end
-            VX_STATUS_RUNNING: begin
-                vx_cycles_r <= vx_cycles_r + 1;
-                // Auto-complete after 1024 cycles (placeholder until real GPU core)
-                if (vx_cycles_r >= 64'd1024) begin
-                    vx_status_r <= VX_STATUS_DONE;
-                end
-            end
-            VX_STATUS_DONE: begin
-                // Stay DONE until next launch
-                if (vx_launch_trigger) begin
-                    vx_status_r <= VX_STATUS_RUNNING;
-                    vx_cycles_r <= 64'h0;
-                    vx_instrs_r <= 64'h0;
-                end
-            end
-            default: vx_status_r <= VX_STATUS_IDLE;
-        endcase
-    end
-end
-
- logic        defcsr_waitrequest;
- logic [63:0] defcsr_readdata;
- logic        defcsr_readdatavalid;
-
- assign csr2ip_avmm_waitrequest   = defcsr_waitrequest;
- assign csr2ip_avmm_readdata      = defcsr_readdata;
- assign csr2ip_avmm_readdatavalid = defcsr_readdatavalid;
-
- ex_default_csr_top ex_default_csr_inst(
-    .csr_avmm_clk                        ( ip2csr_avmm_clk                   ),
-    .csr_avmm_rstn                       ( ip2csr_avmm_rstn                  ),
-    .csr_avmm_waitrequest                ( defcsr_waitrequest                 ),
-    .csr_avmm_readdata                   ( defcsr_readdata                    ),
-    .csr_avmm_readdatavalid              ( defcsr_readdatavalid               ),
-    .csr_avmm_writedata                  ( ip2csr_avmm_writedata             ),
-    .csr_avmm_poison                     ( 1'b0                               ),
-    .csr_avmm_address                    ( ip2csr_avmm_address               ),
-    .csr_avmm_write                      ( ip2csr_avmm_write                 ),
-    .csr_avmm_read                       ( ip2csr_avmm_read                  ),
-    .csr_avmm_byteenable                 ( ip2csr_avmm_byteenable            ),
-    .read_delay                          ( read_delay                        ),
-    .vx_launch_trigger                   ( vx_launch_trigger                 ),
-    .vx_kernel_addr                      ( vx_kernel_addr                    ),
-    .vx_kernel_args                      ( vx_kernel_args                    ),
-    .vx_grid_dim_x                       ( vx_grid_dim_x                     ),
-    .vx_grid_dim_y                       ( vx_grid_dim_y                     ),
-    .vx_grid_dim_z                       ( vx_grid_dim_z                     ),
-    .vx_block_dim_x                      ( vx_block_dim_x                    ),
-    .vx_block_dim_y                      ( vx_block_dim_y                    ),
-    .vx_block_dim_z                      ( vx_block_dim_z                    ),
-    .vx_status                           ( vx_status_r                       ),
-    .vx_cycles                           ( vx_cycles_r                       ),
-    .vx_instrs                           ( vx_instrs_r                       )
- );
-
-// SignalTap IP commented out (sigtap_512.ip not available)
-//`ifndef VCSSIM
-//    // PF1, BAR2
-//    wire [31:0]  ex_csr_mon_trig;
-//    wire [511:0] ex_csr_mon_data;
-//    sigtap_512 ex_csr_mon (
-//        .acq_clk        (ip2csr_avmm_clk),
-//        .acq_trigger_in (ex_csr_mon_trig),
-//        .acq_data_in    (ex_csr_mon_data)
-//    );
-//    assign ex_csr_mon_trig[0]     = ip2csr_avmm_write;
-//    assign ex_csr_mon_trig[1]     = ip2csr_avmm_read;
-//    assign ex_csr_mon_trig[2]     = csr2ip_avmm_waitrequest;
-//    assign ex_csr_mon_trig[3]     = csr2ip_avmm_readdatavalid;
-//
-//    assign ex_csr_mon_data[31:0] = ip2csr_avmm_address;
-//    assign ex_csr_mon_data[63:32]= ip2csr_avmm_writedata;
-//    assign ex_csr_mon_data[95:64]= csr2ip_avmm_readdata;
-//    assign ex_csr_mon_data[96]   = csr2ip_avmm_readdatavalid;
-//    assign ex_csr_mon_data[97]   = csr2ip_avmm_waitrequest;
-//    assign ex_csr_mon_data[98]   = ip2csr_avmm_write;
-//    assign ex_csr_mon_data[99]   = ip2csr_avmm_read;
-//`endif
 
 
 //--------------------------------------------------------------------

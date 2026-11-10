@@ -4,6 +4,7 @@ module ghash4_lookahead (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         zeroize,
+    input  logic         key_replace,
     input  logic         h_valid,
     output logic         h_ready,
     input  logic [127:0] h,
@@ -59,6 +60,9 @@ module ghash4_lookahead (
     logic [127:0] lane_x [0:3];
     logic [127:0] lane_y [0:3];
     logic [127:0] lane_result [0:3];
+    logic [3:0] lane_start_q;
+    logic [127:0] lane_x_q [0:3];
+    logic [127:0] lane_y_q [0:3];
 
     logic [127:0] reduction01;
     logic [127:0] reduction23;
@@ -83,7 +87,7 @@ module ghash4_lookahead (
 
     // Loading a new H cancels any in-flight power-generation multiply before
     // the replacement H2_START state launches the new calculation.
-    assign lane_zeroize = zeroize || h_accept;
+    assign lane_zeroize = zeroize || key_replace || h_accept;
 
     // Give each multiplier a physically local cancellation source.  The raw
     // request still closes this module's public interfaces immediately; these
@@ -155,14 +159,30 @@ module ghash4_lookahead (
     end
 
     for (genvar lane = 0; lane < 4; lane++) begin : g_lane
+        // A launch owns these operands until the next edge. The state
+        // machine already enters a WAIT state on launch, so this extra
+        // pipeline edge cannot admit a second operation into a busy lane.
+        // Keep the wide request mux separate from the multiplier XOR tree.
+        always_ff @(posedge clk) begin
+            if (!rst_n || lane_zeroize || lane_zeroize_q[lane]) begin
+                lane_start_q[lane] <= 1'b0;
+                lane_x_q[lane] <= '0;
+                lane_y_q[lane] <= '0;
+            end else begin
+                lane_start_q[lane] <= lane_start[lane];
+                lane_x_q[lane] <= lane_start[lane] ? lane_x[lane] : '0;
+                lane_y_q[lane] <= lane_start[lane] ? lane_y[lane] : '0;
+            end
+        end
+
         ghash_gf128_mul_pipe u_mul (
             .clk     (clk),
             .rst_n   (rst_n),
             .zeroize (lane_zeroize_q[lane]),
-            .start   (lane_start[lane]),
+            .start   (lane_start_q[lane]),
             .ready   (lane_ready[lane]),
-            .x       (lane_x[lane]),
-            .y       (lane_y[lane]),
+            .x       (lane_x_q[lane]),
+            .y       (lane_y_q[lane]),
             .done    (lane_done[lane]),
             .result  (lane_result[lane])
         );
@@ -183,7 +203,7 @@ module ghash4_lookahead (
             powers_valid_reg <= 1'b0;
             rsp_valid_reg    <= 1'b0;
             fault_reg        <= 1'b0;
-        end else if (zeroize) begin
+        end else if (zeroize || key_replace) begin
             state            <= EMPTY;
             powers_valid_reg <= 1'b0;
             rsp_valid_reg    <= 1'b0;
@@ -255,7 +275,7 @@ module ghash4_lookahead (
     // H-derived arithmetic and output data clear synchronously so multiplier
     // and reduction registers remain eligible for retiming.
     always_ff @(posedge clk) begin
-        if (!rst_n || zeroize) begin
+        if (!rst_n || zeroize || key_replace) begin
             h_reg            <= '0;
             h2_reg           <= '0;
             h3_reg           <= '0;

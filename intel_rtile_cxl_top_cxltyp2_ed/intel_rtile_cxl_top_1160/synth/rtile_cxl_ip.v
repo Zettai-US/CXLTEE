@@ -48,7 +48,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_rx_0_powerdown_mode                                                                                                      = "false",
 		parameter hssi_aibnd_rx_0_powermode_ac                                                                                                        = "rxdatapath_high_speed_pwr",
 		parameter hssi_aibnd_rx_0_powermode_dc                                                                                                        = "powerup",
-		parameter hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                          = 800000000,
+		parameter hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                          = 700000000,
 		parameter hssi_aibnd_rx_0_redundancy_en                                                                                                       = "disable",
 		parameter hssi_aibnd_rx_0_sup_mode                                                                                                            = "user_mode",
 		parameter hssi_aibnd_rx_0_silicon_rev                                                                                                         = "14nm5",
@@ -95,7 +95,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_rx_13_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_rx_13_powermode_ac                                                                                                       = "rxdatapath_high_speed_pwr",
 		parameter hssi_aibnd_rx_13_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_rx_13_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_rx_13_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_rx_13_silicon_rev                                                                                                        = "14nm5",
@@ -142,7 +142,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_rx_15_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_rx_15_powermode_ac                                                                                                       = "rxdatapath_high_speed_pwr",
 		parameter hssi_aibnd_rx_15_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_rx_15_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_rx_15_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_rx_15_silicon_rev                                                                                                        = "14nm5",
@@ -189,7 +189,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_rx_23_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_rx_23_powermode_ac                                                                                                       = "rxdatapath_high_speed_pwr",
 		parameter hssi_aibnd_rx_23_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_rx_23_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_rx_23_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_rx_23_silicon_rev                                                                                                        = "14nm5",
@@ -253,7 +253,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_tx_0_powerdown_mode                                                                                                      = "false",
 		parameter hssi_aibnd_tx_0_powermode_ac                                                                                                        = "txdatapath_high_speed_pwr",
 		parameter hssi_aibnd_tx_0_powermode_dc                                                                                                        = "powerup",
-		parameter hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                          = 800000000,
+		parameter hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                          = 700000000,
 		parameter hssi_aibnd_tx_0_redundancy_en                                                                                                       = "disable",
 		parameter hssi_aibnd_tx_0_sup_mode                                                                                                            = "user_mode",
 		parameter hssi_aibnd_tx_0_silicon_rev                                                                                                         = "14nm5",
@@ -317,7 +317,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_tx_13_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_tx_13_powermode_ac                                                                                                       = "txdatapath_high_speed_pwr",
 		parameter hssi_aibnd_tx_13_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_tx_13_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_tx_13_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_tx_13_silicon_rev                                                                                                        = "14nm5",
@@ -381,7 +381,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_tx_15_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_tx_15_powermode_ac                                                                                                       = "txdatapath_high_speed_pwr",
 		parameter hssi_aibnd_tx_15_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_tx_15_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_tx_15_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_tx_15_silicon_rev                                                                                                        = "14nm5",
@@ -445,7 +445,7 @@ module rtile_cxl_ip #(
 		parameter hssi_aibnd_tx_23_powerdown_mode                                                                                                     = "false",
 		parameter hssi_aibnd_tx_23_powermode_ac                                                                                                       = "txdatapath_high_speed_pwr",
 		parameter hssi_aibnd_tx_23_powermode_dc                                                                                                       = "powerup",
-		parameter hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 800000000,
+		parameter hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         = 700000000,
 		parameter hssi_aibnd_tx_23_redundancy_en                                                                                                      = "disable",
 		parameter hssi_aibnd_tx_23_sup_mode                                                                                                           = "user_mode",
 		parameter hssi_aibnd_tx_23_silicon_rev                                                                                                        = "14nm5",
@@ -689,7 +689,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_0_aib_clk2_sel                                                                                                     = "aib_clk2_pld_pcs_rx_clk_out",
 		parameter hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                            = 0,
 		parameter hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                            = 900000000,
-		parameter hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                         = 800000000,
+		parameter hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                         = 700000000,
 		parameter hssi_pldadapt_rx_0_asn_bypass_pma_pcie_sw_done                                                                                      = "disable",
 		parameter hssi_pldadapt_rx_0_asn_en                                                                                                           = "disable",
 		parameter hssi_pldadapt_rx_0_asn_wait_for_dll_reset_cnt                                                                                       = 64,
@@ -752,7 +752,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_0_pld_clk1_delay_sel                                                                                               = "delay_path3",
 		parameter hssi_pldadapt_rx_0_pld_clk1_inv_en                                                                                                  = "disable",
 		parameter hssi_pldadapt_rx_0_pld_clk1_sel                                                                                                     = "pld_clk1_dcm",
-		parameter hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                    = 400000000,
+		parameter hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                    = 350000000,
 		parameter hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                 = 0,
 		parameter hssi_pldadapt_rx_0_hdpldadapt_pld_sclk1_rowclk_hz                                                                                   = 0,
 		parameter hssi_pldadapt_rx_0_hdpldadapt_pld_sclk2_rowclk_hz                                                                                   = 0,
@@ -760,7 +760,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_0_powerdown_mode                                                                                                   = "false",
 		parameter hssi_pldadapt_rx_0_powermode_dc                                                                                                     = "powerup",
 		parameter hssi_pldadapt_rx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                        = 900000000,
-		parameter hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm                                                                                = 400000000,
+		parameter hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm                                                                                = 350000000,
 		parameter hssi_pldadapt_rx_0_rx_datapath_tb_sel                                                                                               = "pcs_chnl_tb",
 		parameter hssi_pldadapt_rx_0_rx_fastbond_rden                                                                                                 = "rden_ds_fast_us_fast",
 		parameter hssi_pldadapt_rx_0_rx_fastbond_wren                                                                                                 = "wren_ds_del_us_del",
@@ -801,7 +801,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_13_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_rx_clk_out",
 		parameter hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
 		parameter hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           = 900000000,
-		parameter hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 800000000,
+		parameter hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 700000000,
 		parameter hssi_pldadapt_rx_13_asn_bypass_pma_pcie_sw_done                                                                                     = "disable",
 		parameter hssi_pldadapt_rx_13_asn_en                                                                                                          = "disable",
 		parameter hssi_pldadapt_rx_13_asn_wait_for_dll_reset_cnt                                                                                      = 64,
@@ -864,7 +864,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_13_pld_clk1_delay_sel                                                                                              = "delay_path3",
 		parameter hssi_pldadapt_rx_13_pld_clk1_inv_en                                                                                                 = "disable",
 		parameter hssi_pldadapt_rx_13_pld_clk1_sel                                                                                                    = "pld_clk1_dcm",
-		parameter hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_rx_13_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_rx_13_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
@@ -872,7 +872,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_13_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_rx_13_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_rx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_rx_13_rx_datapath_tb_sel                                                                                              = "pcs_chnl_tb",
 		parameter hssi_pldadapt_rx_13_rx_fastbond_rden                                                                                                = "rden_ds_fast_us_fast",
 		parameter hssi_pldadapt_rx_13_rx_fastbond_wren                                                                                                = "wren_ds_del_us_del",
@@ -913,7 +913,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_15_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_rx_clk_out",
 		parameter hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
 		parameter hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           = 900000000,
-		parameter hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 800000000,
+		parameter hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 700000000,
 		parameter hssi_pldadapt_rx_15_asn_bypass_pma_pcie_sw_done                                                                                     = "disable",
 		parameter hssi_pldadapt_rx_15_asn_en                                                                                                          = "disable",
 		parameter hssi_pldadapt_rx_15_asn_wait_for_dll_reset_cnt                                                                                      = 64,
@@ -976,7 +976,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_15_pld_clk1_delay_sel                                                                                              = "delay_path3",
 		parameter hssi_pldadapt_rx_15_pld_clk1_inv_en                                                                                                 = "disable",
 		parameter hssi_pldadapt_rx_15_pld_clk1_sel                                                                                                    = "pld_clk1_dcm",
-		parameter hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_rx_15_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_rx_15_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
@@ -984,7 +984,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_15_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_rx_15_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_rx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_rx_15_rx_datapath_tb_sel                                                                                              = "pcs_chnl_tb",
 		parameter hssi_pldadapt_rx_15_rx_fastbond_rden                                                                                                = "rden_ds_fast_us_fast",
 		parameter hssi_pldadapt_rx_15_rx_fastbond_wren                                                                                                = "wren_ds_del_us_del",
@@ -1025,7 +1025,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_23_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_rx_clk_out",
 		parameter hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
 		parameter hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           = 900000000,
-		parameter hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 800000000,
+		parameter hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        = 700000000,
 		parameter hssi_pldadapt_rx_23_asn_bypass_pma_pcie_sw_done                                                                                     = "disable",
 		parameter hssi_pldadapt_rx_23_asn_en                                                                                                          = "disable",
 		parameter hssi_pldadapt_rx_23_asn_wait_for_dll_reset_cnt                                                                                      = 64,
@@ -1088,7 +1088,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_23_pld_clk1_delay_sel                                                                                              = "delay_path3",
 		parameter hssi_pldadapt_rx_23_pld_clk1_inv_en                                                                                                 = "disable",
 		parameter hssi_pldadapt_rx_23_pld_clk1_sel                                                                                                    = "pld_clk1_dcm",
-		parameter hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_rx_23_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_rx_23_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
@@ -1096,7 +1096,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_rx_23_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_rx_23_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_rx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_rx_23_rx_datapath_tb_sel                                                                                              = "pcs_chnl_tb",
 		parameter hssi_pldadapt_rx_23_rx_fastbond_rden                                                                                                = "rden_ds_fast_us_fast",
 		parameter hssi_pldadapt_rx_23_rx_fastbond_wren                                                                                                = "wren_ds_del_us_del",
@@ -1136,7 +1136,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_0_aib_clk1_sel                                                                                                     = "aib_clk1_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_0_aib_clk2_sel                                                                                                     = "aib_clk2_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                            = 0,
-		parameter hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                          = 800000000,
+		parameter hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                          = 700000000,
 		parameter hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                            = 900000000,
 		parameter hssi_pldadapt_tx_0_bonding_dft_en                                                                                                   = "dft_dis",
 		parameter hssi_pldadapt_tx_0_bonding_dft_val                                                                                                  = "dft_0",
@@ -1201,7 +1201,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_0_pld_clk2_sel                                                                                                     = "pld_clk2_dcm",
 		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_sclk1_rowclk_hz                                                                                   = 0,
 		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_sclk2_rowclk_hz                                                                                   = 0,
-		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                    = 400000000,
+		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                    = 350000000,
 		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                 = 0,
 		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                    = 0,
 		parameter hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                 = 0,
@@ -1209,7 +1209,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_0_powerdown_mode                                                                                                   = "false",
 		parameter hssi_pldadapt_tx_0_powermode_dc                                                                                                     = "powerup",
 		parameter hssi_pldadapt_tx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                        = 900000000,
-		parameter hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm                                                                                = 400000000,
+		parameter hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm                                                                                = 350000000,
 		parameter hssi_pldadapt_tx_0_sh_err                                                                                                           = "sh_err_dis",
 		parameter hssi_pldadapt_tx_0_hdpldadapt_speed_grade                                                                                           = "dash_3",
 		parameter hssi_pldadapt_tx_0_hdpldadapt_sr_sr_testbus_sel                                                                                     = "ssr_testbus",
@@ -1243,7 +1243,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_13_aib_clk1_sel                                                                                                    = "aib_clk1_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_13_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
-		parameter hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 800000000,
+		parameter hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 700000000,
 		parameter hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           = 900000000,
 		parameter hssi_pldadapt_tx_13_bonding_dft_en                                                                                                  = "dft_dis",
 		parameter hssi_pldadapt_tx_13_bonding_dft_val                                                                                                 = "dft_0",
@@ -1308,7 +1308,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_13_pld_clk2_sel                                                                                                    = "pld_clk2_dcm",
 		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
-		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   = 0,
 		parameter hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                = 0,
@@ -1316,7 +1316,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_13_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_tx_13_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_tx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_tx_13_sh_err                                                                                                          = "sh_err_dis",
 		parameter hssi_pldadapt_tx_13_hdpldadapt_speed_grade                                                                                          = "dash_3",
 		parameter hssi_pldadapt_tx_13_hdpldadapt_sr_sr_testbus_sel                                                                                    = "ssr_testbus",
@@ -1350,7 +1350,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_15_aib_clk1_sel                                                                                                    = "aib_clk1_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_15_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
-		parameter hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 800000000,
+		parameter hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 700000000,
 		parameter hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           = 900000000,
 		parameter hssi_pldadapt_tx_15_bonding_dft_en                                                                                                  = "dft_dis",
 		parameter hssi_pldadapt_tx_15_bonding_dft_val                                                                                                 = "dft_0",
@@ -1415,7 +1415,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_15_pld_clk2_sel                                                                                                    = "pld_clk2_dcm",
 		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
-		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   = 0,
 		parameter hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                = 0,
@@ -1423,7 +1423,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_15_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_tx_15_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_tx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_tx_15_sh_err                                                                                                          = "sh_err_dis",
 		parameter hssi_pldadapt_tx_15_hdpldadapt_speed_grade                                                                                          = "dash_3",
 		parameter hssi_pldadapt_tx_15_hdpldadapt_sr_sr_testbus_sel                                                                                    = "ssr_testbus",
@@ -1457,7 +1457,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_23_aib_clk1_sel                                                                                                    = "aib_clk1_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_23_aib_clk2_sel                                                                                                    = "aib_clk2_pld_pcs_tx_clk_out",
 		parameter hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           = 0,
-		parameter hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 800000000,
+		parameter hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         = 700000000,
 		parameter hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           = 900000000,
 		parameter hssi_pldadapt_tx_23_bonding_dft_en                                                                                                  = "dft_dis",
 		parameter hssi_pldadapt_tx_23_bonding_dft_val                                                                                                 = "dft_0",
@@ -1522,7 +1522,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_23_pld_clk2_sel                                                                                                    = "pld_clk2_dcm",
 		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  = 0,
 		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  = 0,
-		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 400000000,
+		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   = 350000000,
 		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                = 0,
 		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   = 0,
 		parameter hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                = 0,
@@ -1530,7 +1530,7 @@ module rtile_cxl_ip #(
 		parameter hssi_pldadapt_tx_23_powerdown_mode                                                                                                  = "false",
 		parameter hssi_pldadapt_tx_23_powermode_dc                                                                                                    = "powerup",
 		parameter hssi_pldadapt_tx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       = 900000000,
-		parameter hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 400000000,
+		parameter hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm                                                                               = 350000000,
 		parameter hssi_pldadapt_tx_23_sh_err                                                                                                          = "sh_err_dis",
 		parameter hssi_pldadapt_tx_23_hdpldadapt_speed_grade                                                                                          = "dash_3",
 		parameter hssi_pldadapt_tx_23_hdpldadapt_sr_sr_testbus_sel                                                                                    = "ssr_testbus",
@@ -1576,7 +1576,7 @@ module rtile_cxl_ip #(
 		parameter hssi_ctr_pcie_virt_aspm                                                                                                             = "l0s_l1_supported",
 		parameter hssi_ctr_pipe_direct_octet0                                                                                                         = "octet0_eight_x1",
 		parameter hssi_ctr_pipe_direct_octet1                                                                                                         = "octet1_eight_x1",
-		parameter hssi_ctr_pld_txrx_clk_hz                                                                                                            = "pld_800mhz",
+		parameter hssi_ctr_pld_txrx_clk_hz                                                                                                            = "pld_700mhz",
 		parameter hssi_ctr_powerdown_mode                                                                                                             = "false",
 		parameter hssi_ctr_sup_mode                                                                                                                   = "user_mode",
 		parameter hssi_ctr_topology                                                                                                                   = "cxl_x16_up",
@@ -2340,9 +2340,9 @@ module rtile_cxl_ip #(
 		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_hybrid_x4_width                                                                               = "disable_x4",
 		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl2_ialinvratelnkdn                                                                       = "iapctl2_ialinvratelnkdn_true",
 		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl2_vid                                                                                   = 7832,
-		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk                                                                                 = "iapctl_comclk_true",
+		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk                                                                                 = "iapctl_comclk_false",
 		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_force_ial                                                                              = "iapctl_force_ial_false",
-		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen                                                                                 = "sosctl_srisen_false",
+		parameter hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen                                                                                 = "sosctl_srisen_true",
 		parameter hssi_ctr_u_ial_top_rnr_ialup_icm_inst_cxl_ldid_en                                                                                   = "ldid_disable",
 		parameter hssi_ctr_u_ial_top_rnr_ialup_icm_inst_ialpmmctl_vid                                                                                 = 7832,
 		parameter hssi_ctr_u_ial_top_rnr_ialup_icm_inst_ialpmmctl_vmeb15                                                                              = 104,
@@ -7324,7 +7324,7 @@ module rtile_cxl_ip #(
 		parameter hssi_ctr_u_phy_top_u_phy_octet0_powerdown_mode                                                                                      = "false",
 		parameter hssi_ctr_u_phy_top_u_phy_octet1_powerdown_mode                                                                                      = "false",
 		parameter hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode                                                                                        = "false",
-		parameter hssi_ctr_silicon_rev                                                                                                                = "10nm8arnrb",
+		parameter hssi_ctr_silicon_rev                                                                                                                = "10nm7arnrb",
 		parameter opt_d2h_req23_en_hwtcl                                                                                                              = 1,
 		parameter opt_cache_formatb_en_hwtcl                                                                                                          = 1,
 		parameter opt_tx_big_buffer_hwtcl                                                                                                             = 1,
@@ -7332,7 +7332,7 @@ module rtile_cxl_ip #(
 		parameter opt_chemem_flow_err_det_en_hwtcl                                                                                                    = 0,
 		parameter qhip_csb2wire_en_hwtcl                                                                                                              = 1,
 		parameter qhip_mmio_enable_hwtcl                                                                                                              = 1,
-		parameter qhip_rtile_pipe_mode                                                                                                                = 1
+		parameter qhip_rtile_pipe_mode                                                                                                                = 0
 	) (
 		output wire         coreclkout_hip,                          //        coreclkout_hip.clk,                           Check User Guide for details
 		output wire         side_clk,                                //              side_clk.clk,                           Check User Guide for details
@@ -7523,486 +7523,6 @@ module rtile_cxl_ip #(
 		output wire         tx_p_out13,                              //                      .tx_p_out13,                    Check User Guide for details
 		output wire         tx_p_out14,                              //                      .tx_p_out14,                    Check User Guide for details
 		output wire         tx_p_out15,                              //                      .tx_p_out15,                    Check User Guide for details
-		output wire         phy_sys_ial_0__pipe_Reset_l,             //          phy_sys_ial_.0__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_1__pipe_Reset_l,             //                      .1__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_2__pipe_Reset_l,             //                      .2__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_3__pipe_Reset_l,             //                      .3__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_4__pipe_Reset_l,             //                      .4__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_5__pipe_Reset_l,             //                      .5__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_6__pipe_Reset_l,             //                      .6__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_7__pipe_Reset_l,             //                      .7__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_8__pipe_Reset_l,             //                      .8__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_9__pipe_Reset_l,             //                      .9__pipe_Reset_l,               CheckUserGuidefordetails
-		output wire         phy_sys_ial_10__pipe_Reset_l,            //                      .10__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         phy_sys_ial_11__pipe_Reset_l,            //                      .11__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         phy_sys_ial_12__pipe_Reset_l,            //                      .12__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         phy_sys_ial_13__pipe_Reset_l,            //                      .13__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         phy_sys_ial_14__pipe_Reset_l,            //                      .14__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         phy_sys_ial_15__pipe_Reset_l,            //                      .15__pipe_Reset_l,              CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_TxDataValid,                //         o_phy_0_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_0_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_0_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_0_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_0_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_0_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_0_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_0_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_0_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_0_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_0_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_RxClk,                      //         i_phy_0_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_0_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_0_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_0_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_0_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_TxDataValid,                //         o_phy_1_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_1_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_1_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_1_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_1_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_1_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_1_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_1_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_1_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_1_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_1_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_RxClk,                      //         i_phy_1_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_1_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_1_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_1_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_1_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_TxDataValid,                //         o_phy_2_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_2_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_2_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_2_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_2_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_2_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_2_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_2_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_2_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_2_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_2_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_RxClk,                      //         i_phy_2_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_2_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_2_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_2_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_2_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_TxDataValid,                //         o_phy_3_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_3_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_3_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_3_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_3_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_3_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_3_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_3_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_3_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_3_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_3_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_RxClk,                      //         i_phy_3_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_3_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_3_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_3_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_3_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_TxDataValid,                //         o_phy_4_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_4_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_4_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_4_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_4_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_4_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_4_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_4_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_4_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_4_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_4_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_RxClk,                      //         i_phy_4_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_4_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_4_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_4_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_4_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_TxDataValid,                //         o_phy_5_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_5_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_5_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_5_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_5_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_5_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_5_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_5_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_5_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_5_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_5_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_RxClk,                      //         i_phy_5_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_5_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_5_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_5_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_5_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_TxDataValid,                //         o_phy_6_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_6_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_6_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_6_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_6_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_6_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_6_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_6_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_6_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_6_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_6_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_RxClk,                      //         i_phy_6_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_6_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_6_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_6_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_6_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_TxDataValid,                //         o_phy_7_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_7_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_7_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_7_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_7_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_7_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_7_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_7_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_7_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_7_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_7_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_RxClk,                      //         i_phy_7_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_7_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_7_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_7_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_7_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_TxDataValid,                //         o_phy_8_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_8_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_8_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_8_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_8_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_8_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_8_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_8_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_8_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_8_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_8_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_RxClk,                      //         i_phy_8_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_8_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_8_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_8_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_8_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_TxDataValid,                //         o_phy_9_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_9_pipe_TxData,                     //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_TxDetRxLpbk,                //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_9_pipe_TxElecIdle,                 //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_9_pipe_PowerDown,                  //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_9_pipe_Rate,                       //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_PclkChangeAck,              //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_9_pipe_PCLKRate,                   //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_9_pipe_Width,                      //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_PCLK,                       //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_rxelecidle_disable,         //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_txcmnmode_disable,          //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_srisenable,                 //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_RxStandby,                  //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_RxTermination,              //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_9_pipe_RxWidth,                    //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_9_pipe_M2P_MessageBus,             //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_9_pipe_rxbitslip_req,              //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_9_pipe_rxbitslip_va,               //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_RxClk,                      //         i_phy_9_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_RxValid,                    //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_9_pipe_RxData,                     //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_RxElecIdle,                 //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_9_pipe_RxStatus,                   //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_RxStandbyStatus,            //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_PhyStatus,                  //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_PclkChangeOk,               //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_9_pipe_P2M_MessageBus,             //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_9_pipe_RxBitSlip_Ack,              //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_TxDataValid,               //        o_phy_10_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_10_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_10_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_10_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_10_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_10_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_10_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_10_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_10_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_10_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_10_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_RxClk,                     //        i_phy_10_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_10_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_10_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_10_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_10_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_TxDataValid,               //        o_phy_11_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_11_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_11_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_11_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_11_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_11_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_11_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_11_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_11_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_11_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_11_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_RxClk,                     //        i_phy_11_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_11_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_11_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_11_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_11_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_TxDataValid,               //        o_phy_12_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_12_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_12_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_12_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_12_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_12_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_12_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_12_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_12_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_12_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_12_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_RxClk,                     //        i_phy_12_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_12_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_12_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_12_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_12_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_TxDataValid,               //        o_phy_13_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_13_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_13_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_13_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_13_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_13_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_13_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_13_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_13_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_13_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_13_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_RxClk,                     //        i_phy_13_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_13_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_13_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_13_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_13_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_TxDataValid,               //        o_phy_14_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_14_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_14_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_14_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_14_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_14_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_14_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_14_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_14_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_14_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_14_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_RxClk,                     //        i_phy_14_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_14_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_14_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_14_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_14_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_TxDataValid,               //        o_phy_15_pipe_.TxDataValid,                   CheckUserGuidefordetails
-		output wire [39:0]  o_phy_15_pipe_TxData,                    //                      .TxData,                        CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_TxDetRxLpbk,               //                      .TxDetRxLpbk,                   CheckUserGuidefordetails
-		output wire [3:0]   o_phy_15_pipe_TxElecIdle,                //                      .TxElecIdle,                    CheckUserGuidefordetails
-		output wire [3:0]   o_phy_15_pipe_PowerDown,                 //                      .PowerDown,                     CheckUserGuidefordetails
-		output wire [2:0]   o_phy_15_pipe_Rate,                      //                      .Rate,                          CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_PclkChangeAck,             //                      .PclkChangeAck,                 CheckUserGuidefordetails
-		output wire [2:0]   o_phy_15_pipe_PCLKRate,                  //                      .PCLKRate,                      CheckUserGuidefordetails
-		output wire [1:0]   o_phy_15_pipe_Width,                     //                      .Width,                         CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_PCLK,                      //                      .PCLK,                          CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_rxelecidle_disable,        //                      .rxelecidle_disable,            CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_txcmnmode_disable,         //                      .txcmnmode_disable,             CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_srisenable,                //                      .srisenable,                    CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_RxStandby,                 //                      .RxStandby,                     CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_RxTermination,             //                      .RxTermination,                 CheckUserGuidefordetails
-		output wire [1:0]   o_phy_15_pipe_RxWidth,                   //                      .RxWidth,                       CheckUserGuidefordetails
-		output wire [7:0]   o_phy_15_pipe_M2P_MessageBus,            //                      .M2P_MessageBus,                CheckUserGuidefordetails
-		output wire         o_phy_15_pipe_rxbitslip_req,             //                      .rxbitslip_req,                 CheckUserGuidefordetails
-		output wire [4:0]   o_phy_15_pipe_rxbitslip_va,              //                      .rxbitslip_va,                  CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_RxClk,                     //        i_phy_15_pipe_.RxClk,                         CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_RxValid,                   //                      .RxValid,                       CheckUserGuidefordetails
-		input  wire [39:0]  i_phy_15_pipe_RxData,                    //                      .RxData,                        CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_RxElecIdle,                //                      .RxElecIdle,                    CheckUserGuidefordetails
-		input  wire [2:0]   i_phy_15_pipe_RxStatus,                  //                      .RxStatus,                      CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_RxStandbyStatus,           //                      .RxStandbyStatus,               CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_PhyStatus,                 //                      .PhyStatus,                     CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_PclkChangeOk,              //                      .PclkChangeOk,                  CheckUserGuidefordetails
-		input  wire [7:0]   i_phy_15_pipe_P2M_MessageBus,            //                      .P2M_MessageBus,                CheckUserGuidefordetails
-		input  wire         i_phy_15_pipe_RxBitSlip_Ack,             //                      .RxBitSlip_Ack,                 CheckUserGuidefordetails
 		output wire [255:0] p0_rx_st0_data_o,                        //              p0_rx_st.rx_st0_data,                   Check User Guide for details
 		output wire [127:0] p0_rx_st0_hdr_o,                         //                      .rx_st0_hdr,                    Check User Guide for details
 		output wire [31:0]  p0_rx_st0_prefix_o,                      //                      .rx_st0_prefix,                 Check User Guide for details
@@ -9101,7 +8621,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_rx_0_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk != 800000000)
+		if (hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -9618,7 +9138,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_rx_13_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk != 800000000)
+		if (hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -10135,7 +9655,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_rx_15_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk != 800000000)
+		if (hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -10652,7 +10172,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_rx_23_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk != 800000000)
+		if (hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -11356,7 +10876,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_tx_0_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk != 800000000)
+		if (hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -12060,7 +11580,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_tx_13_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk != 800000000)
+		if (hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -12764,7 +12284,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_tx_15_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk != 800000000)
+		if (hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -13468,7 +12988,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_aibnd_tx_23_powermode_dc_check ( .error(1'b1) );
 		end
-		if (hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk != 800000000)
+		if (hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -16152,7 +15672,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_sr_clk_in_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 800000000)
+		if (hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -16845,7 +16365,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_0_pld_clk1_sel_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -16933,7 +16453,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -17384,7 +16904,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_sr_clk_in_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 800000000)
+		if (hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -18077,7 +17597,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_13_pld_clk1_sel_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -18165,7 +17685,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -18616,7 +18136,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_sr_clk_in_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 800000000)
+		if (hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -19309,7 +18829,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_15_pld_clk1_sel_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -19397,7 +18917,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -19848,7 +19368,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_sr_clk_in_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 800000000)
+		if (hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -20541,7 +20061,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_23_pld_clk1_sel_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -20629,7 +20149,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_rx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -21069,7 +20589,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pld_pma_hclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 800000000)
+		if (hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -21784,7 +21304,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_0_hdpldadapt_pld_sclk2_rowclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -21872,7 +21392,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -22246,7 +21766,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pld_pma_hclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 800000000)
+		if (hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -22961,7 +22481,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_13_hdpldadapt_pld_sclk2_rowclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -23049,7 +22569,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -23423,7 +22943,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pld_pma_hclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 800000000)
+		if (hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -24138,7 +23658,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_15_hdpldadapt_pld_sclk2_rowclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -24226,7 +23746,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -24600,7 +24120,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pld_pma_hclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 800000000)
+		if (hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz != 700000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -25315,7 +24835,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_23_hdpldadapt_pld_sclk2_rowclk_hz_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz != 400000000)
+		if (hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -25403,7 +24923,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_pldadapt_tx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in_check ( .error(1'b1) );
 		end
-		if (hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm != 400000000)
+		if (hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm != 350000000)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -25909,7 +25429,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_ctr_pipe_direct_octet1_check ( .error(1'b1) );
 		end
-		if (hssi_ctr_pld_txrx_clk_hz != "pld_800mhz")
+		if (hssi_ctr_pld_txrx_clk_hz != "pld_700mhz")
 		begin
 		// synthesis translate_off
 			initial begin
@@ -34313,7 +33833,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl2_vid_check ( .error(1'b1) );
 		end
-		if (hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk != "iapctl_comclk_true")
+		if (hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk != "iapctl_comclk_false")
 		begin
 		// synthesis translate_off
 			initial begin
@@ -34335,7 +33855,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_force_ial_check ( .error(1'b1) );
 		end
-		if (hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen != "sosctl_srisen_false")
+		if (hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen != "sosctl_srisen_true")
 		begin
 		// synthesis translate_off
 			initial begin
@@ -89137,7 +88657,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode_check ( .error(1'b1) );
 		end
-		if (hssi_ctr_silicon_rev != "10nm8arnrb")
+		if (hssi_ctr_silicon_rev != "10nm7arnrb")
 		begin
 		// synthesis translate_off
 			initial begin
@@ -89225,7 +88745,7 @@ module rtile_cxl_ip #(
 			instantiated_with_wrong_parameters_error_see_comment_above
 					qhip_mmio_enable_hwtcl_check ( .error(1'b1) );
 		end
-		if (qhip_rtile_pipe_mode != 1)
+		if (qhip_rtile_pipe_mode != 0)
 		begin
 		// synthesis translate_off
 			initial begin
@@ -89238,7 +88758,7 @@ module rtile_cxl_ip #(
 		end
 	endgenerate
 
-	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_bxegcli #(
+	intel_rtile_cxl_top_cxltyp2_ed_intel_rtile_cxl_ast_2331_i7e53xi #(
 		.hssi_aib_ssm_silicon_rev                                                                                                            ("14nm5"),
 		.hssi_aibnd_rx_0_aib_ber_margining_ctrl                                                                                              ("aib_ber_margining_setting0"),
 		.hssi_aibnd_rx_0_aib_datasel_gr0                                                                                                     ("aib_datasel0_setting0"),
@@ -89283,7 +88803,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_rx_0_powerdown_mode                                                                                                      ("false"),
 		.hssi_aibnd_rx_0_powermode_ac                                                                                                        ("rxdatapath_high_speed_pwr"),
 		.hssi_aibnd_rx_0_powermode_dc                                                                                                        ("powerup"),
-		.hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                          (800000000),
+		.hssi_aibnd_rx_0_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                          (700000000),
 		.hssi_aibnd_rx_0_redundancy_en                                                                                                       ("disable"),
 		.hssi_aibnd_rx_0_sup_mode                                                                                                            ("user_mode"),
 		.hssi_aibnd_rx_0_silicon_rev                                                                                                         ("14nm5"),
@@ -89330,7 +88850,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_rx_13_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_rx_13_powermode_ac                                                                                                       ("rxdatapath_high_speed_pwr"),
 		.hssi_aibnd_rx_13_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_rx_13_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_rx_13_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_rx_13_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_rx_13_silicon_rev                                                                                                        ("14nm5"),
@@ -89377,7 +88897,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_rx_15_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_rx_15_powermode_ac                                                                                                       ("rxdatapath_high_speed_pwr"),
 		.hssi_aibnd_rx_15_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_rx_15_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_rx_15_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_rx_15_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_rx_15_silicon_rev                                                                                                        ("14nm5"),
@@ -89424,7 +88944,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_rx_23_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_rx_23_powermode_ac                                                                                                       ("rxdatapath_high_speed_pwr"),
 		.hssi_aibnd_rx_23_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_rx_23_powermode_freq_hz_aib_hssi_rx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_rx_23_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_rx_23_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_rx_23_silicon_rev                                                                                                        ("14nm5"),
@@ -89488,7 +89008,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_tx_0_powerdown_mode                                                                                                      ("false"),
 		.hssi_aibnd_tx_0_powermode_ac                                                                                                        ("txdatapath_high_speed_pwr"),
 		.hssi_aibnd_tx_0_powermode_dc                                                                                                        ("powerup"),
-		.hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                          (800000000),
+		.hssi_aibnd_tx_0_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                          (700000000),
 		.hssi_aibnd_tx_0_redundancy_en                                                                                                       ("disable"),
 		.hssi_aibnd_tx_0_sup_mode                                                                                                            ("user_mode"),
 		.hssi_aibnd_tx_0_silicon_rev                                                                                                         ("14nm5"),
@@ -89552,7 +89072,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_tx_13_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_tx_13_powermode_ac                                                                                                       ("txdatapath_high_speed_pwr"),
 		.hssi_aibnd_tx_13_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_tx_13_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_tx_13_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_tx_13_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_tx_13_silicon_rev                                                                                                        ("14nm5"),
@@ -89616,7 +89136,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_tx_15_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_tx_15_powermode_ac                                                                                                       ("txdatapath_high_speed_pwr"),
 		.hssi_aibnd_tx_15_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_tx_15_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_tx_15_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_tx_15_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_tx_15_silicon_rev                                                                                                        ("14nm5"),
@@ -89680,7 +89200,7 @@ module rtile_cxl_ip #(
 		.hssi_aibnd_tx_23_powerdown_mode                                                                                                     ("false"),
 		.hssi_aibnd_tx_23_powermode_ac                                                                                                       ("txdatapath_high_speed_pwr"),
 		.hssi_aibnd_tx_23_powermode_dc                                                                                                       ("powerup"),
-		.hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (800000000),
+		.hssi_aibnd_tx_23_powermode_freq_hz_aib_hssi_tx_transfer_clk                                                                         (700000000),
 		.hssi_aibnd_tx_23_redundancy_en                                                                                                      ("disable"),
 		.hssi_aibnd_tx_23_sup_mode                                                                                                           ("user_mode"),
 		.hssi_aibnd_tx_23_silicon_rev                                                                                                        ("14nm5"),
@@ -89924,7 +89444,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_0_aib_clk2_sel                                                                                                     ("aib_clk2_pld_pcs_rx_clk_out"),
 		.hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                            (0),
 		.hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                            (900000000),
-		.hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                         (800000000),
+		.hssi_pldadapt_rx_0_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                         (700000000),
 		.hssi_pldadapt_rx_0_asn_bypass_pma_pcie_sw_done                                                                                      ("disable"),
 		.hssi_pldadapt_rx_0_asn_en                                                                                                           ("disable"),
 		.hssi_pldadapt_rx_0_asn_wait_for_dll_reset_cnt                                                                                       (64),
@@ -89987,7 +89507,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_0_pld_clk1_delay_sel                                                                                               ("delay_path3"),
 		.hssi_pldadapt_rx_0_pld_clk1_inv_en                                                                                                  ("disable"),
 		.hssi_pldadapt_rx_0_pld_clk1_sel                                                                                                     ("pld_clk1_dcm"),
-		.hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                    (400000000),
+		.hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                    (350000000),
 		.hssi_pldadapt_rx_0_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                 (0),
 		.hssi_pldadapt_rx_0_hdpldadapt_pld_sclk1_rowclk_hz                                                                                   (0),
 		.hssi_pldadapt_rx_0_hdpldadapt_pld_sclk2_rowclk_hz                                                                                   (0),
@@ -89995,7 +89515,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_0_powerdown_mode                                                                                                   ("false"),
 		.hssi_pldadapt_rx_0_powermode_dc                                                                                                     ("powerup"),
 		.hssi_pldadapt_rx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                        (900000000),
-		.hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm                                                                                (400000000),
+		.hssi_pldadapt_rx_0_powermode_freq_hz_pld_rx_clk1_dcm                                                                                (350000000),
 		.hssi_pldadapt_rx_0_rx_datapath_tb_sel                                                                                               ("pcs_chnl_tb"),
 		.hssi_pldadapt_rx_0_rx_fastbond_rden                                                                                                 ("rden_ds_fast_us_fast"),
 		.hssi_pldadapt_rx_0_rx_fastbond_wren                                                                                                 ("wren_ds_del_us_del"),
@@ -90036,7 +89556,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_13_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_rx_clk_out"),
 		.hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
 		.hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           (900000000),
-		.hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (800000000),
+		.hssi_pldadapt_rx_13_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (700000000),
 		.hssi_pldadapt_rx_13_asn_bypass_pma_pcie_sw_done                                                                                     ("disable"),
 		.hssi_pldadapt_rx_13_asn_en                                                                                                          ("disable"),
 		.hssi_pldadapt_rx_13_asn_wait_for_dll_reset_cnt                                                                                      (64),
@@ -90099,7 +89619,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_13_pld_clk1_delay_sel                                                                                              ("delay_path3"),
 		.hssi_pldadapt_rx_13_pld_clk1_inv_en                                                                                                 ("disable"),
 		.hssi_pldadapt_rx_13_pld_clk1_sel                                                                                                    ("pld_clk1_dcm"),
-		.hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_rx_13_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_rx_13_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_rx_13_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
@@ -90107,7 +89627,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_13_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_rx_13_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_rx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_rx_13_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_rx_13_rx_datapath_tb_sel                                                                                              ("pcs_chnl_tb"),
 		.hssi_pldadapt_rx_13_rx_fastbond_rden                                                                                                ("rden_ds_fast_us_fast"),
 		.hssi_pldadapt_rx_13_rx_fastbond_wren                                                                                                ("wren_ds_del_us_del"),
@@ -90148,7 +89668,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_15_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_rx_clk_out"),
 		.hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
 		.hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           (900000000),
-		.hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (800000000),
+		.hssi_pldadapt_rx_15_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (700000000),
 		.hssi_pldadapt_rx_15_asn_bypass_pma_pcie_sw_done                                                                                     ("disable"),
 		.hssi_pldadapt_rx_15_asn_en                                                                                                          ("disable"),
 		.hssi_pldadapt_rx_15_asn_wait_for_dll_reset_cnt                                                                                      (64),
@@ -90211,7 +89731,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_15_pld_clk1_delay_sel                                                                                              ("delay_path3"),
 		.hssi_pldadapt_rx_15_pld_clk1_inv_en                                                                                                 ("disable"),
 		.hssi_pldadapt_rx_15_pld_clk1_sel                                                                                                    ("pld_clk1_dcm"),
-		.hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_rx_15_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_rx_15_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_rx_15_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
@@ -90219,7 +89739,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_15_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_rx_15_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_rx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_rx_15_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_rx_15_rx_datapath_tb_sel                                                                                              ("pcs_chnl_tb"),
 		.hssi_pldadapt_rx_15_rx_fastbond_rden                                                                                                ("rden_ds_fast_us_fast"),
 		.hssi_pldadapt_rx_15_rx_fastbond_wren                                                                                                ("wren_ds_del_us_del"),
@@ -90260,7 +89780,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_23_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_rx_clk_out"),
 		.hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
 		.hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_sr_clk_in_hz                                                                           (900000000),
-		.hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (800000000),
+		.hssi_pldadapt_rx_23_hdpldadapt_aib_fabric_rx_transfer_clk_hz                                                                        (700000000),
 		.hssi_pldadapt_rx_23_asn_bypass_pma_pcie_sw_done                                                                                     ("disable"),
 		.hssi_pldadapt_rx_23_asn_en                                                                                                          ("disable"),
 		.hssi_pldadapt_rx_23_asn_wait_for_dll_reset_cnt                                                                                      (64),
@@ -90323,7 +89843,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_23_pld_clk1_delay_sel                                                                                              ("delay_path3"),
 		.hssi_pldadapt_rx_23_pld_clk1_inv_en                                                                                                 ("disable"),
 		.hssi_pldadapt_rx_23_pld_clk1_sel                                                                                                    ("pld_clk1_dcm"),
-		.hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_rx_23_hdpldadapt_pld_rx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_rx_23_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_rx_23_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
@@ -90331,7 +89851,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_rx_23_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_rx_23_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_rx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_rx_23_powermode_freq_hz_pld_rx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_rx_23_rx_datapath_tb_sel                                                                                              ("pcs_chnl_tb"),
 		.hssi_pldadapt_rx_23_rx_fastbond_rden                                                                                                ("rden_ds_fast_us_fast"),
 		.hssi_pldadapt_rx_23_rx_fastbond_wren                                                                                                ("wren_ds_del_us_del"),
@@ -90371,7 +89891,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_0_aib_clk1_sel                                                                                                     ("aib_clk1_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_0_aib_clk2_sel                                                                                                     ("aib_clk2_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                            (0),
-		.hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                          (800000000),
+		.hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                          (700000000),
 		.hssi_pldadapt_tx_0_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                            (900000000),
 		.hssi_pldadapt_tx_0_bonding_dft_en                                                                                                   ("dft_dis"),
 		.hssi_pldadapt_tx_0_bonding_dft_val                                                                                                  ("dft_0"),
@@ -90436,7 +89956,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_0_pld_clk2_sel                                                                                                     ("pld_clk2_dcm"),
 		.hssi_pldadapt_tx_0_hdpldadapt_pld_sclk1_rowclk_hz                                                                                   (0),
 		.hssi_pldadapt_tx_0_hdpldadapt_pld_sclk2_rowclk_hz                                                                                   (0),
-		.hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                    (400000000),
+		.hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                    (350000000),
 		.hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                 (0),
 		.hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                    (0),
 		.hssi_pldadapt_tx_0_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                 (0),
@@ -90444,7 +89964,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_0_powerdown_mode                                                                                                   ("false"),
 		.hssi_pldadapt_tx_0_powermode_dc                                                                                                     ("powerup"),
 		.hssi_pldadapt_tx_0_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                        (900000000),
-		.hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm                                                                                (400000000),
+		.hssi_pldadapt_tx_0_powermode_freq_hz_pld_tx_clk1_dcm                                                                                (350000000),
 		.hssi_pldadapt_tx_0_sh_err                                                                                                           ("sh_err_dis"),
 		.hssi_pldadapt_tx_0_hdpldadapt_speed_grade                                                                                           ("dash_3"),
 		.hssi_pldadapt_tx_0_hdpldadapt_sr_sr_testbus_sel                                                                                     ("ssr_testbus"),
@@ -90478,7 +89998,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_13_aib_clk1_sel                                                                                                    ("aib_clk1_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_13_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
-		.hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (800000000),
+		.hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (700000000),
 		.hssi_pldadapt_tx_13_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           (900000000),
 		.hssi_pldadapt_tx_13_bonding_dft_en                                                                                                  ("dft_dis"),
 		.hssi_pldadapt_tx_13_bonding_dft_val                                                                                                 ("dft_0"),
@@ -90543,7 +90063,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_13_pld_clk2_sel                                                                                                    ("pld_clk2_dcm"),
 		.hssi_pldadapt_tx_13_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_tx_13_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
-		.hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   (0),
 		.hssi_pldadapt_tx_13_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                (0),
@@ -90551,7 +90071,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_13_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_tx_13_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_tx_13_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_tx_13_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_tx_13_sh_err                                                                                                          ("sh_err_dis"),
 		.hssi_pldadapt_tx_13_hdpldadapt_speed_grade                                                                                          ("dash_3"),
 		.hssi_pldadapt_tx_13_hdpldadapt_sr_sr_testbus_sel                                                                                    ("ssr_testbus"),
@@ -90585,7 +90105,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_15_aib_clk1_sel                                                                                                    ("aib_clk1_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_15_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
-		.hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (800000000),
+		.hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (700000000),
 		.hssi_pldadapt_tx_15_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           (900000000),
 		.hssi_pldadapt_tx_15_bonding_dft_en                                                                                                  ("dft_dis"),
 		.hssi_pldadapt_tx_15_bonding_dft_val                                                                                                 ("dft_0"),
@@ -90650,7 +90170,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_15_pld_clk2_sel                                                                                                    ("pld_clk2_dcm"),
 		.hssi_pldadapt_tx_15_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_tx_15_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
-		.hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   (0),
 		.hssi_pldadapt_tx_15_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                (0),
@@ -90658,7 +90178,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_15_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_tx_15_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_tx_15_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_tx_15_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_tx_15_sh_err                                                                                                          ("sh_err_dis"),
 		.hssi_pldadapt_tx_15_hdpldadapt_speed_grade                                                                                          ("dash_3"),
 		.hssi_pldadapt_tx_15_hdpldadapt_sr_sr_testbus_sel                                                                                    ("ssr_testbus"),
@@ -90692,7 +90212,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_23_aib_clk1_sel                                                                                                    ("aib_clk1_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_23_aib_clk2_sel                                                                                                    ("aib_clk2_pld_pcs_tx_clk_out"),
 		.hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pld_pma_hclk_hz                                                                           (0),
-		.hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (800000000),
+		.hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_pma_aib_tx_clk_hz                                                                         (700000000),
 		.hssi_pldadapt_tx_23_hdpldadapt_aib_fabric_tx_sr_clk_in_hz                                                                           (900000000),
 		.hssi_pldadapt_tx_23_bonding_dft_en                                                                                                  ("dft_dis"),
 		.hssi_pldadapt_tx_23_bonding_dft_val                                                                                                 ("dft_0"),
@@ -90757,7 +90277,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_23_pld_clk2_sel                                                                                                    ("pld_clk2_dcm"),
 		.hssi_pldadapt_tx_23_hdpldadapt_pld_sclk1_rowclk_hz                                                                                  (0),
 		.hssi_pldadapt_tx_23_hdpldadapt_pld_sclk2_rowclk_hz                                                                                  (0),
-		.hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (400000000),
+		.hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_dcm_hz                                                                                   (350000000),
 		.hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk1_rowclk_hz                                                                                (0),
 		.hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk2_dcm_hz                                                                                   (0),
 		.hssi_pldadapt_tx_23_hdpldadapt_pld_tx_clk2_rowclk_hz                                                                                (0),
@@ -90765,7 +90285,7 @@ module rtile_cxl_ip #(
 		.hssi_pldadapt_tx_23_powerdown_mode                                                                                                  ("false"),
 		.hssi_pldadapt_tx_23_powermode_dc                                                                                                    ("powerup"),
 		.hssi_pldadapt_tx_23_powermode_freq_hz_aib_fabric_rx_sr_clk_in                                                                       (900000000),
-		.hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (400000000),
+		.hssi_pldadapt_tx_23_powermode_freq_hz_pld_tx_clk1_dcm                                                                               (350000000),
 		.hssi_pldadapt_tx_23_sh_err                                                                                                          ("sh_err_dis"),
 		.hssi_pldadapt_tx_23_hdpldadapt_speed_grade                                                                                          ("dash_3"),
 		.hssi_pldadapt_tx_23_hdpldadapt_sr_sr_testbus_sel                                                                                    ("ssr_testbus"),
@@ -90811,7 +90331,7 @@ module rtile_cxl_ip #(
 		.hssi_ctr_pcie_virt_aspm                                                                                                             ("l0s_l1_supported"),
 		.hssi_ctr_pipe_direct_octet0                                                                                                         ("octet0_eight_x1"),
 		.hssi_ctr_pipe_direct_octet1                                                                                                         ("octet1_eight_x1"),
-		.hssi_ctr_pld_txrx_clk_hz                                                                                                            ("pld_800mhz"),
+		.hssi_ctr_pld_txrx_clk_hz                                                                                                            ("pld_700mhz"),
 		.hssi_ctr_powerdown_mode                                                                                                             ("false"),
 		.hssi_ctr_sup_mode                                                                                                                   ("user_mode"),
 		.hssi_ctr_topology                                                                                                                   ("cxl_x16_up"),
@@ -91575,9 +91095,9 @@ module rtile_cxl_ip #(
 		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_hybrid_x4_width                                                                               ("disable_x4"),
 		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl2_ialinvratelnkdn                                                                       ("iapctl2_ialinvratelnkdn_true"),
 		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl2_vid                                                                                   (7832),
-		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk                                                                                 ("iapctl_comclk_true"),
+		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_comclk                                                                                 ("iapctl_comclk_false"),
 		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_iapctl_force_ial                                                                              ("iapctl_force_ial_false"),
-		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen                                                                                 ("sosctl_srisen_false"),
+		.hssi_ctr_u_ial_top_rnr_ialup_flp_inst_sosctl_srisen                                                                                 ("sosctl_srisen_true"),
 		.hssi_ctr_u_ial_top_rnr_ialup_icm_inst_cxl_ldid_en                                                                                   ("ldid_disable"),
 		.hssi_ctr_u_ial_top_rnr_ialup_icm_inst_ialpmmctl_vid                                                                                 (7832),
 		.hssi_ctr_u_ial_top_rnr_ialup_icm_inst_ialpmmctl_vmeb15                                                                              (104),
@@ -96559,7 +96079,7 @@ module rtile_cxl_ip #(
 		.hssi_ctr_u_phy_top_u_phy_octet0_powerdown_mode                                                                                      ("false"),
 		.hssi_ctr_u_phy_top_u_phy_octet1_powerdown_mode                                                                                      ("false"),
 		.hssi_ctr_u_rnr_aibaux_top_wrp_powerdown_mode                                                                                        ("false"),
-		.hssi_ctr_silicon_rev                                                                                                                ("10nm8arnrb"),
+		.hssi_ctr_silicon_rev                                                                                                                ("10nm7arnrb"),
 		.opt_d2h_req23_en_hwtcl                                                                                                              (1),
 		.opt_cache_formatb_en_hwtcl                                                                                                          (1),
 		.opt_tx_big_buffer_hwtcl                                                                                                             (1),
@@ -96567,7 +96087,7 @@ module rtile_cxl_ip #(
 		.opt_chemem_flow_err_det_en_hwtcl                                                                                                    (0),
 		.qhip_csb2wire_en_hwtcl                                                                                                              (1),
 		.qhip_mmio_enable_hwtcl                                                                                                              (1),
-		.qhip_rtile_pipe_mode                                                                                                                (1)
+		.qhip_rtile_pipe_mode                                                                                                                (0)
 	) rtile_cxl_ip (
 		.coreclkout_hip                                    (coreclkout_hip),                                                       //  output,    width = 1,        coreclkout_hip.clk
 		.side_clk                                          (side_clk),                                                             //  output,    width = 1,              side_clk.clk
@@ -96758,486 +96278,6 @@ module rtile_cxl_ip #(
 		.tx_p_out13                                        (tx_p_out13),                                                           //  output,    width = 1,                      .tx_p_out13
 		.tx_p_out14                                        (tx_p_out14),                                                           //  output,    width = 1,                      .tx_p_out14
 		.tx_p_out15                                        (tx_p_out15),                                                           //  output,    width = 1,                      .tx_p_out15
-		.phy_sys_ial_0__pipe_Reset_l                       (phy_sys_ial_0__pipe_Reset_l),                                          //  output,    width = 1,          phy_sys_ial_.0__pipe_Reset_l
-		.phy_sys_ial_1__pipe_Reset_l                       (phy_sys_ial_1__pipe_Reset_l),                                          //  output,    width = 1,                      .1__pipe_Reset_l
-		.phy_sys_ial_2__pipe_Reset_l                       (phy_sys_ial_2__pipe_Reset_l),                                          //  output,    width = 1,                      .2__pipe_Reset_l
-		.phy_sys_ial_3__pipe_Reset_l                       (phy_sys_ial_3__pipe_Reset_l),                                          //  output,    width = 1,                      .3__pipe_Reset_l
-		.phy_sys_ial_4__pipe_Reset_l                       (phy_sys_ial_4__pipe_Reset_l),                                          //  output,    width = 1,                      .4__pipe_Reset_l
-		.phy_sys_ial_5__pipe_Reset_l                       (phy_sys_ial_5__pipe_Reset_l),                                          //  output,    width = 1,                      .5__pipe_Reset_l
-		.phy_sys_ial_6__pipe_Reset_l                       (phy_sys_ial_6__pipe_Reset_l),                                          //  output,    width = 1,                      .6__pipe_Reset_l
-		.phy_sys_ial_7__pipe_Reset_l                       (phy_sys_ial_7__pipe_Reset_l),                                          //  output,    width = 1,                      .7__pipe_Reset_l
-		.phy_sys_ial_8__pipe_Reset_l                       (phy_sys_ial_8__pipe_Reset_l),                                          //  output,    width = 1,                      .8__pipe_Reset_l
-		.phy_sys_ial_9__pipe_Reset_l                       (phy_sys_ial_9__pipe_Reset_l),                                          //  output,    width = 1,                      .9__pipe_Reset_l
-		.phy_sys_ial_10__pipe_Reset_l                      (phy_sys_ial_10__pipe_Reset_l),                                         //  output,    width = 1,                      .10__pipe_Reset_l
-		.phy_sys_ial_11__pipe_Reset_l                      (phy_sys_ial_11__pipe_Reset_l),                                         //  output,    width = 1,                      .11__pipe_Reset_l
-		.phy_sys_ial_12__pipe_Reset_l                      (phy_sys_ial_12__pipe_Reset_l),                                         //  output,    width = 1,                      .12__pipe_Reset_l
-		.phy_sys_ial_13__pipe_Reset_l                      (phy_sys_ial_13__pipe_Reset_l),                                         //  output,    width = 1,                      .13__pipe_Reset_l
-		.phy_sys_ial_14__pipe_Reset_l                      (phy_sys_ial_14__pipe_Reset_l),                                         //  output,    width = 1,                      .14__pipe_Reset_l
-		.phy_sys_ial_15__pipe_Reset_l                      (phy_sys_ial_15__pipe_Reset_l),                                         //  output,    width = 1,                      .15__pipe_Reset_l
-		.o_phy_0_pipe_TxDataValid                          (o_phy_0_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_0_pipe_.TxDataValid
-		.o_phy_0_pipe_TxData                               (o_phy_0_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_0_pipe_TxDetRxLpbk                          (o_phy_0_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_0_pipe_TxElecIdle                           (o_phy_0_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_0_pipe_PowerDown                            (o_phy_0_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_0_pipe_Rate                                 (o_phy_0_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_0_pipe_PclkChangeAck                        (o_phy_0_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_0_pipe_PCLKRate                             (o_phy_0_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_0_pipe_Width                                (o_phy_0_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_0_pipe_PCLK                                 (o_phy_0_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_0_pipe_rxelecidle_disable                   (o_phy_0_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_0_pipe_txcmnmode_disable                    (o_phy_0_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_0_pipe_srisenable                           (o_phy_0_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_0_pipe_RxStandby                            (o_phy_0_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_0_pipe_RxTermination                        (o_phy_0_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_0_pipe_RxWidth                              (o_phy_0_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_0_pipe_M2P_MessageBus                       (o_phy_0_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_0_pipe_rxbitslip_req                        (o_phy_0_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_0_pipe_rxbitslip_va                         (o_phy_0_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_0_pipe_RxClk                                (i_phy_0_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_0_pipe_.RxClk
-		.i_phy_0_pipe_RxValid                              (i_phy_0_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_0_pipe_RxData                               (i_phy_0_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_0_pipe_RxElecIdle                           (i_phy_0_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_0_pipe_RxStatus                             (i_phy_0_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_0_pipe_RxStandbyStatus                      (i_phy_0_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_0_pipe_PhyStatus                            (i_phy_0_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_0_pipe_PclkChangeOk                         (i_phy_0_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_0_pipe_P2M_MessageBus                       (i_phy_0_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_0_pipe_RxBitSlip_Ack                        (i_phy_0_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_1_pipe_TxDataValid                          (o_phy_1_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_1_pipe_.TxDataValid
-		.o_phy_1_pipe_TxData                               (o_phy_1_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_1_pipe_TxDetRxLpbk                          (o_phy_1_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_1_pipe_TxElecIdle                           (o_phy_1_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_1_pipe_PowerDown                            (o_phy_1_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_1_pipe_Rate                                 (o_phy_1_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_1_pipe_PclkChangeAck                        (o_phy_1_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_1_pipe_PCLKRate                             (o_phy_1_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_1_pipe_Width                                (o_phy_1_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_1_pipe_PCLK                                 (o_phy_1_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_1_pipe_rxelecidle_disable                   (o_phy_1_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_1_pipe_txcmnmode_disable                    (o_phy_1_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_1_pipe_srisenable                           (o_phy_1_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_1_pipe_RxStandby                            (o_phy_1_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_1_pipe_RxTermination                        (o_phy_1_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_1_pipe_RxWidth                              (o_phy_1_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_1_pipe_M2P_MessageBus                       (o_phy_1_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_1_pipe_rxbitslip_req                        (o_phy_1_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_1_pipe_rxbitslip_va                         (o_phy_1_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_1_pipe_RxClk                                (i_phy_1_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_1_pipe_.RxClk
-		.i_phy_1_pipe_RxValid                              (i_phy_1_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_1_pipe_RxData                               (i_phy_1_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_1_pipe_RxElecIdle                           (i_phy_1_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_1_pipe_RxStatus                             (i_phy_1_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_1_pipe_RxStandbyStatus                      (i_phy_1_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_1_pipe_PhyStatus                            (i_phy_1_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_1_pipe_PclkChangeOk                         (i_phy_1_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_1_pipe_P2M_MessageBus                       (i_phy_1_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_1_pipe_RxBitSlip_Ack                        (i_phy_1_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_2_pipe_TxDataValid                          (o_phy_2_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_2_pipe_.TxDataValid
-		.o_phy_2_pipe_TxData                               (o_phy_2_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_2_pipe_TxDetRxLpbk                          (o_phy_2_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_2_pipe_TxElecIdle                           (o_phy_2_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_2_pipe_PowerDown                            (o_phy_2_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_2_pipe_Rate                                 (o_phy_2_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_2_pipe_PclkChangeAck                        (o_phy_2_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_2_pipe_PCLKRate                             (o_phy_2_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_2_pipe_Width                                (o_phy_2_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_2_pipe_PCLK                                 (o_phy_2_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_2_pipe_rxelecidle_disable                   (o_phy_2_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_2_pipe_txcmnmode_disable                    (o_phy_2_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_2_pipe_srisenable                           (o_phy_2_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_2_pipe_RxStandby                            (o_phy_2_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_2_pipe_RxTermination                        (o_phy_2_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_2_pipe_RxWidth                              (o_phy_2_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_2_pipe_M2P_MessageBus                       (o_phy_2_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_2_pipe_rxbitslip_req                        (o_phy_2_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_2_pipe_rxbitslip_va                         (o_phy_2_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_2_pipe_RxClk                                (i_phy_2_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_2_pipe_.RxClk
-		.i_phy_2_pipe_RxValid                              (i_phy_2_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_2_pipe_RxData                               (i_phy_2_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_2_pipe_RxElecIdle                           (i_phy_2_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_2_pipe_RxStatus                             (i_phy_2_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_2_pipe_RxStandbyStatus                      (i_phy_2_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_2_pipe_PhyStatus                            (i_phy_2_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_2_pipe_PclkChangeOk                         (i_phy_2_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_2_pipe_P2M_MessageBus                       (i_phy_2_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_2_pipe_RxBitSlip_Ack                        (i_phy_2_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_3_pipe_TxDataValid                          (o_phy_3_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_3_pipe_.TxDataValid
-		.o_phy_3_pipe_TxData                               (o_phy_3_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_3_pipe_TxDetRxLpbk                          (o_phy_3_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_3_pipe_TxElecIdle                           (o_phy_3_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_3_pipe_PowerDown                            (o_phy_3_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_3_pipe_Rate                                 (o_phy_3_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_3_pipe_PclkChangeAck                        (o_phy_3_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_3_pipe_PCLKRate                             (o_phy_3_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_3_pipe_Width                                (o_phy_3_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_3_pipe_PCLK                                 (o_phy_3_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_3_pipe_rxelecidle_disable                   (o_phy_3_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_3_pipe_txcmnmode_disable                    (o_phy_3_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_3_pipe_srisenable                           (o_phy_3_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_3_pipe_RxStandby                            (o_phy_3_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_3_pipe_RxTermination                        (o_phy_3_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_3_pipe_RxWidth                              (o_phy_3_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_3_pipe_M2P_MessageBus                       (o_phy_3_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_3_pipe_rxbitslip_req                        (o_phy_3_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_3_pipe_rxbitslip_va                         (o_phy_3_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_3_pipe_RxClk                                (i_phy_3_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_3_pipe_.RxClk
-		.i_phy_3_pipe_RxValid                              (i_phy_3_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_3_pipe_RxData                               (i_phy_3_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_3_pipe_RxElecIdle                           (i_phy_3_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_3_pipe_RxStatus                             (i_phy_3_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_3_pipe_RxStandbyStatus                      (i_phy_3_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_3_pipe_PhyStatus                            (i_phy_3_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_3_pipe_PclkChangeOk                         (i_phy_3_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_3_pipe_P2M_MessageBus                       (i_phy_3_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_3_pipe_RxBitSlip_Ack                        (i_phy_3_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_4_pipe_TxDataValid                          (o_phy_4_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_4_pipe_.TxDataValid
-		.o_phy_4_pipe_TxData                               (o_phy_4_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_4_pipe_TxDetRxLpbk                          (o_phy_4_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_4_pipe_TxElecIdle                           (o_phy_4_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_4_pipe_PowerDown                            (o_phy_4_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_4_pipe_Rate                                 (o_phy_4_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_4_pipe_PclkChangeAck                        (o_phy_4_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_4_pipe_PCLKRate                             (o_phy_4_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_4_pipe_Width                                (o_phy_4_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_4_pipe_PCLK                                 (o_phy_4_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_4_pipe_rxelecidle_disable                   (o_phy_4_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_4_pipe_txcmnmode_disable                    (o_phy_4_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_4_pipe_srisenable                           (o_phy_4_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_4_pipe_RxStandby                            (o_phy_4_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_4_pipe_RxTermination                        (o_phy_4_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_4_pipe_RxWidth                              (o_phy_4_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_4_pipe_M2P_MessageBus                       (o_phy_4_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_4_pipe_rxbitslip_req                        (o_phy_4_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_4_pipe_rxbitslip_va                         (o_phy_4_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_4_pipe_RxClk                                (i_phy_4_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_4_pipe_.RxClk
-		.i_phy_4_pipe_RxValid                              (i_phy_4_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_4_pipe_RxData                               (i_phy_4_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_4_pipe_RxElecIdle                           (i_phy_4_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_4_pipe_RxStatus                             (i_phy_4_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_4_pipe_RxStandbyStatus                      (i_phy_4_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_4_pipe_PhyStatus                            (i_phy_4_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_4_pipe_PclkChangeOk                         (i_phy_4_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_4_pipe_P2M_MessageBus                       (i_phy_4_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_4_pipe_RxBitSlip_Ack                        (i_phy_4_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_5_pipe_TxDataValid                          (o_phy_5_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_5_pipe_.TxDataValid
-		.o_phy_5_pipe_TxData                               (o_phy_5_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_5_pipe_TxDetRxLpbk                          (o_phy_5_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_5_pipe_TxElecIdle                           (o_phy_5_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_5_pipe_PowerDown                            (o_phy_5_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_5_pipe_Rate                                 (o_phy_5_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_5_pipe_PclkChangeAck                        (o_phy_5_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_5_pipe_PCLKRate                             (o_phy_5_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_5_pipe_Width                                (o_phy_5_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_5_pipe_PCLK                                 (o_phy_5_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_5_pipe_rxelecidle_disable                   (o_phy_5_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_5_pipe_txcmnmode_disable                    (o_phy_5_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_5_pipe_srisenable                           (o_phy_5_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_5_pipe_RxStandby                            (o_phy_5_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_5_pipe_RxTermination                        (o_phy_5_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_5_pipe_RxWidth                              (o_phy_5_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_5_pipe_M2P_MessageBus                       (o_phy_5_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_5_pipe_rxbitslip_req                        (o_phy_5_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_5_pipe_rxbitslip_va                         (o_phy_5_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_5_pipe_RxClk                                (i_phy_5_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_5_pipe_.RxClk
-		.i_phy_5_pipe_RxValid                              (i_phy_5_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_5_pipe_RxData                               (i_phy_5_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_5_pipe_RxElecIdle                           (i_phy_5_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_5_pipe_RxStatus                             (i_phy_5_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_5_pipe_RxStandbyStatus                      (i_phy_5_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_5_pipe_PhyStatus                            (i_phy_5_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_5_pipe_PclkChangeOk                         (i_phy_5_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_5_pipe_P2M_MessageBus                       (i_phy_5_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_5_pipe_RxBitSlip_Ack                        (i_phy_5_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_6_pipe_TxDataValid                          (o_phy_6_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_6_pipe_.TxDataValid
-		.o_phy_6_pipe_TxData                               (o_phy_6_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_6_pipe_TxDetRxLpbk                          (o_phy_6_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_6_pipe_TxElecIdle                           (o_phy_6_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_6_pipe_PowerDown                            (o_phy_6_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_6_pipe_Rate                                 (o_phy_6_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_6_pipe_PclkChangeAck                        (o_phy_6_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_6_pipe_PCLKRate                             (o_phy_6_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_6_pipe_Width                                (o_phy_6_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_6_pipe_PCLK                                 (o_phy_6_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_6_pipe_rxelecidle_disable                   (o_phy_6_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_6_pipe_txcmnmode_disable                    (o_phy_6_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_6_pipe_srisenable                           (o_phy_6_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_6_pipe_RxStandby                            (o_phy_6_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_6_pipe_RxTermination                        (o_phy_6_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_6_pipe_RxWidth                              (o_phy_6_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_6_pipe_M2P_MessageBus                       (o_phy_6_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_6_pipe_rxbitslip_req                        (o_phy_6_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_6_pipe_rxbitslip_va                         (o_phy_6_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_6_pipe_RxClk                                (i_phy_6_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_6_pipe_.RxClk
-		.i_phy_6_pipe_RxValid                              (i_phy_6_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_6_pipe_RxData                               (i_phy_6_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_6_pipe_RxElecIdle                           (i_phy_6_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_6_pipe_RxStatus                             (i_phy_6_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_6_pipe_RxStandbyStatus                      (i_phy_6_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_6_pipe_PhyStatus                            (i_phy_6_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_6_pipe_PclkChangeOk                         (i_phy_6_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_6_pipe_P2M_MessageBus                       (i_phy_6_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_6_pipe_RxBitSlip_Ack                        (i_phy_6_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_7_pipe_TxDataValid                          (o_phy_7_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_7_pipe_.TxDataValid
-		.o_phy_7_pipe_TxData                               (o_phy_7_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_7_pipe_TxDetRxLpbk                          (o_phy_7_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_7_pipe_TxElecIdle                           (o_phy_7_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_7_pipe_PowerDown                            (o_phy_7_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_7_pipe_Rate                                 (o_phy_7_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_7_pipe_PclkChangeAck                        (o_phy_7_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_7_pipe_PCLKRate                             (o_phy_7_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_7_pipe_Width                                (o_phy_7_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_7_pipe_PCLK                                 (o_phy_7_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_7_pipe_rxelecidle_disable                   (o_phy_7_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_7_pipe_txcmnmode_disable                    (o_phy_7_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_7_pipe_srisenable                           (o_phy_7_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_7_pipe_RxStandby                            (o_phy_7_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_7_pipe_RxTermination                        (o_phy_7_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_7_pipe_RxWidth                              (o_phy_7_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_7_pipe_M2P_MessageBus                       (o_phy_7_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_7_pipe_rxbitslip_req                        (o_phy_7_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_7_pipe_rxbitslip_va                         (o_phy_7_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_7_pipe_RxClk                                (i_phy_7_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_7_pipe_.RxClk
-		.i_phy_7_pipe_RxValid                              (i_phy_7_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_7_pipe_RxData                               (i_phy_7_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_7_pipe_RxElecIdle                           (i_phy_7_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_7_pipe_RxStatus                             (i_phy_7_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_7_pipe_RxStandbyStatus                      (i_phy_7_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_7_pipe_PhyStatus                            (i_phy_7_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_7_pipe_PclkChangeOk                         (i_phy_7_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_7_pipe_P2M_MessageBus                       (i_phy_7_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_7_pipe_RxBitSlip_Ack                        (i_phy_7_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_8_pipe_TxDataValid                          (o_phy_8_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_8_pipe_.TxDataValid
-		.o_phy_8_pipe_TxData                               (o_phy_8_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_8_pipe_TxDetRxLpbk                          (o_phy_8_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_8_pipe_TxElecIdle                           (o_phy_8_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_8_pipe_PowerDown                            (o_phy_8_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_8_pipe_Rate                                 (o_phy_8_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_8_pipe_PclkChangeAck                        (o_phy_8_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_8_pipe_PCLKRate                             (o_phy_8_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_8_pipe_Width                                (o_phy_8_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_8_pipe_PCLK                                 (o_phy_8_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_8_pipe_rxelecidle_disable                   (o_phy_8_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_8_pipe_txcmnmode_disable                    (o_phy_8_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_8_pipe_srisenable                           (o_phy_8_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_8_pipe_RxStandby                            (o_phy_8_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_8_pipe_RxTermination                        (o_phy_8_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_8_pipe_RxWidth                              (o_phy_8_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_8_pipe_M2P_MessageBus                       (o_phy_8_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_8_pipe_rxbitslip_req                        (o_phy_8_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_8_pipe_rxbitslip_va                         (o_phy_8_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_8_pipe_RxClk                                (i_phy_8_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_8_pipe_.RxClk
-		.i_phy_8_pipe_RxValid                              (i_phy_8_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_8_pipe_RxData                               (i_phy_8_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_8_pipe_RxElecIdle                           (i_phy_8_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_8_pipe_RxStatus                             (i_phy_8_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_8_pipe_RxStandbyStatus                      (i_phy_8_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_8_pipe_PhyStatus                            (i_phy_8_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_8_pipe_PclkChangeOk                         (i_phy_8_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_8_pipe_P2M_MessageBus                       (i_phy_8_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_8_pipe_RxBitSlip_Ack                        (i_phy_8_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_9_pipe_TxDataValid                          (o_phy_9_pipe_TxDataValid),                                             //  output,    width = 1,         o_phy_9_pipe_.TxDataValid
-		.o_phy_9_pipe_TxData                               (o_phy_9_pipe_TxData),                                                  //  output,   width = 40,                      .TxData
-		.o_phy_9_pipe_TxDetRxLpbk                          (o_phy_9_pipe_TxDetRxLpbk),                                             //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_9_pipe_TxElecIdle                           (o_phy_9_pipe_TxElecIdle),                                              //  output,    width = 4,                      .TxElecIdle
-		.o_phy_9_pipe_PowerDown                            (o_phy_9_pipe_PowerDown),                                               //  output,    width = 4,                      .PowerDown
-		.o_phy_9_pipe_Rate                                 (o_phy_9_pipe_Rate),                                                    //  output,    width = 3,                      .Rate
-		.o_phy_9_pipe_PclkChangeAck                        (o_phy_9_pipe_PclkChangeAck),                                           //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_9_pipe_PCLKRate                             (o_phy_9_pipe_PCLKRate),                                                //  output,    width = 3,                      .PCLKRate
-		.o_phy_9_pipe_Width                                (o_phy_9_pipe_Width),                                                   //  output,    width = 2,                      .Width
-		.o_phy_9_pipe_PCLK                                 (o_phy_9_pipe_PCLK),                                                    //  output,    width = 1,                      .PCLK
-		.o_phy_9_pipe_rxelecidle_disable                   (o_phy_9_pipe_rxelecidle_disable),                                      //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_9_pipe_txcmnmode_disable                    (o_phy_9_pipe_txcmnmode_disable),                                       //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_9_pipe_srisenable                           (o_phy_9_pipe_srisenable),                                              //  output,    width = 1,                      .srisenable
-		.o_phy_9_pipe_RxStandby                            (o_phy_9_pipe_RxStandby),                                               //  output,    width = 1,                      .RxStandby
-		.o_phy_9_pipe_RxTermination                        (o_phy_9_pipe_RxTermination),                                           //  output,    width = 1,                      .RxTermination
-		.o_phy_9_pipe_RxWidth                              (o_phy_9_pipe_RxWidth),                                                 //  output,    width = 2,                      .RxWidth
-		.o_phy_9_pipe_M2P_MessageBus                       (o_phy_9_pipe_M2P_MessageBus),                                          //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_9_pipe_rxbitslip_req                        (o_phy_9_pipe_rxbitslip_req),                                           //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_9_pipe_rxbitslip_va                         (o_phy_9_pipe_rxbitslip_va),                                            //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_9_pipe_RxClk                                (i_phy_9_pipe_RxClk),                                                   //   input,    width = 1,         i_phy_9_pipe_.RxClk
-		.i_phy_9_pipe_RxValid                              (i_phy_9_pipe_RxValid),                                                 //   input,    width = 1,                      .RxValid
-		.i_phy_9_pipe_RxData                               (i_phy_9_pipe_RxData),                                                  //   input,   width = 40,                      .RxData
-		.i_phy_9_pipe_RxElecIdle                           (i_phy_9_pipe_RxElecIdle),                                              //   input,    width = 1,                      .RxElecIdle
-		.i_phy_9_pipe_RxStatus                             (i_phy_9_pipe_RxStatus),                                                //   input,    width = 3,                      .RxStatus
-		.i_phy_9_pipe_RxStandbyStatus                      (i_phy_9_pipe_RxStandbyStatus),                                         //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_9_pipe_PhyStatus                            (i_phy_9_pipe_PhyStatus),                                               //   input,    width = 1,                      .PhyStatus
-		.i_phy_9_pipe_PclkChangeOk                         (i_phy_9_pipe_PclkChangeOk),                                            //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_9_pipe_P2M_MessageBus                       (i_phy_9_pipe_P2M_MessageBus),                                          //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_9_pipe_RxBitSlip_Ack                        (i_phy_9_pipe_RxBitSlip_Ack),                                           //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_10_pipe_TxDataValid                         (o_phy_10_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_10_pipe_.TxDataValid
-		.o_phy_10_pipe_TxData                              (o_phy_10_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_10_pipe_TxDetRxLpbk                         (o_phy_10_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_10_pipe_TxElecIdle                          (o_phy_10_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_10_pipe_PowerDown                           (o_phy_10_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_10_pipe_Rate                                (o_phy_10_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_10_pipe_PclkChangeAck                       (o_phy_10_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_10_pipe_PCLKRate                            (o_phy_10_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_10_pipe_Width                               (o_phy_10_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_10_pipe_PCLK                                (o_phy_10_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_10_pipe_rxelecidle_disable                  (o_phy_10_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_10_pipe_txcmnmode_disable                   (o_phy_10_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_10_pipe_srisenable                          (o_phy_10_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_10_pipe_RxStandby                           (o_phy_10_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_10_pipe_RxTermination                       (o_phy_10_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_10_pipe_RxWidth                             (o_phy_10_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_10_pipe_M2P_MessageBus                      (o_phy_10_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_10_pipe_rxbitslip_req                       (o_phy_10_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_10_pipe_rxbitslip_va                        (o_phy_10_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_10_pipe_RxClk                               (i_phy_10_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_10_pipe_.RxClk
-		.i_phy_10_pipe_RxValid                             (i_phy_10_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_10_pipe_RxData                              (i_phy_10_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_10_pipe_RxElecIdle                          (i_phy_10_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_10_pipe_RxStatus                            (i_phy_10_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_10_pipe_RxStandbyStatus                     (i_phy_10_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_10_pipe_PhyStatus                           (i_phy_10_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_10_pipe_PclkChangeOk                        (i_phy_10_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_10_pipe_P2M_MessageBus                      (i_phy_10_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_10_pipe_RxBitSlip_Ack                       (i_phy_10_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_11_pipe_TxDataValid                         (o_phy_11_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_11_pipe_.TxDataValid
-		.o_phy_11_pipe_TxData                              (o_phy_11_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_11_pipe_TxDetRxLpbk                         (o_phy_11_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_11_pipe_TxElecIdle                          (o_phy_11_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_11_pipe_PowerDown                           (o_phy_11_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_11_pipe_Rate                                (o_phy_11_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_11_pipe_PclkChangeAck                       (o_phy_11_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_11_pipe_PCLKRate                            (o_phy_11_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_11_pipe_Width                               (o_phy_11_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_11_pipe_PCLK                                (o_phy_11_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_11_pipe_rxelecidle_disable                  (o_phy_11_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_11_pipe_txcmnmode_disable                   (o_phy_11_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_11_pipe_srisenable                          (o_phy_11_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_11_pipe_RxStandby                           (o_phy_11_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_11_pipe_RxTermination                       (o_phy_11_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_11_pipe_RxWidth                             (o_phy_11_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_11_pipe_M2P_MessageBus                      (o_phy_11_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_11_pipe_rxbitslip_req                       (o_phy_11_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_11_pipe_rxbitslip_va                        (o_phy_11_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_11_pipe_RxClk                               (i_phy_11_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_11_pipe_.RxClk
-		.i_phy_11_pipe_RxValid                             (i_phy_11_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_11_pipe_RxData                              (i_phy_11_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_11_pipe_RxElecIdle                          (i_phy_11_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_11_pipe_RxStatus                            (i_phy_11_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_11_pipe_RxStandbyStatus                     (i_phy_11_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_11_pipe_PhyStatus                           (i_phy_11_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_11_pipe_PclkChangeOk                        (i_phy_11_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_11_pipe_P2M_MessageBus                      (i_phy_11_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_11_pipe_RxBitSlip_Ack                       (i_phy_11_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_12_pipe_TxDataValid                         (o_phy_12_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_12_pipe_.TxDataValid
-		.o_phy_12_pipe_TxData                              (o_phy_12_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_12_pipe_TxDetRxLpbk                         (o_phy_12_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_12_pipe_TxElecIdle                          (o_phy_12_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_12_pipe_PowerDown                           (o_phy_12_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_12_pipe_Rate                                (o_phy_12_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_12_pipe_PclkChangeAck                       (o_phy_12_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_12_pipe_PCLKRate                            (o_phy_12_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_12_pipe_Width                               (o_phy_12_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_12_pipe_PCLK                                (o_phy_12_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_12_pipe_rxelecidle_disable                  (o_phy_12_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_12_pipe_txcmnmode_disable                   (o_phy_12_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_12_pipe_srisenable                          (o_phy_12_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_12_pipe_RxStandby                           (o_phy_12_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_12_pipe_RxTermination                       (o_phy_12_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_12_pipe_RxWidth                             (o_phy_12_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_12_pipe_M2P_MessageBus                      (o_phy_12_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_12_pipe_rxbitslip_req                       (o_phy_12_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_12_pipe_rxbitslip_va                        (o_phy_12_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_12_pipe_RxClk                               (i_phy_12_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_12_pipe_.RxClk
-		.i_phy_12_pipe_RxValid                             (i_phy_12_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_12_pipe_RxData                              (i_phy_12_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_12_pipe_RxElecIdle                          (i_phy_12_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_12_pipe_RxStatus                            (i_phy_12_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_12_pipe_RxStandbyStatus                     (i_phy_12_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_12_pipe_PhyStatus                           (i_phy_12_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_12_pipe_PclkChangeOk                        (i_phy_12_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_12_pipe_P2M_MessageBus                      (i_phy_12_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_12_pipe_RxBitSlip_Ack                       (i_phy_12_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_13_pipe_TxDataValid                         (o_phy_13_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_13_pipe_.TxDataValid
-		.o_phy_13_pipe_TxData                              (o_phy_13_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_13_pipe_TxDetRxLpbk                         (o_phy_13_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_13_pipe_TxElecIdle                          (o_phy_13_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_13_pipe_PowerDown                           (o_phy_13_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_13_pipe_Rate                                (o_phy_13_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_13_pipe_PclkChangeAck                       (o_phy_13_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_13_pipe_PCLKRate                            (o_phy_13_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_13_pipe_Width                               (o_phy_13_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_13_pipe_PCLK                                (o_phy_13_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_13_pipe_rxelecidle_disable                  (o_phy_13_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_13_pipe_txcmnmode_disable                   (o_phy_13_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_13_pipe_srisenable                          (o_phy_13_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_13_pipe_RxStandby                           (o_phy_13_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_13_pipe_RxTermination                       (o_phy_13_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_13_pipe_RxWidth                             (o_phy_13_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_13_pipe_M2P_MessageBus                      (o_phy_13_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_13_pipe_rxbitslip_req                       (o_phy_13_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_13_pipe_rxbitslip_va                        (o_phy_13_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_13_pipe_RxClk                               (i_phy_13_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_13_pipe_.RxClk
-		.i_phy_13_pipe_RxValid                             (i_phy_13_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_13_pipe_RxData                              (i_phy_13_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_13_pipe_RxElecIdle                          (i_phy_13_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_13_pipe_RxStatus                            (i_phy_13_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_13_pipe_RxStandbyStatus                     (i_phy_13_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_13_pipe_PhyStatus                           (i_phy_13_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_13_pipe_PclkChangeOk                        (i_phy_13_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_13_pipe_P2M_MessageBus                      (i_phy_13_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_13_pipe_RxBitSlip_Ack                       (i_phy_13_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_14_pipe_TxDataValid                         (o_phy_14_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_14_pipe_.TxDataValid
-		.o_phy_14_pipe_TxData                              (o_phy_14_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_14_pipe_TxDetRxLpbk                         (o_phy_14_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_14_pipe_TxElecIdle                          (o_phy_14_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_14_pipe_PowerDown                           (o_phy_14_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_14_pipe_Rate                                (o_phy_14_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_14_pipe_PclkChangeAck                       (o_phy_14_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_14_pipe_PCLKRate                            (o_phy_14_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_14_pipe_Width                               (o_phy_14_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_14_pipe_PCLK                                (o_phy_14_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_14_pipe_rxelecidle_disable                  (o_phy_14_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_14_pipe_txcmnmode_disable                   (o_phy_14_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_14_pipe_srisenable                          (o_phy_14_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_14_pipe_RxStandby                           (o_phy_14_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_14_pipe_RxTermination                       (o_phy_14_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_14_pipe_RxWidth                             (o_phy_14_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_14_pipe_M2P_MessageBus                      (o_phy_14_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_14_pipe_rxbitslip_req                       (o_phy_14_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_14_pipe_rxbitslip_va                        (o_phy_14_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_14_pipe_RxClk                               (i_phy_14_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_14_pipe_.RxClk
-		.i_phy_14_pipe_RxValid                             (i_phy_14_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_14_pipe_RxData                              (i_phy_14_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_14_pipe_RxElecIdle                          (i_phy_14_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_14_pipe_RxStatus                            (i_phy_14_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_14_pipe_RxStandbyStatus                     (i_phy_14_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_14_pipe_PhyStatus                           (i_phy_14_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_14_pipe_PclkChangeOk                        (i_phy_14_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_14_pipe_P2M_MessageBus                      (i_phy_14_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_14_pipe_RxBitSlip_Ack                       (i_phy_14_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
-		.o_phy_15_pipe_TxDataValid                         (o_phy_15_pipe_TxDataValid),                                            //  output,    width = 1,        o_phy_15_pipe_.TxDataValid
-		.o_phy_15_pipe_TxData                              (o_phy_15_pipe_TxData),                                                 //  output,   width = 40,                      .TxData
-		.o_phy_15_pipe_TxDetRxLpbk                         (o_phy_15_pipe_TxDetRxLpbk),                                            //  output,    width = 1,                      .TxDetRxLpbk
-		.o_phy_15_pipe_TxElecIdle                          (o_phy_15_pipe_TxElecIdle),                                             //  output,    width = 4,                      .TxElecIdle
-		.o_phy_15_pipe_PowerDown                           (o_phy_15_pipe_PowerDown),                                              //  output,    width = 4,                      .PowerDown
-		.o_phy_15_pipe_Rate                                (o_phy_15_pipe_Rate),                                                   //  output,    width = 3,                      .Rate
-		.o_phy_15_pipe_PclkChangeAck                       (o_phy_15_pipe_PclkChangeAck),                                          //  output,    width = 1,                      .PclkChangeAck
-		.o_phy_15_pipe_PCLKRate                            (o_phy_15_pipe_PCLKRate),                                               //  output,    width = 3,                      .PCLKRate
-		.o_phy_15_pipe_Width                               (o_phy_15_pipe_Width),                                                  //  output,    width = 2,                      .Width
-		.o_phy_15_pipe_PCLK                                (o_phy_15_pipe_PCLK),                                                   //  output,    width = 1,                      .PCLK
-		.o_phy_15_pipe_rxelecidle_disable                  (o_phy_15_pipe_rxelecidle_disable),                                     //  output,    width = 1,                      .rxelecidle_disable
-		.o_phy_15_pipe_txcmnmode_disable                   (o_phy_15_pipe_txcmnmode_disable),                                      //  output,    width = 1,                      .txcmnmode_disable
-		.o_phy_15_pipe_srisenable                          (o_phy_15_pipe_srisenable),                                             //  output,    width = 1,                      .srisenable
-		.o_phy_15_pipe_RxStandby                           (o_phy_15_pipe_RxStandby),                                              //  output,    width = 1,                      .RxStandby
-		.o_phy_15_pipe_RxTermination                       (o_phy_15_pipe_RxTermination),                                          //  output,    width = 1,                      .RxTermination
-		.o_phy_15_pipe_RxWidth                             (o_phy_15_pipe_RxWidth),                                                //  output,    width = 2,                      .RxWidth
-		.o_phy_15_pipe_M2P_MessageBus                      (o_phy_15_pipe_M2P_MessageBus),                                         //  output,    width = 8,                      .M2P_MessageBus
-		.o_phy_15_pipe_rxbitslip_req                       (o_phy_15_pipe_rxbitslip_req),                                          //  output,    width = 1,                      .rxbitslip_req
-		.o_phy_15_pipe_rxbitslip_va                        (o_phy_15_pipe_rxbitslip_va),                                           //  output,    width = 5,                      .rxbitslip_va
-		.i_phy_15_pipe_RxClk                               (i_phy_15_pipe_RxClk),                                                  //   input,    width = 1,        i_phy_15_pipe_.RxClk
-		.i_phy_15_pipe_RxValid                             (i_phy_15_pipe_RxValid),                                                //   input,    width = 1,                      .RxValid
-		.i_phy_15_pipe_RxData                              (i_phy_15_pipe_RxData),                                                 //   input,   width = 40,                      .RxData
-		.i_phy_15_pipe_RxElecIdle                          (i_phy_15_pipe_RxElecIdle),                                             //   input,    width = 1,                      .RxElecIdle
-		.i_phy_15_pipe_RxStatus                            (i_phy_15_pipe_RxStatus),                                               //   input,    width = 3,                      .RxStatus
-		.i_phy_15_pipe_RxStandbyStatus                     (i_phy_15_pipe_RxStandbyStatus),                                        //   input,    width = 1,                      .RxStandbyStatus
-		.i_phy_15_pipe_PhyStatus                           (i_phy_15_pipe_PhyStatus),                                              //   input,    width = 1,                      .PhyStatus
-		.i_phy_15_pipe_PclkChangeOk                        (i_phy_15_pipe_PclkChangeOk),                                           //   input,    width = 1,                      .PclkChangeOk
-		.i_phy_15_pipe_P2M_MessageBus                      (i_phy_15_pipe_P2M_MessageBus),                                         //   input,    width = 8,                      .P2M_MessageBus
-		.i_phy_15_pipe_RxBitSlip_Ack                       (i_phy_15_pipe_RxBitSlip_Ack),                                          //   input,    width = 1,                      .RxBitSlip_Ack
 		.p0_rx_st0_data_o                                  (p0_rx_st0_data_o),                                                     //  output,  width = 256,              p0_rx_st.rx_st0_data
 		.p0_rx_st0_hdr_o                                   (p0_rx_st0_hdr_o),                                                      //  output,  width = 128,                      .rx_st0_hdr
 		.p0_rx_st0_prefix_o                                (p0_rx_st0_prefix_o),                                                   //  output,   width = 32,                      .rx_st0_prefix
@@ -98132,6 +97172,486 @@ module rtile_cxl_ip #(
 		.ln7_pipe_direct_phystatus_o                       (),                                                                     // (terminated),                                     
 		.ln7_m2p_messagebus_i                              (8'b00000000),                                                          // (terminated),                                     
 		.ln7_p2m_messagebus_o                              (),                                                                     // (terminated),                                     
+		.phy_sys_ial_0__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_1__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_2__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_3__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_4__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_5__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_6__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_7__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_8__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_9__pipe_Reset_l                       (),                                                                     // (terminated),                                     
+		.phy_sys_ial_10__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.phy_sys_ial_11__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.phy_sys_ial_12__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.phy_sys_ial_13__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.phy_sys_ial_14__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.phy_sys_ial_15__pipe_Reset_l                      (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_0_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_0_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_0_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_0_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_0_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_0_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_0_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_0_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_0_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_0_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_0_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_1_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_1_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_1_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_1_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_1_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_1_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_1_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_1_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_1_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_1_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_1_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_1_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_2_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_2_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_2_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_2_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_2_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_2_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_2_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_2_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_2_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_2_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_2_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_2_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_3_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_3_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_3_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_3_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_3_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_3_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_3_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_3_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_3_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_3_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_3_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_3_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_4_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_4_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_4_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_4_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_4_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_4_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_4_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_4_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_4_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_4_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_4_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_4_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_5_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_5_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_5_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_5_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_5_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_5_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_5_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_5_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_5_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_5_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_5_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_5_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_6_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_6_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_6_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_6_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_6_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_6_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_6_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_6_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_6_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_6_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_6_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_6_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_7_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_7_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_7_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_7_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_7_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_7_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_7_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_7_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_7_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_7_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_7_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_7_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_8_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_8_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_8_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_8_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_8_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_8_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_8_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_8_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_8_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_8_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_8_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_8_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_9_pipe_TxDataValid                          (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_TxData                               (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_TxDetRxLpbk                          (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_TxElecIdle                           (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_PowerDown                            (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_Rate                                 (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_PclkChangeAck                        (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_PCLKRate                             (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_Width                                (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_PCLK                                 (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_rxelecidle_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_txcmnmode_disable                    (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_srisenable                           (),                                                                     // (terminated),                                     
+		.i_phy_9_pipe_RxClk                                (1'b0),                                                                 // (terminated),                                     
+		.i_phy_9_pipe_RxValid                              (1'b0),                                                                 // (terminated),                                     
+		.i_phy_9_pipe_RxData                               (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_9_pipe_RxElecIdle                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_9_pipe_RxStatus                             (3'b000),                                                               // (terminated),                                     
+		.i_phy_9_pipe_RxStandbyStatus                      (1'b0),                                                                 // (terminated),                                     
+		.o_phy_9_pipe_RxStandby                            (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_RxTermination                        (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_RxWidth                              (),                                                                     // (terminated),                                     
+		.i_phy_9_pipe_PhyStatus                            (1'b0),                                                                 // (terminated),                                     
+		.i_phy_9_pipe_PclkChangeOk                         (1'b0),                                                                 // (terminated),                                     
+		.o_phy_9_pipe_M2P_MessageBus                       (),                                                                     // (terminated),                                     
+		.i_phy_9_pipe_P2M_MessageBus                       (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_10_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_10_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_10_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_10_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_10_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_10_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_10_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_10_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_10_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_10_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_10_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_10_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_11_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_11_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_11_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_11_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_11_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_11_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_11_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_11_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_11_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_11_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_11_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_11_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_12_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_12_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_12_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_12_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_12_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_12_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_12_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_12_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_12_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_12_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_12_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_12_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_13_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_13_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_13_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_13_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_13_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_13_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_13_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_13_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_13_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_13_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_13_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_13_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_14_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_14_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_14_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_14_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_14_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_14_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_14_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_14_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_14_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_14_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_14_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_14_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_15_pipe_TxDataValid                         (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_TxData                              (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_TxDetRxLpbk                         (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_TxElecIdle                          (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_PowerDown                           (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_Rate                                (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_PclkChangeAck                       (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_PCLKRate                            (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_Width                               (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_PCLK                                (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_rxelecidle_disable                  (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_txcmnmode_disable                   (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_srisenable                          (),                                                                     // (terminated),                                     
+		.i_phy_15_pipe_RxClk                               (1'b0),                                                                 // (terminated),                                     
+		.i_phy_15_pipe_RxValid                             (1'b0),                                                                 // (terminated),                                     
+		.i_phy_15_pipe_RxData                              (40'b0000000000000000000000000000000000000000),                         // (terminated),                                     
+		.i_phy_15_pipe_RxElecIdle                          (1'b0),                                                                 // (terminated),                                     
+		.i_phy_15_pipe_RxStatus                            (3'b000),                                                               // (terminated),                                     
+		.i_phy_15_pipe_RxStandbyStatus                     (1'b0),                                                                 // (terminated),                                     
+		.o_phy_15_pipe_RxStandby                           (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_RxTermination                       (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_RxWidth                             (),                                                                     // (terminated),                                     
+		.i_phy_15_pipe_PhyStatus                           (1'b0),                                                                 // (terminated),                                     
+		.i_phy_15_pipe_PclkChangeOk                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_15_pipe_M2P_MessageBus                      (),                                                                     // (terminated),                                     
+		.i_phy_15_pipe_P2M_MessageBus                      (8'b00000000),                                                          // (terminated),                                     
+		.o_phy_0_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_0_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_0_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_1_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_1_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_1_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_2_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_2_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_2_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_3_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_3_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_3_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_4_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_4_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_4_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_5_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_5_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_5_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_6_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_6_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_6_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_7_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_7_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_7_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_8_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_8_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_8_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_9_pipe_rxbitslip_req                        (),                                                                     // (terminated),                                     
+		.o_phy_9_pipe_rxbitslip_va                         (),                                                                     // (terminated),                                     
+		.i_phy_9_pipe_RxBitSlip_Ack                        (1'b0),                                                                 // (terminated),                                     
+		.o_phy_10_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_10_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_10_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
+		.o_phy_11_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_11_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_11_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
+		.o_phy_12_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_12_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_12_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
+		.o_phy_13_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_13_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_13_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
+		.o_phy_14_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_14_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_14_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
+		.o_phy_15_pipe_rxbitslip_req                       (),                                                                     // (terminated),                                     
+		.o_phy_15_pipe_rxbitslip_va                        (),                                                                     // (terminated),                                     
+		.i_phy_15_pipe_RxBitSlip_Ack                       (1'b0),                                                                 // (terminated),                                     
 		.frame0_cxl_mem_s2m_drs0_rsvd_i                    (15'b000000000000000),                                                  // (terminated),                                     
 		.frame1_cxl_mem_s2m_drs0_rsvd_i                    (15'b000000000000000),                                                  // (terminated),                                     
 		.cxl_cache_h2d_rsp_crdrtn_fr0_i                    (1'b0),                                                                 // (terminated),                                     

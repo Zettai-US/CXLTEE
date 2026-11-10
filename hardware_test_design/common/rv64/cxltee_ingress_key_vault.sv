@@ -15,6 +15,10 @@ module cxltee_ingress_key_vault (
     output logic         rotate_accepted,
     output logic         rotation_error,
     input  logic         security_zeroize,
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch,
     output logic [255:0] active_key,
     output logic         active_valid
 );
@@ -30,10 +34,23 @@ module cxltee_ingress_key_vault (
             install_accepted <= 1'b0;
             rotate_accepted <= 1'b0;
             rotation_error <= 1'b0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
             install_accepted <= 1'b0;
             rotate_accepted <= 1'b0;
-            if (security_zeroize) begin
+            if (scrub_epoch != scrub_ack_epoch) begin
+                scrub_done <= 1'b0;
+                if (scrub_request) begin
+                    active_key_q <= '0;
+                    next_key_q <= '0;
+                    active_valid <= 1'b0;
+                    next_valid_q <= 1'b0;
+                    rotation_error <= 1'b0;
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end else if (scrub_request || security_zeroize) begin
                 active_key_q <= '0;
                 next_key_q <= '0;
                 active_valid <= 1'b0;
@@ -74,5 +91,11 @@ module cxltee_ingress_key_vault (
         @(posedge clk) security_zeroize |=> !active_valid && active_key == 0;
     endproperty
     assert property (zeroize_clears_ingress_key);
+
+    assert property (@(posedge clk)
+        $past(scrub_epoch != scrub_ack_epoch && scrub_request) |->
+        scrub_done && scrub_ack_epoch == scrub_epoch &&
+        active_key_q == 0 && next_key_q == 0 &&
+        !active_valid && !next_valid_q && !rotation_error);
 `endif
 endmodule

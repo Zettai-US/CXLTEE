@@ -783,6 +783,10 @@ typedef struct {
 	const br_ec_impl *iec;
 #endif
 
+/* Application extension processing hook. Caller must prevalidate the exact
+	 * certificate bytes and only acknowledge extension OIDs it understands. */
+	int (*processed_extension)(void *, const unsigned char *, size_t);
+	void *processed_extension_ctx;
 } br_x509_minimal_context;
 
 /**

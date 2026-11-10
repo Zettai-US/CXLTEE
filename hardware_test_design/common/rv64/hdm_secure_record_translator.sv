@@ -5,7 +5,8 @@
 `timescale 1ns/1ps
 
 module hdm_secure_record_translator #(
-    parameter int MAX_RECORD_BYTES = 4096
+    parameter int MAX_RECORD_BYTES = 4096,
+    parameter bit GPU_NATIVE_OUTPUT = 1'b0
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -23,6 +24,15 @@ module hdm_secure_record_translator #(
     input  logic         direction,
     input  logic [15:0]  stream_id,
     input  logic [63:0]  initial_sequence,
+    // Trusted control-plane reservation. Nonce uniqueness across sessions and
+    // resets belongs to the owner; storage epoch/sequence is never a GPU nonce.
+    input  logic         native_context_valid,
+    output logic         native_context_ready,
+    input  logic [95:0]  native_nonce,
+    input  logic [31:0]  native_context_generation,
+    input  logic [31:0]  native_key_generation,
+    input  logic [63:0]  native_reservation_id,
+    input  logic [15:0]  native_context_length,
     input  logic         in_valid,
     output logic         in_ready,
     input  logic [63:0]  in_data,
@@ -69,6 +79,10 @@ module hdm_secure_record_translator #(
 
     logic plain_valid, plain_ready, plain_last;
     logic [63:0] plain_data;
+    logic plain_stage_valid, plain_stage_last;
+    logic [63:0] plain_stage_data;
+    logic plain_spill_valid, plain_spill_last;
+    logic [63:0] plain_spill_data;
     logic record_accepted;
     logic record_rejected_raw;
     logic fatal_error_raw;
@@ -88,7 +102,92 @@ module hdm_secure_record_translator #(
     logic lifecycle_abort_error;
     logic revoke_cleanup_observed;
 
-    wire lifecycle_event_raw = session_update || session_revoke ||
+    logic native_context_held, native_reservation_seen, native_input_authenticated;
+    logic native_source_complete;
+    logic [15:0] native_source_words, native_source_total_words;
+    // A context admits exactly one complete K1 v1 frame. Close immediately
+    // after its final tag input handshake, before the delayed K1 verdict can
+    // leave the parser ready to prefetch another header. Header W4 supplies
+    // the byte length; authenticated short frames still reach native rejection.
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
+            native_source_complete <= 1'b0;
+            native_source_words <= '0;
+            native_source_total_words <= 16'd522;
+        end else if (lifecycle_event_raw ||
+                     (native_context_valid && native_context_ready)) begin
+            native_source_complete <= 1'b0;
+            native_source_words <= '0;
+            native_source_total_words <= 16'd522;
+        end else if (GPU_NATIVE_OUTPUT && in_valid && in_ready) begin
+            native_source_words <= native_source_words + 16'd1;
+            if (native_source_words == 16'd4)
+                native_source_total_words <= (in_data[15:0] >> 3) + 16'd10;
+            if (native_source_words + 16'd1 == native_source_total_words)
+                native_source_complete <= 1'b1;
+        end
+    end
+    logic [95:0] native_nonce_latched;
+    logic [31:0] active_native_generation;
+    logic [63:0] native_last_reservation;
+    logic native_context_rejected, native_context_error;
+    wire native_length_fault = GPU_NATIVE_OUTPUT && record_accepted && verified_length != 16'd4096;
+    wire native_ingress_open = !GPU_NATIVE_OUTPUT || (native_context_held && !native_source_complete && !native_input_authenticated);
+    wire native_context_legal = native_context_length == 16'd4096 &&
+        native_context_generation == active_native_generation &&
+        (!native_reservation_seen || native_reservation_id > native_last_reservation);
+    assign native_context_ready = GPU_NATIVE_OUTPUT && session_ready &&
+        !native_context_held && !record_in_flight && !encrypt_record_pending &&
+        encrypt_record_ready && !encrypt_out_valid && !fatal_error_raw;
+
+    // Every presented reservation ID is burned, including bad length or
+    // generation. A stale/replayed ID is rejected without lowering the floor.
+    // Invalid contexts pulse record_rejected, set error_status[22], and leave
+    // ingress closed; a subsequent valid, greater reservation can recover.
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
+            native_context_held <= 1'b0;
+            native_input_authenticated <= 1'b0;
+            native_nonce_latched <= '0;
+            active_native_generation <= '0;
+            native_last_reservation <= '0;
+            native_reservation_seen <= 1'b0;
+            native_context_rejected <= 1'b0;
+            native_context_error <= 1'b0;
+        end else begin
+            native_context_rejected <= 1'b0;
+            if (clear_error) native_context_error <= 1'b0;
+            if (native_length_fault) native_context_error <= 1'b1;
+            if (lifecycle_event_raw) begin
+                native_context_held <= 1'b0;
+                native_input_authenticated <= 1'b0;
+                native_nonce_latched <= '0;
+                native_last_reservation <= '0;
+                native_reservation_seen <= 1'b0;
+                active_native_generation <= snapshot_usable && session_update ? native_key_generation : '0;
+            end else if (native_context_valid && native_context_ready) begin
+                if (!native_reservation_seen || native_reservation_id > native_last_reservation)
+                    native_last_reservation <= native_reservation_id;
+                native_reservation_seen <= 1'b1;
+                if (native_context_legal) begin
+                    native_context_held <= 1'b1;
+                    native_input_authenticated <= 1'b0;
+                    native_nonce_latched <= native_nonce;
+                end else begin
+                    native_context_rejected <= 1'b1;
+                    native_context_error <= 1'b1;
+                end
+            end else if (record_rejected_raw || encrypt_record_done || fatal_error_raw) begin
+                native_context_held <= 1'b0;
+                native_input_authenticated <= 1'b0;
+                native_nonce_latched <= '0;
+            end else if (record_accepted) begin
+                native_input_authenticated <= 1'b1;
+            end
+        end
+    end
+
+    wire lifecycle_event_raw = session_update || session_revoke || native_length_fault ||
                                !session_valid || !keys_valid;
     wire snapshot_usable = session_valid && keys_valid;
 
@@ -116,17 +215,58 @@ module hdm_secure_record_translator #(
     assign lifecycle_cleanup_done = lifecycle_state == LC_REVOKED &&
                                     revoke_cleanup_observed &&
                                     decrypt_zeroize_done &&
-                                    encrypt_zeroize_done;
-    assign in_ready = session_ready && decrypt_in_ready;
+                                    encrypt_zeroize_done && !plain_stage_valid &&
+                                    !plain_spill_valid;
+    assign in_ready = session_ready && native_ingress_open && decrypt_in_ready;
     assign out_valid = session_ready && encrypt_out_valid;
     assign out_data = out_valid ? encrypt_out_data : 64'h0;
     assign record_done = session_ready && encrypt_record_done;
-    assign record_rejected = session_ready && record_rejected_raw;
-    assign fatal_error = fatal_error_raw;
-    assign plain_ready = session_ready && encrypt_data_ready;
+    assign record_rejected = native_length_fault ||
+        (session_ready && (record_rejected_raw || native_context_rejected));
+    assign fatal_error = fatal_error_raw || native_length_fault;
+    assign plain_ready = session_ready && !plain_spill_valid;
     assign error_status = {
-        encrypt_errors | {lifecycle_abort_error, 7'h00}, decrypt_errors
+        encrypt_errors | {lifecycle_abort_error, native_context_error, 6'h00}, decrypt_errors
     };
+
+    // Isolate authenticated release (including its last-word check) from
+    // the encrypt engine. The spill slot absorbs downstream backpressure
+    // without a combinational ready path, retaining one-word/cycle streaming.
+    // Both slots contain private plaintext and are erased on revoke/reset.
+    always_ff @(posedge clk or negedge rst_n_local) begin
+        if (!rst_n_local) begin
+            plain_stage_valid <= 1'b0;
+            plain_stage_last <= 1'b0;
+            plain_stage_data <= '0;
+            plain_spill_valid <= 1'b0;
+            plain_spill_last <= 1'b0;
+            plain_spill_data <= '0;
+        end else if (!session_ready || engine_zeroize) begin
+            plain_stage_valid <= 1'b0;
+            plain_stage_last <= 1'b0;
+            plain_stage_data <= '0;
+            plain_spill_valid <= 1'b0;
+            plain_spill_last <= 1'b0;
+            plain_spill_data <= '0;
+        end else if (plain_valid && plain_ready) begin
+            if (!plain_stage_valid || encrypt_data_ready) begin
+                plain_stage_valid <= 1'b1;
+                plain_stage_last <= plain_last;
+                plain_stage_data <= plain_data;
+            end else begin
+                plain_spill_valid <= 1'b1;
+                plain_spill_last <= plain_last;
+                plain_spill_data <= plain_data;
+            end
+        end else if (plain_stage_valid && encrypt_data_ready) begin
+            plain_stage_valid <= plain_spill_valid;
+            plain_stage_last <= plain_spill_last;
+            plain_stage_data <= plain_spill_data;
+            plain_spill_valid <= 1'b0;
+            plain_spill_last <= 1'b0;
+            plain_spill_data <= '0;
+        end
+    end
 
     // record_accepted is a pulse, while the K2 engine uses ready/valid. Hold
     // the event and stall plaintext release until the metadata handshake has
@@ -170,7 +310,7 @@ module hdm_secure_record_translator #(
                 lifecycle_abort_error <= 1'b0;
 
             // Revoke wins if the CDC ever presents both lifecycle pulses.
-            if (session_revoke || !snapshot_usable) begin
+            if (session_revoke || native_length_fault || !snapshot_usable) begin
                 lifecycle_state <= LC_REVOKED;
                 active_k1_key <= '0;
                 active_k2_key <= '0;
@@ -233,7 +373,7 @@ module hdm_secure_record_translator #(
         .session_id(active_session_id), .epoch(active_epoch),
         .direction(active_direction), .stream_id(active_stream_id),
         .initial_sequence(active_initial_sequence),
-        .in_valid(in_valid && session_ready), .in_ready(decrypt_in_ready),
+        .in_valid(in_valid && session_ready && native_ingress_open), .in_ready(decrypt_in_ready),
         .in_data(in_data),
         .out_valid(plain_valid), .out_ready(plain_ready),
         .out_data(plain_data), .out_last(plain_last),
@@ -246,6 +386,7 @@ module hdm_secure_record_translator #(
     );
 
     hdm_record_encrypt #(
+        .GPU_NATIVE_OUTPUT(GPU_NATIVE_OUTPUT),
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) u_encrypt (
         .clk(clk), .rst_n(rst_n_local), .zeroize(engine_zeroize),
@@ -254,11 +395,12 @@ module hdm_secure_record_translator #(
         .keys_valid(engine_keys_valid), .k2_key(active_k2_key),
         .record_valid(encrypt_record_pending),
         .record_ready(encrypt_record_ready),
-        .record_aad(verified_aad), .record_nonce(verified_nonce),
+        .record_aad(verified_aad),
+        .record_nonce(GPU_NATIVE_OUTPUT ? native_nonce_latched : verified_nonce),
         .record_length(verified_length),
-        .data_valid(plain_valid && session_ready),
+        .data_valid(plain_stage_valid && session_ready),
         .data_ready(encrypt_data_ready),
-        .data(plain_data), .data_last(plain_last),
+        .data(plain_stage_data), .data_last(plain_stage_last),
         .out_valid(encrypt_out_valid),
         .out_ready(out_ready && session_ready),
         .out_data(encrypt_out_data),

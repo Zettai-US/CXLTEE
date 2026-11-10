@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <deploy
- date="2026.06.07.18:30:20"
+ date="2026.08.24.08:54:33"
  outputDirectory="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/">
  <perimeter>
   <parameter
@@ -107,6 +107,12 @@
    <property name="ptfSchematicName" value="" />
    <port name="pll_ref_clk" direction="input" role="clk" width="1" />
   </interface>
+  <interface name="pll_locked" kind="conduit" start="0">
+   <property name="associatedClock" value="" />
+   <property name="associatedReset" value="" />
+   <property name="prSafe" value="false" />
+   <port name="pll_locked" direction="output" role="pll_locked" width="1" />
+  </interface>
   <interface name="oct" kind="conduit" start="0">
    <property name="associatedClock" value="" />
    <property name="associatedReset" value="" />
@@ -158,7 +164,7 @@
   </interface>
   <interface name="emif_usr_clk" kind="clock" start="1">
    <property name="associatedDirectClock" value="" />
-   <property name="clockRate" value="300000000" />
+   <property name="clockRate" value="333300000" />
    <property name="clockRateKnown" value="true" />
    <property name="externallyDriven" value="false" />
    <property name="ptfSchematicName" value="" />
@@ -167,7 +173,7 @@
   <interface name="ctrl_amm_0" kind="avalon" start="0">
    <property name="addressAlignment" value="DYNAMIC" />
    <property name="addressGroup" value="0" />
-   <property name="addressSpan" value="4294967296" />
+   <property name="addressSpan" value="17179869184" />
    <property name="addressUnits" value="WORDS" />
    <property name="alwaysBurstMaxBurst" value="false" />
    <property name="associatedClock" value="emif_usr_clk" />
@@ -221,7 +227,7 @@
    <port name="amm_ready_0" direction="output" role="waitrequest_n" width="1" />
    <port name="amm_read_0" direction="input" role="read" width="1" />
    <port name="amm_write_0" direction="input" role="write" width="1" />
-   <port name="amm_address_0" direction="input" role="address" width="26" />
+   <port name="amm_address_0" direction="input" role="address" width="28" />
    <port name="amm_readdata_0" direction="output" role="readdata" width="512" />
    <port name="amm_writedata_0" direction="input" role="writedata" width="512" />
    <port name="amm_burstcount_0" direction="input" role="burstcount" width="7" />
@@ -298,14 +304,14 @@
   </childSourceFiles>
   <messages>
    <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_vplb4li"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_myqtx3q"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_dq3jm6q"</message>
   </messages>
  </entity>
  <entity
    kind="altera_emif_fm"
    version="2.7.7"
-   name="emif_ddr4_altera_emif_fm_277_vplb4li">
+   name="emif_ddr4_altera_emif_fm_277_myqtx3q">
   <parameter name="PHY_DDRT_IO_VOLTAGE" value="1.2" />
   <parameter name="BOARD_QDR4_USE_DEFAULT_SLEW_RATES" value="true" />
   <parameter name="CTRL_QDR4_WAR_TURNAROUND_DELAY_CYC" value="11" />
@@ -341,7 +347,7 @@
   <parameter name="MEM_RLD2_TCKH_CYC" value="0.45" />
   <parameter name="MEM_DDR3_TIS_PS" value="60" />
   <parameter name="MEM_DDR3_TIH_PS" value="95" />
-  <parameter name="MEM_READ_LATENCY" value="18.0" />
+  <parameter name="MEM_READ_LATENCY" value="22.0" />
   <parameter name="MEM_DDRT_W_ODT0_1X1" value="on" />
   <parameter name="CTRL_LPDDR3_RD_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter name="PHY_RLD3_USER_DATA_IO_STD_ENUM" value="unset" />
@@ -399,7 +405,7 @@
   <parameter name="BOARD_DDR4_TIS_DERATING_PS" value="0" />
   <parameter name="DIAG_SIM_MEMORY_PRELOAD_SEC_MEM_FILE" value="" />
   <parameter name="PHY_DDRT_DATA_OUT_MODE_ENUM" value="unset" />
-  <parameter name="MEM_DDR4_TWTR_L_CYC" value="9" />
+  <parameter name="MEM_DDR4_TWTR_L_CYC" value="10" />
   <parameter name="MEM_DDR3_R_ODT1_4X4" value="off,off,off,on" />
   <parameter name="DIAG_QDR2_TG2_TEST_DURATION" value="SHORT" />
   <parameter name="PHY_LPDDR3_USER_STARTING_VREFIN" value="70.0" />
@@ -425,7 +431,7 @@
   <parameter name="MEM_LPDDR3_W_ODT3_4X4" value="off,off,off,off" />
   <parameter name="MEM_DDRT_TRFC_CYC" value="171" />
   <parameter name="PHY_TARGET_IS_ES2" value="false" />
-  <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ" value="1200.0" />
+  <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ" value="1333.2" />
   <parameter name="PHY_LPDDR3_USER_CK_IO_STD_ENUM" value="unset" />
   <parameter name="MEM_DDRT_TWR_CYC" value="18" />
   <parameter name="BOARD_QDR2_USER_RCLK_ISI_NS" value="0.0" />
@@ -521,7 +527,7 @@
   <parameter name="DIAG_LPDDR3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
   <parameter name="DIAG_DDR3_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="EX_DESIGN_GUI_RLD2_GEN_SIM" value="true" />
-  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_DISCRETE" />
   <parameter name="MEM_DDRT_TRCD_NS" value="15.0" />
   <parameter name="PHY_DDR3_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="PHY_QDR4_HPS_ENABLE_EARLY_RELEASE" value="false" />
@@ -539,7 +545,7 @@
   <parameter name="CTRL_DDR3_USER_PRIORITY_EN" value="false" />
   <parameter name="MEM_DDR3_SPEEDBIN_ENUM" value="DDR3_SPEEDBIN_2133" />
   <parameter name="MEM_DDR4_R_DERIVED_BODTN" value="" />
-  <parameter name="MEM_DDR4_TQSH_CYC" value="0.38" />
+  <parameter name="MEM_DDR4_TQSH_CYC" value="0.4" />
   <parameter name="PHY_DDR3_HPS_ENABLE_EARLY_RELEASE" value="false" />
   <parameter name="MEM_DDR4_DISCRETE_CS_WIDTH" value="1" />
   <parameter name="PHY_RLD2_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
@@ -595,7 +601,7 @@
   <parameter name="MEM_DDRT_USE_DEFAULT_ODT" value="true" />
   <parameter name="MEM_DDRT_TRP_CYC" value="14" />
   <parameter name="MEM_DDR4_TTL_DQ_WIDTH" value="64" />
-  <parameter name="MEM_DDR4_SPEEDBIN_ENUM" value="DDR4_SPEEDBIN_2400" />
+  <parameter name="MEM_DDR4_SPEEDBIN_ENUM" value="DDR4_SPEEDBIN_2666" />
   <parameter name="CTRL_LPDDR3_SELF_REFRESH_EN" value="false" />
   <parameter name="CTRL_DDRT_ECC_STATUS_EN" value="true" />
   <parameter name="BOARD_RLD3_SKEW_WITHIN_AC_NS" value="0.0" />
@@ -702,7 +708,7 @@
   <parameter name="MEM_RLD3_BL" value="2" />
   <parameter name="MEM_RLD3_TIS_PS" value="85" />
   <parameter name="DIAG_RLD3_EXPORT_SEQ_AVALON_MASTER" value="false" />
-  <parameter name="MEM_DDR4_TCL" value="18" />
+  <parameter name="MEM_DDR4_TCL" value="22" />
   <parameter name="BOARD_LPDDR3_USER_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="BOARD_LPDDR3_DQS_TO_CK_SKEW_NS" value="0.02" />
   <parameter name="BOARD_DDR3_USER_RDATA_SLEW_RATE" value="2.5" />
@@ -747,7 +753,9 @@
   <parameter name="PHY_AC_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="DIAG_RLD3_EXPORT_SEQ_AVALON_HEAD_OF_CHAIN" value="true" />
   <parameter name="PHY_QDR2_RATE_ENUM" value="RATE_HALF" />
-  <parameter name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
+  <parameter
+     name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM"
+     value="DEEMPHASIS_MODE_HIGH" />
   <parameter name="PHY_LPDDR3_USER_DLL_CORE_UPDN_EN" value="true" />
   <parameter name="PHY_QDR2_AC_SLEW_RATE_ENUM" value="unset" />
   <parameter name="MEM_DDRT_RCD_CKE_IBT_ENUM" value="DDRT_RCD_CKE_IBT_100" />
@@ -859,7 +867,7 @@
   <parameter name="MEM_QDR2_ADDR_WIDTH" value="19" />
   <parameter name="CTRL_DDRT_AUTO_POWER_DOWN_EN" value="false" />
   <parameter name="EX_DESIGN_GUI_GEN_CDC" value="false" />
-  <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM" value="IN_OCT_60_CAL" />
   <parameter name="BOARD_DDRT_USE_DEFAULT_ISI_VALUES" value="true" />
   <parameter name="BOARD_DDRT_TIH_DERATING_PS" value="0" />
   <parameter name="PHY_LPDDR3_USER_DATA_OUT_SLEW_RATE_ENUM" value="unset" />
@@ -899,7 +907,7 @@
   <parameter name="MEM_DDR3_ADDRESS_MIRROR_BITVEC" value="0" />
   <parameter name="MEM_DDR4_TTL_NUM_OF_LOGICAL_RANKS" value="1" />
   <parameter name="BOARD_DDR4_RCLK_SLEW_RATE" value="8.0" />
-  <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM" value="IO_STD_POD_12" />
   <parameter name="MEM_DDRT_VDIVW_TOTAL" value="136" />
   <parameter name="MEM_DDRT_TRFC_NS" value="260.0" />
   <parameter name="PHY_DDRT_DEFAULT_REF_CLK_FREQ" value="true" />
@@ -921,7 +929,7 @@
   <parameter name="PHY_RLD2_USER_CK_SLEW_RATE_ENUM" value="unset" />
   <parameter name="DIAG_QDR2_ENABLE_USER_MODE" value="true" />
   <parameter name="PHY_DDR3_AC_MODE_ENUM" value="unset" />
-  <parameter name="MEM_DDR4_TRFC_DLR_CYC" value="108" />
+  <parameter name="MEM_DDR4_TRFC_DLR_CYC" value="120" />
   <parameter name="MEM_DDRT_TQH_UI" value="0.76" />
   <parameter name="PHY_DDR4_DATA_OUT_SLEW_RATE_ENUM" value="SLEW_RATE_FM_FAST" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_DEG_GUI_7" value="0.0" />
@@ -929,10 +937,10 @@
   <parameter name="DIAG_QDR4_SKIP_VREF_CAL" value="false" />
   <parameter name="PHY_QDR2_USER_CK_MODE_ENUM" value="unset" />
   <parameter name="MEM_LPDDR3_TWR_NS" value="15.0" />
-  <parameter name="PHY_DDR4_USER_CK_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="BOARD_LPDDR3_USER_RDATA_ISI_NS" value="0.0" />
   <parameter name="DIAG_DDRT_EXPORT_SEQ_AVALON_HEAD_OF_CHAIN" value="true" />
-  <parameter name="MEM_DDR4_TQH_UI" value="0.76" />
+  <parameter name="MEM_DDR4_TQH_UI" value="0.74" />
   <parameter name="MEM_QDR2_CQ_WIDTH" value="1" />
   <parameter name="BOARD_QDR4_AC_SLEW_RATE" value="2.0" />
   <parameter name="MEM_DDR3_TRP_CYC" value="14" />
@@ -951,11 +959,11 @@
   <parameter
      name="DIAG_QDR4_USER_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE"
      value="EMIF_PRI_PRELOAD.txt" />
-  <parameter name="PLL_VCO_CLK_FREQ_MHZ" value="1200.0" />
+  <parameter name="PLL_VCO_CLK_FREQ_MHZ" value="1333.2" />
   <parameter name="DIAG_DDR3_CA_DESKEW_EN" value="true" />
   <parameter name="PHY_DDRT_2CH_EN" value="false" />
   <parameter name="DIAG_QDR2_SEPARATE_READ_WRITE_ITFS" value="false" />
-  <parameter name="MEM_DDR4_TCCD_L_CYC" value="6" />
+  <parameter name="MEM_DDR4_TCCD_L_CYC" value="7" />
   <parameter name="PHY_RLD3_RZQ_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_ENABLE_SOFT_M20K" value="false" />
   <parameter name="NUM_IPS" value="1" />
@@ -1027,10 +1035,10 @@
   <parameter name="MEM_DDRT_TINIT_US" value="500" />
   <parameter name="DIAG_DDR3_ENABLE_USER_MODE" value="true" />
   <parameter name="DIAG_QDR2_USER_SIM_MEMORY_PRELOAD" value="false" />
-  <parameter name="MEM_DDR4_ALERT_N_AC_LANE" value="0" />
+  <parameter name="MEM_DDR4_ALERT_N_AC_LANE" value="3" />
   <parameter name="PHY_DDR3_DATA_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_RLD2_TG2_TEST_DURATION" value="SHORT" />
-  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
+  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="33.33" />
   <parameter name="MEM_LPDDR3_CS_WIDTH" value="1" />
   <parameter name="PHY_QDR2_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="MEM_DDRT_W_ODT0_2X2" value="on,off" />
@@ -1049,7 +1057,7 @@
   <parameter name="DIAG_RLD3_CA_DESKEW_EN" value="true" />
   <parameter name="BOARD_DDR4_USER_RCLK_SLEW_RATE" value="8.0" />
   <parameter name="DIAG_DDRT_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
-  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="15" />
+  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="17" />
   <parameter name="EMIF_11_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="CTRL_DDRT_POISON_DETECTION_EN" value="false" />
   <parameter name="EMIF_0_REF_CLK_SHARING" value="EXPORTED" />
@@ -1061,7 +1069,7 @@
   <parameter name="BOARD_QDR2_BRD_SKEW_WITHIN_D_NS" value="0.02" />
   <parameter name="DIAG_DDR4_ENABLE_DEFAULT_MODE" value="false" />
   <parameter name="PHY_RLD2_CORE_CLKS_SHARING_EXPOSE_SLAVE_OUT" value="false" />
-  <parameter name="MEM_DDR4_TIH_DC_MV" value="75" />
+  <parameter name="MEM_DDR4_TIH_DC_MV" value="65" />
   <parameter name="EMIF_10_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_DDR4_SEQ_ODT_TABLE_HI" value="0" />
   <parameter
@@ -1143,7 +1151,7 @@
   <parameter name="MEM_DDR3_TRCD_NS" value="13.09" />
   <parameter name="MEM_DDR4_R_ODTN_4X2" value="Rank 0,Rank 1,Rank 2,Rank 3" />
   <parameter name="EMIF_12_STORED_PARAM" value="" />
-  <parameter name="MEM_DDR4_WRITE_CMD_LATENCY" value="5" />
+  <parameter name="MEM_DDR4_WRITE_CMD_LATENCY" value="6" />
   <parameter name="MEM_QDR2_TSA_NS" value="0.23" />
   <parameter name="DIAG_LPDDR3_SIM_MEMORY_PRELOAD" value="false" />
   <parameter name="PHY_RLD3_RATE_ENUM" value="RATE_QUARTER" />
@@ -1163,7 +1171,7 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_3" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_4" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_5" value="0.0" />
-  <parameter name="MEM_DDR4_TRP_NS" value="15.0" />
+  <parameter name="MEM_DDR4_TRP_NS" value="14.25" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_6" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_7" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_8" value="0.0" />
@@ -1207,7 +1215,7 @@
      value="AVAIL_EX_DESIGNS_GEN_DESIGN" />
   <parameter name="MEM_DDR4_READ_PREAMBLE_TRAINING" value="false" />
   <parameter name="BOARD_QDR4_RCLK_ISI_NS" value="0.0" />
-  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="33.33" />
   <parameter name="MEM_DDR3_HIDE_ADV_MR_SETTINGS" value="true" />
   <parameter name="DIAG_DDR4_INTERFACE_ID" value="0" />
   <parameter name="PHY_QDR2_CK_MODE_ENUM" value="unset" />
@@ -1218,9 +1226,9 @@
   <parameter name="DIAG_RLD3_INTERFACE_ID" value="0" />
   <parameter name="DIAG_LPDDR3_SIM_VERBOSE" value="true" />
   <parameter name="BOARD_RLD3_WCLK_SLEW_RATE" value="4.0" />
-  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_DISCRETE" />
   <parameter name="BOARD_DDR3_AC_SLEW_RATE" value="2.0" />
-  <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_OFF" />
   <parameter name="DIAG_DDR3_SEPARATE_READ_WRITE_ITFS" value="false" />
   <parameter name="PHY_RLD2_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
   <parameter name="CTRL_DDR3_ECC_STATUS_EN" value="false" />
@@ -1256,7 +1264,7 @@
   <parameter name="MEM_DDRT_TDQSCK_DERV_PS" value="2" />
   <parameter name="CTRL_QDR4_DEF_RAW_TURNAROUND_DELAY_CYC" value="4" />
   <parameter name="MEM_DDR4_W_DERIVED_BODT0" value="" />
-  <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="MEM_DDR4_W_DERIVED_BODT1" value="" />
   <parameter name="CTRL_DDR4_STARVE_LIMIT" value="10" />
   <parameter name="MEM_DDRT_TTL_CHIP_ID_WIDTH" value="2" />
@@ -1279,7 +1287,7 @@
   <parameter name="PLL_EXTRA_CLK_PHASE_SHIFT_UNIT_GUI_0" value="ps" />
   <parameter name="DIAG_DDRT_TG2_TEST_DURATION" value="SHORT" />
   <parameter name="CTRL_DDR4_ECC_AUTO_CORRECTION_EN" value="false" />
-  <parameter name="MEM_DDR4_TDQSQ_UI" value="0.16" />
+  <parameter name="MEM_DDR4_TDQSQ_UI" value="0.18" />
   <parameter name="EX_DESIGN_GUI_DDR4_GEN_BSI" value="false" />
   <parameter name="DIAG_DDRT_ENABLE_ENHANCED_TESTING" value="false" />
   <parameter name="MEM_DDRT_DEFAULT_VREFOUT" value="true" />
@@ -1298,7 +1306,7 @@
   <parameter name="BOARD_DDR3_MAX_CK_DELAY_NS" value="0.6" />
   <parameter name="CTRL_LPDDR3_STARVE_LIMIT" value="10" />
   <parameter name="CTRL_REORDER_EN" value="true" />
-  <parameter name="BOARD_DDR4_RDATA_ISI_NS" value="0.12" />
+  <parameter name="BOARD_DDR4_RDATA_ISI_NS" value="0.075" />
   <parameter name="CTRL_DDR3_WR_TO_WR_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter
      name="MEM_DDR4_INTEL_DEFAULT_DB_RTT_NOM_ENUM"
@@ -1316,7 +1324,7 @@
   <parameter name="MEM_DDRT_READ_DBI" value="false" />
   <parameter name="MEM_DDR4_CKE_PER_DIMM" value="1" />
   <parameter name="PHY_QDR4_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
-  <parameter name="PHY_MEM_CLK_FREQ_MHZ" value="1200.0" />
+  <parameter name="PHY_MEM_CLK_FREQ_MHZ" value="1333.2" />
   <parameter name="BOARD_DDR3_MAX_DQS_DELAY_NS" value="0.6" />
   <parameter name="MEM_QDR2_BWS_EN" value="true" />
   <parameter name="MEM_DDR3_TQSH_CYC" value="0.4" />
@@ -1349,9 +1357,9 @@
   <parameter name="MEM_QDR4_DINV_WIDTH" value="4" />
   <parameter name="MEM_LPDDR3_TMRR_CK_CYC" value="4" />
   <parameter name="BOARD_DDRT_WCLK_ISI_NS" value="0.0" />
-  <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM" value="IO_STD_CMOS_12" />
   <parameter name="MEM_LPDDR3_NUM_OF_LOGICAL_RANKS" value="1" />
-  <parameter name="MEM_DDR4_TRAS_CYC" value="39" />
+  <parameter name="MEM_DDR4_TRAS_CYC" value="43" />
   <parameter name="MEM_DDRT_DM_EN" value="false" />
   <parameter name="PHY_RLD2_RZQ_IO_STD_ENUM" value="unset" />
   <parameter name="MEM_DDRT_CAL_MODE" value="0" />
@@ -1388,10 +1396,10 @@
   <parameter name="EMIF_14_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="BOARD_QDR4_USER_RCLK_SLEW_RATE" value="5.0" />
   <parameter name="DIAG_RLD3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
-  <parameter name="MEM_DDR4_TREFI_US" value="7.8" />
+  <parameter name="MEM_DDR4_TREFI_US" value="3.9" />
   <parameter name="MEM_RLD2_CS_WIDTH" value="1" />
   <parameter name="PHY_QDR4_REF_CLK_FREQ_MHZ" value="-1.0" />
-  <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_OFF" />
   <parameter name="PHY_DDR3_CAL_ENABLE_NON_DES" value="false" />
   <parameter name="MEM_DDR4_CFG_GEN_SBE" value="false" />
   <parameter
@@ -1422,7 +1430,7 @@
   <parameter name="MEM_LPDDR3_W_ODT0_2X2" value="on,on" />
   <parameter name="MEM_DDR4_GEARDOWN" value="DDR4_GEARDOWN_HR" />
   <parameter name="MEM_DDR4_BANK_ADDR_WIDTH" value="2" />
-  <parameter name="MEM_DDR4_TINIT_CK" value="600000" />
+  <parameter name="MEM_DDR4_TINIT_CK" value="666600" />
   <parameter name="MEM_DDR3_R_DERIVED_ODT1" value=",," />
   <parameter name="PHY_DDR3_USER_STARTING_VREFIN" value="70.0" />
   <parameter name="MEM_DDR3_R_DERIVED_ODT0" value=",," />
@@ -1531,7 +1539,7 @@
   <parameter name="MEM_DDRT_CFG_GEN_SBE" value="false" />
   <parameter name="MEM_DDR3_W_ODT1_4X4" value="off,on,off,on" />
   <parameter name="MEM_DDR3_W_ODT1_4X2" value="on,on,off,off" />
-  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="false" />
+  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="true" />
   <parameter name="MEM_DDRT_TEMP_CONTROLLED_RFSH_ENA" value="false" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_GUI_8" value="0.0" />
   <parameter name="MEM_RLD2_TCKDK_MAX_NS" value="0.3" />
@@ -1556,7 +1564,7 @@
   <parameter
      name="DIAG_LPDDR3_EXPORT_SEQ_AVALON_SLAVE"
      value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
-  <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS" value="0.12000000000000001" />
+  <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="DIAG_QDR4_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
   <parameter name="DIAG_EXPORT_PLL_REF_CLK_OUT" value="false" />
   <parameter name="MEM_DDRT_WRITE_CMD_LATENCY" value="5" />
@@ -1594,7 +1602,7 @@
   <parameter name="MEM_QDR4_BL" value="2" />
   <parameter name="PHY_QDR4_USER_STARTING_VREFIN" value="70.0" />
   <parameter name="MEM_DDRT_NUM_OF_LOGICAL_RANKS" value="1" />
-  <parameter name="BOARD_DDR4_WCLK_ISI_NS" value="0.06" />
+  <parameter name="BOARD_DDR4_WCLK_ISI_NS" value="0.038" />
   <parameter name="DIAG_DDR4_AC_PARITY_ERR" value="false" />
   <parameter name="MEM_DDRT_WRITE_CRC" value="false" />
   <parameter
@@ -1657,13 +1665,13 @@
   <parameter name="EX_DESIGN_GUI_PREV_PRESET" value="TARGET_DEV_KIT_NONE" />
   <parameter name="MEM_LPDDR3_W_ODT2_4X4" value="off,off,off,off" />
   <parameter name="PHY_QDR2_PING_PONG_EN" value="false" />
-  <parameter name="PHY_DDR4_USER_AC_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="DIAG_EXPOSE_DFT_SIGNALS" value="false" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_0" value="0.0" />
   <parameter name="MEM_DDRT_PARTIAL_WRITES" value="false" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_1" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_2" value="0.0" />
-  <parameter name="MEM_DDR4_TREFI_CYC" value="9360" />
+  <parameter name="MEM_DDR4_TREFI_CYC" value="5200" />
   <parameter name="MEM_DDRT_TTL_NUM_OF_PHYSICAL_RANKS" value="1" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_3" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_4" value="0.0" />
@@ -1694,7 +1702,7 @@
   <parameter name="PHY_LPDDR3_REF_CLK_FREQ_MHZ" value="-1.0" />
   <parameter name="DIAG_DDRT_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="CTRL_RLD2_AVL_PROTOCOL_ENUM" value="CTRL_AVL_PROTOCOL_MM" />
-  <parameter name="MEM_DDR4_TRCD_CYC" value="18" />
+  <parameter name="MEM_DDR4_TRCD_CYC" value="19" />
   <parameter name="PHY_RLD3_USER_STARTING_VREFIN" value="70.0" />
   <parameter
      name="DIAG_QDR2_USER_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE"
@@ -1729,7 +1737,7 @@
   <parameter name="MEM_RLD3_ODT_MODE_ENUM" value="RLD3_ODT_40" />
   <parameter name="DIAG_DDR3_EXPORT_SEQ_AVALON_MASTER" value="false" />
   <parameter name="MEM_DDRT_TTL_CKE_WIDTH" value="1" />
-  <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM" value="IO_STD_SSTL_12" />
   <parameter name="PHY_RLD3_CONFIG_ENUM" value="CONFIG_PHY_ONLY" />
   <parameter name="DIAG_RLD2_USE_NEW_EFFMON_S10" value="false" />
   <parameter name="BOARD_QDR2_SKEW_WITHIN_Q_NS" value="0.0" />
@@ -1739,20 +1747,22 @@
   <parameter name="PHY_DDRT_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="DIAG_LPDDR3_ENABLE_DEFAULT_MODE" value="false" />
   <parameter name="MEM_DDR4_ALERT_N_DQS_GROUP" value="0" />
-  <parameter name="MEM_DDR4_TRRD_L_CYC" value="6" />
+  <parameter name="MEM_DDR4_TRRD_L_CYC" value="7" />
   <parameter name="MEM_DDRT_SPD_148_DRAM_DRV" value="0" />
   <parameter name="MEM_DDR4_W_DERIVED_ODTN" value="Rank 0,-,-,-" />
   <parameter name="BOARD_DDRT_USER_WDATA_SLEW_RATE" value="2.0" />
-  <parameter name="MEM_DDR4_TRCD_NS" value="15.0" />
+  <parameter name="MEM_DDR4_TRCD_NS" value="14.25" />
   <parameter name="MEM_DDRT_CTRL_CFG_READ_ODT_RANK" value="0" />
   <parameter name="MEM_DDR3_DQ_WIDTH" value="72" />
   <parameter name="MEM_LPDDR3_TWL_CYC" value="6" />
   <parameter name="MEM_DDR4_W_DERIVED_ODT2" value="-,-,-,-" />
   <parameter name="BOARD_LPDDR3_TDS_DERATING_PS" value="0" />
   <parameter name="MEM_DDR4_W_DERIVED_ODT3" value="-,-,-,-" />
-  <parameter name="MEM_DDR4_TRTP_CYC" value="9" />
+  <parameter name="MEM_DDR4_TRTP_CYC" value="10" />
   <parameter name="MEM_DDRT_DEFAULT_ADDED_LATENCY" value="true" />
-  <parameter name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
+  <parameter
+     name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM"
+     value="IO_STD_TRUE_DIFF_SIGNALING" />
   <parameter
      name="MEM_DDR4_VREFDQ_TRAINING_RANGE_DISP"
      value="Range 1 - 60% to 92.5%" />
@@ -1768,7 +1778,7 @@
   <parameter
      name="EX_DESIGN_GUI_QDR4_SEL_DESIGN"
      value="AVAIL_EX_DESIGNS_GEN_DESIGN" />
-  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="33.33" />
   <parameter name="PHY_RLD3_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_QDR2_THA_NS" value="0.18" />
   <parameter name="DIAG_DDR3_SIM_VERBOSE" value="true" />
@@ -1785,7 +1795,7 @@
   <parameter name="DIAG_RLD2_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE" value="" />
   <parameter name="EMIF_0_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="DIAG_DDR4_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
-  <parameter name="MEM_DDR4_ALERT_N_AC_PIN" value="0" />
+  <parameter name="MEM_DDR4_ALERT_N_AC_PIN" value="8" />
   <parameter name="CTRL_DDRT_PMM_WPQ_FLUSH_EN" value="false" />
   <parameter name="CTRL_LPDDR3_MMR_EN" value="false" />
   <parameter name="PHY_QDR2_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
@@ -1822,7 +1832,7 @@
   <parameter name="PHY_DDRT_REF_CLK_JITTER_PS" value="10.0" />
   <parameter name="DIAG_LPDDR3_EX_DESIGN_SEPARATE_RZQS" value="true" />
   <parameter name="MEM_DDR4_TINIT_US" value="500" />
-  <parameter name="MEM_DDR4_TRP_CYC" value="18" />
+  <parameter name="MEM_DDR4_TRP_CYC" value="19" />
   <parameter name="PHY_DDR4_CORE_CLKS_SHARING_EXPOSE_SLAVE_OUT" value="false" />
   <parameter name="MEM_DDRT_CS_PER_DIMM" value="1" />
   <parameter name="DIAG_QDR4_ABSTRACT_PHY" value="false" />
@@ -1900,13 +1910,13 @@
   <parameter name="MEM_DDRT_ALERT_N_AC_LANE" value="0" />
   <parameter name="DIAG_QDR2_USE_TG_HBM" value="false" />
   <parameter name="BOARD_LPDDR3_IS_SKEW_WITHIN_AC_DESKEWED" value="true" />
-  <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM" value="IO_STD_SSTL_12" />
   <parameter name="PHY_QDR2_USER_DATA_OUT_MODE_ENUM" value="unset" />
   <parameter name="DIAG_RLD3_EX_DESIGN_NUM_OF_SLAVES" value="1" />
   <parameter name="EX_DESIGN_GUI_TARGET_DEV_KIT" value="TARGET_DEV_KIT_NONE" />
   <parameter name="MEM_DDR3_ODT_WIDTH" value="1" />
   <parameter name="MEM_DDR4_TWLS_CYC" value="0.13" />
-  <parameter name="BOARD_DDR4_AC_ISI_NS" value="0.17" />
+  <parameter name="BOARD_DDR4_AC_ISI_NS" value="0.15" />
   <parameter name="EMIF_11_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_DDR3_BL_ENUM" value="DDR3_BL_BL8" />
   <parameter name="MEM_DDR3_LRDIMM_EXTENDED_CONFIG" value="000000000000000000" />
@@ -1960,13 +1970,13 @@
   <parameter
      name="DIAG_QDR4_EXPORT_TG_CFG_AVALON_SLAVE"
      value="TG_CFG_AMM_EXPORT_MODE_JTAG" />
-  <parameter name="MEM_DDR4_MR6" value="395279" />
+  <parameter name="MEM_DDR4_MR6" value="396303" />
   <parameter name="MEM_DDR4_MR1" value="65537" />
-  <parameter name="MEM_DDR4_MR0" value="2112" />
+  <parameter name="MEM_DDR4_MR0" value="2640" />
   <parameter name="MEM_DDRT_TTL_BANK_GROUP_WIDTH" value="2" />
   <parameter name="PHY_RLD2_DATA_IN_MODE_ENUM" value="unset" />
-  <parameter name="MEM_DDR4_MR3" value="197120" />
-  <parameter name="MEM_DDR4_MR2" value="131096" />
+  <parameter name="MEM_DDR4_MR3" value="197632" />
+  <parameter name="MEM_DDR4_MR2" value="131120" />
   <parameter name="MEM_LPDDR3_R_DERIVED_ODTN" value=",," />
   <parameter name="CTRL_DDR4_SELF_REFRESH_EN" value="false" />
   <parameter name="DIAG_DDR4_EXPORT_SEQ_AVALON_MASTER" value="false" />
@@ -1996,7 +2006,7 @@
   <parameter
      name="PHY_DDRT_CORE_CLKS_SHARING_ENUM"
      value="CORE_CLKS_SHARING_DISABLED" />
-  <parameter name="BOARD_DDR4_WDATA_ISI_NS" value="0.13" />
+  <parameter name="BOARD_DDR4_WDATA_ISI_NS" value="0.09" />
   <parameter name="CTRL_DDR3_STARVE_LIMIT" value="10" />
   <parameter name="EMIF_12_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_QDR2_DATA_WIDTH" value="36" />
@@ -2042,7 +2052,7 @@
   <parameter name="BOARD_DDRT_TIS_DERATING_PS" value="0" />
   <parameter name="MEM_RLD3_SPEEDBIN_ENUM" value="RLD3_SPEEDBIN_093E" />
   <parameter name="MEM_DDRT_TQSH_CYC" value="0.38" />
-  <parameter name="MEM_DDR4_TRFC_NS" value="260.0" />
+  <parameter name="MEM_DDR4_TRFC_NS" value="350.0" />
   <parameter name="MEM_QDR4_SKIP_ODT_SWEEPING" value="true" />
   <parameter name="MEM_QDR4_TRL_CYC" value="8" />
   <parameter name="MEM_DDR3_NUM_OF_DIMMS" value="1" />
@@ -2133,7 +2143,7 @@
   <parameter name="BOARD_QDR4_USER_RDATA_SLEW_RATE" value="2.5" />
   <parameter name="DIAG_DDRT_EX_DESIGN_NUM_OF_SLAVES" value="1" />
   <parameter name="PHY_DDR4_USER_AUTO_STARTING_VREFIN_EN" value="true" />
-  <parameter name="MEM_DDR4_WTCL" value="12" />
+  <parameter name="MEM_DDR4_WTCL" value="18" />
   <parameter name="MEM_DDRT_TRFC_DLR_CYC" value="109" />
   <parameter name="MEM_RLD3_DEPTH_EXPANDED" value="false" />
   <parameter name="MEM_DDRT_CTRL_CFG_WRITE_ODT_CHIP" value="0" />
@@ -2235,7 +2245,7 @@
   <parameter name="PHY_DDR4_STARTING_VREFIN" value="68.0" />
   <parameter name="PHY_QDR4_REF_CLK_JITTER_PS" value="10.0" />
   <parameter name="PHY_DDRT_REF_CLK_FREQ_MHZ" value="-1.0" />
-  <parameter name="MEM_DDR4_TWR_CYC" value="18" />
+  <parameter name="MEM_DDR4_TWR_CYC" value="20" />
   <parameter name="MEM_DDRT_DQS_WIDTH" value="8" />
   <parameter name="MEM_QDR2_TCQDOH_NS" value="-0.09" />
   <parameter name="DIAG_LPDDR3_ABSTRACT_PHY" value="false" />
@@ -2259,10 +2269,10 @@
   <parameter name="TRAIT_SUPPORTS_VID" value="1" />
   <parameter name="MEM_LPDDR3_TREFI_CYC" value="3120" />
   <parameter name="MEM_RLD3_TCKDK_MIN_CYC" value="-0.27" />
-  <parameter name="MEM_DDR4_VDIVW_TOTAL" value="136" />
+  <parameter name="MEM_DDR4_VDIVW_TOTAL" value="120" />
   <parameter name="MEM_DDR3_RM_WIDTH" value="0" />
   <parameter name="MEM_DDR4_TDSH_CYC" value="0.18" />
-  <parameter name="MEM_DDR4_TFAW_CYC" value="26" />
+  <parameter name="MEM_DDR4_TFAW_CYC" value="28" />
   <parameter name="CTRL_RLD3_AVL_PROTOCOL_ENUM" value="CTRL_AVL_PROTOCOL_MM" />
   <parameter name="MEM_DDR3_RTT_NOM_ENUM" value="DDR3_RTT_NOM_ODT_DISABLED" />
   <parameter name="MEM_DDRT_RCD_CS_IBT_ENUM" value="DDRT_RCD_CS_IBT_100" />
@@ -2325,10 +2335,10 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_2" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_1" value="0.0" />
   <parameter name="EMIF_6_REF_CLK_SHARING" value="EXPORTED" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8" value="1200.0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7" value="1200.0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6" value="1200.0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5" value="1200.0" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8" value="1333.2" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7" value="1333.2" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6" value="1333.2" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5" value="1333.2" />
   <parameter name="PHY_AC_IO_STD_ENUM" value="IO_STD_SSTL_12" />
   <parameter name="PHY_DDRT_MIMIC_HPS_EMIF" value="false" />
   <parameter name="DIAG_RS232_UART_BAUDRATE" value="57600" />
@@ -2440,7 +2450,7 @@
      name="MEM_DDR4_INTEL_DEFAULT_DB_RTT_WR_ENUM_DISP"
      value="RZQ/3 (80 Ohm)" />
   <parameter name="MEM_DDR4_SPD_135_RCD_REV" value="0" />
-  <parameter name="MEM_DDR4_TIS_AC_MV" value="100" />
+  <parameter name="MEM_DDR4_TIS_AC_MV" value="90" />
   <parameter name="MEM_QDR4_TCSH_PS" value="170" />
   <parameter name="MEM_DDR4_SPD_143_DRAM_VREFDQ_R3" value="29" />
   <parameter name="BOARD_LPDDR3_CK_SLEW_RATE" value="4.0" />
@@ -2500,10 +2510,10 @@
   <parameter name="MEM_DDR4_ODT_IN_POWERDOWN" value="true" />
   <parameter
      name="MEM_DDR4_ALERT_N_PLACEMENT_ENUM"
-     value="DDR4_ALERT_N_PLACEMENT_AUTO" />
+     value="DDR4_ALERT_N_PLACEMENT_FM_LANE2" />
   <parameter name="MEM_DDR3_DISCRETE_CS_WIDTH" value="1" />
   <parameter name="DIAG_RLD2_INTERFACE_ID" value="0" />
-  <parameter name="BOARD_DDR4_RCLK_ISI_NS" value="0.17" />
+  <parameter name="BOARD_DDR4_RCLK_ISI_NS" value="0.15" />
   <parameter name="BOARD_DDR3_DQS_TO_CK_SKEW_NS" value="0.02" />
   <parameter name="PHY_DDR4_IO_VOLTAGE" value="1.2" />
   <parameter name="PHY_TARGET_IS_ES" value="false" />
@@ -2519,7 +2529,7 @@
   <parameter name="DIAG_DDR3_CA_LEVEL_EN" value="true" />
   <parameter name="MEM_DDRT_TWTR_S_CYC" value="3" />
   <parameter name="MEM_DDR4_W_ODT1_2X2" value="off,on" />
-  <parameter name="MEM_DDR4_TRFC_CYC" value="312" />
+  <parameter name="MEM_DDR4_TRFC_CYC" value="467" />
   <parameter name="MEM_DDRT_TCCD_S_CYC" value="4" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_FREQ_MHZ_GUI_5" value="0.0" />
   <parameter name="MEM_LPDDR3_NUM_OF_PHYSICAL_RANKS" value="1" />
@@ -2560,7 +2570,7 @@
   <parameter name="MEM_QDR4_DINV_PER_PORT_WIDTH" value="2" />
   <parameter name="MEM_QDR4_DQ_PER_PORT_PER_DEVICE" value="36" />
   <parameter name="BOARD_DDRT_USER_WCLK_ISI_NS" value="0.0" />
-  <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED" value="false" />
+  <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED" value="true" />
   <parameter
      name="DIAG_RLD3_USER_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE"
      value="EMIF_PRI_PRELOAD.txt" />
@@ -2577,7 +2587,7 @@
   <parameter name="MEM_DDR4_BL_ENUM" value="DDR4_BL_BL8" />
   <parameter name="MEM_LPDDR3_TRFC_CYC" value="168" />
   <parameter name="PHY_DDR3_CONFIG_ENUM" value="CONFIG_PHY_AND_HARD_CTRL" />
-  <parameter name="MEM_WRITE_LATENCY" value="12" />
+  <parameter name="MEM_WRITE_LATENCY" value="18" />
   <parameter name="MEM_DDR4_LRDIMM_ODT_LESS_BS" value="false" />
   <parameter name="EX_DESIGN_GUI_DDR3_PREV_PRESET" value="TARGET_DEV_KIT_NONE" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_GUI_0" value="50.0" />
@@ -2713,8 +2723,8 @@
   <parameter name="PHY_DDR3_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
   <parameter name="BOARD_DDR3_WDATA_ISI_NS" value="0.0" />
   <parameter name="BOARD_DDR4_USER_AC_SLEW_RATE" value="2.0" />
-  <parameter name="MEM_DDR4_TIS_PS" value="60" />
-  <parameter name="MEM_DDR4_TIH_PS" value="95" />
+  <parameter name="MEM_DDR4_TIS_PS" value="55" />
+  <parameter name="MEM_DDR4_TIH_PS" value="80" />
   <parameter name="MEM_DDR3_TRP_NS" value="13.09" />
   <parameter name="MEM_DDRT_REQ_N_WIDTH" value="1" />
   <parameter name="DIAG_QDR4_AC_PARITY_ERR" value="false" />
@@ -2780,19 +2790,19 @@
   <parameter name="PHY_RLD3_USER_PING_PONG_EN" value="false" />
   <parameter name="BOARD_QDR2_BRD_SKEW_WITHIN_AC_NS" value="0.02" />
   <parameter name="BOARD_QDR4_USER_RCLK_ISI_NS" value="0.0" />
-  <parameter name="MEM_DDR4_TDIVW_TOTAL_UI" value="0.2" />
+  <parameter name="MEM_DDR4_TDIVW_TOTAL_UI" value="0.22" />
   <parameter name="MEM_QDR4_TCKDK_MIN_PS" value="-150" />
   <parameter
      name="PHY_USER_PERIODIC_OCT_RECAL_ENUM"
      value="PERIODIC_OCT_RECAL_AUTO" />
-  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="true" />
+  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="false" />
   <parameter name="CTRL_DDRT_ADDR_INTERLEAVING" value="COARSE" />
   <parameter name="MEM_DDRT_HIDE_ADV_MR_SETTINGS" value="true" />
   <parameter name="MEM_DDRT_DB_DQ_DRV_ENUM" value="DDRT_DB_DRV_STR_RZQ_7" />
   <parameter name="BOARD_QDR2_RCLK_ISI_NS" value="0.0" />
   <parameter name="BOARD_QDR4_USER_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="CTRL_DDR3_RD_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
-  <parameter name="MEM_DDR4_TDQSCK_PS" value="165" />
+  <parameter name="MEM_DDR4_TDQSCK_PS" value="170" />
   <parameter name="MEM_DDRT_BANK_GROUP_WIDTH" value="2" />
   <parameter name="PHY_RLD3_DATA_OUT_SLEW_RATE_ENUM" value="unset" />
   <parameter name="BOARD_QDR2_AC_ISI_NS" value="0.0" />
@@ -2838,7 +2848,7 @@
   <parameter name="PHY_RLD3_IO_VOLTAGE" value="1.2" />
   <parameter name="BOARD_RLD3_TDH_DERATING_PS" value="0" />
   <parameter name="MEM_DDR3_TDQSQ_PS" value="75" />
-  <parameter name="MEM_DDR4_TWTR_S_CYC" value="3" />
+  <parameter name="MEM_DDR4_TWTR_S_CYC" value="4" />
   <parameter name="BOARD_DDR3_PKG_BRD_SKEW_WITHIN_AC_NS" value="0.02" />
   <parameter name="MEM_DDRT_W_ODT1_2X2" value="off,on" />
   <parameter name="MEM_LPDDR3_DISCRETE_CS_WIDTH" value="1" />
@@ -2854,12 +2864,12 @@
   <parameter name="MEM_DDRT_W_ODT0_4X4" value="on,on,off,off" />
   <generatedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_vplb4li.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_myqtx3q.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_vplb4li.v"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_fm_277/synth/emif_ddr4_altera_emif_fm_277_myqtx3q.v"
        attributes="CONTAINS_INLINE_CONFIGURATION" />
   </childGeneratedFiles>
   <sourceFiles>
@@ -2872,14 +2882,14 @@
   </childSourceFiles>
   <instantiator instantiator="emif_ddr4" as="emif_ddr4" />
   <messages>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_vplb4li"</message>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_fm_277_myqtx3q"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_dq3jm6q"</message>
   </messages>
  </entity>
  <entity
    kind="altera_emif_arch_fm"
    version="19.1"
-   name="emif_ddr4_altera_emif_arch_fm_191_uiclwki">
+   name="emif_ddr4_altera_emif_arch_fm_191_dq3jm6q">
   <parameter name="SEC_HMC_CFG_DBC1_REORDER_RDATA" value="enable" />
   <parameter name="SEC_HMC_CFG_WR_TO_WR_DIFF_CHIP" value="3" />
   <parameter name="CTRL_QDR4_WAR_TURNAROUND_DELAY_CYC" value="11" />
@@ -2896,7 +2906,7 @@
   <parameter name="MEM_DDR3_NUM_OF_PHYSICAL_RANKS" value="1" />
   <parameter name="PORT_MEM_GNT_N_PINLOC_0" value="0" />
   <parameter name="DIAG_EX_DESIGN_SEPARATE_RESETS" value="false" />
-  <parameter name="SEC_HMC_CFG_TCL" value="18" />
+  <parameter name="SEC_HMC_CFG_TCL" value="22" />
   <parameter name="SIDEBAND_P2C_UFI_MODE" value="pin_ufi_use_in_direct_out_direct" />
   <parameter name="DIAG_VERBOSE_IOAUX" value="false" />
   <parameter name="MEM_LPDDR3_TQH_CYC" value="0.38" />
@@ -2940,10 +2950,10 @@
   <parameter
      name="PHY_DDR4_PLL_REF_CLK_IO_STD_ENUM"
      value="IO_STD_TRUE_DIFF_SIGNALING" />
-  <parameter name="PRI_HMC_CFG_ACT_TO_ACT" value="29" />
+  <parameter name="PRI_HMC_CFG_ACT_TO_ACT" value="31" />
   <parameter name="BOARD_DDR4_TIS_DERATING_PS" value="0" />
   <parameter name="PHY_DDRT_DATA_OUT_MODE_ENUM" value="unset" />
-  <parameter name="MEM_DDR4_TWTR_L_CYC" value="9" />
+  <parameter name="MEM_DDR4_TWTR_L_CYC" value="10" />
   <parameter name="MEM_DDR3_R_ODT1_4X4" value="off,off,off,on" />
   <parameter name="MEM_DDR3_R_ODT1_4X2" value="on,on,off,off" />
   <parameter name="BOARD_DDR4_CK_SLEW_RATE" value="4.0" />
@@ -2982,7 +2992,7 @@
   <parameter name="DIAG_RLD2_ENABLE_DEFAULT_MODE" value="false" />
   <parameter name="EX_DESIGN_GUI_RLD2_GEN_SYNTH" value="true" />
   <parameter name="C2P_P2C_CLK_RATIO" value="4" />
-  <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_BG" value="15" />
+  <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_BG" value="18" />
   <parameter name="DIAG_DDR4_SKIP_VREF_CAL" value="false" />
   <parameter name="MEM_LPDDR3_TDQSCK_PS" value="5500" />
   <parameter name="BOARD_QDR4_AC_TO_CK_SKEW_NS" value="0.0" />
@@ -3045,7 +3055,7 @@
   <parameter name="MEM_DDRT_TIS_AC_MV" value="100" />
   <parameter name="MEM_DDR3_SPEEDBIN_ENUM" value="DDR3_SPEEDBIN_2133" />
   <parameter name="SEC_HMC_CFG_DBC3_ENABLE_RC" value="enable" />
-  <parameter name="PRI_HMC_CFG_PCH_TO_VALID" value="9" />
+  <parameter name="PRI_HMC_CFG_PCH_TO_VALID" value="10" />
   <parameter name="LANES_USAGE_1" value="5" />
   <parameter name="LANES_USAGE_0" value="765762413" />
   <parameter name="MEM_DDR4_DISCRETE_CS_WIDTH" value="1" />
@@ -3194,7 +3204,7 @@
   <parameter name="INTERNAL_TESTING_MODE" value="false" />
   <parameter name="PHY_DDR3_USER_AC_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_RLD3_EXPORT_SEQ_AVALON_MASTER" value="false" />
-  <parameter name="MEM_DDR4_TCL" value="18" />
+  <parameter name="MEM_DDR4_TCL" value="22" />
   <parameter name="BOARD_LPDDR3_USER_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="BOARD_LPDDR3_DQS_TO_CK_SKEW_NS" value="0.02" />
   <parameter
@@ -3303,7 +3313,7 @@
   <parameter name="PLL_C_CNT_EVEN_DUTY_EN_2" value="false" />
   <parameter name="PLL_C_CNT_EVEN_DUTY_EN_1" value="false" />
   <parameter name="CTRL_DDRT_AUTO_POWER_DOWN_EN" value="false" />
-  <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM" value="IN_OCT_60_CAL" />
   <parameter name="BOARD_DDRT_USE_DEFAULT_ISI_VALUES" value="true" />
   <parameter name="BOARD_DDRT_TIH_DERATING_PS" value="0" />
   <parameter name="PHY_LPDDR3_USER_DATA_OUT_SLEW_RATE_ENUM" value="unset" />
@@ -3332,7 +3342,7 @@
   <parameter name="MEM_DDR3_ADDRESS_MIRROR_BITVEC" value="0" />
   <parameter name="MEM_DDR4_TTL_NUM_OF_LOGICAL_RANKS" value="1" />
   <parameter name="BOARD_DDR4_RCLK_SLEW_RATE" value="8.0" />
-  <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM" value="IO_STD_POD_12" />
   <parameter name="AC_PIN_MAP_SCHEME" value="use_0_1_2_lane" />
   <parameter name="PHY_DDRT_DEFAULT_REF_CLK_FREQ" value="true" />
   <parameter name="BOARD_RLD3_USER_RCLK_ISI_NS" value="0.0" />
@@ -3352,7 +3362,7 @@
   <parameter name="DIAG_QDR4_SKIP_VREF_CAL" value="false" />
   <parameter name="PORT_MEM_ERR_N_PINLOC_AUTOGEN_WCNT" value="6" />
   <parameter name="DIAG_DDRT_EXPORT_SEQ_AVALON_HEAD_OF_CHAIN" value="true" />
-  <parameter name="MEM_DDR4_TQH_UI" value="0.76" />
+  <parameter name="MEM_DDR4_TQH_UI" value="0.74" />
   <parameter name="BOARD_QDR4_AC_SLEW_RATE" value="2.0" />
   <parameter name="MEM_DDR3_TRP_CYC" value="14" />
   <parameter name="SEC_HMC_MEM_IF_TRRD_S" value="0" />
@@ -3369,15 +3379,15 @@
   <parameter name="PHY_LPDDR3_USER_CK_SLEW_RATE_ENUM" value="unset" />
   <parameter name="DBI_RD_ENABLE" value="dbi_rd_ena" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_7" value="0 ps" />
-  <parameter name="PLL_VCO_CLK_FREQ_MHZ" value="1200.0" />
+  <parameter name="PLL_VCO_CLK_FREQ_MHZ" value="1333.2" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_8" value="0 ps" />
   <parameter name="DIAG_DDR3_CA_DESKEW_EN" value="true" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_5" value="0 ps" />
   <parameter name="PLL_C_CNT_PHASE_PS_STR_6" value="0 ps" />
-  <parameter name="SEC_HMC_CFG_ARF_TO_VALID" value="157" />
+  <parameter name="SEC_HMC_CFG_ARF_TO_VALID" value="234" />
   <parameter name="PORT_MEM_RWB_N_PINLOC_AUTOGEN_WCNT" value="1" />
   <parameter name="SEC_WDATA_TILE_INDEX" value="1" />
-  <parameter name="MEM_DDR4_TCCD_L_CYC" value="6" />
+  <parameter name="MEM_DDR4_TCCD_L_CYC" value="7" />
   <parameter name="NUM_IPS" value="1" />
   <parameter name="PLL_N_CNT_EVEN_DUTY_EN" value="false" />
   <parameter name="MEM_DDR4_SEQ_ODT_TABLE_LO" value="0" />
@@ -3427,10 +3437,10 @@
   <parameter name="DIAG_DDR3_ENABLE_USER_MODE" value="true" />
   <parameter name="PHY_DDR3_DATA_IO_STD_ENUM" value="unset" />
   <parameter name="DIAG_RLD2_TG2_TEST_DURATION" value="SHORT" />
-  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="-1.0" />
+  <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ" value="33.33" />
   <parameter name="MEM_LPDDR3_CS_WIDTH" value="1" />
   <parameter name="MEM_DDRT_W_ODT0_2X2" value="on,off" />
-  <parameter name="SEC_HMC_CFG_WR_AP_TO_VALID" value="27" />
+  <parameter name="SEC_HMC_CFG_WR_AP_TO_VALID" value="31" />
   <parameter name="BOARD_DDR4_USER_WCLK_ISI_NS" value="0.0" />
   <parameter name="MEM_RLD2_BANK_ADDR_WIDTH" value="3" />
   <parameter name="MEM_RLD3_DM_EN" value="true" />
@@ -3441,7 +3451,7 @@
   <parameter name="EX_DESIGN_GUI_DDR4_GEN_SIM" value="true" />
   <parameter name="PORT_MEM_ERR_N_WIDTH" value="1" />
   <parameter name="BOARD_QDR2_BRD_SKEW_WITHIN_D_NS" value="0.02" />
-  <parameter name="MEM_DDR4_TIH_DC_MV" value="75" />
+  <parameter name="MEM_DDR4_TIH_DC_MV" value="65" />
   <parameter name="EMIF_10_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_DDR4_SEQ_ODT_TABLE_HI" value="0" />
   <parameter
@@ -3501,7 +3511,7 @@
   <parameter name="MEM_DDR3_TIS_AC_MV" value="135" />
   <parameter name="PHY_DDR4_DATA_OUT_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_HIGH" />
   <parameter name="MEM_DDR4_R_ODTN_4X2" value="Rank 0,Rank 1,Rank 2,Rank 3" />
-  <parameter name="MEM_DDR4_WRITE_CMD_LATENCY" value="5" />
+  <parameter name="MEM_DDR4_WRITE_CMD_LATENCY" value="6" />
   <parameter name="MEM_QDR2_TSA_NS" value="0.23" />
   <parameter name="PHY_RLD3_RATE_ENUM" value="RATE_QUARTER" />
   <parameter name="MEM_DDR4_R_ODTN_4X4" value="Rank 0,Rank 1,Rank 2,Rank 3" />
@@ -3516,7 +3526,7 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_3" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_4" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_5" value="0.0" />
-  <parameter name="MEM_DDR4_TRP_NS" value="15.0" />
+  <parameter name="MEM_DDR4_TRP_NS" value="14.25" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_6" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_7" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_PHASE_PS_8" value="0.0" />
@@ -3574,7 +3584,7 @@
   <parameter name="MEM_DDR3_TTL_BANK_ADDR_WIDTH" value="3" />
   <parameter name="SEC_HMC_CFG_SB_CG_DISABLE" value="disable" />
   <parameter name="HPRX_CTLE_EN" value="on" />
-  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_FORMAT_ENUM" value="MEM_FORMAT_DISCRETE" />
   <parameter name="DIAG_DDR3_SEPARATE_READ_WRITE_ITFS" value="false" />
   <parameter name="SEC_HMC_CFG_DBC0_SLOT_OFFSET" value="2" />
   <parameter name="BOARD_RLD3_USE_DEFAULT_SLEW_RATES" value="true" />
@@ -3593,7 +3603,7 @@
   <parameter name="SEC_HMC_CFG_ROW_CMD_SLOT" value="1" />
   <parameter name="PHY_RATE_ENUM" value="RATE_QUARTER" />
   <parameter name="MEM_DDRT_SPD_139_DB_REV" value="0" />
-  <parameter name="SEC_HMC_CFG_RD_AP_TO_VALID" value="14" />
+  <parameter name="SEC_HMC_CFG_RD_AP_TO_VALID" value="15" />
   <parameter name="PHY_LPDDR3_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_LPDDR3_DQS_WIDTH" value="1" />
   <parameter name="PRI_HMC_CFG_CTRL_REORDER_RDATA" value="enable" />
@@ -3604,7 +3614,7 @@
   <parameter name="CTRL_DDR3_ECC_READDATAERROR_EN" value="true" />
   <parameter name="PRI_HMC_CFG_CMD_FIFO_RESERVE_EN" value="enable" />
   <parameter name="MEM_DDR4_W_DERIVED_BODT0" value="" />
-  <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="MEM_DDR4_W_DERIVED_BODT1" value="" />
   <parameter name="CTRL_DDR4_STARVE_LIMIT" value="10" />
   <parameter name="MEM_DDRT_TTL_CHIP_ID_WIDTH" value="2" />
@@ -3617,7 +3627,7 @@
   <parameter name="DIAG_QDR4_USER_SIM_MEMORY_PRELOAD" value="false" />
   <parameter name="CTRL_DDR4_ECC_AUTO_CORRECTION_EN" value="false" />
   <parameter name="PRI_HMC_CFG_WR_TO_WR_DIFF_BG" value="2" />
-  <parameter name="MEM_DDR4_TDQSQ_UI" value="0.16" />
+  <parameter name="MEM_DDR4_TDQSQ_UI" value="0.18" />
   <parameter name="EX_DESIGN_GUI_DDR4_GEN_BSI" value="false" />
   <parameter name="MEM_DDRT_DEFAULT_VREFOUT" value="true" />
   <parameter name="DIAG_DDR3_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
@@ -3638,8 +3648,8 @@
   <parameter name="MEM_DDRT_READ_DBI" value="false" />
   <parameter name="MEM_DDR4_CKE_PER_DIMM" value="1" />
   <parameter name="PHY_QDR4_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
-  <parameter name="PHY_MEM_CLK_FREQ_MHZ" value="1200.0" />
-  <parameter name="PRI_HMC_CFG_WR_TO_RD" value="17" />
+  <parameter name="PHY_MEM_CLK_FREQ_MHZ" value="1333.2" />
+  <parameter name="PRI_HMC_CFG_WR_TO_RD" value="20" />
   <parameter name="MEM_DDR3_TDQSCK_DERV_PS" value="2" />
   <parameter name="DIAG_LPDDR3_TG2_TEST_DURATION" value="SHORT" />
   <parameter name="CTRL_DDR3_USER_REFRESH_EN" value="false" />
@@ -3660,11 +3670,11 @@
   <parameter name="PHY_DDRT_STARTING_VREFIN" value="70.0" />
   <parameter name="MEM_LPDDR3_TMRR_CK_CYC" value="4" />
   <parameter name="BOARD_DDRT_WCLK_ISI_NS" value="0.0" />
-  <parameter name="MEM_DDR4_TRAS_CYC" value="39" />
+  <parameter name="MEM_DDR4_TRAS_CYC" value="43" />
   <parameter name="PHY_RLD2_RZQ_IO_STD_ENUM" value="unset" />
   <parameter name="MEM_DDRT_CAL_MODE" value="0" />
   <parameter name="DIAG_LPDDR3_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
-  <parameter name="SEC_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_15" />
+  <parameter name="SEC_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_17" />
   <parameter name="BOARD_DDR4_PKG_BRD_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="MEM_RLD3_TDH_DC_MV" value="100" />
   <parameter name="PORT_AFI_RM_WIDTH" value="1" />
@@ -3675,7 +3685,7 @@
   <parameter name="BOARD_DDR3_USER_WDATA_ISI_NS" value="0.0" />
   <parameter name="SEC_HMC_MEM_IF_TXPDLL" value="0" />
   <parameter name="DIAG_DDR3_ENABLE_DEFAULT_MODE" value="false" />
-  <parameter name="PRI_HMC_CFG_WR_TO_WR" value="3" />
+  <parameter name="PRI_HMC_CFG_WR_TO_WR" value="4" />
   <parameter name="DIAG_QDR2_AC_PARITY_ERR" value="false" />
   <parameter name="DIAG_FAST_SIM_OVERRIDE" value="FAST_SIM_OVERRIDE_DEFAULT" />
   <parameter name="CTRL_DDRT_PARITY_CMD_EN" value="false" />
@@ -3718,7 +3728,7 @@
   <parameter name="PRI_HMC_CFG_RFSH_WARN_THRESHOLD" value="0" />
   <parameter name="MEM_DDR4_BANK_ADDR_WIDTH" value="2" />
   <parameter name="PRI_HMC_CFG_ROW_CMD_SLOT" value="1" />
-  <parameter name="MEM_DDR4_TINIT_CK" value="600000" />
+  <parameter name="MEM_DDR4_TINIT_CK" value="666600" />
   <parameter name="PLL_NUM_OF_EXTRA_CLKS" value="0" />
   <parameter name="MEM_DDR3_TRFC_NS" value="160.0" />
   <parameter name="PORT_MEM_DINVA_PINLOC_0" value="0" />
@@ -3808,7 +3818,7 @@
   <parameter name="PORT_MEM_DQ_PINLOC_42" value="0" />
   <parameter name="PORT_MEM_DQ_PINLOC_43" value="0" />
   <parameter name="SEC_HMC_CFG_POST_REFRESH_UPPER_LIMIT" value="2" />
-  <parameter name="SEC_HMC_CFG_RD_TO_RD" value="3" />
+  <parameter name="SEC_HMC_CFG_RD_TO_RD" value="4" />
   <parameter name="PORT_AFI_WDATA_VALID_WIDTH" value="1" />
   <parameter name="PORT_MEM_K_PINLOC_5" value="0" />
   <parameter name="PORT_MEM_K_PINLOC_4" value="0" />
@@ -3829,7 +3839,7 @@
   <parameter name="BOARD_DDR4_MAX_CK_DELAY_NS" value="0.6" />
   <parameter name="PORT_MEM_Q_PINLOC_3" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_2" value="0" />
-  <parameter name="PRI_HMC_CFG_DQSTRK_TO_VALID_LAST" value="26" />
+  <parameter name="PRI_HMC_CFG_DQSTRK_TO_VALID_LAST" value="28" />
   <parameter name="PORT_MEM_Q_PINLOC_5" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_4" value="0" />
   <parameter name="BOARD_QDR4_RDATA_ISI_NS" value="0.0" />
@@ -3885,7 +3895,7 @@
   <parameter name="BOARD_LPDDR3_SKEW_WITHIN_AC_NS" value="0.0" />
   <parameter name="PORT_MEM_REF_N_PINLOC_0" value="0" />
   <parameter name="PORT_MEM_DQ_PINLOC_39" value="0" />
-  <parameter name="BOARD_DDR4_WCLK_ISI_NS" value="0.06" />
+  <parameter name="BOARD_DDR4_WCLK_ISI_NS" value="0.038" />
   <parameter name="DIAG_DDR4_AC_PARITY_ERR" value="false" />
   <parameter name="PRI_HMC_CFG_DBC1_REORDER_RDATA" value="enable" />
   <parameter name="PRI_HMC_CFG_WR_TO_WR_DIFF_CHIP" value="3" />
@@ -3920,11 +3930,11 @@
   <parameter name="PHY_DDR4_DATA_OUT_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="PORT_MEM_REF_N_WIDTH" value="1" />
   <parameter name="PHY_QDR4_AUTO_STARTING_VREFIN_EN" value="true" />
-  <parameter name="SEC_HMC_CFG_SB_DDR4_MR3" value="197120" />
+  <parameter name="SEC_HMC_CFG_SB_DDR4_MR3" value="197632" />
   <parameter name="EX_DESIGN_GUI_PREV_PRESET" value="TARGET_DEV_KIT_NONE" />
   <parameter name="MEM_LPDDR3_W_ODT2_4X4" value="off,off,off,off" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_AUTOGEN_WCNT" value="129" />
-  <parameter name="PHY_DDR4_USER_AC_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="SEC_HMC_CFG_SB_DDR4_MR5" value="5216" />
   <parameter name="SEC_HMC_CFG_SB_DDR4_MR4" value="264192" />
   <parameter name="MEM_DDRT_TTL_NUM_OF_PHYSICAL_RANKS" value="1" />
@@ -3945,7 +3955,7 @@
   <parameter name="DIAG_DDRT_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="PORT_CTRL_SELF_REFRESH_REQ_WIDTH" value="4" />
   <parameter name="CTRL_RLD2_AVL_PROTOCOL_ENUM" value="CTRL_AVL_PROTOCOL_MM" />
-  <parameter name="MEM_DDR4_TRCD_CYC" value="18" />
+  <parameter name="MEM_DDR4_TRCD_CYC" value="19" />
   <parameter name="PHY_RLD3_USER_STARTING_VREFIN" value="70.0" />
   <parameter name="PRI_HMC_CFG_RD_TO_WR_DIFF_BG" value="10" />
   <parameter name="PORT_CTRL_STROBE_OE_WIDTH" value="1" />
@@ -3985,7 +3995,7 @@
   <parameter name="LANE_P2C_UFI_MODE" value="pin_ufi_use_in_direct_out_direct" />
   <parameter name="BOARD_DDRT_USER_WDATA_SLEW_RATE" value="2.0" />
   <parameter name="PRI_HMC_CHIP_ID" value="273" />
-  <parameter name="MEM_DDR4_TRCD_NS" value="15.0" />
+  <parameter name="MEM_DDR4_TRCD_NS" value="14.25" />
   <parameter name="MEM_DDR3_DQ_WIDTH" value="72" />
   <parameter name="MEM_LPDDR3_TWL_CYC" value="6" />
   <parameter name="BOARD_LPDDR3_TDS_DERATING_PS" value="0" />
@@ -3997,7 +4007,7 @@
      value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
   <parameter name="MEM_LPDDR3_DM_EN" value="true" />
   <parameter name="PORT_MEM_QKB_N_PINLOC_AUTOGEN_WCNT" value="6" />
-  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="300.0" />
+  <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ" value="33.33" />
   <parameter name="PHY_RLD3_USER_AC_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_QDR2_THA_NS" value="0.18" />
   <parameter name="DIAG_DDR3_SIM_VERBOSE" value="true" />
@@ -4013,7 +4023,7 @@
   <parameter name="EMIF_5_REF_CLK_SHARING" value="EXPORTED" />
   <parameter name="MEM_DDR3_CKE_WIDTH" value="1" />
   <parameter name="EX_DESIGN_GUI_QDR2_GEN_BSI" value="false" />
-  <parameter name="PLL_REF_CLK_FREQ_PS_STR" value="3336 ps" />
+  <parameter name="PLL_REF_CLK_FREQ_PS_STR" value="30000 ps" />
   <parameter name="PHY_DDRT_AC_SLEW_RATE_ENUM" value="unset" />
   <parameter name="BOARD_QDR4_DK_TO_CK_SKEW_NS" value="-0.02" />
   <parameter name="MEM_DDR4_CTRL_CFG_WRITE_ODT_RANK" value="0" />
@@ -4111,7 +4121,7 @@
   <parameter name="MEM_DDR4_TWLS_CYC" value="0.13" />
   <parameter name="PORT_MEM_QKA_PINLOC_0" value="0" />
   <parameter name="PORT_MEM_QKA_PINLOC_1" value="0" />
-  <parameter name="BOARD_DDR4_AC_ISI_NS" value="0.17" />
+  <parameter name="BOARD_DDR4_AC_ISI_NS" value="0.15" />
   <parameter name="PORT_MEM_QKA_PINLOC_2" value="0" />
   <parameter name="PORT_MEM_QKA_PINLOC_3" value="0" />
   <parameter name="PORT_CTRL_MMR_SLAVE_BCOUNT_WIDTH" value="2" />
@@ -4130,7 +4140,7 @@
   <parameter name="DIAG_USE_BOARD_DELAY_MODEL" value="false" />
   <parameter name="DIAG_LPDDR3_EFFICIENCY_MONITOR" value="EFFMON_MODE_DISABLED" />
   <parameter name="CTRL_DDR3_AUTO_POWER_DOWN_EN" value="false" />
-  <parameter name="PLL_CP_SETTING" value="pll_cp_setting7" />
+  <parameter name="PLL_CP_SETTING" value="pll_cp_setting12" />
   <parameter name="MEM_QDR4_TQH_CYC" value="0.4" />
   <parameter name="MEM_RLD2_REFRESH_INTERVAL_US" value="0.24" />
   <parameter name="PRI_HMC_CFG_READ_ODT_CHIP" value="0" />
@@ -4142,14 +4152,14 @@
   <parameter
      name="DIAG_QDR4_EXPORT_TG_CFG_AVALON_SLAVE"
      value="TG_CFG_AMM_EXPORT_MODE_JTAG" />
-  <parameter name="MEM_DDR4_MR6" value="395279" />
+  <parameter name="MEM_DDR4_MR6" value="396303" />
   <parameter name="MEM_DDR4_MR1" value="65537" />
   <parameter name="PLL_C_CNT_OUT_EN_5" value="false" />
-  <parameter name="MEM_DDR4_MR0" value="2112" />
+  <parameter name="MEM_DDR4_MR0" value="2640" />
   <parameter name="PLL_C_CNT_OUT_EN_4" value="true" />
-  <parameter name="MEM_DDR4_MR3" value="197120" />
+  <parameter name="MEM_DDR4_MR3" value="197632" />
   <parameter name="PLL_C_CNT_OUT_EN_7" value="false" />
-  <parameter name="MEM_DDR4_MR2" value="131096" />
+  <parameter name="MEM_DDR4_MR2" value="131120" />
   <parameter name="PLL_C_CNT_OUT_EN_6" value="false" />
   <parameter name="CTRL_DDR4_SELF_REFRESH_EN" value="false" />
   <parameter name="DIAG_DDR4_EXPORT_SEQ_AVALON_MASTER" value="false" />
@@ -4241,7 +4251,7 @@
   <parameter name="PORT_MEM_DKA_N_PINLOC_AUTOGEN_WCNT" value="6" />
   <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_AC_DESKEWED" value="false" />
   <parameter name="SEC_HMC_CFG_RD_TO_RD_DIFF_CHIP" value="4" />
-  <parameter name="SEC_HMC_CFG_ACT_TO_ACT_DIFF_BANK" value="3" />
+  <parameter name="SEC_HMC_CFG_ACT_TO_ACT_DIFF_BANK" value="4" />
   <parameter name="MEM_DDRT_MIRROR_ADDRESSING_EN" value="true" />
   <parameter name="PORT_AFI_REF_N_WIDTH" value="1" />
   <parameter name="MEM_DDR3_DQ_PER_DQS" value="8" />
@@ -4261,7 +4271,7 @@
   <parameter name="BOARD_QDR4_USER_RDATA_SLEW_RATE" value="2.5" />
   <parameter name="PORT_CLKS_SHARING_SLAVE_IN_WIDTH" value="32" />
   <parameter name="PORT_MEM_PAR_PINLOC_0" value="60417" />
-  <parameter name="PLL_VCO_FREQ_MHZ_INT" value="1200" />
+  <parameter name="PLL_VCO_FREQ_MHZ_INT" value="1333" />
   <parameter name="PORT_MEM_PAR_PINLOC_1" value="0" />
   <parameter name="BOARD_QDR4_SKEW_BETWEEN_DIMMS_NS" value="0.05" />
   <parameter name="PHY_LPDDR3_USER_DATA_IN_MODE_ENUM" value="unset" />
@@ -4295,7 +4305,7 @@
   <parameter name="NUM_IPS_SAVED" value="0" />
   <parameter name="DIAG_EXPOSE_EARLY_READY" value="false" />
   <parameter name="DIAG_QDR2_USE_SIM_MEMORY_VALIDATION_TG" value="false" />
-  <parameter name="PLL_MEM_CLK_FREQ_PS" value="834" />
+  <parameter name="PLL_MEM_CLK_FREQ_PS" value="750" />
   <parameter name="PRI_HMC_TEMP_RD_TO_RD_DIFF_BG" value="0" />
   <parameter name="PHY_DDR4_CK_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_OFF" />
   <parameter name="MEM_DDRT_TTL_BANK_ADDR_WIDTH" value="2" />
@@ -4315,7 +4325,7 @@
   <parameter name="MEM_QDR4_TQKQ_MAX_PS" value="75" />
   <parameter name="PORT_MEM_DQB_WIDTH" value="1" />
   <parameter name="PHY_LPDDR3_USER_DATA_IO_STD_ENUM" value="unset" />
-  <parameter name="MEM_DDR4_TWR_CYC" value="18" />
+  <parameter name="MEM_DDR4_TWR_CYC" value="20" />
   <parameter name="MEM_DDRT_DQS_WIDTH" value="8" />
   <parameter name="DIAG_LPDDR3_ABSTRACT_PHY" value="false" />
   <parameter name="SEC_HMC_MEM_IF_TWTR_S_CRC_DM" value="0" />
@@ -4332,12 +4342,12 @@
   <parameter name="PORT_MEM_DQB_PINLOC_15" value="0" />
   <parameter name="SEC_RDATA_LANE_INDEX" value="3" />
   <parameter name="PORT_MEM_DQB_PINLOC_14" value="0" />
-  <parameter name="MEM_DDR4_VDIVW_TOTAL" value="136" />
+  <parameter name="MEM_DDR4_VDIVW_TOTAL" value="120" />
   <parameter name="PORT_MEM_DQB_PINLOC_13" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_12" value="0" />
   <parameter name="MEM_DDR3_RM_WIDTH" value="0" />
   <parameter name="MEM_DDR4_TDSH_CYC" value="0.18" />
-  <parameter name="MEM_DDR4_TFAW_CYC" value="26" />
+  <parameter name="MEM_DDR4_TFAW_CYC" value="28" />
   <parameter name="PORT_MEM_DQB_PINLOC_11" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_10" value="0" />
   <parameter name="PORT_MEM_WPS_N_PINLOC_AUTOGEN_WCNT" value="1" />
@@ -4348,7 +4358,7 @@
   <parameter name="PORT_MEM_DQB_PINLOC_18" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_17" value="0" />
   <parameter name="DIAG_DB_RESET_AUTO_RELEASE" value="avl_release" />
-  <parameter name="PRI_HMC_CFG_RD_ODT_ON" value="5" />
+  <parameter name="PRI_HMC_CFG_RD_ODT_ON" value="3" />
   <parameter name="MEM_DDRT_RTT_NOM_ENUM" value="DDRT_RTT_NOM_RZQ_4" />
   <parameter name="BOARD_QDR4_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="PORT_CTRL_ECC_WB_POINTER_WIDTH" value="12" />
@@ -4365,7 +4375,7 @@
   <parameter name="PORT_MEM_DQB_PINLOC_41" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_40" value="0" />
   <parameter name="MEM_DDRT_R_ODT0_2X2" value="off,off" />
-  <parameter name="PRI_HMC_CFG_RD_TO_RD" value="3" />
+  <parameter name="PRI_HMC_CFG_RD_TO_RD" value="4" />
   <parameter name="PORT_MEM_DQB_PINLOC_38" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_37" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_36" value="0" />
@@ -4376,7 +4386,7 @@
   <parameter name="PORT_MEM_DQB_PINLOC_32" value="0" />
   <parameter name="PORT_MEM_DQB_PINLOC_31" value="0" />
   <parameter name="CTRL_DDRT_REORDER_EN" value="true" />
-  <parameter name="PRI_HMC_CFG_4_ACT_TO_ACT" value="12" />
+  <parameter name="PRI_HMC_CFG_4_ACT_TO_ACT" value="13" />
   <parameter name="PRI_HMC_MEM_IF_TRTP" value="0" />
   <parameter name="CTRL_MMR_EN" value="false" />
   <parameter name="PORT_MEM_DQB_PINLOC_39" value="0" />
@@ -4423,7 +4433,7 @@
   <parameter
      name="EX_DESIGN_GUI_LPDDR3_SEL_DESIGN"
      value="AVAIL_EX_DESIGNS_GEN_DESIGN" />
-  <parameter name="PRI_HMC_CFG_TCL" value="18" />
+  <parameter name="PRI_HMC_CFG_TCL" value="22" />
   <parameter name="PLL_C_CNT_PH_MUX_PRST_3" value="0" />
   <parameter name="PLL_C_CNT_PH_MUX_PRST_6" value="0" />
   <parameter name="PLL_C_CNT_PH_MUX_PRST_5" value="0" />
@@ -4433,7 +4443,7 @@
   <parameter name="MEM_DDRT_SELF_RFSH_ABORT" value="false" />
   <parameter name="BOARD_DDR3_SKEW_WITHIN_AC_NS" value="0.0" />
   <parameter name="PHY_RLD2_DATA_OUT_SLEW_RATE_ENUM" value="unset" />
-  <parameter name="SEC_HMC_CFG_ARF_PERIOD" value="4681" />
+  <parameter name="SEC_HMC_CFG_ARF_PERIOD" value="2601" />
   <parameter name="PHY_RZQ" value="240" />
   <parameter name="MEM_DDRT_DISCRETE_CS_WIDTH" value="1" />
   <parameter name="PHY_QDR2_USER_DLL_CORE_UPDN_EN" value="true" />
@@ -4497,7 +4507,7 @@
      name="MEM_DDR4_INTEL_DEFAULT_DB_RTT_WR_ENUM_DISP"
      value="RZQ/3 (80 Ohm)" />
   <parameter name="MEM_DDR4_SPD_135_RCD_REV" value="0" />
-  <parameter name="MEM_DDR4_TIS_AC_MV" value="100" />
+  <parameter name="MEM_DDR4_TIS_AC_MV" value="90" />
   <parameter name="MEM_QDR4_TCSH_PS" value="170" />
   <parameter name="MEM_DDR4_SPD_143_DRAM_VREFDQ_R3" value="29" />
   <parameter name="PORT_MEM_CAS_N_PINLOC_0" value="0" />
@@ -4535,7 +4545,7 @@
   <parameter name="MEM_DDR4_ODT_IN_POWERDOWN" value="true" />
   <parameter
      name="MEM_DDR4_ALERT_N_PLACEMENT_ENUM"
-     value="DDR4_ALERT_N_PLACEMENT_AUTO" />
+     value="DDR4_ALERT_N_PLACEMENT_FM_LANE2" />
   <parameter name="MEM_DDR3_DISCRETE_CS_WIDTH" value="1" />
   <parameter name="BOARD_DDR3_DQS_TO_CK_SKEW_NS" value="0.02" />
   <parameter name="PORT_MEM_CK_N_WIDTH" value="1" />
@@ -4547,9 +4557,9 @@
   <parameter
      name="MEM_DDR4_INTEL_DEFAULT_RTT_PARK_ENUM_DISP"
      value="RZQ/4 (60 Ohm)" />
-  <parameter name="PLL_REF_CLK_FREQ_PS" value="3336" />
+  <parameter name="PLL_REF_CLK_FREQ_PS" value="30000" />
   <parameter name="BOARD_DDR3_USE_DEFAULT_SLEW_RATES" value="true" />
-  <parameter name="PRI_HMC_CFG_WR_TO_PCH" value="18" />
+  <parameter name="PRI_HMC_CFG_WR_TO_PCH" value="22" />
   <parameter name="PHY_QDR2_USER_PING_PONG_EN" value="false" />
   <parameter name="MEM_DDRT_TRP_NS" value="15.0" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_FREQ_MHZ_GUI_5" value="0.0" />
@@ -4746,7 +4756,7 @@
   <parameter name="MEM_DDRT_W_DERIVED_ODT0" value="," />
   <parameter name="MEM_DDRT_W_DERIVED_ODT1" value="," />
   <parameter name="PHY_QDR2_AC_MODE_ENUM" value="unset" />
-  <parameter name="SEC_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC" value="15" />
+  <parameter name="SEC_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC" value="16" />
   <parameter name="BOARD_DDR3_WDATA_ISI_NS" value="0.0" />
   <parameter name="BOARD_DDR4_USER_AC_SLEW_RATE" value="2.0" />
   <parameter name="PINS_DATA_IN_MODE_35" value="0" />
@@ -4814,8 +4824,8 @@
   <parameter name="MEM_DDR4_DLL_EN" value="true" />
   <parameter name="MEM_QDR4_QK_WIDTH" value="4" />
   <parameter name="PHY_RLD3_USER_PING_PONG_EN" value="false" />
-  <parameter name="MEM_DDR4_TDIVW_TOTAL_UI" value="0.2" />
-  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="true" />
+  <parameter name="MEM_DDR4_TDIVW_TOTAL_UI" value="0.22" />
+  <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ" value="false" />
   <parameter name="BOARD_QDR2_RCLK_ISI_NS" value="0.0" />
   <parameter name="BOARD_QDR4_USER_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="PRI_HMC_MEM_IF_TRRD" value="0" />
@@ -4892,7 +4902,7 @@
   <parameter
      name="CTRL_RLD3_ADDR_ORDER_ENUM"
      value="RLD3_CTRL_ADDR_ORDER_CS_R_B_C" />
-  <parameter name="MEM_READ_LATENCY" value="18.0" />
+  <parameter name="MEM_READ_LATENCY" value="22.0" />
   <parameter name="CTRL_LPDDR3_RD_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter name="PHY_DDR3_USER_CK_SLEW_RATE_ENUM" value="unset" />
   <parameter name="PHY_LPDDR3_USER_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
@@ -4932,7 +4942,7 @@
   <parameter name="PINS_C2L_DRIVEN_6" value="0" />
   <parameter name="PINS_C2L_DRIVEN_7" value="0" />
   <parameter name="DQSB_LGC_MODE" value="dqs_constant_b" />
-  <parameter name="PLL_SIM_PHYCLK_0_FREQ_PS" value="1680" />
+  <parameter name="PLL_SIM_PHYCLK_0_FREQ_PS" value="1504" />
   <parameter name="MEM_DDR4_MPR_READ_FORMAT" value="DDR4_MPR_READ_FORMAT_SERIAL" />
   <parameter name="PHY_QDR4_IO_VOLTAGE" value="1.2" />
   <parameter name="MEM_DDR4_VREFDQ_TRAINING_VALUE" value="70.0" />
@@ -4952,7 +4962,7 @@
   <parameter name="MEM_QDR4_TCKQK_MAX_PS" value="225" />
   <parameter
      name="SEQ_PT_SIM_CONTENT"
-     value="00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f" />
+     value="00024c400000000000000001000a2be801121608400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a50000100010002003000030400000408000005146000060c0f" />
   <parameter name="PORT_MEM_RM_PINLOC_4" value="0" />
   <parameter name="PORT_MEM_DQS_PINLOC_0" value="16781320" />
   <parameter name="PORT_AFI_CS_N_WIDTH" value="1" />
@@ -4962,7 +4972,7 @@
   <parameter name="PORT_MEM_DQS_PINLOC_1" value="92315676" />
   <parameter name="MEM_LPDDR3_W_ODT3_4X4" value="off,off,off,off" />
   <parameter name="MEM_DDRT_TRFC_CYC" value="171" />
-  <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ" value="1200.0" />
+  <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ" value="1333.2" />
   <parameter name="MEM_DDRT_TWR_CYC" value="18" />
   <parameter name="MEM_DDR4_COL_ADDR_WIDTH" value="10" />
   <parameter name="DIAG_QDR2_EFFICIENCY_MONITOR" value="EFFMON_MODE_DISABLED" />
@@ -4979,7 +4989,7 @@
   <parameter name="BOARD_DDR4_MAX_DQS_DELAY_NS" value="0.6" />
   <parameter name="BOARD_RLD3_SKEW_BETWEEN_DK_NS" value="0.02" />
   <parameter name="BOARD_DDR3_AC_TO_CK_SKEW_NS" value="0.0" />
-  <parameter name="SEC_HMC_CFG_ACT_TO_ACT" value="29" />
+  <parameter name="SEC_HMC_CFG_ACT_TO_ACT" value="31" />
   <parameter name="PORT_CTRL_MMR_SLAVE_RDATA_WIDTH" value="32" />
   <parameter name="PHY_HMC_CLK_RATIO" value="2" />
   <parameter name="BOARD_LPDDR3_RDATA_ISI_NS" value="0.0" />
@@ -5022,18 +5032,18 @@
   <parameter name="PHY_RLD3_USER_CK_MODE_ENUM" value="unset" />
   <parameter name="DIAG_LPDDR3_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
   <parameter name="DIAG_DDR3_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
-  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_UDIMM" />
+  <parameter name="MEM_DDR4_FORMAT_ENUM" value="MEM_FORMAT_DISCRETE" />
   <parameter name="PHY_DDR3_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="PRI_HMC_CFG_SRF_ENTRY_EXIT_BLOCK" value="0" />
   <parameter name="MEM_DDR3_TFAW_CYC" value="27" />
   <parameter name="PHY_RLD3_USER_CK_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="PRI_AC_TILE_INDEX" value="1" />
-  <parameter name="PLL_VCO_FREQ_MHZ_STR" value="1200 MHz" />
+  <parameter name="PLL_VCO_FREQ_MHZ_STR" value="1333 MHz" />
   <parameter name="DIAG_RLD3_TG2_TEST_DURATION" value="SHORT" />
   <parameter name="PRI_HMC_CFG_OPEN_PAGE_EN" value="disable" />
   <parameter name="CTRL_DDR3_USER_PRIORITY_EN" value="false" />
   <parameter name="MEM_DDR4_R_DERIVED_BODTN" value="" />
-  <parameter name="MEM_DDR4_TQSH_CYC" value="0.38" />
+  <parameter name="MEM_DDR4_TQSH_CYC" value="0.4" />
   <parameter name="PORT_CTRL_AMM_WDATA_WIDTH" value="512" />
   <parameter name="PHY_DDR3_HPS_ENABLE_EARLY_RELEASE" value="false" />
   <parameter name="MEM_DDRT_WRITE_DBI" value="false" />
@@ -5056,7 +5066,7 @@
   <parameter name="PORT_MEM_DM_PINLOC_6" value="0" />
   <parameter name="PORT_MEM_DM_PINLOC_9" value="0" />
   <parameter name="PORT_MEM_DM_PINLOC_8" value="0" />
-  <parameter name="PLL_M_CNT_LOW" value="2" />
+  <parameter name="PLL_M_CNT_LOW" value="20" />
   <parameter name="PHY_QDR2_CK_SLEW_RATE_ENUM" value="unset" />
   <parameter name="BOARD_DDR4_BRD_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="PHY_QDR2_DEFAULT_IO" value="true" />
@@ -5098,12 +5108,12 @@
   <parameter name="MEM_LPDDR3_R_ODT0_2X2" value="off,off" />
   <parameter name="MEM_DDRT_TRP_CYC" value="14" />
   <parameter name="PORT_AFI_BG_WIDTH" value="1" />
-  <parameter name="MEM_DDR4_SPEEDBIN_ENUM" value="DDR4_SPEEDBIN_2400" />
+  <parameter name="MEM_DDR4_SPEEDBIN_ENUM" value="DDR4_SPEEDBIN_2666" />
   <parameter name="CTRL_LPDDR3_SELF_REFRESH_EN" value="false" />
   <parameter name="CTRL_DDRT_ECC_STATUS_EN" value="true" />
-  <parameter name="PLL_REF_CLK_FREQ_MHZ_STR" value="300.0 MHz" />
+  <parameter name="PLL_REF_CLK_FREQ_MHZ_STR" value="33.33 MHz" />
   <parameter name="BOARD_RLD3_SKEW_WITHIN_AC_NS" value="0.0" />
-  <parameter name="SEC_HMC_CFG_RD_ODT_ON" value="5" />
+  <parameter name="SEC_HMC_CFG_RD_ODT_ON" value="3" />
   <parameter name="PORT_MEM_D_PINLOC_0" value="0" />
   <parameter name="PORT_MEM_DOFF_N_PINLOC_AUTOGEN_WCNT" value="1" />
   <parameter name="DIAG_EXPORT_SEQ_AVALON_MASTER" value="false" />
@@ -5206,11 +5216,11 @@
   <parameter name="SEC_HMC_CFG_DBC3_SLOT_OFFSET" value="2" />
   <parameter name="PORT_MEM_Q_PINLOC_AUTOGEN_WCNT" value="49" />
   <parameter name="HMC_READY_LATENCY" value="2" />
-  <parameter name="PRI_HMC_CFG_PCH_ALL_TO_VALID" value="9" />
+  <parameter name="PRI_HMC_CFG_PCH_ALL_TO_VALID" value="10" />
   <parameter name="PHY_RLD2_PING_PONG_EN" value="false" />
   <parameter name="SEC_HMC_CFG_COL_TO_DIFF_COL_OFFSET" value="0" />
   <parameter name="PHY_QDR2_USER_CK_SLEW_RATE_ENUM" value="unset" />
-  <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_CHIP" value="13" />
+  <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_CHIP" value="17" />
   <parameter name="PHY_RLD2_IO_VOLTAGE" value="1.8" />
   <parameter name="MEM_LPDDR3_TQSH_CYC" value="0.38" />
   <parameter name="MEM_DDRT_DQ_PER_DQS" value="4" />
@@ -5241,7 +5251,9 @@
   <parameter name="PHY_AC_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="PRI_HMC_CFG_SB_CG_DISABLE" value="disable" />
   <parameter name="PORT_MEM_LDA_N_WIDTH" value="1" />
-  <parameter name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
+  <parameter
+     name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM"
+     value="DEEMPHASIS_MODE_HIGH" />
   <parameter name="PRI_HMC_CFG_DBC1_SLOT_OFFSET" value="2" />
   <parameter name="PHY_QDR2_AC_SLEW_RATE_ENUM" value="unset" />
   <parameter name="MEM_DDRT_RCD_CKE_IBT_ENUM" value="DDRT_RCD_CKE_IBT_100" />
@@ -5335,7 +5347,7 @@
   <parameter name="PLL_C_CNT_FREQ_PS_STR_6" value="0 ps" />
   <parameter name="PLL_C_CNT_FREQ_PS_STR_7" value="0 ps" />
   <parameter name="PRI_WDATA_TILE_INDEX" value="1" />
-  <parameter name="PLL_C_CNT_FREQ_PS_STR_4" value="3336 ps" />
+  <parameter name="PLL_C_CNT_FREQ_PS_STR_4" value="3000 ps" />
   <parameter name="PLL_C_CNT_FREQ_PS_STR_5" value="0 ps" />
   <parameter name="PORT_MEM_BWS_N_PINLOC_0" value="0" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_DUTY_CYCLE_GUI_8" value="50.0" />
@@ -5358,12 +5370,12 @@
   <parameter name="BOARD_LPDDR3_PKG_BRD_SKEW_WITHIN_AC_NS" value="0.02" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_DUTY_CYCLE_GUI_2" value="50.0" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_DUTY_CYCLE_GUI_1" value="50.0" />
-  <parameter name="PLL_C_CNT_FREQ_PS_STR_2" value="3336 ps" />
+  <parameter name="PLL_C_CNT_FREQ_PS_STR_2" value="3000 ps" />
   <parameter name="PLL_EXTRA_CLK_DESIRED_DUTY_CYCLE_GUI_0" value="50.0" />
-  <parameter name="PLL_C_CNT_FREQ_PS_STR_3" value="1668 ps" />
+  <parameter name="PLL_C_CNT_FREQ_PS_STR_3" value="1500 ps" />
   <parameter name="DIAG_DDR3_EX_DESIGN_NUM_OF_SLAVES" value="1" />
-  <parameter name="PLL_C_CNT_FREQ_PS_STR_0" value="3336 ps" />
-  <parameter name="PLL_C_CNT_FREQ_PS_STR_1" value="1668 ps" />
+  <parameter name="PLL_C_CNT_FREQ_PS_STR_0" value="3000 ps" />
+  <parameter name="PLL_C_CNT_FREQ_PS_STR_1" value="1500 ps" />
   <parameter name="PORT_AFI_PAR_WIDTH" value="1" />
   <parameter name="PHY_RLD2_DEFAULT_IO" value="true" />
   <parameter name="PRI_HMC_MEM_IF_TWTR_S_CRC_DM" value="0" />
@@ -5387,11 +5399,11 @@
   <parameter name="DIAG_QDR2_ENABLE_USER_MODE" value="true" />
   <parameter name="PRI_HMC_CFG_POST_REFRESH_LOWER_LIMIT" value="0" />
   <parameter name="PRI_HMC_TEMP_WR_TO_WR_DIFF_BG" value="0" />
-  <parameter name="MEM_DDR4_TRFC_DLR_CYC" value="108" />
+  <parameter name="MEM_DDR4_TRFC_DLR_CYC" value="120" />
   <parameter name="PORT_MEM_DQA_WIDTH" value="1" />
   <parameter name="PHY_QDR2_USER_CK_MODE_ENUM" value="unset" />
   <parameter name="MEM_LPDDR3_TWR_NS" value="15.0" />
-  <parameter name="PHY_DDR4_USER_CK_MODE_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="BOARD_LPDDR3_USER_RDATA_ISI_NS" value="0.0" />
   <parameter name="MEM_QDR2_CQ_WIDTH" value="1" />
   <parameter name="PORT_MEM_WE_N_PINLOC_0" value="0" />
@@ -5439,7 +5451,7 @@
   <parameter name="MEM_DDR4_MIRROR_ADDRESSING_EN" value="true" />
   <parameter name="PRI_HMC_CFG_SIDEBAND_OFFSET" value="1" />
   <parameter name="PHY_QDR4_DATA_OUT_MODE_ENUM" value="unset" />
-  <parameter name="PLL_M_CNT_HIGH" value="2" />
+  <parameter name="PLL_M_CNT_HIGH" value="20" />
   <parameter name="PORT_MEM_QKB_PINLOC_5" value="0" />
   <parameter name="PORT_AFI_RRANK_WIDTH" value="1" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_7" value="50.0" />
@@ -5456,7 +5468,7 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_3" value="50.0" />
   <parameter name="PORT_MEM_DQS_N_PINLOC_11" value="0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_2" value="50.0" />
-  <parameter name="PRI_HMC_CFG_WR_AP_TO_VALID" value="27" />
+  <parameter name="PRI_HMC_CFG_WR_AP_TO_VALID" value="31" />
   <parameter name="PORT_MEM_DQS_N_PINLOC_12" value="0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_DUTY_CYCLE_1" value="50.0" />
   <parameter name="BOARD_QDR2_RDATA_SLEW_RATE" value="2.0" />
@@ -5467,7 +5479,7 @@
   <parameter name="DB_PINS_PROC_MODE_63" value="0" />
   <parameter name="DIAG_QDR2_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
   <parameter name="DIAG_QDR2_USER_SIM_MEMORY_PRELOAD" value="false" />
-  <parameter name="MEM_DDR4_ALERT_N_AC_LANE" value="0" />
+  <parameter name="MEM_DDR4_ALERT_N_AC_LANE" value="3" />
   <parameter name="PHY_QDR2_USER_DATA_IN_MODE_ENUM" value="unset" />
   <parameter name="PHY_RLD2_USER_CK_IO_STD_ENUM" value="unset" />
   <parameter name="DB_PINS_PROC_MODE_61" value="0" />
@@ -5496,7 +5508,7 @@
   <parameter name="DIAG_RLD3_CA_DESKEW_EN" value="true" />
   <parameter name="BOARD_DDR4_USER_RCLK_SLEW_RATE" value="8.0" />
   <parameter name="DIAG_DDRT_USER_USE_SIM_MEMORY_VALIDATION_TG" value="true" />
-  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="15" />
+  <parameter name="MEM_DDR4_ROW_ADDR_WIDTH" value="17" />
   <parameter name="EMIF_11_CONN_TO_CALIP" value="CALIP_0" />
   <parameter name="PRI_HMC_CID_ADDR_WIDTH" value="0" />
   <parameter name="EMIF_0_REF_CLK_SHARING" value="EXPORTED" />
@@ -5620,8 +5632,8 @@
   <parameter name="MEM_DDR4_READ_PREAMBLE_TRAINING" value="false" />
   <parameter name="BOARD_QDR4_RCLK_ISI_NS" value="0.0" />
   <parameter name="SEC_HMC_CFG_MPS_EXIT_CS_TO_CKE" value="5" />
-  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="300.0" />
-  <parameter name="PLL_SIM_PHYCLK_FB_FREQ_PS" value="3360" />
+  <parameter name="PHY_REF_CLK_FREQ_MHZ" value="33.33" />
+  <parameter name="PLL_SIM_PHYCLK_FB_FREQ_PS" value="3008" />
   <parameter name="PRI_HMC_CFG_CTRL_ENABLE_ECC" value="disable" />
   <parameter name="PHY_QDR2_CK_MODE_ENUM" value="unset" />
   <parameter name="PHY_RLD3_DEFAULT_REF_CLK_FREQ" value="true" />
@@ -5634,7 +5646,7 @@
   <parameter name="DIAG_LPDDR3_SIM_VERBOSE" value="true" />
   <parameter name="BOARD_RLD3_WCLK_SLEW_RATE" value="4.0" />
   <parameter name="BOARD_DDR3_AC_SLEW_RATE" value="2.0" />
-  <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_OFF" />
   <parameter name="PORT_MEM_QKB_WIDTH" value="1" />
   <parameter name="PHY_RLD2_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
   <parameter name="CTRL_DDR3_ECC_STATUS_EN" value="false" />
@@ -5661,7 +5673,7 @@
   <parameter name="SEC_HMC_MEM_IF_TPL" value="0" />
   <parameter name="BOARD_QDR2_IS_SKEW_WITHIN_AC_DESKEWED" value="true" />
   <parameter name="SEC_HMC_CFG_RD_ODT_PERIOD" value="7" />
-  <parameter name="SEC_HMC_CFG_WR_TO_PCH" value="18" />
+  <parameter name="SEC_HMC_CFG_WR_TO_PCH" value="22" />
   <parameter name="BOARD_RLD3_USER_RDATA_SLEW_RATE" value="3.5" />
   <parameter name="PLL_EXTRA_CLK_PHASE_SHIFT_UNIT_GUI_8" value="ps" />
   <parameter name="PLL_EXTRA_CLK_PHASE_SHIFT_UNIT_GUI_7" value="ps" />
@@ -5684,7 +5696,7 @@
   <parameter name="EX_DESIGN_GUI_DDR4_GEN_SYNTH" value="true" />
   <parameter name="BOARD_DDR3_MAX_CK_DELAY_NS" value="0.6" />
   <parameter name="CTRL_REORDER_EN" value="true" />
-  <parameter name="BOARD_DDR4_RDATA_ISI_NS" value="0.12" />
+  <parameter name="BOARD_DDR4_RDATA_ISI_NS" value="0.075" />
   <parameter name="PRI_HMC_CFG_MPR_TO_VALID" value="16" />
   <parameter name="PORT_MEM_DINVB_WIDTH" value="1" />
   <parameter name="CTRL_DDR3_WR_TO_WR_DIFF_CHIP_DELTA_CYCS" value="0" />
@@ -5731,11 +5743,11 @@
   <parameter name="SEC_HMC_TEMP_WR_TO_WR_DIFF_BG" value="0" />
   <parameter name="MEM_QDR4_DINV_WIDTH" value="4" />
   <parameter name="SEC_HMC_MEM_IF_CS_PER_DIMM" value="0" />
-  <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM" value="IO_STD_CMOS_12" />
   <parameter name="MEM_LPDDR3_NUM_OF_LOGICAL_RANKS" value="1" />
   <parameter name="MEM_DDRT_DM_EN" value="false" />
   <parameter name="DIAG_ADD_READY_PIPELINE" value="true" />
-  <parameter name="PRI_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_15" />
+  <parameter name="PRI_HMC_CFG_ROW_ADDR_WIDTH" value="row_width_17" />
   <parameter name="PRI_HMC_CFG_DBC0_ENABLE_ECC" value="disable" />
   <parameter name="PHY_CONFIG_ENUM" value="CONFIG_PHY_AND_HARD_CTRL" />
   <parameter name="SEC_HMC_MEM_IF_TWR" value="0" />
@@ -5757,7 +5769,7 @@
   <parameter name="PORT_MEM_QKA_N_PINLOC_1" value="0" />
   <parameter name="PORT_MEM_QKA_N_PINLOC_0" value="0" />
   <parameter name="MEM_DDRT_TDSH_CYC" value="0.18" />
-  <parameter name="DIAG_ABSTRACT_PHY_RLAT" value="18" />
+  <parameter name="DIAG_ABSTRACT_PHY_RLAT" value="20" />
   <parameter name="PRI_HMC_CFG_PHY_DELAY_MISMATCH" value="0" />
   <parameter name="SHORT_QSYS_INTERFACE_NAMES" value="true" />
   <parameter name="PLL_M_CNT_BYPASS_EN" value="false" />
@@ -5766,26 +5778,26 @@
   <parameter name="PHY_LPDDR3_CK_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="MEM_LPDDR3_CK_WIDTH" value="1" />
   <parameter name="MEM_DDRT_LRDIMM_ODT_LESS_BS_PARK_OHM" value="240" />
-  <parameter name="PRI_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC" value="15" />
+  <parameter name="PRI_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC" value="16" />
   <parameter name="PORT_MEM_QKA_N_PINLOC_5" value="0" />
   <parameter name="PORT_MEM_QKA_N_PINLOC_4" value="0" />
   <parameter name="PORT_MEM_QKA_N_PINLOC_3" value="0" />
   <parameter name="DIAG_RLD3_SIM_CAL_MODE_ENUM" value="SIM_CAL_MODE_SKIP" />
   <parameter name="CTRL_DDR4_ECC_READDATAERROR_EN" value="false" />
   <parameter name="MEM_DDR4_W_ODTN_2X2" value="Rank 0,Rank 1" />
-  <parameter name="MEM_DDR4_TREFI_US" value="7.8" />
+  <parameter name="MEM_DDR4_TREFI_US" value="3.9" />
   <parameter name="AMM_HIPI_DELAY" value="350" />
   <parameter name="SEC_HMC_CFG_16_ACT_TO_ACT" value="0" />
-  <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM" value="DEEMPHASIS_MODE_OFF" />
   <parameter name="PRI_HMC_CFG_DQSTRK_TO_VALID" value="4" />
   <parameter name="PHY_DDR3_CAL_ENABLE_NON_DES" value="false" />
   <parameter name="MEM_DDR4_CFG_GEN_SBE" value="false" />
   <parameter name="PRI_HMC_CFG_DBC1_ENABLE_RC" value="enable" />
   <parameter name="PHY_RLD3_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
-  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_3" value="600.0 MHz" />
-  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_2" value="300.0 MHz" />
-  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_1" value="600.0 MHz" />
-  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_0" value="300.0 MHz" />
+  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_3" value="666.6 MHz" />
+  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_2" value="333.3 MHz" />
+  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_1" value="666.6 MHz" />
+  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_0" value="333.3 MHz" />
   <parameter name="CTRL_DDR4_MAJOR_MODE_EN" value="false" />
   <parameter name="BOARD_RLD3_BRD_SKEW_WITHIN_AC_NS" value="0.02" />
   <parameter name="SEC_HMC_MEM_IF_TXP" value="0" />
@@ -5798,7 +5810,7 @@
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_7" value="0.0 MHz" />
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_6" value="0.0 MHz" />
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_5" value="0.0 MHz" />
-  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_4" value="300.0 MHz" />
+  <parameter name="PLL_C_CNT_FREQ_MHZ_STR_4" value="333.3 MHz" />
   <parameter name="MEM_DDR4_GEARDOWN" value="DDR4_GEARDOWN_HR" />
   <parameter name="PORT_MEM_ODT_PINLOC_3" value="0" />
   <parameter name="PORT_AFI_BA_WIDTH" value="1" />
@@ -5894,7 +5906,7 @@
   <parameter name="PORT_MEM_DQA_PINLOC_44" value="0" />
   <parameter name="MEM_DDR3_W_ODT1_4X4" value="off,on,off,on" />
   <parameter name="MEM_DDR3_W_ODT1_4X2" value="on,on,off,off" />
-  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="false" />
+  <parameter name="DIAG_EXPORT_PLL_LOCKED" value="true" />
   <parameter name="PORT_MEM_DQA_PINLOC_47" value="0" />
   <parameter name="PRI_HMC_CFG_ADDR_ORDER" value="addr_order_cs_row_ba_col" />
   <parameter name="PORT_MEM_DQA_PINLOC_48" value="0" />
@@ -5918,7 +5930,7 @@
   <parameter
      name="DIAG_LPDDR3_EXPORT_SEQ_AVALON_SLAVE"
      value="CAL_DEBUG_EXPORT_MODE_DISABLED" />
-  <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS" value="0.12000000000000001" />
+  <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS" value="0.02" />
   <parameter name="PORT_AFI_PE_N_WIDTH" value="1" />
   <parameter name="MEM_RLD2_QK_WIDTH" value="1" />
   <parameter name="DIAG_RLD2_EXPORT_SEQ_AVALON_MASTER" value="false" />
@@ -5993,8 +6005,8 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_7" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_8" value="0.0" />
   <parameter name="PHY_DDR3_RATE_ENUM" value="RATE_QUARTER" />
-  <parameter name="SEC_HMC_CFG_ACT_TO_PCH" value="20" />
-  <parameter name="SEC_HMC_CFG_4_ACT_TO_ACT" value="12" />
+  <parameter name="SEC_HMC_CFG_ACT_TO_PCH" value="22" />
+  <parameter name="SEC_HMC_CFG_4_ACT_TO_ACT" value="13" />
   <parameter name="DIAG_QDR2_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE" value="" />
   <parameter name="MEM_DDRT_USER_TCL_ADDED" value="0" />
   <parameter name="MEM_DDRT_MR0" value="0" />
@@ -6004,7 +6016,7 @@
   <parameter name="MEM_DDRT_MR3" value="0" />
   <parameter name="DIAG_QDR4_EX_DESIGN_ISSP_EN" value="true" />
   <parameter name="EX_DESIGN_GUI_LPDDR3_GEN_CDC" value="false" />
-  <parameter name="PLL_VCO_FREQ_PS_STR" value="834 ps" />
+  <parameter name="PLL_VCO_FREQ_PS_STR" value="750 ps" />
   <parameter name="PHY_CK_MODE_ENUM" value="OUT_OCT_40_CAL" />
   <parameter name="MEM_DDRT_MR4" value="0" />
   <parameter name="MEM_DDRT_MR5" value="0" />
@@ -6017,7 +6029,7 @@
   <parameter name="MEM_DDRT_PARTIAL_WRITES" value="false" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_1" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_2" value="0.0" />
-  <parameter name="MEM_DDR4_TREFI_CYC" value="9360" />
+  <parameter name="MEM_DDR4_TREFI_CYC" value="5200" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_3" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_GUI_4" value="0.0" />
   <parameter name="BOARD_RLD3_USER_WCLK_ISI_NS" value="0.0" />
@@ -6041,7 +6053,7 @@
      value="DDRT_AC_PARITY_LATENCY_DISABLE" />
   <parameter
      name="SEQ_PT_SYN_CONTENT"
-     value="00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f" />
+     value="00024c400000000000000001000a2be801121608400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a50000100010002003000030400000408000005146000060c0f" />
   <parameter name="PORT_MEM_RPS_N_PINLOC_0" value="0" />
   <parameter
      name="DIAG_QDR2_USER_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE"
@@ -6069,29 +6081,31 @@
   <parameter name="DIAG_SOFT_NIOS_MODE" value="SOFT_NIOS_MODE_DISABLED" />
   <parameter name="MEM_RLD3_ODT_MODE_ENUM" value="RLD3_ODT_40" />
   <parameter name="MEM_DDRT_TTL_CKE_WIDTH" value="1" />
-  <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM" value="IO_STD_SSTL_12" />
   <parameter name="PHY_RLD3_CONFIG_ENUM" value="CONFIG_PHY_ONLY" />
   <parameter name="BOARD_QDR2_SKEW_WITHIN_Q_NS" value="0.0" />
   <parameter name="DIAG_DDRT_CAL_ENABLE_NON_DES" value="false" />
   <parameter name="PHY_QDR4_USER_CK_MODE_ENUM" value="unset" />
   <parameter name="PHY_RLD3_AC_DEEMPHASIS_ENUM" value="unset" />
-  <parameter name="SEC_HMC_CFG_DQSTRK_TO_VALID_LAST" value="26" />
+  <parameter name="SEC_HMC_CFG_DQSTRK_TO_VALID_LAST" value="28" />
   <parameter name="DIAG_LPDDR3_ENABLE_DEFAULT_MODE" value="false" />
   <parameter name="PORT_MEM_DK_PINLOC_AUTOGEN_WCNT" value="6" />
   <parameter name="PORT_DFT_ND_PA_DPRIO_WRITEDATA_WIDTH" value="8" />
   <parameter name="PLL_FBCLK_MUX_1" value="pll_fbclk_mux_1_glb" />
-  <parameter name="PRI_HMC_CFG_ACT_TO_PCH" value="20" />
+  <parameter name="PRI_HMC_CFG_ACT_TO_PCH" value="22" />
   <parameter name="PLL_FBCLK_MUX_2" value="pll_fbclk_mux_2_m_cnt" />
-  <parameter name="MEM_DDR4_TRRD_L_CYC" value="6" />
+  <parameter name="MEM_DDR4_TRRD_L_CYC" value="7" />
   <parameter name="MEM_DDRT_SPD_148_DRAM_DRV" value="0" />
   <parameter name="MEM_DDR4_W_DERIVED_ODTN" value="Rank 0,-,-,-" />
   <parameter name="MEM_DDRT_CTRL_CFG_READ_ODT_RANK" value="0" />
   <parameter name="PORT_MEM_LBK0_N_WIDTH" value="1" />
   <parameter name="MEM_DDR4_W_DERIVED_ODT2" value="-,-,-,-" />
   <parameter name="MEM_DDR4_W_DERIVED_ODT3" value="-,-,-,-" />
-  <parameter name="MEM_DDR4_TRTP_CYC" value="9" />
+  <parameter name="MEM_DDR4_TRTP_CYC" value="10" />
   <parameter name="MEM_DDRT_DEFAULT_ADDED_LATENCY" value="true" />
-  <parameter name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM" value="unset" />
+  <parameter
+     name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM"
+     value="IO_STD_TRUE_DIFF_SIGNALING" />
   <parameter name="SEC_HMC_TEMP_RD_TO_RD_DIFF_BG" value="0" />
   <parameter name="DIAG_DDR4_CAL_ADDR0" value="0" />
   <parameter name="REGISTER_AFI_C2P" value="1" />
@@ -6118,7 +6132,7 @@
   <parameter name="PORT_MEM_D_PINLOC_10" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_17" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_16" value="0" />
-  <parameter name="MEM_DDR4_ALERT_N_AC_PIN" value="0" />
+  <parameter name="MEM_DDR4_ALERT_N_AC_PIN" value="8" />
   <parameter name="PORT_MEM_D_PINLOC_15" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_14" value="0" />
   <parameter name="PORT_MEM_BA_PINLOC_AUTOGEN_WCNT" value="6" />
@@ -6168,7 +6182,7 @@
   <parameter name="PHY_DDRT_REF_CLK_JITTER_PS" value="10.0" />
   <parameter name="DIAG_LPDDR3_EX_DESIGN_SEPARATE_RZQS" value="true" />
   <parameter name="MEM_DDR4_TINIT_US" value="500" />
-  <parameter name="MEM_DDR4_TRP_CYC" value="18" />
+  <parameter name="MEM_DDR4_TRP_CYC" value="19" />
   <parameter name="SEC_HMC_CFG_COL_CMD_SLOT" value="2" />
   <parameter name="MEM_DDRT_CS_PER_DIMM" value="1" />
   <parameter name="DIAG_QDR4_ABSTRACT_PHY" value="false" />
@@ -6210,7 +6224,7 @@
   <parameter name="CTRL_DDRT_WR_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter name="MEM_DDR4_IDEAL_VREF_OUT_PCT" value="70.0" />
   <parameter name="MEM_LPDDR3_BANK_ADDR_WIDTH" value="3" />
-  <parameter name="PRI_HMC_CFG_ARF_TO_VALID" value="157" />
+  <parameter name="PRI_HMC_CFG_ARF_TO_VALID" value="234" />
   <parameter name="PHY_QDR4_AC_MODE_ENUM" value="unset" />
   <parameter
      name="DIAG_QDR2_EXPORT_TG_CFG_AVALON_SLAVE"
@@ -6220,7 +6234,7 @@
   <parameter name="SEC_HMC_CFG_MEM_AUTO_PD_CYCLES" value="0" />
   <parameter name="SYS_INFO_DEVICE_POWER_MODEL" value="STANDARD_POWER" />
   <parameter name="BOARD_LPDDR3_IS_SKEW_WITHIN_AC_DESKEWED" value="true" />
-  <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM" value="unset" />
+  <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM" value="IO_STD_SSTL_12" />
   <parameter name="PHY_QDR2_USER_DATA_OUT_MODE_ENUM" value="unset" />
   <parameter name="EX_DESIGN_GUI_TARGET_DEV_KIT" value="TARGET_DEV_KIT_NONE" />
   <parameter name="MEM_DDR3_ODT_WIDTH" value="1" />
@@ -6324,8 +6338,8 @@
   <parameter name="PORT_MEM_QK_N_PINLOC_1" value="0" />
   <parameter name="SEC_HMC_CFG_DBC1_SLOT_ROTATE_EN" value="dbc1_disable" />
   <parameter name="PRI_HMC_CFG_BANK_GROUP_ADDR_WIDTH" value="bank_group_width_2" />
-  <parameter name="BOARD_DDR4_WDATA_ISI_NS" value="0.13" />
-  <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_CHIP" value="13" />
+  <parameter name="BOARD_DDR4_WDATA_ISI_NS" value="0.09" />
+  <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_CHIP" value="17" />
   <parameter name="PRI_HMC_MEM_IF_AL" value="0" />
   <parameter name="PRI_HMC_CFG_DDR4_MPS_ADDRMIRROR" value="disable" />
   <parameter name="EMIF_12_REF_CLK_SHARING" value="EXPORTED" />
@@ -6365,9 +6379,9 @@
   <parameter name="SEC_HMC_MEM_IF_TWTR_L_CRC_DM" value="0" />
   <parameter name="PHY_DDR4_ALLOW_72_DQ_WIDTH" value="false" />
   <parameter name="BOARD_DDRT_TIS_DERATING_PS" value="0" />
-  <parameter name="PORT_CTRL_AMM_ADDRESS_WIDTH" value="26" />
+  <parameter name="PORT_CTRL_AMM_ADDRESS_WIDTH" value="28" />
   <parameter name="MEM_RLD3_SPEEDBIN_ENUM" value="RLD3_SPEEDBIN_093E" />
-  <parameter name="MEM_DDR4_TRFC_NS" value="260.0" />
+  <parameter name="MEM_DDR4_TRFC_NS" value="350.0" />
   <parameter name="MEM_QDR4_SKIP_ODT_SWEEPING" value="true" />
   <parameter name="MEM_QDR4_TRL_CYC" value="8" />
   <parameter name="EMIF_11_STORED_PARAM" value="" />
@@ -6387,7 +6401,7 @@
   <parameter name="PORT_MEM_CA_PINLOC_8" value="0" />
   <parameter name="MEM_QDR4_CR2" value="0" />
   <parameter name="PORT_MEM_CA_PINLOC_7" value="0" />
-  <parameter name="SEC_HMC_CFG_RD_TO_PCH" value="5" />
+  <parameter name="SEC_HMC_CFG_RD_TO_PCH" value="6" />
   <parameter name="MEM_DDR4_WRITE_DBI" value="false" />
   <parameter name="PHY_DDR4_USER_DLL_CORE_UPDN_EN" value="true" />
   <parameter name="PHY_DDR4_CK_IO_STD_ENUM" value="IO_STD_SSTL_12" />
@@ -6416,7 +6430,7 @@
   <parameter name="MEM_DDR4_SPD_139_DB_REV" value="0" />
   <parameter name="MEM_DDR4_LRDIMM_EXTENDED_CONFIG" value="" />
   <parameter name="SEC_AC_TILE_INDEX" value="1" />
-  <parameter name="SEC_HMC_CFG_PCH_ALL_TO_VALID" value="9" />
+  <parameter name="SEC_HMC_CFG_PCH_ALL_TO_VALID" value="10" />
   <parameter name="MEM_LPDDR3_TINIT_CK" value="499" />
   <parameter name="DIAG_DDR4_SIM_MEMORY_PRELOAD_PRI_EMIF_FILE" value="" />
   <parameter name="PORT_MEM_CK_PINLOC_5" value="0" />
@@ -6436,7 +6450,7 @@
   <parameter name="MEM_DDRT_TTL_DQS_WIDTH" value="8" />
   <parameter name="MEM_DDR4_CAL_MODE" value="0" />
   <parameter name="MEM_DDR3_TRFC_CYC" value="171" />
-  <parameter name="SEC_HMC_CFG_PCH_TO_VALID" value="9" />
+  <parameter name="SEC_HMC_CFG_PCH_TO_VALID" value="10" />
   <parameter name="BOARD_QDR4_RDATA_SLEW_RATE" value="2.5" />
   <parameter name="PORT_MEM_CK_PINLOC_0" value="57345" />
   <parameter name="DIAG_RLD2_USE_TG_HBM" value="false" />
@@ -6447,13 +6461,13 @@
   <parameter name="PORT_MEM_CK_PINLOC_2" value="0" />
   <parameter name="DIAG_DDRT_EX_DESIGN_NUM_OF_SLAVES" value="1" />
   <parameter name="PHY_DDR4_USER_AUTO_STARTING_VREFIN_EN" value="true" />
-  <parameter name="MEM_DDR4_WTCL" value="12" />
+  <parameter name="MEM_DDR4_WTCL" value="18" />
   <parameter name="MEM_DDRT_TRFC_DLR_CYC" value="109" />
   <parameter name="MEM_RLD3_DEPTH_EXPANDED" value="false" />
   <parameter name="MEM_DDRT_CTRL_CFG_WRITE_ODT_CHIP" value="0" />
   <parameter name="PRI_HMC_CFG_SB_DDR4_MR4" value="264192" />
   <parameter name="PRI_HMC_CFG_SB_DDR4_MR5" value="5216" />
-  <parameter name="PRI_HMC_CFG_SB_DDR4_MR3" value="197120" />
+  <parameter name="PRI_HMC_CFG_SB_DDR4_MR3" value="197632" />
   <parameter
      name="PHY_DDR3_CORE_CLKS_SHARING_ENUM"
      value="CORE_CLKS_SHARING_DISABLED" />
@@ -6504,7 +6518,7 @@
   <parameter
      name="DIAG_DDR3_USER_SIM_MEMORY_PRELOAD_SEC_EMIF_FILE"
      value="EMIF_SEC_PRELOAD.txt" />
-  <parameter name="PRI_HMC_CFG_RD_AP_TO_VALID" value="14" />
+  <parameter name="PRI_HMC_CFG_RD_AP_TO_VALID" value="15" />
   <parameter name="PHY_RLD3_HPS_ENABLE_EARLY_RELEASE" value="false" />
   <parameter name="MEM_DDRT_TDSS_CYC" value="0.18" />
   <parameter name="MEM_RLD3_CS_WIDTH" value="1" />
@@ -6584,7 +6598,7 @@
   <parameter name="LANE_PIN_USAGE_23" value="0" />
   <parameter name="MEM_DDR3_W_DERIVED_ODTN" value="," />
   <parameter name="LANE_PIN_USAGE_24" value="0" />
-  <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_BG" value="15" />
+  <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_BG" value="18" />
   <parameter name="LANE_PIN_USAGE_21" value="0" />
   <parameter name="LANE_PIN_USAGE_22" value="0" />
   <parameter name="MEM_DDR3_R_ODTN_1X1" value="Rank 0" />
@@ -6629,7 +6643,7 @@
   <parameter name="MEM_DDR3_W_DERIVED_ODT2" value="," />
   <parameter name="LANE_PIN_USAGE_28" value="0" />
   <parameter name="PRI_HMC_CFG_COL_ADDR_WIDTH" value="col_width_10" />
-  <parameter name="SEC_HMC_CFG_WR_TO_WR" value="3" />
+  <parameter name="SEC_HMC_CFG_WR_TO_WR" value="4" />
   <parameter name="BOARD_LPDDR3_SKEW_BETWEEN_DQS_NS" value="0.02" />
   <parameter name="CTRL_DDR3_ECC_EN" value="false" />
   <parameter name="LANE_PIN_USAGE_40" value="0" />
@@ -6669,12 +6683,12 @@
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_2" value="0.0" />
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_1" value="0.0" />
   <parameter name="EMIF_6_REF_CLK_SHARING" value="EXPORTED" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8" value="1200.0" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8" value="1333.2" />
   <parameter name="PRI_HMC_MEM_IF_TFAW" value="0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7" value="1200.0" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7" value="1333.2" />
   <parameter name="PRI_HMC_MEM_IF_TRP" value="0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6" value="1200.0" />
-  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5" value="1200.0" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6" value="1333.2" />
+  <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5" value="1333.2" />
   <parameter name="SEC_HMC_CFG_WRITE_ODT_CHIP" value="0" />
   <parameter name="DIAG_RS232_UART_BAUDRATE" value="57600" />
   <parameter name="PINS_USAGE_2" value="1073713151" />
@@ -6694,7 +6708,7 @@
   <parameter name="PINS_USAGE_8" value="0" />
   <parameter name="PINS_USAGE_7" value="0" />
   <parameter name="MEM_DDR4_TTL_DQS_WIDTH" value="8" />
-  <parameter name="DIAG_ABSTRACT_PHY_WLAT" value="6" />
+  <parameter name="DIAG_ABSTRACT_PHY_WLAT" value="9" />
   <parameter name="MEM_DDR4_USER_VREFDQ_TRAINING_VALUE" value="56.0" />
   <parameter name="SEC_HMC_CFG_DBC2_ENABLE_RC" value="enable" />
   <parameter name="MEM_DDRT_RM_WIDTH" value="0" />
@@ -6731,7 +6745,7 @@
   <parameter name="DIAG_QDR4_EXPORT_SEQ_AVALON_HEAD_OF_CHAIN" value="true" />
   <parameter name="PORT_MEM_PE_N_PINLOC_1" value="0" />
   <parameter name="PORT_MEM_PE_N_PINLOC_0" value="0" />
-  <parameter name="PRI_HMC_CFG_ARF_PERIOD" value="4681" />
+  <parameter name="PRI_HMC_CFG_ARF_PERIOD" value="2601" />
   <parameter name="MEM_DDR4_W_ODT2_4X4" value="on,off,on,off" />
   <parameter name="MEM_LPDDR3_DQ_WIDTH" value="32" />
   <parameter name="PLL_N_CNT_LOW" value="256" />
@@ -6815,7 +6829,7 @@
   <parameter name="PORT_MEM_Q_PINLOC_35" value="0" />
   <parameter name="LANE_PIN_USAGE_51" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_36" value="0" />
-  <parameter name="SEC_HMC_CFG_WR_TO_RD" value="17" />
+  <parameter name="SEC_HMC_CFG_WR_TO_RD" value="20" />
   <parameter name="PORT_MEM_Q_PINLOC_37" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_38" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_39" value="0" />
@@ -6855,7 +6869,7 @@
   <parameter name="PORT_MEM_Q_PINLOC_28" value="0" />
   <parameter name="DIAG_RLD2_INTERFACE_ID" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_29" value="0" />
-  <parameter name="BOARD_DDR4_RCLK_ISI_NS" value="0.17" />
+  <parameter name="BOARD_DDR4_RCLK_ISI_NS" value="0.15" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_81" value="0" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_80" value="0" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_79" value="0" />
@@ -6885,7 +6899,7 @@
   <parameter name="PORT_MEM_Q_PINLOC_18" value="0" />
   <parameter name="PORT_MEM_Q_PINLOC_19" value="0" />
   <parameter name="MEM_DDR4_W_ODT1_2X2" value="off,on" />
-  <parameter name="MEM_DDR4_TRFC_CYC" value="312" />
+  <parameter name="MEM_DDR4_TRFC_CYC" value="467" />
   <parameter name="MEM_DDRT_TCCD_S_CYC" value="4" />
   <parameter name="UNUSED_MEM_PINS_PINLOC_47" value="0" />
   <parameter name="BOARD_QDR2_USER_AC_ISI_NS" value="0.0" />
@@ -6938,7 +6952,7 @@
   <parameter name="EX_DESIGN_GUI_LPDDR3_GEN_BSI" value="false" />
   <parameter name="MEM_QDR4_DQ_PER_PORT_PER_DEVICE" value="36" />
   <parameter name="BOARD_DDRT_USER_WCLK_ISI_NS" value="0.0" />
-  <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED" value="false" />
+  <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED" value="true" />
   <parameter name="PHY_QDR2_DATA_OUT_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="PORT_MEM_CQ_N_WIDTH" value="1" />
   <parameter name="PORT_MEM_C_PINLOC_AUTOGEN_WCNT" value="6" />
@@ -6947,7 +6961,7 @@
   <parameter name="PORT_CTRL_DATA_IN_WIDTH" value="1" />
   <parameter name="PHY_DDR4_MIMIC_HPS_EMIF" value="false" />
   <parameter name="PRI_HMC_CFG_DBC2_ENABLE_ECC" value="disable" />
-  <parameter name="MEM_WRITE_LATENCY" value="12" />
+  <parameter name="MEM_WRITE_LATENCY" value="18" />
   <parameter name="PORT_MEM_DQS_WIDTH" value="8" />
   <parameter name="PRI_HMC_CFG_DBC2_SLOT_ROTATE_EN" value="dbc2_disable" />
   <parameter name="BOARD_QDR4_AC_ISI_NS" value="0.0" />
@@ -6968,7 +6982,7 @@
   <parameter name="MEM_DDRT_TDVWP_UI" value="0.72" />
   <parameter name="DIAG_ENABLE_JTAG_UART" value="false" />
   <parameter name="PORT_CLKS_SHARING_SLAVE_OUT_WIDTH" value="32" />
-  <parameter name="PLL_SIM_VCO_FREQ_PS" value="840" />
+  <parameter name="PLL_SIM_VCO_FREQ_PS" value="752" />
   <parameter name="CTRL_DDR3_RD_TO_WR_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter
      name="MEM_DDR4_INTEL_DEFAULT_RTT_NOM_ENUM"
@@ -7036,7 +7050,7 @@
   <parameter name="PORT_MEM_D_PINLOC_37" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_36" value="0" />
   <parameter name="SEC_HMC_CFG_MPS_ZQCAL_DISABLE" value="disable" />
-  <parameter name="PRI_HMC_CFG_ACT_TO_ACT_DIFF_BANK" value="3" />
+  <parameter name="PRI_HMC_CFG_ACT_TO_ACT_DIFF_BANK" value="4" />
   <parameter name="CTRL_DDRT_UPI_EN" value="false" />
   <parameter name="PHY_QDR2_USER_CK_DEEMPHASIS_ENUM" value="unset" />
   <parameter name="PORT_AFI_LD_N_WIDTH" value="1" />
@@ -7050,9 +7064,9 @@
   <parameter name="PORT_MEM_D_PINLOC_42" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_41" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_40" value="0" />
-  <parameter name="MEM_DDR4_TIS_PS" value="60" />
+  <parameter name="MEM_DDR4_TIS_PS" value="55" />
   <parameter name="PORT_MEM_D_PINLOC_46" value="0" />
-  <parameter name="MEM_DDR4_TIH_PS" value="95" />
+  <parameter name="MEM_DDR4_TIH_PS" value="80" />
   <parameter name="PORT_MEM_D_PINLOC_45" value="0" />
   <parameter name="PORT_MEM_D_PINLOC_44" value="0" />
   <parameter name="MEM_DDR3_TRP_NS" value="13.09" />
@@ -7080,7 +7094,7 @@
   <parameter name="PORT_MEM_ERR_N_PINLOC_5" value="0" />
   <parameter name="SEC_HMC_CFG_PING_PONG_MODE" value="pingpong_off" />
   <parameter name="PORT_MEM_LBK0_N_PINLOC_AUTOGEN_WCNT" value="1" />
-  <parameter name="PLL_SIM_PHYCLK_1_FREQ_PS" value="3360" />
+  <parameter name="PLL_SIM_PHYCLK_1_FREQ_PS" value="3008" />
   <parameter name="MEM_LPDDR3_R_ODTN_2X2" value="Rank 0,Rank 1" />
   <parameter name="MEM_DDR4_INTEL_DEFAULT_TERM" value="true" />
   <parameter name="MEM_RLD3_DQ_PER_WR_GROUP" value="18" />
@@ -7101,7 +7115,7 @@
   <parameter name="PRI_HMC_CFG_BANK_ADDR_WIDTH" value="bank_width_2" />
   <parameter name="MEM_TTL_NUM_OF_WRITE_GROUPS" value="8" />
   <parameter name="PHY_DDR3_IO_VOLTAGE" value="1.5" />
-  <parameter name="PRI_HMC_CFG_RD_TO_PCH" value="5" />
+  <parameter name="PRI_HMC_CFG_RD_TO_PCH" value="6" />
   <parameter name="PRI_HMC_3DS_PR_STAG_ENABLE" value="disable" />
   <parameter name="MEM_LPDDR3_W_ODT0_4X4" value="on,on,on,on" />
   <parameter name="MEM_DDRT_DQ_WIDTH" value="72" />
@@ -7120,7 +7134,7 @@
   <parameter name="PORT_MEM_DKA_WIDTH" value="1" />
   <parameter name="CTRL_DDR3_RD_TO_RD_DIFF_CHIP_DELTA_CYCS" value="0" />
   <parameter name="PORT_CTRL_AST_CMD_DATA_WIDTH" value="1" />
-  <parameter name="MEM_DDR4_TDQSCK_PS" value="165" />
+  <parameter name="MEM_DDR4_TDQSCK_PS" value="170" />
   <parameter name="PORT_MEM_D_WIDTH" value="1" />
   <parameter name="MEM_DDRT_BANK_GROUP_WIDTH" value="2" />
   <parameter name="PHY_RLD3_DATA_OUT_SLEW_RATE_ENUM" value="unset" />
@@ -7167,19 +7181,19 @@
   <parameter name="BOARD_RLD3_TDH_DERATING_PS" value="0" />
   <parameter name="MEM_DDR3_TDQSQ_PS" value="75" />
   <parameter name="DQSA_LGC_MODE" value="dqs_diff_in_1_a" />
-  <parameter name="MEM_DDR4_TWTR_S_CYC" value="3" />
+  <parameter name="MEM_DDR4_TWTR_S_CYC" value="4" />
   <parameter name="MEM_DDRT_W_ODT1_2X2" value="off,on" />
   <parameter name="EX_DESIGN_GUI_LPDDR3_GEN_SIM" value="true" />
   <parameter name="MEM_DDRT_TTL_CK_WIDTH" value="1" />
-  <parameter name="PLL_BW_CTRL" value="pll_bw_res_setting3" />
+  <parameter name="PLL_BW_CTRL" value="pll_bw_res_setting4" />
   <parameter name="MEM_DDRT_I2C_DIMM_0_SA" value="0" />
   <parameter name="SEC_HMC_MEM_IF_RD_PREAMBLE" value="0" />
   <generatedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_top.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_top.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q.sv"
        attributes="" />
    <file
        path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
@@ -7278,54 +7292,54 @@
        path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.dat"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_ip_parameters.dat"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_spice_files.zip"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_spice_files.zip"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_ip_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_utils.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_utils.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_parameters.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_pin_map.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_pin_map.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_io_timing.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_io_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing_core.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_timing_core.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.hex"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_synth.hex"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_synth.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_sim.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_sim.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_readme.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_readme.txt"
        attributes="" />
   </generatedFiles>
   <childGeneratedFiles>
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_top.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_top.sv"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sv"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q.sv"
        attributes="" />
    <file
        path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_emif_arch_fm_bufs.sv"
@@ -7424,46 +7438,46 @@
        path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/altera_std_synchronizer_nocut.v"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.dat"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_ip_parameters.dat"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_spice_files.zip"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_spice_files.zip"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_ip_parameters.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_ip_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_utils.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_utils.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_parameters.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_parameters.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_pin_map.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_pin_map.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_io_timing.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_io_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_timing.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_report_timing_core.tcl"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_report_timing_core.tcl"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki.sdc"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q.sdc"
        attributes="NO_AUTO_INSTANCE_DISCOVERY NO_SDC_PROMOTION" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.hex"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_synth.hex"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_synth.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_synth.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_seq_params_sim.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_seq_params_sim.txt"
        attributes="" />
    <file
-       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_uiclwki_readme.txt"
+       path="/home/5iri/ia780i_type2_vortex/hardware_test_design/common/mc_top/emif_ddr4_gen/emif_ddr4/altera_emif_arch_fm_191/synth/emif_ddr4_altera_emif_arch_fm_191_dq3jm6q_readme.txt"
        attributes="" />
   </childGeneratedFiles>
   <sourceFiles>
@@ -7471,9 +7485,9 @@
        path="/opt/altera_pro/25.1/ip/altera/emif/ip_arch_fm/altera_emif_arch_fm_hw.tcl" />
   </sourceFiles>
   <childSourceFiles/>
-  <instantiator instantiator="emif_ddr4_altera_emif_fm_277_vplb4li" as="arch" />
+  <instantiator instantiator="emif_ddr4_altera_emif_fm_277_myqtx3q" as="arch" />
   <messages>
-   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_uiclwki"</message>
+   <message level="Info" culprit="emif_ddr4">"Generating: emif_ddr4_altera_emif_arch_fm_191_dq3jm6q"</message>
   </messages>
  </entity>
 </deploy>

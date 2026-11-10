@@ -18,6 +18,10 @@ module tb_cxltee_key_vault;
     logic rotate_pair_accepted;
     logic rotation_error;
     logic security_zeroize;
+    logic scrub_request;
+    logic scrub_epoch;
+    logic scrub_done;
+    logic scrub_ack_epoch;
     logic crypto_direction;
     logic [255:0] active_key_to_crypto;
     logic active_key_valid;
@@ -77,6 +81,8 @@ module tb_cxltee_key_vault;
         rotate_direction = 0;
         rotate_pair_valid = 0;
         security_zeroize = 0;
+        scrub_request = 0;
+        scrub_epoch = 0;
         crypto_direction = 0;
 
         repeat (2) @(negedge clk);
@@ -164,6 +170,63 @@ module tb_cxltee_key_vault;
         security_zeroize = 0;
         #1;
         check(!any_key_valid, "zeroize dominates simultaneous install");
+
+        // Recoverable teardown is epoch-qualified and must erase every bank,
+        // its slot-valid metadata, and pending/error state before ack.
+        security_zeroize = 0;
+        install(1, 0, 0, 256'h11112222);
+        install(1, 0, 1, 256'h33334444);
+        install(1, 1, 0, 256'h55556666);
+        install(1, 1, 1, 256'h77778888);
+        rotate(0);
+        rotate(0); // no next slot: preload the sticky error holder
+        install(1, 0, 1, 256'h9999aaaa); // refill the consumed TX-next bank
+        #1;
+        check(dut.tx_active_key != 0 && dut.tx_next_key != 0 &&
+              dut.rx_active_key != 0 && dut.rx_next_key != 0 &&
+              dut.tx_active_valid && dut.tx_next_valid &&
+              dut.rx_active_valid && dut.rx_next_valid && rotation_error,
+              "all GPU-vault holder classes are nonzero before scrub");
+
+        scrub_epoch = 1;
+        repeat (2) @(negedge clk);
+        check(!scrub_done && scrub_ack_epoch == 0 && any_key_valid,
+              "epoch mismatch closes ack while local scrub is withheld");
+        scrub_request = 1;
+        @(negedge clk);
+        #1;
+        check(scrub_done && scrub_ack_epoch == 1,
+              "GPU vault acknowledges the exact scrub epoch");
+        check(dut.tx_active_key == 0 && dut.tx_next_key == 0 &&
+              dut.rx_active_key == 0 && dut.rx_next_key == 0 &&
+              !dut.tx_active_valid && !dut.tx_next_valid &&
+              !dut.rx_active_valid && !dut.rx_next_valid &&
+              !rotation_error && !any_key_valid &&
+              active_tx_key == 0 && active_rx_key == 0,
+              "GPU vault ack follows exact key and metadata erasure");
+        // A level-held request is also a close fence.  Once this epoch has
+        // acknowledged, hostile install/rotate traffic must not repopulate a
+        // key holder before the requester releases the level.
+        install_valid = 1;
+        install_key = 256'hdeadc0de;
+        install_direction = 0;
+        install_next = 0;
+        rotate_valid = 1;
+        rotate_direction = 1;
+        rotate_pair_valid = 1;
+        repeat (3) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1 &&
+              dut.tx_active_key == 0 && dut.tx_next_key == 0 &&
+              dut.rx_active_key == 0 && dut.rx_next_key == 0 &&
+              !dut.tx_active_valid && !dut.tx_next_valid &&
+              !dut.rx_active_valid && !dut.rx_next_valid &&
+              !rotation_error && !install_accepted && !rotate_accepted &&
+              !rotate_pair_accepted,
+              "held scrub request fences commands and cannot acknowledge twice");
+        install_valid = 0;
+        rotate_valid = 0;
+        rotate_pair_valid = 0;
+        scrub_request = 0;
 
         $display("ALL cxltee_key_vault TESTS PASSED");
         $finish;

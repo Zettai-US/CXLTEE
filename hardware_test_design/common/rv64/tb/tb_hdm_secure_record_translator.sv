@@ -61,6 +61,15 @@ module tb_hdm_secure_record_translator;
     logic record_done, record_rejected, fatal_error;
     logic [23:0] error_status;
 
+    // The historical regression exercises the default legacy profile.
+    wire native_context_valid = 1'b0;
+    wire [95:0] native_nonce = 96'h0;
+    wire [31:0] native_context_generation = 32'h0;
+    wire [31:0] native_key_generation = 32'h0;
+    wire [63:0] native_reservation_id = 64'h0;
+    wire [15:0] native_context_length = 16'h0;
+    wire native_context_ready;
+
     hdm_secure_record_translator #(
         .MAX_RECORD_BYTES(MAX_RECORD_BYTES)
     ) dut (.*);

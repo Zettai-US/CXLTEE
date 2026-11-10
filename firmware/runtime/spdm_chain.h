@@ -22,4 +22,10 @@ int cxltee_spdm_chain_parse_sha256(const uint8_t *chain, size_t chain_len,
                                    size_t root_der_len,
                                    cxltee_spdm_chain_t *parsed);
 
+/* SHA-384 negotiated profile: identical framing with RootHash[48]. */
+int cxltee_spdm_chain_parse_sha384(const uint8_t *chain, size_t chain_len,
+                                   const uint8_t *root_der,
+                                   size_t root_der_len,
+                                   cxltee_spdm_chain_t *parsed);
+
 #endif

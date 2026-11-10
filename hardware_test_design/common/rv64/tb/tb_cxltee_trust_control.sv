@@ -33,9 +33,15 @@ module tb_cxltee_trust_control;
     logic security_zeroize, iopmp_locked, keys_ready;
     logic [383:0] runtime_measurement_digest;
     logic [31:0] runtime_security_version;
+    logic runtime_evidence_current, runtime_evidence_epoch;
     logic [63:0] authorized_session_id;
     logic root_of_trust_ready, sdm_evidence_seen, sdm_root_lost;
     logic [383:0] configuration_measurement_latched;
+    logic root_refresh_authorized;
+    logic [31:0] current_boot_generation;
+    logic fresh_root_generation_valid;
+    logic [31:0] fresh_root_generation;
+    logic root_refresh_current, root_refresh_pending;
     logic iopmp_mirror_cfg_write;
     logic [1:0] iopmp_mirror_cfg_index;
     logic iopmp_mirror_entry_enable;
@@ -51,6 +57,10 @@ module tb_cxltee_trust_control;
     logic [7:0] attest_host_byteenable, attest_fw_byteenable;
     logic attest_host_waitrequest, attest_host_readdatavalid;
     logic attest_fw_waitrequest, attest_fw_readdatavalid;
+    logic scrub_request, scrub_epoch;
+    logic scrub_done, scrub_ack_epoch;
+    logic teardown_reset_request, teardown_reset_epoch;
+    logic teardown_reset_locked, teardown_reset_ack_epoch;
 
     localparam logic [2:0] POLICY_LOCKED = 3'd3;
     localparam logic [2:0] RUN = 3'd4;
@@ -156,10 +166,14 @@ module tb_cxltee_trust_control;
         @(posedge clk); #1;
         check(!request_grant && !request_deny &&
               !dut.u_boundary.iopmp_decision_valid,
+              "trust-control delta stage is registered");
+        @(posedge clk); #1;
+        check(!request_grant && !request_deny &&
+              !dut.u_boundary.iopmp_decision_valid,
               "trust-control end-address stage is registered");
         @(posedge clk); #1;
         check(dut.u_boundary.iopmp_decision_valid,
-              "trust-control decision arrives at fixed N+2 edge");
+              "trust-control decision arrives at fixed N+3 edge");
         check(expect_grant ?
               (request_grant && !request_deny &&
                dut.u_boundary.iopmp_decision_grant) :
@@ -178,6 +192,8 @@ module tb_cxltee_trust_control;
         sdm_evidence_valid = 0; configuration_authenticated = 0;
         production_lifecycle = 0; debug_locked = 0;
         configuration_measurement = 0;
+        root_refresh_authorized = 0;
+        current_boot_generation = 0;
         current_session_id = 64'h1122334455667788;
         session_ready = 0; session_revoke = 0; external_fatal_error = 0;
         crypto_direction = 0;
@@ -188,6 +204,8 @@ module tb_cxltee_trust_control;
         attest_host_writedata = 0; attest_host_byteenable = 8'hff;
         attest_fw_address = 0; attest_fw_write = 0; attest_fw_read = 0;
         attest_fw_writedata = 0; attest_fw_byteenable = 8'hff;
+        scrub_request = 0; scrub_epoch = 0;
+        teardown_reset_request = 0; teardown_reset_epoch = 0;
         repeat (2) @(negedge clk); rst_n = 1;
         #1;
         check(!request_grant && request_deny,
@@ -241,6 +259,24 @@ module tb_cxltee_trust_control;
         check(runtime_measurement_digest[31:0] == 32'h5000 &&
               runtime_security_version == 11,
               "policy retains measured runtime identity");
+        check(runtime_evidence_current && runtime_evidence_epoch == 0,
+              "cold boot exports current Runtime evidence proof");
+
+        current_boot_generation = 1;
+        req_valid = 1;
+        #1;
+        check(root_of_trust_ready && root_refresh_pending &&
+              !control_plane_enable && !bulk_data_enable &&
+              !runtime_exec_enable && !request_grant && request_deny,
+              "new generation stays closed while retained root boots Stage 1");
+        req_valid = 0;
+        root_refresh_authorized = 1;
+        trust_write(12'h338, 32'd1);
+        trust_write(12'h334, 32'h1);
+        check(root_refresh_current && !root_refresh_pending &&
+              fresh_root_generation_valid && fresh_root_generation == 1 &&
+              control_plane_enable,
+              "exact authorized refresh reopens only the current generation");
 
         repeat (482) @(posedge clk);
         host_mailbox_write(12'h000, 64'h0807060504030201);
@@ -337,6 +373,49 @@ module tb_cxltee_trust_control;
             check(value[0], "RUN may carry control traffic alongside bulk data");
         end
 
+        force dut.u_attest_mailbox.scrub_epoch = 1'b0;
+        req_valid = 1'b1;
+        scrub_epoch = 1'b1;
+        repeat (2) @(negedge clk);
+        check(!scrub_done && scrub_ack_epoch == 1'b0 &&
+              !request_grant && request_deny && !keys_ready &&
+              !gpu_keys_ready && !active_key_valid &&
+              !active_tx_valid && !active_rx_valid &&
+              !active_producer_valid && active_key_to_crypto == 0 &&
+              active_tx_key == 0 && active_rx_key == 0 &&
+              active_producer_key == 0 &&
+              dut.u_boundary.u_key_vault.tx_active_key != 0 &&
+              dut.u_boundary.u_key_vault.rx_active_key != 0 &&
+              dut.u_boundary.u_ingress_key_vault.active_key_q != 0,
+              "trust aggregate epoch mismatch masks live keys before ack");
+        scrub_request = 1'b1;
+        repeat (20) @(negedge clk);
+        check(dut.stage1_mmio_scrub_done && dut.evidence_scrub_done &&
+              dut.attest_fw_scrub_done && dut.security_clients_scrub_done &&
+              !scrub_done && scrub_ack_epoch == 1'b0,
+              "withheld attestation mailbox blocks trust aggregate ack");
+        release dut.u_attest_mailbox.scrub_epoch;
+        repeat (500) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1'b1,
+              "trust aggregate acknowledges only all matching clients");
+        check(!keys_ready && !active_tx_valid && !active_rx_valid &&
+              !active_producer_valid && authorized_session_id == 0 &&
+              dut.u_stage1_mmio.attested_session_lo == 0 &&
+              dut.u_stage1_mmio.attested_session_hi == 0 &&
+              dut.u_attest_mailbox.req_length == 0 &&
+              dut.u_attest_mailbox.response_length == 0,
+              "trust aggregate ack follows exact session-state erasure");
+        check(runtime_measurement_digest[31:0] == 32'h5000 &&
+              runtime_security_version == 11 && iopmp_locked &&
+              configuration_measurement_latched == {12{32'hc001d00d}},
+              "trust scrub preserves measurements, root, and locked IOPMP");
+        check(!runtime_evidence_current,
+              "retained Runtime evidence is not current after scrub");
+        repeat (3) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1'b1,
+              "held trust scrub request is idempotent");
+        scrub_request = 1'b0;
+
         @(negedge clk); req_valid = 1; session_revoke = 1; #1;
         check(!request_grant && request_deny && security_zeroize,
               "revocation immediately denies a live trust-control request");
@@ -357,9 +436,31 @@ module tb_cxltee_trust_control;
             check(value == 0, "revoke masks pending courier bytes immediately");
         end
 
+        // A retained epoch-qualified request is the only local-reset path
+        // permitted to return the boot policy to RESET_LOCKED.
+        teardown_reset_request = 1'b1;
+        repeat (3) @(negedge clk);
+        check(policy_state == POLICY_LOCKED && !teardown_reset_locked,
+              "same-epoch teardown request cannot reset live policy");
+        teardown_reset_epoch = 1'b1;
+        repeat (4) @(negedge clk);
+        check(policy_state == 3'd0 && security_zeroize &&
+              teardown_reset_locked && teardown_reset_ack_epoch == 1'b1,
+              "new teardown epoch locally returns policy to RESET_LOCKED");
+        teardown_reset_request = 1'b0;
+
+        boot_command(8'h01);
+        boot_command(8'h02);
+        check(policy_state == 3'd2 && !runtime_evidence_current &&
+              dut.runtime_measurement_valid && dut.debug_policy_ok,
+              "restart reaches verify with retained but stale evidence");
+        boot_command(8'h03);
+        check(policy_state == 3'd5 && !runtime_exec_enable,
+              "RUNTIME_VERIFIED cannot consume retained stale evidence");
+
         trust_write(12'h334, 32'h1);
         repeat (2) @(negedge clk);
-        check(sdm_root_lost && policy_state == 5 && security_zeroize,
+        check(sdm_root_lost && policy_state == 3'd5 && security_zeroize,
               "a second root commit is sticky and fails the composed policy");
 
         $display("ALL cxltee_trust_control TESTS PASSED");

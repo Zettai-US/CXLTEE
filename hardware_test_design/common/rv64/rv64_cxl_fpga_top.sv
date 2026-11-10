@@ -6,6 +6,13 @@
 
 `include "cxl_ed_defines.svh.iv"
 
+// Internal selector only: the two trusted owners are independently selectable.
+`ifdef CXLTEE_NATIVE_BOARD_SIM
+ `define CXLTEE_NATIVE_HDM0
+`elsif CXLTEE_NATIVE_BOARD_MMIO
+ `define CXLTEE_NATIVE_HDM0
+`endif
+
 module rv64_cxl_fpga_top #(
 `ifdef ENABLE_1_SLICE
     parameter integer DDR_CHANNELS = 1
@@ -20,6 +27,19 @@ module rv64_cxl_fpga_top #(
     input  logic        refclk1,           // 100 MHz reference clock
     input  logic        refclk4,           // 156.25 MHz reference clock
     input  logic        resetn,            // PCIe PERST# (matches ia780i_pinout.tcl PIN_L31)
+
+`ifdef CXLTEE_NATIVE_BOARD_SIM
+    // Simulation-only trusted firmware MMIO owner. Never a host BAR interface.
+    input logic native_sim_cfg_write, native_sim_cfg_read,
+    input logic [11:0] native_sim_cfg_address,
+    input logic [31:0] native_sim_cfg_writedata,
+    input logic [3:0] native_sim_cfg_byteenable,
+    output logic native_sim_cfg_ready,
+    output logic [31:0] native_sim_cfg_readdata,
+    output logic native_sim_publication_valid,
+    output logic [63:0] native_sim_publication_reservation_id,
+    output logic native_sim_quarantined,
+`endif
 
     // ========================================================================
     // CXL Physical Interface (PCIe/CXL lanes - 16 differential pairs)
@@ -686,8 +706,6 @@ module rv64_cxl_fpga_top #(
     logic         wrapper_cafu2ip_avmm_waitrequest;
     logic [63:0]  wrapper_cafu2ip_avmm_readdata;
     logic         wrapper_cafu2ip_avmm_readdatavalid;
-    logic         wrapper_ip2cafu_avmm_write;
-    logic         wrapper_ip2cafu_avmm_read;
 
     // --- AFU config base address (R-Tile outputs from CCV) ---
     logic [31:0]  ccv_afu_conf_base_addr_high;
@@ -886,9 +904,6 @@ module rv64_cxl_fpga_top #(
     logic        pull_stream_valid;
     logic        pull_stream_ready;
     logic [63:0] pull_stream_data;
-    logic [255:0] k1_aes_key_cxl, k2_aes_key_cxl;
-    logic [95:0]  k1_aes_iv_base_cxl, k2_aes_iv_base_cxl;
-    logic         keys_valid_cxl;
 
     logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0] mc_ip2hdm_awvalid;
     logic [ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL-1:0][ddr_mc_top_common_pkg::MCTOP_MC_AXI_WAC_ID_BW-1:0] mc_ip2hdm_awid;
@@ -1280,7 +1295,7 @@ module rv64_cxl_fpga_top #(
         .cafu2ip_csr0_cfg_if               (cafu2ip_csr0_cfg_if),
         .ip2cafu_csr0_cfg_if               (ip2cafu_csr0_cfg_if),
 
-        // CSR AVMM interface — wrapper provides ex_default_csr_top
+        // PF1 CSR AVMM interface — terminates in the CXLTEE control mux below
         .ip2csr_avmm_clk                   (ip2csr_avmm_clk),
         .ip2csr_avmm_rstn                  (ip2csr_avmm_rstn),
         .csr2ip_avmm_waitrequest           (csr2ip_avmm_waitrequest),
@@ -1499,488 +1514,11 @@ module rv64_cxl_fpga_top #(
         .ip2hdm_aximm1_rready              (hdm1_rready),
 
         // ====================================================================
-        // PIPE PHY Interface (16 lanes, virtual pins for hardware)
         // ====================================================================
-        .phy_sys_ial_0__pipe_Reset_l          (phy_sys_ial_0__pipe_Reset_l),
-        .phy_sys_ial_1__pipe_Reset_l          (phy_sys_ial_1__pipe_Reset_l),
-        .phy_sys_ial_2__pipe_Reset_l          (phy_sys_ial_2__pipe_Reset_l),
-        .phy_sys_ial_3__pipe_Reset_l          (phy_sys_ial_3__pipe_Reset_l),
-        .phy_sys_ial_4__pipe_Reset_l          (phy_sys_ial_4__pipe_Reset_l),
-        .phy_sys_ial_5__pipe_Reset_l          (phy_sys_ial_5__pipe_Reset_l),
-        .phy_sys_ial_6__pipe_Reset_l          (phy_sys_ial_6__pipe_Reset_l),
-        .phy_sys_ial_7__pipe_Reset_l          (phy_sys_ial_7__pipe_Reset_l),
-        .phy_sys_ial_8__pipe_Reset_l          (phy_sys_ial_8__pipe_Reset_l),
-        .phy_sys_ial_9__pipe_Reset_l          (phy_sys_ial_9__pipe_Reset_l),
-        .phy_sys_ial_10__pipe_Reset_l          (phy_sys_ial_10__pipe_Reset_l),
-        .phy_sys_ial_11__pipe_Reset_l          (phy_sys_ial_11__pipe_Reset_l),
-        .phy_sys_ial_12__pipe_Reset_l          (phy_sys_ial_12__pipe_Reset_l),
-        .phy_sys_ial_13__pipe_Reset_l          (phy_sys_ial_13__pipe_Reset_l),
-        .phy_sys_ial_14__pipe_Reset_l          (phy_sys_ial_14__pipe_Reset_l),
-        .phy_sys_ial_15__pipe_Reset_l          (phy_sys_ial_15__pipe_Reset_l),
-        .o_phy_0_pipe_TxDataValid          (o_phy_0_pipe_TxDataValid),
-        .o_phy_0_pipe_TxData               (o_phy_0_pipe_TxData),
-        .o_phy_0_pipe_TxDetRxLpbk          (o_phy_0_pipe_TxDetRxLpbk),
-        .o_phy_0_pipe_TxElecIdle           (o_phy_0_pipe_TxElecIdle),
-        .o_phy_0_pipe_PowerDown            (o_phy_0_pipe_PowerDown),
-        .o_phy_0_pipe_Rate                 (o_phy_0_pipe_Rate),
-        .o_phy_0_pipe_PclkChangeAck        (o_phy_0_pipe_PclkChangeAck),
-        .o_phy_0_pipe_PCLKRate             (o_phy_0_pipe_PCLKRate),
-        .o_phy_0_pipe_Width                (o_phy_0_pipe_Width),
-        .o_phy_0_pipe_PCLK                 (o_phy_0_pipe_PCLK),
-        .o_phy_0_pipe_rxelecidle_disable   (o_phy_0_pipe_rxelecidle_disable),
-        .o_phy_0_pipe_txcmnmode_disable    (o_phy_0_pipe_txcmnmode_disable),
-        .o_phy_0_pipe_srisenable           (o_phy_0_pipe_srisenable),
-        .o_phy_0_pipe_RxStandby            (o_phy_0_pipe_RxStandby),
-        .o_phy_0_pipe_RxTermination        (o_phy_0_pipe_RxTermination),
-        .o_phy_0_pipe_RxWidth              (o_phy_0_pipe_RxWidth),
-        .o_phy_0_pipe_M2P_MessageBus       (o_phy_0_pipe_M2P_MessageBus),
-        .o_phy_0_pipe_rxbitslip_req        (o_phy_0_pipe_rxbitslip_req),
-        .o_phy_0_pipe_rxbitslip_va         (o_phy_0_pipe_rxbitslip_va),
-        .i_phy_0_pipe_RxClk               (i_phy_0_pipe_RxClk),
-        .i_phy_0_pipe_RxValid             (i_phy_0_pipe_RxValid),
-        .i_phy_0_pipe_RxData              (i_phy_0_pipe_RxData),
-        .i_phy_0_pipe_RxElecIdle          (i_phy_0_pipe_RxElecIdle),
-        .i_phy_0_pipe_RxStatus            (i_phy_0_pipe_RxStatus),
-        .i_phy_0_pipe_RxStandbyStatus     (i_phy_0_pipe_RxStandbyStatus),
-        .i_phy_0_pipe_PhyStatus           (i_phy_0_pipe_PhyStatus),
-        .i_phy_0_pipe_PclkChangeOk        (i_phy_0_pipe_PclkChangeOk),
-        .i_phy_0_pipe_P2M_MessageBus      (i_phy_0_pipe_P2M_MessageBus),
-        .i_phy_0_pipe_RxBitSlip_Ack       (i_phy_0_pipe_RxBitSlip_Ack),
-        .o_phy_1_pipe_TxDataValid          (o_phy_1_pipe_TxDataValid),
-        .o_phy_1_pipe_TxData               (o_phy_1_pipe_TxData),
-        .o_phy_1_pipe_TxDetRxLpbk          (o_phy_1_pipe_TxDetRxLpbk),
-        .o_phy_1_pipe_TxElecIdle           (o_phy_1_pipe_TxElecIdle),
-        .o_phy_1_pipe_PowerDown            (o_phy_1_pipe_PowerDown),
-        .o_phy_1_pipe_Rate                 (o_phy_1_pipe_Rate),
-        .o_phy_1_pipe_PclkChangeAck        (o_phy_1_pipe_PclkChangeAck),
-        .o_phy_1_pipe_PCLKRate             (o_phy_1_pipe_PCLKRate),
-        .o_phy_1_pipe_Width                (o_phy_1_pipe_Width),
-        .o_phy_1_pipe_PCLK                 (o_phy_1_pipe_PCLK),
-        .o_phy_1_pipe_rxelecidle_disable   (o_phy_1_pipe_rxelecidle_disable),
-        .o_phy_1_pipe_txcmnmode_disable    (o_phy_1_pipe_txcmnmode_disable),
-        .o_phy_1_pipe_srisenable           (o_phy_1_pipe_srisenable),
-        .o_phy_1_pipe_RxStandby            (o_phy_1_pipe_RxStandby),
-        .o_phy_1_pipe_RxTermination        (o_phy_1_pipe_RxTermination),
-        .o_phy_1_pipe_RxWidth              (o_phy_1_pipe_RxWidth),
-        .o_phy_1_pipe_M2P_MessageBus       (o_phy_1_pipe_M2P_MessageBus),
-        .o_phy_1_pipe_rxbitslip_req        (o_phy_1_pipe_rxbitslip_req),
-        .o_phy_1_pipe_rxbitslip_va         (o_phy_1_pipe_rxbitslip_va),
-        .i_phy_1_pipe_RxClk               (i_phy_1_pipe_RxClk),
-        .i_phy_1_pipe_RxValid             (i_phy_1_pipe_RxValid),
-        .i_phy_1_pipe_RxData              (i_phy_1_pipe_RxData),
-        .i_phy_1_pipe_RxElecIdle          (i_phy_1_pipe_RxElecIdle),
-        .i_phy_1_pipe_RxStatus            (i_phy_1_pipe_RxStatus),
-        .i_phy_1_pipe_RxStandbyStatus     (i_phy_1_pipe_RxStandbyStatus),
-        .i_phy_1_pipe_PhyStatus           (i_phy_1_pipe_PhyStatus),
-        .i_phy_1_pipe_PclkChangeOk        (i_phy_1_pipe_PclkChangeOk),
-        .i_phy_1_pipe_P2M_MessageBus      (i_phy_1_pipe_P2M_MessageBus),
-        .i_phy_1_pipe_RxBitSlip_Ack       (i_phy_1_pipe_RxBitSlip_Ack),
-        .o_phy_2_pipe_TxDataValid          (o_phy_2_pipe_TxDataValid),
-        .o_phy_2_pipe_TxData               (o_phy_2_pipe_TxData),
-        .o_phy_2_pipe_TxDetRxLpbk          (o_phy_2_pipe_TxDetRxLpbk),
-        .o_phy_2_pipe_TxElecIdle           (o_phy_2_pipe_TxElecIdle),
-        .o_phy_2_pipe_PowerDown            (o_phy_2_pipe_PowerDown),
-        .o_phy_2_pipe_Rate                 (o_phy_2_pipe_Rate),
-        .o_phy_2_pipe_PclkChangeAck        (o_phy_2_pipe_PclkChangeAck),
-        .o_phy_2_pipe_PCLKRate             (o_phy_2_pipe_PCLKRate),
-        .o_phy_2_pipe_Width                (o_phy_2_pipe_Width),
-        .o_phy_2_pipe_PCLK                 (o_phy_2_pipe_PCLK),
-        .o_phy_2_pipe_rxelecidle_disable   (o_phy_2_pipe_rxelecidle_disable),
-        .o_phy_2_pipe_txcmnmode_disable    (o_phy_2_pipe_txcmnmode_disable),
-        .o_phy_2_pipe_srisenable           (o_phy_2_pipe_srisenable),
-        .o_phy_2_pipe_RxStandby            (o_phy_2_pipe_RxStandby),
-        .o_phy_2_pipe_RxTermination        (o_phy_2_pipe_RxTermination),
-        .o_phy_2_pipe_RxWidth              (o_phy_2_pipe_RxWidth),
-        .o_phy_2_pipe_M2P_MessageBus       (o_phy_2_pipe_M2P_MessageBus),
-        .o_phy_2_pipe_rxbitslip_req        (o_phy_2_pipe_rxbitslip_req),
-        .o_phy_2_pipe_rxbitslip_va         (o_phy_2_pipe_rxbitslip_va),
-        .i_phy_2_pipe_RxClk               (i_phy_2_pipe_RxClk),
-        .i_phy_2_pipe_RxValid             (i_phy_2_pipe_RxValid),
-        .i_phy_2_pipe_RxData              (i_phy_2_pipe_RxData),
-        .i_phy_2_pipe_RxElecIdle          (i_phy_2_pipe_RxElecIdle),
-        .i_phy_2_pipe_RxStatus            (i_phy_2_pipe_RxStatus),
-        .i_phy_2_pipe_RxStandbyStatus     (i_phy_2_pipe_RxStandbyStatus),
-        .i_phy_2_pipe_PhyStatus           (i_phy_2_pipe_PhyStatus),
-        .i_phy_2_pipe_PclkChangeOk        (i_phy_2_pipe_PclkChangeOk),
-        .i_phy_2_pipe_P2M_MessageBus      (i_phy_2_pipe_P2M_MessageBus),
-        .i_phy_2_pipe_RxBitSlip_Ack       (i_phy_2_pipe_RxBitSlip_Ack),
-        .o_phy_3_pipe_TxDataValid          (o_phy_3_pipe_TxDataValid),
-        .o_phy_3_pipe_TxData               (o_phy_3_pipe_TxData),
-        .o_phy_3_pipe_TxDetRxLpbk          (o_phy_3_pipe_TxDetRxLpbk),
-        .o_phy_3_pipe_TxElecIdle           (o_phy_3_pipe_TxElecIdle),
-        .o_phy_3_pipe_PowerDown            (o_phy_3_pipe_PowerDown),
-        .o_phy_3_pipe_Rate                 (o_phy_3_pipe_Rate),
-        .o_phy_3_pipe_PclkChangeAck        (o_phy_3_pipe_PclkChangeAck),
-        .o_phy_3_pipe_PCLKRate             (o_phy_3_pipe_PCLKRate),
-        .o_phy_3_pipe_Width                (o_phy_3_pipe_Width),
-        .o_phy_3_pipe_PCLK                 (o_phy_3_pipe_PCLK),
-        .o_phy_3_pipe_rxelecidle_disable   (o_phy_3_pipe_rxelecidle_disable),
-        .o_phy_3_pipe_txcmnmode_disable    (o_phy_3_pipe_txcmnmode_disable),
-        .o_phy_3_pipe_srisenable           (o_phy_3_pipe_srisenable),
-        .o_phy_3_pipe_RxStandby            (o_phy_3_pipe_RxStandby),
-        .o_phy_3_pipe_RxTermination        (o_phy_3_pipe_RxTermination),
-        .o_phy_3_pipe_RxWidth              (o_phy_3_pipe_RxWidth),
-        .o_phy_3_pipe_M2P_MessageBus       (o_phy_3_pipe_M2P_MessageBus),
-        .o_phy_3_pipe_rxbitslip_req        (o_phy_3_pipe_rxbitslip_req),
-        .o_phy_3_pipe_rxbitslip_va         (o_phy_3_pipe_rxbitslip_va),
-        .i_phy_3_pipe_RxClk               (i_phy_3_pipe_RxClk),
-        .i_phy_3_pipe_RxValid             (i_phy_3_pipe_RxValid),
-        .i_phy_3_pipe_RxData              (i_phy_3_pipe_RxData),
-        .i_phy_3_pipe_RxElecIdle          (i_phy_3_pipe_RxElecIdle),
-        .i_phy_3_pipe_RxStatus            (i_phy_3_pipe_RxStatus),
-        .i_phy_3_pipe_RxStandbyStatus     (i_phy_3_pipe_RxStandbyStatus),
-        .i_phy_3_pipe_PhyStatus           (i_phy_3_pipe_PhyStatus),
-        .i_phy_3_pipe_PclkChangeOk        (i_phy_3_pipe_PclkChangeOk),
-        .i_phy_3_pipe_P2M_MessageBus      (i_phy_3_pipe_P2M_MessageBus),
-        .i_phy_3_pipe_RxBitSlip_Ack       (i_phy_3_pipe_RxBitSlip_Ack),
-        .o_phy_4_pipe_TxDataValid          (o_phy_4_pipe_TxDataValid),
-        .o_phy_4_pipe_TxData               (o_phy_4_pipe_TxData),
-        .o_phy_4_pipe_TxDetRxLpbk          (o_phy_4_pipe_TxDetRxLpbk),
-        .o_phy_4_pipe_TxElecIdle           (o_phy_4_pipe_TxElecIdle),
-        .o_phy_4_pipe_PowerDown            (o_phy_4_pipe_PowerDown),
-        .o_phy_4_pipe_Rate                 (o_phy_4_pipe_Rate),
-        .o_phy_4_pipe_PclkChangeAck        (o_phy_4_pipe_PclkChangeAck),
-        .o_phy_4_pipe_PCLKRate             (o_phy_4_pipe_PCLKRate),
-        .o_phy_4_pipe_Width                (o_phy_4_pipe_Width),
-        .o_phy_4_pipe_PCLK                 (o_phy_4_pipe_PCLK),
-        .o_phy_4_pipe_rxelecidle_disable   (o_phy_4_pipe_rxelecidle_disable),
-        .o_phy_4_pipe_txcmnmode_disable    (o_phy_4_pipe_txcmnmode_disable),
-        .o_phy_4_pipe_srisenable           (o_phy_4_pipe_srisenable),
-        .o_phy_4_pipe_RxStandby            (o_phy_4_pipe_RxStandby),
-        .o_phy_4_pipe_RxTermination        (o_phy_4_pipe_RxTermination),
-        .o_phy_4_pipe_RxWidth              (o_phy_4_pipe_RxWidth),
-        .o_phy_4_pipe_M2P_MessageBus       (o_phy_4_pipe_M2P_MessageBus),
-        .o_phy_4_pipe_rxbitslip_req        (o_phy_4_pipe_rxbitslip_req),
-        .o_phy_4_pipe_rxbitslip_va         (o_phy_4_pipe_rxbitslip_va),
-        .i_phy_4_pipe_RxClk               (i_phy_4_pipe_RxClk),
-        .i_phy_4_pipe_RxValid             (i_phy_4_pipe_RxValid),
-        .i_phy_4_pipe_RxData              (i_phy_4_pipe_RxData),
-        .i_phy_4_pipe_RxElecIdle          (i_phy_4_pipe_RxElecIdle),
-        .i_phy_4_pipe_RxStatus            (i_phy_4_pipe_RxStatus),
-        .i_phy_4_pipe_RxStandbyStatus     (i_phy_4_pipe_RxStandbyStatus),
-        .i_phy_4_pipe_PhyStatus           (i_phy_4_pipe_PhyStatus),
-        .i_phy_4_pipe_PclkChangeOk        (i_phy_4_pipe_PclkChangeOk),
-        .i_phy_4_pipe_P2M_MessageBus      (i_phy_4_pipe_P2M_MessageBus),
-        .i_phy_4_pipe_RxBitSlip_Ack       (i_phy_4_pipe_RxBitSlip_Ack),
-        .o_phy_5_pipe_TxDataValid          (o_phy_5_pipe_TxDataValid),
-        .o_phy_5_pipe_TxData               (o_phy_5_pipe_TxData),
-        .o_phy_5_pipe_TxDetRxLpbk          (o_phy_5_pipe_TxDetRxLpbk),
-        .o_phy_5_pipe_TxElecIdle           (o_phy_5_pipe_TxElecIdle),
-        .o_phy_5_pipe_PowerDown            (o_phy_5_pipe_PowerDown),
-        .o_phy_5_pipe_Rate                 (o_phy_5_pipe_Rate),
-        .o_phy_5_pipe_PclkChangeAck        (o_phy_5_pipe_PclkChangeAck),
-        .o_phy_5_pipe_PCLKRate             (o_phy_5_pipe_PCLKRate),
-        .o_phy_5_pipe_Width                (o_phy_5_pipe_Width),
-        .o_phy_5_pipe_PCLK                 (o_phy_5_pipe_PCLK),
-        .o_phy_5_pipe_rxelecidle_disable   (o_phy_5_pipe_rxelecidle_disable),
-        .o_phy_5_pipe_txcmnmode_disable    (o_phy_5_pipe_txcmnmode_disable),
-        .o_phy_5_pipe_srisenable           (o_phy_5_pipe_srisenable),
-        .o_phy_5_pipe_RxStandby            (o_phy_5_pipe_RxStandby),
-        .o_phy_5_pipe_RxTermination        (o_phy_5_pipe_RxTermination),
-        .o_phy_5_pipe_RxWidth              (o_phy_5_pipe_RxWidth),
-        .o_phy_5_pipe_M2P_MessageBus       (o_phy_5_pipe_M2P_MessageBus),
-        .o_phy_5_pipe_rxbitslip_req        (o_phy_5_pipe_rxbitslip_req),
-        .o_phy_5_pipe_rxbitslip_va         (o_phy_5_pipe_rxbitslip_va),
-        .i_phy_5_pipe_RxClk               (i_phy_5_pipe_RxClk),
-        .i_phy_5_pipe_RxValid             (i_phy_5_pipe_RxValid),
-        .i_phy_5_pipe_RxData              (i_phy_5_pipe_RxData),
-        .i_phy_5_pipe_RxElecIdle          (i_phy_5_pipe_RxElecIdle),
-        .i_phy_5_pipe_RxStatus            (i_phy_5_pipe_RxStatus),
-        .i_phy_5_pipe_RxStandbyStatus     (i_phy_5_pipe_RxStandbyStatus),
-        .i_phy_5_pipe_PhyStatus           (i_phy_5_pipe_PhyStatus),
-        .i_phy_5_pipe_PclkChangeOk        (i_phy_5_pipe_PclkChangeOk),
-        .i_phy_5_pipe_P2M_MessageBus      (i_phy_5_pipe_P2M_MessageBus),
-        .i_phy_5_pipe_RxBitSlip_Ack       (i_phy_5_pipe_RxBitSlip_Ack),
-        .o_phy_6_pipe_TxDataValid          (o_phy_6_pipe_TxDataValid),
-        .o_phy_6_pipe_TxData               (o_phy_6_pipe_TxData),
-        .o_phy_6_pipe_TxDetRxLpbk          (o_phy_6_pipe_TxDetRxLpbk),
-        .o_phy_6_pipe_TxElecIdle           (o_phy_6_pipe_TxElecIdle),
-        .o_phy_6_pipe_PowerDown            (o_phy_6_pipe_PowerDown),
-        .o_phy_6_pipe_Rate                 (o_phy_6_pipe_Rate),
-        .o_phy_6_pipe_PclkChangeAck        (o_phy_6_pipe_PclkChangeAck),
-        .o_phy_6_pipe_PCLKRate             (o_phy_6_pipe_PCLKRate),
-        .o_phy_6_pipe_Width                (o_phy_6_pipe_Width),
-        .o_phy_6_pipe_PCLK                 (o_phy_6_pipe_PCLK),
-        .o_phy_6_pipe_rxelecidle_disable   (o_phy_6_pipe_rxelecidle_disable),
-        .o_phy_6_pipe_txcmnmode_disable    (o_phy_6_pipe_txcmnmode_disable),
-        .o_phy_6_pipe_srisenable           (o_phy_6_pipe_srisenable),
-        .o_phy_6_pipe_RxStandby            (o_phy_6_pipe_RxStandby),
-        .o_phy_6_pipe_RxTermination        (o_phy_6_pipe_RxTermination),
-        .o_phy_6_pipe_RxWidth              (o_phy_6_pipe_RxWidth),
-        .o_phy_6_pipe_M2P_MessageBus       (o_phy_6_pipe_M2P_MessageBus),
-        .o_phy_6_pipe_rxbitslip_req        (o_phy_6_pipe_rxbitslip_req),
-        .o_phy_6_pipe_rxbitslip_va         (o_phy_6_pipe_rxbitslip_va),
-        .i_phy_6_pipe_RxClk               (i_phy_6_pipe_RxClk),
-        .i_phy_6_pipe_RxValid             (i_phy_6_pipe_RxValid),
-        .i_phy_6_pipe_RxData              (i_phy_6_pipe_RxData),
-        .i_phy_6_pipe_RxElecIdle          (i_phy_6_pipe_RxElecIdle),
-        .i_phy_6_pipe_RxStatus            (i_phy_6_pipe_RxStatus),
-        .i_phy_6_pipe_RxStandbyStatus     (i_phy_6_pipe_RxStandbyStatus),
-        .i_phy_6_pipe_PhyStatus           (i_phy_6_pipe_PhyStatus),
-        .i_phy_6_pipe_PclkChangeOk        (i_phy_6_pipe_PclkChangeOk),
-        .i_phy_6_pipe_P2M_MessageBus      (i_phy_6_pipe_P2M_MessageBus),
-        .i_phy_6_pipe_RxBitSlip_Ack       (i_phy_6_pipe_RxBitSlip_Ack),
-        .o_phy_7_pipe_TxDataValid          (o_phy_7_pipe_TxDataValid),
-        .o_phy_7_pipe_TxData               (o_phy_7_pipe_TxData),
-        .o_phy_7_pipe_TxDetRxLpbk          (o_phy_7_pipe_TxDetRxLpbk),
-        .o_phy_7_pipe_TxElecIdle           (o_phy_7_pipe_TxElecIdle),
-        .o_phy_7_pipe_PowerDown            (o_phy_7_pipe_PowerDown),
-        .o_phy_7_pipe_Rate                 (o_phy_7_pipe_Rate),
-        .o_phy_7_pipe_PclkChangeAck        (o_phy_7_pipe_PclkChangeAck),
-        .o_phy_7_pipe_PCLKRate             (o_phy_7_pipe_PCLKRate),
-        .o_phy_7_pipe_Width                (o_phy_7_pipe_Width),
-        .o_phy_7_pipe_PCLK                 (o_phy_7_pipe_PCLK),
-        .o_phy_7_pipe_rxelecidle_disable   (o_phy_7_pipe_rxelecidle_disable),
-        .o_phy_7_pipe_txcmnmode_disable    (o_phy_7_pipe_txcmnmode_disable),
-        .o_phy_7_pipe_srisenable           (o_phy_7_pipe_srisenable),
-        .o_phy_7_pipe_RxStandby            (o_phy_7_pipe_RxStandby),
-        .o_phy_7_pipe_RxTermination        (o_phy_7_pipe_RxTermination),
-        .o_phy_7_pipe_RxWidth              (o_phy_7_pipe_RxWidth),
-        .o_phy_7_pipe_M2P_MessageBus       (o_phy_7_pipe_M2P_MessageBus),
-        .o_phy_7_pipe_rxbitslip_req        (o_phy_7_pipe_rxbitslip_req),
-        .o_phy_7_pipe_rxbitslip_va         (o_phy_7_pipe_rxbitslip_va),
-        .i_phy_7_pipe_RxClk               (i_phy_7_pipe_RxClk),
-        .i_phy_7_pipe_RxValid             (i_phy_7_pipe_RxValid),
-        .i_phy_7_pipe_RxData              (i_phy_7_pipe_RxData),
-        .i_phy_7_pipe_RxElecIdle          (i_phy_7_pipe_RxElecIdle),
-        .i_phy_7_pipe_RxStatus            (i_phy_7_pipe_RxStatus),
-        .i_phy_7_pipe_RxStandbyStatus     (i_phy_7_pipe_RxStandbyStatus),
-        .i_phy_7_pipe_PhyStatus           (i_phy_7_pipe_PhyStatus),
-        .i_phy_7_pipe_PclkChangeOk        (i_phy_7_pipe_PclkChangeOk),
-        .i_phy_7_pipe_P2M_MessageBus      (i_phy_7_pipe_P2M_MessageBus),
-        .i_phy_7_pipe_RxBitSlip_Ack       (i_phy_7_pipe_RxBitSlip_Ack),
-        .o_phy_8_pipe_TxDataValid          (o_phy_8_pipe_TxDataValid),
-        .o_phy_8_pipe_TxData               (o_phy_8_pipe_TxData),
-        .o_phy_8_pipe_TxDetRxLpbk          (o_phy_8_pipe_TxDetRxLpbk),
-        .o_phy_8_pipe_TxElecIdle           (o_phy_8_pipe_TxElecIdle),
-        .o_phy_8_pipe_PowerDown            (o_phy_8_pipe_PowerDown),
-        .o_phy_8_pipe_Rate                 (o_phy_8_pipe_Rate),
-        .o_phy_8_pipe_PclkChangeAck        (o_phy_8_pipe_PclkChangeAck),
-        .o_phy_8_pipe_PCLKRate             (o_phy_8_pipe_PCLKRate),
-        .o_phy_8_pipe_Width                (o_phy_8_pipe_Width),
-        .o_phy_8_pipe_PCLK                 (o_phy_8_pipe_PCLK),
-        .o_phy_8_pipe_rxelecidle_disable   (o_phy_8_pipe_rxelecidle_disable),
-        .o_phy_8_pipe_txcmnmode_disable    (o_phy_8_pipe_txcmnmode_disable),
-        .o_phy_8_pipe_srisenable           (o_phy_8_pipe_srisenable),
-        .o_phy_8_pipe_RxStandby            (o_phy_8_pipe_RxStandby),
-        .o_phy_8_pipe_RxTermination        (o_phy_8_pipe_RxTermination),
-        .o_phy_8_pipe_RxWidth              (o_phy_8_pipe_RxWidth),
-        .o_phy_8_pipe_M2P_MessageBus       (o_phy_8_pipe_M2P_MessageBus),
-        .o_phy_8_pipe_rxbitslip_req        (o_phy_8_pipe_rxbitslip_req),
-        .o_phy_8_pipe_rxbitslip_va         (o_phy_8_pipe_rxbitslip_va),
-        .i_phy_8_pipe_RxClk               (i_phy_8_pipe_RxClk),
-        .i_phy_8_pipe_RxValid             (i_phy_8_pipe_RxValid),
-        .i_phy_8_pipe_RxData              (i_phy_8_pipe_RxData),
-        .i_phy_8_pipe_RxElecIdle          (i_phy_8_pipe_RxElecIdle),
-        .i_phy_8_pipe_RxStatus            (i_phy_8_pipe_RxStatus),
-        .i_phy_8_pipe_RxStandbyStatus     (i_phy_8_pipe_RxStandbyStatus),
-        .i_phy_8_pipe_PhyStatus           (i_phy_8_pipe_PhyStatus),
-        .i_phy_8_pipe_PclkChangeOk        (i_phy_8_pipe_PclkChangeOk),
-        .i_phy_8_pipe_P2M_MessageBus      (i_phy_8_pipe_P2M_MessageBus),
-        .i_phy_8_pipe_RxBitSlip_Ack       (i_phy_8_pipe_RxBitSlip_Ack),
-        .o_phy_9_pipe_TxDataValid          (o_phy_9_pipe_TxDataValid),
-        .o_phy_9_pipe_TxData               (o_phy_9_pipe_TxData),
-        .o_phy_9_pipe_TxDetRxLpbk          (o_phy_9_pipe_TxDetRxLpbk),
-        .o_phy_9_pipe_TxElecIdle           (o_phy_9_pipe_TxElecIdle),
-        .o_phy_9_pipe_PowerDown            (o_phy_9_pipe_PowerDown),
-        .o_phy_9_pipe_Rate                 (o_phy_9_pipe_Rate),
-        .o_phy_9_pipe_PclkChangeAck        (o_phy_9_pipe_PclkChangeAck),
-        .o_phy_9_pipe_PCLKRate             (o_phy_9_pipe_PCLKRate),
-        .o_phy_9_pipe_Width                (o_phy_9_pipe_Width),
-        .o_phy_9_pipe_PCLK                 (o_phy_9_pipe_PCLK),
-        .o_phy_9_pipe_rxelecidle_disable   (o_phy_9_pipe_rxelecidle_disable),
-        .o_phy_9_pipe_txcmnmode_disable    (o_phy_9_pipe_txcmnmode_disable),
-        .o_phy_9_pipe_srisenable           (o_phy_9_pipe_srisenable),
-        .o_phy_9_pipe_RxStandby            (o_phy_9_pipe_RxStandby),
-        .o_phy_9_pipe_RxTermination        (o_phy_9_pipe_RxTermination),
-        .o_phy_9_pipe_RxWidth              (o_phy_9_pipe_RxWidth),
-        .o_phy_9_pipe_M2P_MessageBus       (o_phy_9_pipe_M2P_MessageBus),
-        .o_phy_9_pipe_rxbitslip_req        (o_phy_9_pipe_rxbitslip_req),
-        .o_phy_9_pipe_rxbitslip_va         (o_phy_9_pipe_rxbitslip_va),
-        .i_phy_9_pipe_RxClk               (i_phy_9_pipe_RxClk),
-        .i_phy_9_pipe_RxValid             (i_phy_9_pipe_RxValid),
-        .i_phy_9_pipe_RxData              (i_phy_9_pipe_RxData),
-        .i_phy_9_pipe_RxElecIdle          (i_phy_9_pipe_RxElecIdle),
-        .i_phy_9_pipe_RxStatus            (i_phy_9_pipe_RxStatus),
-        .i_phy_9_pipe_RxStandbyStatus     (i_phy_9_pipe_RxStandbyStatus),
-        .i_phy_9_pipe_PhyStatus           (i_phy_9_pipe_PhyStatus),
-        .i_phy_9_pipe_PclkChangeOk        (i_phy_9_pipe_PclkChangeOk),
-        .i_phy_9_pipe_P2M_MessageBus      (i_phy_9_pipe_P2M_MessageBus),
-        .i_phy_9_pipe_RxBitSlip_Ack       (i_phy_9_pipe_RxBitSlip_Ack),
-        .o_phy_10_pipe_TxDataValid          (o_phy_10_pipe_TxDataValid),
-        .o_phy_10_pipe_TxData               (o_phy_10_pipe_TxData),
-        .o_phy_10_pipe_TxDetRxLpbk          (o_phy_10_pipe_TxDetRxLpbk),
-        .o_phy_10_pipe_TxElecIdle           (o_phy_10_pipe_TxElecIdle),
-        .o_phy_10_pipe_PowerDown            (o_phy_10_pipe_PowerDown),
-        .o_phy_10_pipe_Rate                 (o_phy_10_pipe_Rate),
-        .o_phy_10_pipe_PclkChangeAck        (o_phy_10_pipe_PclkChangeAck),
-        .o_phy_10_pipe_PCLKRate             (o_phy_10_pipe_PCLKRate),
-        .o_phy_10_pipe_Width                (o_phy_10_pipe_Width),
-        .o_phy_10_pipe_PCLK                 (o_phy_10_pipe_PCLK),
-        .o_phy_10_pipe_rxelecidle_disable   (o_phy_10_pipe_rxelecidle_disable),
-        .o_phy_10_pipe_txcmnmode_disable    (o_phy_10_pipe_txcmnmode_disable),
-        .o_phy_10_pipe_srisenable           (o_phy_10_pipe_srisenable),
-        .o_phy_10_pipe_RxStandby            (o_phy_10_pipe_RxStandby),
-        .o_phy_10_pipe_RxTermination        (o_phy_10_pipe_RxTermination),
-        .o_phy_10_pipe_RxWidth              (o_phy_10_pipe_RxWidth),
-        .o_phy_10_pipe_M2P_MessageBus       (o_phy_10_pipe_M2P_MessageBus),
-        .o_phy_10_pipe_rxbitslip_req        (o_phy_10_pipe_rxbitslip_req),
-        .o_phy_10_pipe_rxbitslip_va         (o_phy_10_pipe_rxbitslip_va),
-        .i_phy_10_pipe_RxClk               (i_phy_10_pipe_RxClk),
-        .i_phy_10_pipe_RxValid             (i_phy_10_pipe_RxValid),
-        .i_phy_10_pipe_RxData              (i_phy_10_pipe_RxData),
-        .i_phy_10_pipe_RxElecIdle          (i_phy_10_pipe_RxElecIdle),
-        .i_phy_10_pipe_RxStatus            (i_phy_10_pipe_RxStatus),
-        .i_phy_10_pipe_RxStandbyStatus     (i_phy_10_pipe_RxStandbyStatus),
-        .i_phy_10_pipe_PhyStatus           (i_phy_10_pipe_PhyStatus),
-        .i_phy_10_pipe_PclkChangeOk        (i_phy_10_pipe_PclkChangeOk),
-        .i_phy_10_pipe_P2M_MessageBus      (i_phy_10_pipe_P2M_MessageBus),
-        .i_phy_10_pipe_RxBitSlip_Ack       (i_phy_10_pipe_RxBitSlip_Ack),
-        .o_phy_11_pipe_TxDataValid          (o_phy_11_pipe_TxDataValid),
-        .o_phy_11_pipe_TxData               (o_phy_11_pipe_TxData),
-        .o_phy_11_pipe_TxDetRxLpbk          (o_phy_11_pipe_TxDetRxLpbk),
-        .o_phy_11_pipe_TxElecIdle           (o_phy_11_pipe_TxElecIdle),
-        .o_phy_11_pipe_PowerDown            (o_phy_11_pipe_PowerDown),
-        .o_phy_11_pipe_Rate                 (o_phy_11_pipe_Rate),
-        .o_phy_11_pipe_PclkChangeAck        (o_phy_11_pipe_PclkChangeAck),
-        .o_phy_11_pipe_PCLKRate             (o_phy_11_pipe_PCLKRate),
-        .o_phy_11_pipe_Width                (o_phy_11_pipe_Width),
-        .o_phy_11_pipe_PCLK                 (o_phy_11_pipe_PCLK),
-        .o_phy_11_pipe_rxelecidle_disable   (o_phy_11_pipe_rxelecidle_disable),
-        .o_phy_11_pipe_txcmnmode_disable    (o_phy_11_pipe_txcmnmode_disable),
-        .o_phy_11_pipe_srisenable           (o_phy_11_pipe_srisenable),
-        .o_phy_11_pipe_RxStandby            (o_phy_11_pipe_RxStandby),
-        .o_phy_11_pipe_RxTermination        (o_phy_11_pipe_RxTermination),
-        .o_phy_11_pipe_RxWidth              (o_phy_11_pipe_RxWidth),
-        .o_phy_11_pipe_M2P_MessageBus       (o_phy_11_pipe_M2P_MessageBus),
-        .o_phy_11_pipe_rxbitslip_req        (o_phy_11_pipe_rxbitslip_req),
-        .o_phy_11_pipe_rxbitslip_va         (o_phy_11_pipe_rxbitslip_va),
-        .i_phy_11_pipe_RxClk               (i_phy_11_pipe_RxClk),
-        .i_phy_11_pipe_RxValid             (i_phy_11_pipe_RxValid),
-        .i_phy_11_pipe_RxData              (i_phy_11_pipe_RxData),
-        .i_phy_11_pipe_RxElecIdle          (i_phy_11_pipe_RxElecIdle),
-        .i_phy_11_pipe_RxStatus            (i_phy_11_pipe_RxStatus),
-        .i_phy_11_pipe_RxStandbyStatus     (i_phy_11_pipe_RxStandbyStatus),
-        .i_phy_11_pipe_PhyStatus           (i_phy_11_pipe_PhyStatus),
-        .i_phy_11_pipe_PclkChangeOk        (i_phy_11_pipe_PclkChangeOk),
-        .i_phy_11_pipe_P2M_MessageBus      (i_phy_11_pipe_P2M_MessageBus),
-        .i_phy_11_pipe_RxBitSlip_Ack       (i_phy_11_pipe_RxBitSlip_Ack),
-        .o_phy_12_pipe_TxDataValid          (o_phy_12_pipe_TxDataValid),
-        .o_phy_12_pipe_TxData               (o_phy_12_pipe_TxData),
-        .o_phy_12_pipe_TxDetRxLpbk          (o_phy_12_pipe_TxDetRxLpbk),
-        .o_phy_12_pipe_TxElecIdle           (o_phy_12_pipe_TxElecIdle),
-        .o_phy_12_pipe_PowerDown            (o_phy_12_pipe_PowerDown),
-        .o_phy_12_pipe_Rate                 (o_phy_12_pipe_Rate),
-        .o_phy_12_pipe_PclkChangeAck        (o_phy_12_pipe_PclkChangeAck),
-        .o_phy_12_pipe_PCLKRate             (o_phy_12_pipe_PCLKRate),
-        .o_phy_12_pipe_Width                (o_phy_12_pipe_Width),
-        .o_phy_12_pipe_PCLK                 (o_phy_12_pipe_PCLK),
-        .o_phy_12_pipe_rxelecidle_disable   (o_phy_12_pipe_rxelecidle_disable),
-        .o_phy_12_pipe_txcmnmode_disable    (o_phy_12_pipe_txcmnmode_disable),
-        .o_phy_12_pipe_srisenable           (o_phy_12_pipe_srisenable),
-        .o_phy_12_pipe_RxStandby            (o_phy_12_pipe_RxStandby),
-        .o_phy_12_pipe_RxTermination        (o_phy_12_pipe_RxTermination),
-        .o_phy_12_pipe_RxWidth              (o_phy_12_pipe_RxWidth),
-        .o_phy_12_pipe_M2P_MessageBus       (o_phy_12_pipe_M2P_MessageBus),
-        .o_phy_12_pipe_rxbitslip_req        (o_phy_12_pipe_rxbitslip_req),
-        .o_phy_12_pipe_rxbitslip_va         (o_phy_12_pipe_rxbitslip_va),
-        .i_phy_12_pipe_RxClk               (i_phy_12_pipe_RxClk),
-        .i_phy_12_pipe_RxValid             (i_phy_12_pipe_RxValid),
-        .i_phy_12_pipe_RxData              (i_phy_12_pipe_RxData),
-        .i_phy_12_pipe_RxElecIdle          (i_phy_12_pipe_RxElecIdle),
-        .i_phy_12_pipe_RxStatus            (i_phy_12_pipe_RxStatus),
-        .i_phy_12_pipe_RxStandbyStatus     (i_phy_12_pipe_RxStandbyStatus),
-        .i_phy_12_pipe_PhyStatus           (i_phy_12_pipe_PhyStatus),
-        .i_phy_12_pipe_PclkChangeOk        (i_phy_12_pipe_PclkChangeOk),
-        .i_phy_12_pipe_P2M_MessageBus      (i_phy_12_pipe_P2M_MessageBus),
-        .i_phy_12_pipe_RxBitSlip_Ack       (i_phy_12_pipe_RxBitSlip_Ack),
-        .o_phy_13_pipe_TxDataValid          (o_phy_13_pipe_TxDataValid),
-        .o_phy_13_pipe_TxData               (o_phy_13_pipe_TxData),
-        .o_phy_13_pipe_TxDetRxLpbk          (o_phy_13_pipe_TxDetRxLpbk),
-        .o_phy_13_pipe_TxElecIdle           (o_phy_13_pipe_TxElecIdle),
-        .o_phy_13_pipe_PowerDown            (o_phy_13_pipe_PowerDown),
-        .o_phy_13_pipe_Rate                 (o_phy_13_pipe_Rate),
-        .o_phy_13_pipe_PclkChangeAck        (o_phy_13_pipe_PclkChangeAck),
-        .o_phy_13_pipe_PCLKRate             (o_phy_13_pipe_PCLKRate),
-        .o_phy_13_pipe_Width                (o_phy_13_pipe_Width),
-        .o_phy_13_pipe_PCLK                 (o_phy_13_pipe_PCLK),
-        .o_phy_13_pipe_rxelecidle_disable   (o_phy_13_pipe_rxelecidle_disable),
-        .o_phy_13_pipe_txcmnmode_disable    (o_phy_13_pipe_txcmnmode_disable),
-        .o_phy_13_pipe_srisenable           (o_phy_13_pipe_srisenable),
-        .o_phy_13_pipe_RxStandby            (o_phy_13_pipe_RxStandby),
-        .o_phy_13_pipe_RxTermination        (o_phy_13_pipe_RxTermination),
-        .o_phy_13_pipe_RxWidth              (o_phy_13_pipe_RxWidth),
-        .o_phy_13_pipe_M2P_MessageBus       (o_phy_13_pipe_M2P_MessageBus),
-        .o_phy_13_pipe_rxbitslip_req        (o_phy_13_pipe_rxbitslip_req),
-        .o_phy_13_pipe_rxbitslip_va         (o_phy_13_pipe_rxbitslip_va),
-        .i_phy_13_pipe_RxClk               (i_phy_13_pipe_RxClk),
-        .i_phy_13_pipe_RxValid             (i_phy_13_pipe_RxValid),
-        .i_phy_13_pipe_RxData              (i_phy_13_pipe_RxData),
-        .i_phy_13_pipe_RxElecIdle          (i_phy_13_pipe_RxElecIdle),
-        .i_phy_13_pipe_RxStatus            (i_phy_13_pipe_RxStatus),
-        .i_phy_13_pipe_RxStandbyStatus     (i_phy_13_pipe_RxStandbyStatus),
-        .i_phy_13_pipe_PhyStatus           (i_phy_13_pipe_PhyStatus),
-        .i_phy_13_pipe_PclkChangeOk        (i_phy_13_pipe_PclkChangeOk),
-        .i_phy_13_pipe_P2M_MessageBus      (i_phy_13_pipe_P2M_MessageBus),
-        .i_phy_13_pipe_RxBitSlip_Ack       (i_phy_13_pipe_RxBitSlip_Ack),
-        .o_phy_14_pipe_TxDataValid          (o_phy_14_pipe_TxDataValid),
-        .o_phy_14_pipe_TxData               (o_phy_14_pipe_TxData),
-        .o_phy_14_pipe_TxDetRxLpbk          (o_phy_14_pipe_TxDetRxLpbk),
-        .o_phy_14_pipe_TxElecIdle           (o_phy_14_pipe_TxElecIdle),
-        .o_phy_14_pipe_PowerDown            (o_phy_14_pipe_PowerDown),
-        .o_phy_14_pipe_Rate                 (o_phy_14_pipe_Rate),
-        .o_phy_14_pipe_PclkChangeAck        (o_phy_14_pipe_PclkChangeAck),
-        .o_phy_14_pipe_PCLKRate             (o_phy_14_pipe_PCLKRate),
-        .o_phy_14_pipe_Width                (o_phy_14_pipe_Width),
-        .o_phy_14_pipe_PCLK                 (o_phy_14_pipe_PCLK),
-        .o_phy_14_pipe_rxelecidle_disable   (o_phy_14_pipe_rxelecidle_disable),
-        .o_phy_14_pipe_txcmnmode_disable    (o_phy_14_pipe_txcmnmode_disable),
-        .o_phy_14_pipe_srisenable           (o_phy_14_pipe_srisenable),
-        .o_phy_14_pipe_RxStandby            (o_phy_14_pipe_RxStandby),
-        .o_phy_14_pipe_RxTermination        (o_phy_14_pipe_RxTermination),
-        .o_phy_14_pipe_RxWidth              (o_phy_14_pipe_RxWidth),
-        .o_phy_14_pipe_M2P_MessageBus       (o_phy_14_pipe_M2P_MessageBus),
-        .o_phy_14_pipe_rxbitslip_req        (o_phy_14_pipe_rxbitslip_req),
-        .o_phy_14_pipe_rxbitslip_va         (o_phy_14_pipe_rxbitslip_va),
-        .i_phy_14_pipe_RxClk               (i_phy_14_pipe_RxClk),
-        .i_phy_14_pipe_RxValid             (i_phy_14_pipe_RxValid),
-        .i_phy_14_pipe_RxData              (i_phy_14_pipe_RxData),
-        .i_phy_14_pipe_RxElecIdle          (i_phy_14_pipe_RxElecIdle),
-        .i_phy_14_pipe_RxStatus            (i_phy_14_pipe_RxStatus),
-        .i_phy_14_pipe_RxStandbyStatus     (i_phy_14_pipe_RxStandbyStatus),
-        .i_phy_14_pipe_PhyStatus           (i_phy_14_pipe_PhyStatus),
-        .i_phy_14_pipe_PclkChangeOk        (i_phy_14_pipe_PclkChangeOk),
-        .i_phy_14_pipe_P2M_MessageBus      (i_phy_14_pipe_P2M_MessageBus),
-        .i_phy_14_pipe_RxBitSlip_Ack       (i_phy_14_pipe_RxBitSlip_Ack),
-        .o_phy_15_pipe_TxDataValid          (o_phy_15_pipe_TxDataValid),
-        .o_phy_15_pipe_TxData               (o_phy_15_pipe_TxData),
-        .o_phy_15_pipe_TxDetRxLpbk          (o_phy_15_pipe_TxDetRxLpbk),
-        .o_phy_15_pipe_TxElecIdle           (o_phy_15_pipe_TxElecIdle),
-        .o_phy_15_pipe_PowerDown            (o_phy_15_pipe_PowerDown),
-        .o_phy_15_pipe_Rate                 (o_phy_15_pipe_Rate),
-        .o_phy_15_pipe_PclkChangeAck        (o_phy_15_pipe_PclkChangeAck),
-        .o_phy_15_pipe_PCLKRate             (o_phy_15_pipe_PCLKRate),
-        .o_phy_15_pipe_Width                (o_phy_15_pipe_Width),
-        .o_phy_15_pipe_PCLK                 (o_phy_15_pipe_PCLK),
-        .o_phy_15_pipe_rxelecidle_disable   (o_phy_15_pipe_rxelecidle_disable),
-        .o_phy_15_pipe_txcmnmode_disable    (o_phy_15_pipe_txcmnmode_disable),
-        .o_phy_15_pipe_srisenable           (o_phy_15_pipe_srisenable),
-        .o_phy_15_pipe_RxStandby            (o_phy_15_pipe_RxStandby),
-        .o_phy_15_pipe_RxTermination        (o_phy_15_pipe_RxTermination),
-        .o_phy_15_pipe_RxWidth              (o_phy_15_pipe_RxWidth),
-        .o_phy_15_pipe_M2P_MessageBus       (o_phy_15_pipe_M2P_MessageBus),
-        .o_phy_15_pipe_rxbitslip_req        (o_phy_15_pipe_rxbitslip_req),
-        .o_phy_15_pipe_rxbitslip_va         (o_phy_15_pipe_rxbitslip_va),
-        .i_phy_15_pipe_RxClk               (i_phy_15_pipe_RxClk),
-        .i_phy_15_pipe_RxValid             (i_phy_15_pipe_RxValid),
-        .i_phy_15_pipe_RxData              (i_phy_15_pipe_RxData),
-        .i_phy_15_pipe_RxElecIdle          (i_phy_15_pipe_RxElecIdle),
-        .i_phy_15_pipe_RxStatus            (i_phy_15_pipe_RxStatus),
-        .i_phy_15_pipe_RxStandbyStatus     (i_phy_15_pipe_RxStandbyStatus),
-        .i_phy_15_pipe_PhyStatus           (i_phy_15_pipe_PhyStatus),
-        .i_phy_15_pipe_PclkChangeOk        (i_phy_15_pipe_PclkChangeOk),
-        .i_phy_15_pipe_P2M_MessageBus      (i_phy_15_pipe_P2M_MessageBus),
-        .i_phy_15_pipe_RxBitSlip_Ack       (i_phy_15_pipe_RxBitSlip_Ack),
+        // PIPE PHY Interface removed for 350 MHz fabric clock (r34, 2026-11-06):
+        // the R-tile IP emits no PIPE ports at QHIP_PLDCLK_FREQ=350 MHz.
+        // Top-level virtual port declarations above remain; nothing drives them.
+        // ====================================================================
 
         // ====================================================================
         // UIO TLP Streaming — wrapper drives via intel_cxl_pio_ed_top.
@@ -2189,8 +1727,8 @@ module rv64_cxl_fpga_top #(
     //
     // Restores the Intel example-design wrapper between the R-Tile and the
     // user logic. The wrapper contains afu_top (AXI master 0/1 to the
-    // R-Tile's cafu interface), cafu_csr0_wrapper (DVSEC), ex_default_csr_top
-    // (CSR AVMM), intel_cxl_pio_ed_top (UIO TLP path), and quiesce/reset
+    // R-Tile's cafu interface), cafu_csr0_wrapper (DVSEC),
+    // intel_cxl_pio_ed_top (UIO TLP path), and quiesce/reset
     // glue. Bridge net names match firesim_qts canonical
     // (ip2uio_*/uio2ip_*/cafu2ip_*/ip2cafu_* convention).
     //
@@ -2406,22 +1944,9 @@ module rv64_cxl_fpga_top #(
         .ip2cafu_avmm_writedata            (ip2cafu_avmm_writedata),
         .ip2cafu_avmm_poison               (ip2cafu_avmm_poison),
         .ip2cafu_avmm_address              (ip2cafu_avmm_address),
-        .ip2cafu_avmm_write                (wrapper_ip2cafu_avmm_write),
-        .ip2cafu_avmm_read                 (wrapper_ip2cafu_avmm_read),
+        .ip2cafu_avmm_write                (ip2cafu_avmm_write),
+        .ip2cafu_avmm_read                 (ip2cafu_avmm_read),
         .ip2cafu_avmm_byteenable           (ip2cafu_avmm_byteenable),
-
-        // CSR AVMM (ex_default_csr_top inside wrapper)
-        .ip2csr_avmm_clk                   (ip2csr_avmm_clk),
-        .ip2csr_avmm_rstn                  (ip2csr_avmm_rstn),
-        .csr2ip_avmm_waitrequest           (csr2ip_avmm_waitrequest),
-        .csr2ip_avmm_readdata              (csr2ip_avmm_readdata),
-        .csr2ip_avmm_readdatavalid         (csr2ip_avmm_readdatavalid),
-        .ip2csr_avmm_writedata             (ip2csr_avmm_writedata),
-        .ip2csr_avmm_poison                (ip2csr_avmm_poison),
-        .ip2csr_avmm_address               (ip2csr_avmm_address),
-        .ip2csr_avmm_write                 (ip2csr_avmm_write),
-        .ip2csr_avmm_read                  (ip2csr_avmm_read),
-        .ip2csr_avmm_byteenable            (ip2csr_avmm_byteenable),
 
         // intel_cxl_pio_ed_top — UIO RX/TX 4-segment AVST
         // Wrapper input port names (header/payload/tlp_prfx) map to bridge nets
@@ -2772,9 +2297,49 @@ module rv64_cxl_fpga_top #(
      assign pull_stream_valid = 1'b0;
     assign pull_stream_data  = 64'h0;
 
+`ifdef CXLTEE_NATIVE_HDM0
+    logic [1:0] native_ingress_write_pending, native_ingress_read_pending;
+    logic [1:0] native_rd_arvalid;
+    logic [1:0] native_rd_arready;
+    logic [1:0][7:0] native_rd_arid;
+    logic [1:0][51:0] native_rd_araddr;
+    logic [1:0][9:0] native_rd_arlen;
+    logic [1:0][3:0] native_rd_arregion;
+    logic [1:0] native_rd_aruser;
+    logic [1:0][2:0] native_rd_arsize;
+    logic [1:0][1:0] native_rd_arburst;
+    logic [1:0][2:0] native_rd_arprot;
+    logic [1:0][3:0] native_rd_arqos;
+    logic [1:0][3:0] native_rd_arcache;
+    logic [1:0][1:0] native_rd_arlock;
+    logic [1:0] native_rd_rready;
+    logic [1:0] native_rd_rvalid;
+    logic [1:0][7:0] native_rd_rid;
+    logic [1:0][511:0] native_rd_rdata;
+    logic [1:0][1:0] native_rd_rresp;
+    logic [1:0] native_rd_rlast;
+    logic [1:0] native_rd_ruser;
+    logic [7:0] native_mc_awid;
+    logic [51:0] native_mc_awaddr;
+    logic [9:0] native_mc_awlen;
+    logic [2:0] native_mc_awsize;
+    logic [1:0] native_mc_awburst;
+    logic native_mc_awvalid;
+    logic native_mc_awready;
+    logic [511:0] native_mc_wdata;
+    logic [63:0] native_mc_wstrb;
+    logic native_mc_wlast;
+    logic native_mc_wvalid;
+    logic native_mc_wready;
+    logic [7:0] native_mc_bid;
+    logic [1:0] native_mc_bresp;
+    logic native_mc_bvalid;
+    logic native_mc_bready;
+    logic native_endpoint_busy, native_mc_busy, native_mc_protocol_error;
+`endif
     cxltee_axi_admission_gate u_hdm0_admission (
         .clk                     (ip2hdm_clk),
-        .rst_n                   (cxl_rst_n_sync),
+        .rst_n                  (hdm0_guard_rst_n_sync),
         .write_decision_valid     (iopmp_write_decision_valid_cxl),
         .write_decision_grant     (iopmp_write_grant_cxl),
         .read_decision_valid      (iopmp_read_decision_valid_cxl),
@@ -2847,6 +2412,28 @@ module rv64_cxl_fpga_top #(
         .m_bid                   (secure_wr_bid),
         .m_bresp                 (secure_wr_bresp),
         .m_buser                 (secure_wr_buser),
+`ifdef CXLTEE_NATIVE_HDM0
+        .m_arvalid               (native_rd_arvalid[0]),
+        .m_arready               (native_rd_arready[0]),
+        .m_arid                  (native_rd_arid[0]),
+        .m_araddr                (native_rd_araddr[0]),
+        .m_arlen                 (native_rd_arlen[0]),
+        .m_arsize                (native_rd_arsize[0]),
+        .m_arburst               (native_rd_arburst[0]),
+        .m_arprot                (native_rd_arprot[0]),
+        .m_arqos                 (native_rd_arqos[0]),
+        .m_arcache               (native_rd_arcache[0]),
+        .m_arlock                (native_rd_arlock[0]),
+        .m_arregion              (native_rd_arregion[0]),
+        .m_aruser                (native_rd_aruser[0]),
+        .m_rvalid                (native_rd_rvalid[0]),
+        .m_rready                (native_rd_rready[0]),
+        .m_rid                   (native_rd_rid[0]),
+        .m_rdata                 (native_rd_rdata[0]),
+        .m_rresp                 (native_rd_rresp[0]),
+        .m_rlast                 (native_rd_rlast[0]),
+        .m_ruser                 (native_rd_ruser[0]),
+`else
         .m_arvalid               (mc_ip2hdm_arvalid[0]),
         .m_arready               (mc_hdm2ip_arready[0]),
         .m_arid                  (mc_ip2hdm_arid[0]),
@@ -2867,8 +2454,17 @@ module rv64_cxl_fpga_top #(
         .m_rresp                 (mc_hdm2ip_rresp[0]),
         .m_rlast                 (mc_hdm2ip_rlast[0]),
         .m_ruser                 (mc_hdm2ip_ruser[0]),
+`endif
+`ifdef CXLTEE_NATIVE_HDM0
+        .write_busy              (native_ingress_write_pending[0]),
+`else
         .write_busy              (),
+`endif
+`ifdef CXLTEE_NATIVE_HDM0
+        .read_busy               (native_ingress_read_pending[0])
+`else
         .read_busy               ()
+`endif
     );
 
     // Slice 1 is a real HDM data port, not a training-time stub.  Its
@@ -2877,7 +2473,7 @@ module rv64_cxl_fpga_top #(
     // Rocket-installed policy and keys grant this transaction.
     cxltee_axi_admission_gate u_hdm1_admission (
         .clk                     (ip2hdm_clk),
-        .rst_n                   (cxl_rst_n_sync),
+        .rst_n                  (hdm1_guard_rst_n_sync),
         .write_decision_valid    (iopmp1_write_decision_valid_cxl),
         .write_decision_grant    (iopmp1_write_grant_cxl),
         .read_decision_valid     (iopmp1_read_decision_valid_cxl),
@@ -2950,6 +2546,28 @@ module rv64_cxl_fpga_top #(
         .m_bid                   (secure_wr1_bid),
         .m_bresp                 (secure_wr1_bresp),
         .m_buser                 (secure_wr1_buser),
+`ifdef CXLTEE_NATIVE_HDM0
+        .m_arvalid               (native_rd_arvalid[1]),
+        .m_arready               (native_rd_arready[1]),
+        .m_arid                  (native_rd_arid[1]),
+        .m_araddr                (native_rd_araddr[1]),
+        .m_arlen                 (native_rd_arlen[1]),
+        .m_arsize                (native_rd_arsize[1]),
+        .m_arburst               (native_rd_arburst[1]),
+        .m_arprot                (native_rd_arprot[1]),
+        .m_arqos                 (native_rd_arqos[1]),
+        .m_arcache               (native_rd_arcache[1]),
+        .m_arlock                (native_rd_arlock[1]),
+        .m_arregion              (native_rd_arregion[1]),
+        .m_aruser                (native_rd_aruser[1]),
+        .m_rvalid                (native_rd_rvalid[1]),
+        .m_rready                (native_rd_rready[1]),
+        .m_rid                   (native_rd_rid[1]),
+        .m_rdata                 (native_rd_rdata[1]),
+        .m_rresp                 (native_rd_rresp[1]),
+        .m_rlast                 (native_rd_rlast[1]),
+        .m_ruser                 (native_rd_ruser[1]),
+`else
         .m_arvalid               (mc_ip2hdm_arvalid[1]),
         .m_arready               (mc_hdm2ip_arready[1]),
         .m_arid                  (mc_ip2hdm_arid[1]),
@@ -2970,8 +2588,14 @@ module rv64_cxl_fpga_top #(
         .m_rresp                 (mc_hdm2ip_rresp[1]),
         .m_rlast                 (mc_hdm2ip_rlast[1]),
         .m_ruser                 (mc_hdm2ip_ruser[1]),
+`endif
+`ifdef CXLTEE_NATIVE_HDM0
+        .write_busy              (native_ingress_write_pending[1]),
+        .read_busy               (native_ingress_read_pending[1])
+`else
         .write_busy              (),
         .read_busy               ()
+`endif
     );
 
 `ifdef LEGACY_DIRECT_MC_TOP
@@ -3257,8 +2881,6 @@ module rv64_cxl_fpga_top #(
 
     // K1/K2 keys from rv64_cxl_top
     logic [255:0] k1_aes_key, k2_aes_key;
-    logic [95:0]  k1_aes_iv_base, k2_aes_iv_base;
-    logic         keys_valid;
     logic         secure_bulk_data_enable;
     logic         secure_control_plane_enable;
     logic         secure_zeroize;
@@ -3269,6 +2891,11 @@ module rv64_cxl_fpga_top #(
     logic [63:0]  secure_session_initial_sequence;
     logic         secure_session_commit;
     logic         secure_session_revoke;
+    logic         secure_session_lease_refresh;
+    logic         trusted_policy_run;
+    logic         trusted_attestation_authorized;
+    logic [63:0]  trusted_authorized_session_id;
+    logic         trusted_root_evidence_live;
     logic         secure_session_transport_ready;
     logic         secure_session_cdc_ready;
     logic         secure_session_crypto_ready_cxl;
@@ -3321,6 +2948,98 @@ module rv64_cxl_fpga_top #(
     logic [63:0]  attest_host_readdata_sys;
     logic         attest_host_readdatavalid_sys;
 
+    // Retained PF1 application-level teardown.  The controller lives in the
+    // CXL domain; each destination closes on active OR epoch mismatch and
+    // returns an epoch-qualified aggregate acknowledgement.
+    logic session_reset_request_pf1, session_reset_request_cxl_meta;
+    logic session_reset_request_cxl;
+    logic session_reset_accepted_cxl, session_reset_accepted_pf1;
+    logic session_reset_transport_ready_pf1;
+    logic teardown_active_cxl, clean_for_new_session_cxl;
+    logic session_dependent_close_cxl, teardown_epoch_cxl;
+    logic [5:0] teardown_cause_cxl;
+    logic protocol_fault_cxl;
+    (* keep *) logic [3:0] pf0_bulk_open_cxl;
+    logic pre_reset_fault_cxl, post_reset_fault_cxl;
+    logic [1:0] fault_phase_cxl;
+    logic [3:0] teardown_state_cxl;
+    logic [63:0] teardown_count_cxl, teardown_last_cycles_cxl;
+    logic fw_quiesce_request_cxl, rocket_stop_new_axi_cxl;
+    logic rocket_local_reset_request_cxl, private_scrub_request_cxl;
+    logic restart_release_request_cxl;
+
+    logic teardown_active_pf1_meta, teardown_active_pf1;
+    logic teardown_epoch_pf1_meta, teardown_epoch_pf1;
+    logic teardown_active_sys_meta, teardown_active_sys;
+    logic teardown_epoch_sys_meta, teardown_epoch_sys;
+    logic fw_quiesce_request_sys_meta, fw_quiesce_request_sys;
+    logic rocket_stop_new_axi_sys_meta, rocket_stop_new_axi_sys;
+    logic rocket_local_reset_request_sys_meta, rocket_local_reset_request_sys;
+    logic private_scrub_request_sys_meta, private_scrub_request_sys;
+    logic restart_release_request_sys_meta, restart_release_request_sys;
+    logic pre_reset_fault_sys_meta, pre_reset_fault_sys;
+    logic post_reset_fault_sys_meta, post_reset_fault_sys;
+    (* keep *) logic pf1_local_close;
+    logic sys_local_close, cxl_local_close;
+    logic native_admission_open_cxl, native_lifecycle_close_cxl;
+
+    logic kim_scrub_done, kim_scrub_ack_epoch;
+    logic pull_scrub_done, pull_scrub_ack_epoch;
+    logic attest_cdc_m_flush_done, attest_cdc_m_flush_ack_epoch;
+    logic attest_cdc_s_flush_done, attest_cdc_s_flush_ack_epoch;
+    logic session_cdc_src_flush_done, session_cdc_src_flush_ack_epoch;
+    logic session_cdc_dst_flush_done, session_cdc_dst_flush_ack_epoch;
+    logic writer0_lifecycle_done, writer0_lifecycle_ack_epoch;
+    logic writer1_lifecycle_done, writer1_lifecycle_ack_epoch;
+    logic pf1_done, pf1_ack_epoch;
+    logic sys_done_local, sys_ack_epoch_local, sys_done, sys_ack_epoch;
+    logic cxl_done, cxl_ack_epoch;
+    logic pf1_done_cxl_meta, pf1_done_cxl;
+    logic pf1_ack_epoch_cxl_meta, pf1_ack_epoch_cxl;
+    logic sys_done_cxl_meta, sys_done_cxl;
+    logic sys_ack_epoch_cxl_meta, sys_ack_epoch_cxl;
+
+    logic active_session_snapshot_valid_cxl;
+    logic [63:0] active_session_id_snapshot_cxl;
+    logic [31:0] active_session_epoch_snapshot_cxl;
+    logic firmware_quiesced_ack_sys, firmware_quiesced_ack_epoch_sys;
+    logic rocket_initial_drain_done_sys, rocket_initial_drain_ack_epoch_sys;
+    logic rocket_local_reset_observed_sys, rocket_local_reset_ack_epoch_sys;
+    logic restart_locked_ready_sys, restart_locked_ready_epoch_sys;
+    logic restart_drain_done_sys, restart_drain_ack_epoch_sys;
+    logic runtime_reload_request_sys, runtime_reload_authorized_sys;
+    logic runtime_reload_unlocked_sys;
+    logic runtime_reload_lock_rearmed_sys;
+    logic candidate_source_clean, candidate_source_clean_epoch;
+    logic lease_source_clean, lease_source_clean_epoch;
+    logic candidate_protocol_fault, pf1_status_known;
+    logic secure_session_source_idle_sys;
+    logic [31:0] security_island_boot_generation_sys;
+    logic fresh_root_generation_valid_sys;
+    logic [31:0] fresh_root_generation_sys;
+    logic root_refresh_pending_sys;
+
+    logic firmware_quiesced_ack_cxl_meta, firmware_quiesced_ack_cxl;
+    logic firmware_quiesced_epoch_cxl_meta, firmware_quiesced_epoch_cxl;
+    logic rocket_drain_done_cxl_meta, rocket_drain_done_cxl;
+    logic rocket_drain_epoch_cxl_meta, rocket_drain_epoch_cxl;
+    logic rocket_reset_observed_cxl_meta, rocket_reset_observed_cxl;
+    logic rocket_reset_epoch_cxl_meta, rocket_reset_epoch_cxl;
+    logic restart_locked_ready_cxl_meta, restart_locked_ready_cxl;
+    logic restart_locked_epoch_cxl_meta, restart_locked_epoch_cxl;
+    logic restart_drain_done_cxl_meta, restart_drain_done_cxl;
+    logic restart_drain_epoch_cxl_meta, restart_drain_epoch_cxl;
+
+    logic teardown_status_update_pf1, teardown_status_active_pf1;
+    logic teardown_status_clean_pf1, teardown_status_fault_pf1;
+    logic [1:0] teardown_status_fault_phase_pf1;
+    logic teardown_status_epoch_pf1;
+    logic [5:0] teardown_status_cause_pf1;
+    logic [63:0] teardown_status_count_pf1;
+    logic [63:0] teardown_status_last_cycles_pf1;
+    logic [63:0] teardown_status_readdata_pf1;
+    logic pf1_teardown_status_hit;
+
     // DMA MMIO interface
     logic        dma_mmio_wr_en;
     logic [5:0]  dma_mmio_addr;
@@ -3372,13 +3091,224 @@ module rv64_cxl_fpga_top #(
         .rst_n_sync (cxl_rst_n_sync)
     );
 
+    // Local synchronizer for the HDM0 protection ring (IOPMPs + admission):
+    // the shared u_rst_sync_cxl chain drove distant async reset pins and the
+    // recovery arc was route-dominated (STA recovery -0.228). Same raw reset
+    // and identical 3-cycle lockstep release; the synchronizer lands with its
+    // consumer region.
+    reset_sync u_rst_sync_hdm0_guard (
+        .clk        (ip2hdm_clk),
+        .rst_n_async(ip2hdm_reset_n),
+        .rst_n_sync (hdm0_guard_rst_n_sync)
+    );
+
+    // Same treatment for the HDM1 protection ring: its admission and read
+    // IOPMP took the shared chain's async reset across the die and the
+    // recovery arc failed there (sync_chain[2] -> w_data_q/req_address_q).
+    reset_sync u_rst_sync_hdm1_guard (
+        .clk        (ip2hdm_clk),
+        .rst_n_async(ip2hdm_reset_n),
+        .rst_n_sync (hdm1_guard_rst_n_sync)
+    );
+
     reset_sync u_rst_sync_secure_writer (
         .clk        (ip2hdm_clk),
         .rst_n_async(ip2hdm_reset_n),
         .rst_n_sync (secure_writer_rst_n_sync)
     );
 
-    rv64_cxl_top u_rocket_tee (
+    // The real top and Task 7 bench share this production integration shell.
+    // It owns source retention/zeroization, all three close/ack domains, the
+    // session CDC capture handshake, and the sole teardown boundary instance.
+    cxltee_pf1_teardown_integration u_pf1_teardown_integration (
+        .cxl_clk(ip2hdm_clk), .cxl_reset_n(cxl_rst_n_sync),
+        .sys_clk(sys_clk), .sys_reset_n(sys_rst_n_sync),
+        .pf1_clk(ip2csr_avmm_clk), .pf1_reset_n(ip2csr_avmm_rstn),
+        .session_reset_request_pf1(session_reset_request_pf1),
+        .session_reset_accepted_pf1(session_reset_accepted_pf1),
+        .session_reset_transport_ready_pf1(
+            session_reset_transport_ready_pf1),
+        .pf1_memory_access_en(pf1_memory_access_en),
+        .pf1_bus_master_en(pf1_bus_master_en),
+        .candidate_request_sys(secure_session_commit),
+        .candidate_session_id_in_sys(secure_session_id),
+        .candidate_session_epoch_in_sys(secure_session_epoch),
+        .candidate_policy_run_in_sys(trusted_policy_run),
+        .candidate_attestation_authorized_in_sys(
+            trusted_attestation_authorized),
+        .candidate_root_evidence_live_in_sys(trusted_root_evidence_live),
+        .candidate_direction_in_sys(secure_session_direction),
+        .candidate_stream_id_in_sys(secure_session_stream_id),
+        .candidate_initial_sequence_in_sys(
+            secure_session_initial_sequence),
+        .candidate_k1_key_in_sys(k1_aes_key),
+        .candidate_k2_key_in_sys(k2_aes_key),
+        .lease_request_sys(secure_session_lease_refresh),
+        .trusted_policy_run_sys(trusted_policy_run),
+        .trusted_authorized_session_id_sys(
+            trusted_authorized_session_id),
+        .trusted_root_evidence_live_sys(trusted_root_evidence_live),
+        .session_revoke_sys(secure_session_revoke),
+        .firmware_quiesced_ack_sys(firmware_quiesced_ack_sys),
+        .firmware_quiesced_ack_epoch_sys(
+            firmware_quiesced_ack_epoch_sys),
+        .rocket_initial_drain_done_sys(rocket_initial_drain_done_sys),
+        .rocket_initial_drain_ack_epoch_sys(
+            rocket_initial_drain_ack_epoch_sys),
+        .rocket_local_reset_observed_sys(
+            rocket_local_reset_observed_sys),
+        .rocket_local_reset_ack_epoch_sys(
+            rocket_local_reset_ack_epoch_sys),
+        .restart_locked_ready_sys(restart_locked_ready_sys),
+        .restart_locked_ready_epoch_sys(restart_locked_ready_epoch_sys),
+        .restart_drain_done_sys(restart_drain_done_sys),
+        .restart_drain_ack_epoch_sys(restart_drain_ack_epoch_sys),
+        .runtime_reload_request_sys(runtime_reload_request_sys),
+        .runtime_reload_unlocked_sys(runtime_reload_unlocked_sys),
+        .runtime_reload_lock_rearmed_sys(
+            runtime_reload_lock_rearmed_sys),
+        .kim_scrub_done_pf1(kim_scrub_done),
+        .kim_scrub_ack_epoch_pf1(kim_scrub_ack_epoch),
+        .pull_scrub_done_pf1(pull_scrub_done),
+        .pull_scrub_ack_epoch_pf1(pull_scrub_ack_epoch),
+        .attest_m_flush_done_pf1(attest_cdc_m_flush_done),
+        .attest_m_flush_ack_epoch_pf1(attest_cdc_m_flush_ack_epoch),
+        .security_scrub_done_sys(sys_done_local),
+        .security_scrub_ack_epoch_sys(sys_ack_epoch_local),
+        .attest_s_flush_done_sys(attest_cdc_s_flush_done),
+        .attest_s_flush_ack_epoch_sys(attest_cdc_s_flush_ack_epoch),
+        .writer0_lifecycle_done_cxl(writer0_lifecycle_done),
+        .writer0_lifecycle_ack_epoch_cxl(
+            writer0_lifecycle_ack_epoch),
+        .writer1_lifecycle_done_cxl(writer1_lifecycle_done),
+        .writer1_lifecycle_ack_epoch_cxl(
+            writer1_lifecycle_ack_epoch),
+        .pf1_local_close(pf1_local_close),
+        .sys_local_close(sys_local_close),
+        .cxl_local_close(cxl_local_close),
+        .pf1_status_known(pf1_status_known),
+        .teardown_active_pf1(teardown_active_pf1),
+        .teardown_epoch_pf1(teardown_epoch_pf1),
+        .teardown_active_sys(teardown_active_sys),
+        .teardown_epoch_sys(teardown_epoch_sys),
+        .fw_quiesce_request_sys(fw_quiesce_request_sys),
+        .rocket_stop_new_axi_sys(rocket_stop_new_axi_sys),
+        .rocket_local_reset_request_sys(
+            rocket_local_reset_request_sys),
+        .private_scrub_request_sys(private_scrub_request_sys),
+        .restart_release_request_sys(restart_release_request_sys),
+        .pre_reset_fault_sys(pre_reset_fault_sys),
+        .post_reset_fault_sys(post_reset_fault_sys),
+        .runtime_reload_authorized_sys(
+            runtime_reload_authorized_sys),
+        .candidate_source_clean(candidate_source_clean),
+        .candidate_source_clean_epoch(candidate_source_clean_epoch),
+        .lease_source_clean(lease_source_clean),
+        .lease_source_clean_epoch(lease_source_clean_epoch),
+        .candidate_protocol_fault(candidate_protocol_fault),
+        .secure_session_source_idle_sys(secure_session_source_idle_sys),
+        .pf0_bulk_open_cxl(pf0_bulk_open_cxl),
+        .native_admission_open_cxl(native_admission_open_cxl),
+        .native_lifecycle_close_cxl(native_lifecycle_close_cxl),
+        .secure_session_cdc_ready_sys(secure_session_cdc_ready),
+        .secure_session_cdc_accepted_sys(secure_session_accepted),
+        .secure_session_valid_cxl(secure_session_valid_cxl),
+        .secure_session_update_cxl(secure_session_update_cxl),
+        .secure_session_revoke_cxl(secure_session_revoke_cxl),
+        .secure_session_id_cxl(secure_session_id_cxl),
+        .secure_session_epoch_cxl(secure_session_epoch_cxl),
+        .secure_session_direction_cxl(secure_session_direction_cxl),
+        .secure_session_stream_id_cxl(secure_session_stream_id_cxl),
+        .secure_session_initial_sequence_cxl(
+            secure_session_initial_sequence_cxl),
+        .secure_session_k1_cxl(secure_session_k1_cxl),
+        .secure_session_k2_cxl(secure_session_k2_cxl),
+        .teardown_active_cxl(teardown_active_cxl),
+        .clean_for_new_session_cxl(clean_for_new_session_cxl),
+        .session_dependent_close_cxl(session_dependent_close_cxl),
+        .teardown_epoch_cxl(teardown_epoch_cxl),
+        .teardown_cause_cxl(teardown_cause_cxl),
+        .protocol_fault_cxl(protocol_fault_cxl),
+        .pre_reset_fault_cxl(pre_reset_fault_cxl),
+        .post_reset_fault_cxl(post_reset_fault_cxl),
+        .fault_phase_cxl(fault_phase_cxl),
+        .teardown_state_cxl(teardown_state_cxl),
+        .teardown_count_cxl(teardown_count_cxl),
+        .teardown_last_cycles_cxl(teardown_last_cycles_cxl),
+        .active_session_snapshot_valid_cxl(
+            active_session_snapshot_valid_cxl),
+        .active_session_id_snapshot_cxl(
+            active_session_id_snapshot_cxl),
+        .active_session_epoch_snapshot_cxl(
+            active_session_epoch_snapshot_cxl),
+        .pf1_done(pf1_done), .pf1_ack_epoch(pf1_ack_epoch),
+        .sys_done(sys_done), .sys_ack_epoch(sys_ack_epoch),
+        .cxl_done(cxl_done), .cxl_ack_epoch(cxl_ack_epoch)
+    );
+    cxltee_teardown_status_cdc u_pf1_teardown_status_cdc (
+        .src_clk(ip2hdm_clk), .src_rst_n(cxl_rst_n_sync),
+        .src_status_update(1'b1), .src_active(teardown_active_cxl),
+        .src_clean(clean_for_new_session_cxl),
+        .src_fault(pre_reset_fault_cxl || post_reset_fault_cxl ||
+                   protocol_fault_cxl),
+        .src_fault_phase(fault_phase_cxl), .src_epoch(teardown_epoch_cxl),
+        .src_cause(teardown_cause_cxl), .src_count(teardown_count_cxl),
+        .src_last_cycles(teardown_last_cycles_cxl), .src_busy(),
+        .dst_clk(ip2csr_avmm_clk), .dst_rst_n(ip2csr_avmm_rstn),
+        .dst_ready(1'b1), .dst_status_update(teardown_status_update_pf1),
+        .dst_active(teardown_status_active_pf1),
+        .dst_clean(teardown_status_clean_pf1),
+        .dst_fault(teardown_status_fault_pf1),
+        .dst_fault_phase(teardown_status_fault_phase_pf1),
+        .dst_epoch(teardown_status_epoch_pf1),
+        .dst_cause(teardown_status_cause_pf1),
+        .dst_count(teardown_status_count_pf1),
+        .dst_last_cycles(teardown_status_last_cycles_pf1)
+    );
+
+    // Reuse the proven held-bundle CDC for public boot diagnostics. All
+    // unused fields are constant; the source count field carries status only.
+    logic [63:0] boot_diagnostic_sys, boot_diagnostic_pf1;
+    logic boot_diagnostic_update_pf1, boot_diagnostic_known_pf1;
+    cxltee_teardown_status_cdc u_pf1_boot_diagnostic_cdc (
+        .src_clk(sys_clk), .src_rst_n(sys_rst_n_sync),
+        .src_status_update(1'b1), .src_active(1'b0), .src_clean(1'b0),
+        .src_fault(1'b0), .src_fault_phase(2'b0), .src_epoch(1'b0),
+        .src_cause(6'b0), .src_count(boot_diagnostic_sys),
+        .src_last_cycles(64'b0), .src_busy(),
+        .dst_clk(ip2csr_avmm_clk), .dst_rst_n(ip2csr_avmm_rstn),
+        .dst_ready(1'b1), .dst_status_update(boot_diagnostic_update_pf1),
+        .dst_active(), .dst_clean(), .dst_fault(), .dst_fault_phase(),
+        .dst_epoch(), .dst_cause(), .dst_count(boot_diagnostic_pf1),
+        .dst_last_cycles()
+    );
+    always_ff @(posedge ip2csr_avmm_clk or negedge ip2csr_avmm_rstn) begin
+        if (!ip2csr_avmm_rstn) boot_diagnostic_known_pf1 <= 1'b0;
+        else if (boot_diagnostic_update_pf1) boot_diagnostic_known_pf1 <= 1'b1;
+    end
+
+    logic native_cfg_write,native_cfg_read,native_cfg_ready;
+    logic [11:0] native_cfg_address;
+    logic [31:0] native_cfg_writedata,native_cfg_readdata;
+    logic [3:0] native_cfg_byteenable;
+`ifdef CXLTEE_NATIVE_BOARD_MMIO
+    localparam bit NATIVE_MMIO_ENABLED=1'b1;
+`else
+    localparam bit NATIVE_MMIO_ENABLED=1'b0;
+    assign native_cfg_ready=1'b1;
+    assign native_cfg_readdata=32'b0;
+`endif
+`ifdef CXLTEE_NATIVE_BOARD_SIM
+ `ifdef CXLTEE_NATIVE_BOARD_MMIO
+    CXLTEE_NATIVE_BOARD_SIM_AND_MMIO_ARE_MUTUALLY_EXCLUSIVE invalid_native_profile();
+ `endif
+`endif
+    rv64_cxl_top #(.NATIVE_MMIO_ENABLE(NATIVE_MMIO_ENABLED)) u_rocket_tee (
+        .boot_diagnostic_status(boot_diagnostic_sys),
+        .native_cfg_write(native_cfg_write),.native_cfg_read(native_cfg_read),
+        .native_cfg_address(native_cfg_address),.native_cfg_writedata(native_cfg_writedata),
+        .native_cfg_byteenable(native_cfg_byteenable),.native_cfg_ready(native_cfg_ready),
+        .native_cfg_readdata(native_cfg_readdata),
         // sys_clk domain (refclk4, 156.25 MHz)
         .sys_clk                (sys_clk),
         .sys_rst_n              (sys_rst_n_sync),
@@ -3455,10 +3385,10 @@ module rv64_cxl_fpga_top #(
 
         // K1/K2 keys for P2P DMA
         .k1_aes_key             (k1_aes_key),
-        .k1_aes_iv_base         (k1_aes_iv_base),
+        .k1_aes_iv_base         (),
         .k2_aes_key             (k2_aes_key),
-        .k2_aes_iv_base         (k2_aes_iv_base),
-        .keys_valid_out         (keys_valid),
+        .k2_aes_iv_base         (),
+        .keys_valid_out         (),
         .bulk_data_enable        (secure_bulk_data_enable),
         .control_plane_enable    (secure_control_plane_enable),
         .security_zeroize        (secure_zeroize),
@@ -3469,6 +3399,11 @@ module rv64_cxl_fpga_top #(
         .secure_session_initial_sequence(secure_session_initial_sequence),
         .secure_session_commit  (secure_session_commit),
         .secure_session_revoke  (secure_session_revoke),
+        .secure_session_lease_refresh(secure_session_lease_refresh),
+        .trusted_policy_run(trusted_policy_run),
+        .trusted_attestation_authorized(trusted_attestation_authorized),
+        .trusted_authorized_session_id(trusted_authorized_session_id),
+        .trusted_root_evidence_live(trusted_root_evidence_live),
         .secure_session_transport_ready(secure_session_transport_ready),
         .secure_session_crypto_ready(secure_session_crypto_ready_sys),
         .iopmp_mirror_cfg_write(iopmp_mirror_cfg_write_sys),
@@ -3507,41 +3442,47 @@ module rv64_cxl_fpga_top #(
 
         // Memory fence — not used; host DDR4 access control deferred to CXL drivers
         .mem_fence_enable       (),
-        .mem_cfg_window         ()
+        .mem_cfg_window         (),
+
+        .security_scrub_request (sys_local_close),
+        .security_scrub_epoch   (teardown_epoch_sys),
+        .security_clients_scrub_done(),
+        .security_clients_scrub_ack_epoch(),
+        .teardown_epoch         (teardown_epoch_sys),
+        .fw_quiesce_request     (fw_quiesce_request_sys),
+        .rocket_stop_new_axi    (rocket_stop_new_axi_sys),
+        .rocket_local_reset_request(rocket_local_reset_request_sys),
+        .private_scrub_request  (private_scrub_request_sys),
+        .restart_release_request(restart_release_request_sys),
+        .pre_reset_fault        (pre_reset_fault_sys),
+        .post_reset_fault       (post_reset_fault_sys),
+        .candidate_protocol_fault(candidate_protocol_fault),
+        .runtime_reload_enable  (runtime_reload_authorized_sys),
+        .firmware_quiesced_ack  (firmware_quiesced_ack_sys),
+        .firmware_quiesced_ack_epoch(firmware_quiesced_ack_epoch_sys),
+        .rocket_initial_drain_done(rocket_initial_drain_done_sys),
+        .rocket_initial_drain_ack_epoch(rocket_initial_drain_ack_epoch_sys),
+        .rocket_local_reset_observed(rocket_local_reset_observed_sys),
+        .rocket_local_reset_ack_epoch(rocket_local_reset_ack_epoch_sys),
+        .sys_scrub_done         (sys_done_local),
+        .sys_scrub_ack_epoch    (sys_ack_epoch_local),
+        .restart_locked_ready   (restart_locked_ready_sys),
+        .restart_locked_ready_epoch(restart_locked_ready_epoch_sys),
+        .restart_drain_done     (restart_drain_done_sys),
+        .restart_drain_ack_epoch(restart_drain_ack_epoch_sys),
+        .runtime_reload_request (runtime_reload_request_sys),
+        .runtime_reload_unlocked_state(runtime_reload_unlocked_sys),
+        .runtime_reload_lock_rearmed(runtime_reload_lock_rearmed_sys),
+        .security_island_boot_generation(security_island_boot_generation_sys),
+        .fresh_root_generation_valid(fresh_root_generation_valid_sys),
+        .fresh_root_generation (fresh_root_generation_sys),
+        .root_refresh_pending   (root_refresh_pending_sys)
     );
 
     // ========================================================================
     // AXI4 Async Bridge (u_axi_cdc) and protocol adapter removed in Task 5.
     // RocketChip AXI master path is severed; bridge_* / axi_* wires deleted.
     // ========================================================================
-
-    secure_session_cdc u_secure_session_cdc (
-        .src_clk                (sys_clk),
-        .src_rst_n              (sys_rst_n_sync),
-        .src_commit             (secure_session_commit),
-        .src_revoke             (secure_session_revoke),
-        .src_ready              (secure_session_cdc_ready),
-        .src_accepted           (secure_session_accepted),
-        .session_id_src         (secure_session_id),
-        .epoch_src              (secure_session_epoch),
-        .direction_src          (secure_session_direction),
-        .stream_id_src          (secure_session_stream_id),
-        .initial_sequence_src   (secure_session_initial_sequence),
-        .k1_key_src             (k1_aes_key),
-        .k2_key_src             (k2_aes_key),
-        .dst_clk                (ip2hdm_clk),
-        .dst_rst_n              (cxl_rst_n_sync),
-        .session_valid_dst      (secure_session_valid_cxl),
-        .session_update_dst     (secure_session_update_cxl),
-        .session_revoke_dst     (secure_session_revoke_cxl),
-        .session_id_dst         (secure_session_id_cxl),
-        .epoch_dst              (secure_session_epoch_cxl),
-        .direction_dst          (secure_session_direction_cxl),
-        .stream_id_dst          (secure_session_stream_id_cxl),
-        .initial_sequence_dst   (secure_session_initial_sequence_cxl),
-        .k1_key_dst             (secure_session_k1_cxl),
-        .k2_key_dst             (secure_session_k2_cxl)
-    );
 
     cxltee_iopmp_policy_cdc #(
         .INDEX_WIDTH(2), .SOURCE_COUNT(16)
@@ -3596,11 +3537,20 @@ module rv64_cxl_fpga_top #(
     // while preserving the same locked Stage-1 policy image.  AXI ID[3:0] is
     // the current R-Tile requester/source label contract; policy addresses are
     // DPA offsets in the HDM decoder's address space.
+    logic hdm0_profile_keyed;
+`ifdef CXLTEE_NATIVE_HDM0
+    assign hdm0_profile_keyed = native_board_authority;
+`else
+    assign hdm0_profile_keyed = secure_session_crypto_ready_cxl &&
+                                secure_session1_crypto_ready_cxl;
+`endif
+
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_hdm0_write_iopmp
     cxltee_iopmp #(
         .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
     ) u_hdm0_write_iopmp (
         .clk                    (ip2hdm_clk),
-        .rst_n                  (cxl_rst_n_sync),
+        .rst_n                  (hdm0_guard_rst_n_sync),
         .cfg_write              (iopmp_cfg_write_cxl),
         .cfg_index              (iopmp_cfg_index_cxl),
         .cfg_entry_enable       (iopmp_entry_enable_cxl),
@@ -3615,9 +3565,9 @@ module rv64_cxl_fpga_top #(
         .bulk_data_enable       (secure_bulk_enable_cxl &&
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
+                                 pf0_bulk_open_cxl[0] &&
                                  !iopmp_mirror_overflow_cxl),
-        .keyed                  (secure_session_crypto_ready_cxl &&
-                                 secure_session1_crypto_ready_cxl),
+        .keyed                  (hdm0_profile_keyed),
         .req_valid              (iopmp_write_req_valid_cxl),
         .req_write              (1'b1),
         .req_source             (hdm0_awid[3:0]),
@@ -3628,11 +3578,12 @@ module rv64_cxl_fpga_top #(
         .deny                   (iopmp_write_deny_cxl)
     );
 
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_hdm0_read_iopmp
     cxltee_iopmp #(
         .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
     ) u_hdm0_read_iopmp (
         .clk                    (ip2hdm_clk),
-        .rst_n                  (cxl_rst_n_sync),
+        .rst_n                  (hdm0_guard_rst_n_sync),
         .cfg_write              (iopmp_cfg_write_cxl),
         .cfg_index              (iopmp_cfg_index_cxl),
         .cfg_entry_enable       (iopmp_entry_enable_cxl),
@@ -3647,9 +3598,9 @@ module rv64_cxl_fpga_top #(
         .bulk_data_enable       (secure_bulk_enable_cxl &&
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
+                                 pf0_bulk_open_cxl[1] &&
                                  !iopmp_mirror_overflow_cxl),
-        .keyed                  (secure_session_crypto_ready_cxl &&
-                                 secure_session1_crypto_ready_cxl),
+        .keyed                  (hdm0_profile_keyed),
         .req_valid              (iopmp_read_req_valid_cxl),
         .req_write              (1'b0),
         .req_source             (hdm0_arid[3:0]),
@@ -3664,11 +3615,12 @@ module rv64_cxl_fpga_top #(
     // independent captured-address evaluation. This keeps two simultaneous
     // requests transaction-boundary atomic and prevents slice 1 from sharing
     // a stale decision from slice 0.
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_hdm1_write_iopmp
     cxltee_iopmp #(
         .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
     ) u_hdm1_write_iopmp (
         .clk                    (ip2hdm_clk),
-        .rst_n                  (cxl_rst_n_sync),
+        .rst_n                  (hdm1_guard_rst_n_sync),
         .cfg_write              (iopmp_cfg_write_cxl),
         .cfg_index              (iopmp_cfg_index_cxl),
         .cfg_entry_enable       (iopmp_entry_enable_cxl),
@@ -3683,9 +3635,14 @@ module rv64_cxl_fpga_top #(
         .bulk_data_enable       (secure_bulk_enable_cxl &&
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
+                                 pf0_bulk_open_cxl[2] &&
                                  !iopmp_mirror_overflow_cxl),
+`ifdef CXLTEE_NATIVE_HDM0
+        .keyed                  (hdm0_profile_keyed),
+`else
         .keyed                  (secure_session_crypto_ready_cxl &&
                                  secure_session1_crypto_ready_cxl),
+`endif
         .req_valid              (iopmp1_write_req_valid_cxl),
         .req_write              (1'b1),
         .req_source             (hdm1_awid[3:0]),
@@ -3696,11 +3653,12 @@ module rv64_cxl_fpga_top #(
         .deny                   ()
     );
 
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_hdm1_read_iopmp
     cxltee_iopmp #(
         .ENTRY_COUNT(4), .SOURCE_WIDTH(4), .ENTRY_INDEX_WIDTH(2)
     ) u_hdm1_read_iopmp (
         .clk                    (ip2hdm_clk),
-        .rst_n                  (cxl_rst_n_sync),
+        .rst_n                  (hdm1_guard_rst_n_sync),
         .cfg_write              (iopmp_cfg_write_cxl),
         .cfg_index              (iopmp_cfg_index_cxl),
         .cfg_entry_enable       (iopmp_entry_enable_cxl),
@@ -3715,9 +3673,14 @@ module rv64_cxl_fpga_top #(
         .bulk_data_enable       (secure_bulk_enable_cxl &&
                                  secure_session_valid_cxl &&
                                  !secure_zeroize_cxl &&
+                                 pf0_bulk_open_cxl[3] &&
                                  !iopmp_mirror_overflow_cxl),
+`ifdef CXLTEE_NATIVE_HDM0
+        .keyed                  (hdm0_profile_keyed),
+`else
         .keyed                  (secure_session_crypto_ready_cxl &&
                                  secure_session1_crypto_ready_cxl),
+`endif
         .req_valid              (iopmp1_read_req_valid_cxl),
         .req_write              (1'b0),
         .req_source             (hdm1_arid[3:0]),
@@ -3767,13 +3730,220 @@ module rv64_cxl_fpga_top #(
         end
     end
 
-    assign secure_session_transport_ready = secure_session_cdc_ready &&
+    assign secure_session_transport_ready = secure_session_source_idle_sys &&
                                             !secure_writer_busy_sys;
 
     // The secure writer is the only write path into the advertised HDM.  It
     // buffers a complete K2 ciphertext record on die and withholds the mc_top
     // AW until K1 authentication, replay checks, and re-encryption have all
     // completed. Reads return the already protected K2 record directly.
+`ifdef CXLTEE_NATIVE_HDM0
+    // Shared native context owns both protected striped channels. The default
+    // legacy profile retains its independent writers and read wiring.
+    logic native_board_authority, native_board_cleanup, native_board_auth;
+    logic [7:0] native_board_error;
+    logic native_board_revoke, native_board_admit;
+    // Registered revoke for the crypto datapath: the combinational close/revoke
+    // cone (teardown epoch/drain + MC error) must not gate far-apart endpoint
+    // D pins at 400MHz. native_board_admit stays raw so new records cannot
+    // start in the lag cycle; the close decision already waits for writer
+    // drain, so nothing is in flight to publish during the lag. See the
+    // abort-latency timing-fix proposal.
+    logic native_board_revoke_q;
+    if (ddr_mc_top_common_pkg::MCTOP_MC_CHANNEL != 2) begin : g_bad_native_channel_count
+        CXLTEE_NATIVE_REQUIRES_TWO_CHANNELS invalid_native_profile();
+    end
+    assign native_board_revoke = secure_session_revoke_cxl ||
+        secure_zeroize_cxl || native_lifecycle_close_cxl || native_mc_protocol_error;
+    assign native_board_admit = secure_bulk_enable_cxl &&
+        secure_session_valid_cxl && !secure_zeroize_cxl &&
+        native_admission_open_cxl && !iopmp_mirror_overflow_cxl;
+    assign secure_session_crypto_ready_cxl = native_board_authority;
+    assign secure_session1_crypto_ready_cxl = native_board_authority;
+    assign secure_writer_busy_cxl = native_endpoint_busy || native_mc_busy ||
+        (|native_ingress_write_pending) || (|native_ingress_read_pending);
+    assign secure_writer1_busy_cxl = secure_writer_busy_cxl;
+    assign secure_writer_error_status = {16'b0,
+        (native_board_error | (native_mc_protocol_error ? 8'h20 : 8'h00))};
+    assign secure_writer_security_error = |secure_writer_error_status;
+    // Both lifecycle owners acknowledge only complete two-port drain/scrub.
+    always_ff @(posedge ip2hdm_clk or negedge secure_writer_rst_n_sync) begin
+        if (!secure_writer_rst_n_sync) begin
+            writer0_lifecycle_done <= 1'b0;
+            writer1_lifecycle_done <= 1'b0;
+            writer0_lifecycle_ack_epoch <= 1'b0;
+            writer1_lifecycle_ack_epoch <= 1'b0;
+            native_board_revoke_q <= 1'b0;
+        end else begin
+            // Retain completion for the last acknowledged teardown epoch.
+            // Epoch mismatch invalidates that token before new cleanup completes.
+            if (writer0_lifecycle_ack_epoch != teardown_epoch_cxl)
+                writer0_lifecycle_done <= 1'b0;
+            if (writer1_lifecycle_ack_epoch != teardown_epoch_cxl)
+                writer1_lifecycle_done <= 1'b0;
+            native_board_revoke_q <= native_board_revoke;
+            if (cxl_local_close && native_board_cleanup &&
+                !secure_writer_busy_cxl && !native_board_authority) begin
+                writer0_lifecycle_done <= 1'b1;
+                writer1_lifecycle_done <= 1'b1;
+                writer0_lifecycle_ack_epoch <= teardown_epoch_cxl;
+                writer1_lifecycle_ack_epoch <= teardown_epoch_cxl;
+            end
+        end
+    end
+    assign secure_wr_buser = '0;
+    assign secure_wr1_buser = '0;
+    assign mc_ip2hdm_awprot = '0;
+    assign mc_ip2hdm_awqos = '0;
+    assign mc_ip2hdm_awcache = '0;
+    assign mc_ip2hdm_awlock = '0;
+    assign mc_ip2hdm_awregion = '0;
+    assign mc_ip2hdm_awuser = '0;
+    assign mc_ip2hdm_wuser = '0;
+    cxltee_native_striped_hdm_endpoint u_hdm0_native_endpoint (
+        .cfg_clk(sys_clk), .cfg_rst_n(sys_rst_n_sync),
+        .hdm_clk(ip2hdm_clk), .hdm_rst_n(secure_writer_rst_n_sync),
+        .external_revoke(native_board_revoke), .admission_enable(native_board_admit),
+        .ingress_write_pending(native_ingress_write_pending),
+        .transport_busy(native_mc_busy || (|native_ingress_read_pending)),
+`ifdef CXLTEE_NATIVE_BOARD_MMIO
+        .cfg_write(native_cfg_write), .cfg_read(native_cfg_read),
+        .cfg_address(native_cfg_address), .cfg_writedata(native_cfg_writedata),
+        .cfg_byteenable(native_cfg_byteenable), .cfg_ready(native_cfg_ready),
+        .cfg_readdata(native_cfg_readdata),
+`else
+        .cfg_write(native_sim_cfg_write), .cfg_read(native_sim_cfg_read),
+        .cfg_address(native_sim_cfg_address), .cfg_writedata(native_sim_cfg_writedata),
+        .cfg_byteenable(native_sim_cfg_byteenable), .cfg_ready(native_sim_cfg_ready),
+        .cfg_readdata(native_sim_cfg_readdata),
+`endif
+        .authority_valid(native_board_authority),
+`ifdef CXLTEE_NATIVE_BOARD_SIM
+        .publication_valid(native_sim_publication_valid),
+        .publication_reservation_id(native_sim_publication_reservation_id),
+`else
+        .publication_valid(), .publication_reservation_id(),
+`endif
+        .busy(native_endpoint_busy), .cleanup_done(native_board_cleanup),
+`ifdef CXLTEE_NATIVE_BOARD_SIM
+        .quarantined(native_sim_quarantined),
+`else
+        .quarantined(),
+`endif
+        .error_status(native_board_error),
+        .k1_authenticated(native_board_auth),
+        .s_awvalid({secure_wr1_awvalid, secure_wr_awvalid}),
+        .s_awready({secure_wr1_awready, secure_wr_awready}),
+        .s_awid({secure_wr1_awid, secure_wr_awid}),
+        .s_awaddr({secure_wr1_awaddr, secure_wr_awaddr}),
+        .s_awlen({secure_wr1_awlen, secure_wr_awlen}),
+        .s_awsize({secure_wr1_awsize, secure_wr_awsize}),
+        .s_awburst({secure_wr1_awburst, secure_wr_awburst}),
+        .s_wvalid({secure_wr1_wvalid, secure_wr_wvalid}),
+        .s_wready({secure_wr1_wready, secure_wr_wready}),
+        .s_wdata({secure_wr1_wdata, secure_wr_wdata}),
+        .s_wstrb({secure_wr1_wstrb, secure_wr_wstrb}),
+        .s_wlast({secure_wr1_wlast, secure_wr_wlast}),
+        .s_bvalid({secure_wr1_bvalid, secure_wr_bvalid}),
+        .s_bready({secure_wr1_bready, secure_wr_bready}),
+        .s_bid({secure_wr1_bid, secure_wr_bid}),
+        .s_bresp({secure_wr1_bresp, secure_wr_bresp}),
+        .m_awvalid(native_mc_awvalid),
+        .m_awready(native_mc_awready),
+        .m_awid(native_mc_awid),
+        .m_awaddr(native_mc_awaddr),
+        .m_awlen(native_mc_awlen),
+        .m_awsize(native_mc_awsize),
+        .m_awburst(native_mc_awburst),
+        .m_wvalid(native_mc_wvalid),
+        .m_wready(native_mc_wready),
+        .m_wdata(native_mc_wdata),
+        .m_wstrb(native_mc_wstrb),
+        .m_wlast(native_mc_wlast),
+        .m_bvalid(native_mc_bvalid),
+        .m_bready(native_mc_bready),
+        .m_bid(native_mc_bid),
+        .m_bresp(native_mc_bresp)
+    );
+    // This arbiter is the only native owner of both real MC request ports.
+    cxltee_native_two_channel_mc u_native_two_channel_mc (
+        .clk(ip2hdm_clk), .rst_n(secure_writer_rst_n_sync),
+        .busy(native_mc_busy), .protocol_error(native_mc_protocol_error),
+        .s_awid(native_mc_awid),
+        .s_awaddr(native_mc_awaddr),
+        .s_awlen(native_mc_awlen),
+        .s_awsize(native_mc_awsize),
+        .s_awburst(native_mc_awburst),
+        .s_awvalid(native_mc_awvalid),
+        .s_awready(native_mc_awready),
+        .s_wdata(native_mc_wdata),
+        .s_wstrb(native_mc_wstrb),
+        .s_wlast(native_mc_wlast),
+        .s_wvalid(native_mc_wvalid),
+        .s_wready(native_mc_wready),
+        .s_bid(native_mc_bid),
+        .s_bresp(native_mc_bresp),
+        .s_bvalid(native_mc_bvalid),
+        .s_bready(native_mc_bready),
+        .r_arvalid(native_rd_arvalid),
+        .r_arready(native_rd_arready),
+        .r_arid(native_rd_arid),
+        .r_araddr(native_rd_araddr),
+        .r_arlen(native_rd_arlen),
+        .r_arregion(native_rd_arregion),
+        .r_aruser(native_rd_aruser),
+        .r_arsize(native_rd_arsize),
+        .r_arburst(native_rd_arburst),
+        .r_arprot(native_rd_arprot),
+        .r_arqos(native_rd_arqos),
+        .r_arcache(native_rd_arcache),
+        .r_arlock(native_rd_arlock),
+        .r_rready(native_rd_rready),
+        .r_rvalid(native_rd_rvalid),
+        .r_rid(native_rd_rid),
+        .r_rdata(native_rd_rdata),
+        .r_rresp(native_rd_rresp),
+        .r_rlast(native_rd_rlast),
+        .r_ruser(native_rd_ruser),
+        .m_awid(mc_ip2hdm_awid),
+        .m_awaddr(mc_ip2hdm_awaddr),
+        .m_awlen(mc_ip2hdm_awlen),
+        .m_awsize(mc_ip2hdm_awsize),
+        .m_awburst(mc_ip2hdm_awburst),
+        .m_awvalid(mc_ip2hdm_awvalid),
+        .m_awready(mc_hdm2ip_awready),
+        .m_wdata(mc_ip2hdm_wdata),
+        .m_wstrb(mc_ip2hdm_wstrb),
+        .m_wlast(mc_ip2hdm_wlast),
+        .m_wvalid(mc_ip2hdm_wvalid),
+        .m_wready(mc_hdm2ip_wready),
+        .m_bid(mc_hdm2ip_bid),
+        .m_bresp(mc_hdm2ip_bresp),
+        .m_bvalid(mc_hdm2ip_bvalid),
+        .m_bready(mc_ip2hdm_bready),
+        .m_arvalid(mc_ip2hdm_arvalid),
+        .m_arready(mc_hdm2ip_arready),
+        .m_arid(mc_ip2hdm_arid),
+        .m_araddr(mc_ip2hdm_araddr),
+        .m_arlen(mc_ip2hdm_arlen),
+        .m_arregion(mc_ip2hdm_arregion),
+        .m_aruser(mc_ip2hdm_aruser),
+        .m_arsize(mc_ip2hdm_arsize),
+        .m_arburst(mc_ip2hdm_arburst),
+        .m_arprot(mc_ip2hdm_arprot),
+        .m_arqos(mc_ip2hdm_arqos),
+        .m_arcache(mc_ip2hdm_arcache),
+        .m_arlock(mc_ip2hdm_arlock),
+        .m_rready(mc_ip2hdm_rready),
+        .m_rvalid(mc_hdm2ip_rvalid),
+        .m_rid(mc_hdm2ip_rid),
+        .m_rdata(mc_hdm2ip_rdata),
+        .m_rresp(mc_hdm2ip_rresp),
+        .m_rlast(mc_hdm2ip_rlast),
+        .m_ruser(mc_hdm2ip_ruser)
+    );
+
+`else
     cxltee_hdm_record_axi_writer #(
         .MAX_RECORD_BYTES(4096),
         .ADDR_WIDTH(52), .ID_WIDTH(8), .LEN_WIDTH(10), .USER_WIDTH(1)
@@ -3781,14 +3951,14 @@ module rv64_cxl_fpga_top #(
         .clk                    (ip2hdm_clk),
         .rst_n                  (secure_writer_rst_n_sync),
         .keys_valid             (secure_session_valid_cxl &&
-                                 !secure_zeroize_cxl),
+                                 !secure_zeroize_cxl && !cxl_local_close),
         .k1_key                 (secure_session_k1_cxl),
         .k2_key                 (secure_session_k2_cxl),
         .session_valid          (secure_session_valid_cxl &&
-                                 !secure_zeroize_cxl),
+                                 !secure_zeroize_cxl && !cxl_local_close),
         .session_update         (secure_session_update_cxl),
         .session_revoke         (secure_session_revoke_cxl ||
-                                 secure_zeroize_cxl),
+                                 secure_zeroize_cxl || cxl_local_close),
         .crypto_session_ready   (secure_session_crypto_ready_cxl),
         .session_id             (secure_session_id_cxl),
         .epoch                  (secure_session_epoch_cxl),
@@ -3847,9 +4017,16 @@ module rv64_cxl_fpga_top #(
         .m_bready               (mc_ip2hdm_bready[0]),
         .m_bid                  (mc_hdm2ip_bid[0]),
         .m_bresp                (mc_hdm2ip_bresp[0]),
-        .m_buser                (mc_hdm2ip_buser[0])
+        .m_buser                (mc_hdm2ip_buser[0]),
+        .scrub_request          (cxl_local_close),
+        .scrub_epoch            (teardown_epoch_cxl),
+        .scrub_done             (writer0_lifecycle_done),
+        .scrub_ack_epoch        (writer0_lifecycle_ack_epoch)
     );
 
+`endif
+
+`ifndef CXLTEE_NATIVE_HDM0
     cxltee_hdm_record_axi_writer #(
         .MAX_RECORD_BYTES(4096),
         .ADDR_WIDTH(52), .ID_WIDTH(8), .LEN_WIDTH(10), .USER_WIDTH(1)
@@ -3857,14 +4034,14 @@ module rv64_cxl_fpga_top #(
         .clk                    (ip2hdm_clk),
         .rst_n                  (secure_writer_rst_n_sync),
         .keys_valid             (secure_session_valid_cxl &&
-                                 !secure_zeroize_cxl),
+                                 !secure_zeroize_cxl && !cxl_local_close),
         .k1_key                 (secure_session_k1_cxl),
         .k2_key                 (secure_session_k2_cxl),
         .session_valid          (secure_session_valid_cxl &&
-                                 !secure_zeroize_cxl),
+                                 !secure_zeroize_cxl && !cxl_local_close),
         .session_update         (secure_session_update_cxl),
         .session_revoke         (secure_session_revoke_cxl ||
-                                 secure_zeroize_cxl),
+                                 secure_zeroize_cxl || cxl_local_close),
         .crypto_session_ready   (secure_session1_crypto_ready_cxl),
         .session_id             (secure_session_id_cxl),
         .epoch                  (secure_session_epoch_cxl),
@@ -3923,15 +4100,19 @@ module rv64_cxl_fpga_top #(
         .m_bready                (mc_ip2hdm_bready[1]),
         .m_bid                   (mc_hdm2ip_bid[1]),
         .m_bresp                 (mc_hdm2ip_bresp[1]),
-        .m_buser                 (mc_hdm2ip_buser[1])
+        .m_buser                 (mc_hdm2ip_buser[1]),
+        .scrub_request           (cxl_local_close),
+        .scrub_epoch             (teardown_epoch_cxl),
+        .scrub_done              (writer1_lifecycle_done),
+        .scrub_ack_epoch         (writer1_lifecycle_ack_epoch)
     );
+`endif
 
     // ========================================================================
     // Control Signals
     // ========================================================================
 
-    // CSR AVMM responses are now driven by ed_top_wrapper_typ2_inst
-    // (via ex_default_csr_top inside). Removed in Task 4.
+    // PF1 CSR AVMM responses are driven by the CXLTEE control mux below.
 
     // Quiesce handling and CXL reset handshake are now driven inside
     // ed_top_wrapper_typ2_inst (the example design). Removed in Task 4.
@@ -3953,50 +4134,86 @@ module rv64_cxl_fpga_top #(
     // ========================================================================
 
     // ========================================================================
-    // Host CAFU AVMM — drives key_install_mailbox via CXL.io BAR
+    // PF1 AVMM — security/control only. PF0 CAFU remains wrapper-owned.
     // ========================================================================
-    logic [63:0] cafu_avmm_writedata;
-    logic [63:0] cafu_avmm_address;
-    logic        cafu_avmm_write;
-    logic        cafu_avmm_read;
+    logic [2:0] pf1_backend_read, pf1_backend_write;
+    logic pf1_request_valid;
+    logic pf1_bar_key_hit;
+    logic pf1_bar_control_hit;
+    logic pf1_bar_attest_hit;
+    logic pf1_bar_reserved;
 
-    assign cafu_avmm_writedata = ip2cafu_avmm_writedata;
-    assign cafu_avmm_address   = {42'h0, ip2cafu_avmm_address};
-    assign cafu_avmm_write     = ip2cafu_avmm_write;
-    assign cafu_avmm_read      = ip2cafu_avmm_read;
+    assign pf1_teardown_status_hit = pf1_bar_control_hit &&
+        (ip2csr_avmm_address[11:0] >= 12'h028) &&
+        (ip2csr_avmm_address[11:0] <= 12'h050) &&
+        (ip2csr_avmm_address[2:0] == 3'b000);
+    always_comb begin
+        teardown_status_readdata_pf1 = 64'b0;
+        if (ip2csr_avmm_address[11:0] == 12'h050) begin
+            teardown_status_readdata_pf1 = boot_diagnostic_known_pf1 ?
+                boot_diagnostic_pf1 : 64'h000000005331ffff;
+        end else if (!pf1_status_known) begin
+            // PF1 reset loses its status-CDC observation.  Until the current
+            // CXL active+epoch snapshot has reconverged, publish an explicit
+            // fail-closed/unknown status rather than the CDC reset's clean
+            // placeholder.
+            if (ip2csr_avmm_address[11:0] == 12'h028)
+                teardown_status_readdata_pf1 = 64'h79;
+        end else case (ip2csr_avmm_address[11:0])
+            12'h028: teardown_status_readdata_pf1 = {
+                56'b0,
+                teardown_status_clean_pf1 && !teardown_status_fault_pf1,
+                !teardown_status_clean_pf1,
+                teardown_status_fault_phase_pf1,
+                teardown_status_fault_pf1,
+                teardown_status_count_pf1 != 0,
+                teardown_status_clean_pf1,
+                teardown_status_active_pf1
+            };
+            12'h030: teardown_status_readdata_pf1 =
+                teardown_status_count_pf1;
+            12'h038: teardown_status_readdata_pf1 =
+                teardown_status_last_cycles_pf1;
+            12'h040: teardown_status_readdata_pf1 =
+                {63'b0, teardown_status_epoch_pf1};
+            12'h048: teardown_status_readdata_pf1 =
+                {58'b0, teardown_status_cause_pf1};
+            default: teardown_status_readdata_pf1 = 64'b0;
+        endcase
+    end
 
-    logic cafu_bar_key_hit;
-    logic cafu_bar_pull_hit;
-    logic cafu_bar_attest_hit;
-    assign cafu_bar_key_hit  = (ip2cafu_avmm_address[21:12] == 10'h000);
-    assign cafu_bar_pull_hit = (ip2cafu_avmm_address[21:12] == 10'h001);
-    assign cafu_bar_attest_hit = (ip2cafu_avmm_address[21:12] == 10'h002);
+    assign pf1_request_valid = !ip2csr_avmm_poison;
+    assign pf1_bar_key_hit = pf1_request_valid &&
+        (ip2csr_avmm_address[21:12] == 10'h000);
+    assign pf1_bar_control_hit = pf1_request_valid &&
+        (ip2csr_avmm_address[21:12] == 10'h001);
+    assign pf1_bar_attest_hit = pf1_request_valid &&
+        (ip2csr_avmm_address[21:12] == 10'h002);
+    assign pf1_bar_reserved = !(pf1_bar_key_hit ||
+                                pf1_bar_control_hit ||
+                                pf1_bar_attest_hit);
 
-    assign wrapper_ip2cafu_avmm_write = ip2cafu_avmm_write &&
-                                         !cafu_bar_key_hit &&
-                                         !cafu_bar_pull_hit &&
-                                         !cafu_bar_attest_hit;
-    assign wrapper_ip2cafu_avmm_read  = ip2cafu_avmm_read &&
-                                         !cafu_bar_key_hit &&
-                                         !cafu_bar_pull_hit &&
-                                         !cafu_bar_attest_hit;
-
-    // Attestation mailbox CDC: CAFU BAR page 2 -> Rocket/sys_clk. The bridge
+    // Attestation mailbox CDC: PF1 BAR page 2 -> Rocket/sys_clk. The bridge
     // permits one outstanding transaction, matching the mailbox contract.
     logic attest_cdc_ready;
     logic [63:0] attest_cdc_readdata;
     logic attest_cdc_readdatavalid;
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_attestation_cdc
     avmm_cdc_bridge #(
         .ADDR_W(12), .DATA_W(64), .BE_W(8), .BURST_W(1)
     ) u_attestation_cdc (
-        .m_clk(ip2cafu_avmm_clk), .m_rst_n(ip2cafu_avmm_rstn),
-        .m_read(cafu_avmm_read && cafu_bar_attest_hit),
-        .m_write(cafu_avmm_write && cafu_bar_attest_hit),
-        .m_address(ip2cafu_avmm_address[11:0]),
-        .m_writedata(cafu_avmm_writedata),
-        .m_byteenable(ip2cafu_avmm_byteenable), .m_burstcount(1'b1),
+        .m_clk(ip2csr_avmm_clk), .m_rst_n(ip2csr_avmm_rstn),
+        .m_read(pf1_backend_read[2]),
+        .m_write(pf1_backend_write[2]),
+        .m_address(ip2csr_avmm_address[11:0]),
+        .m_writedata(ip2csr_avmm_writedata),
+        .m_byteenable(ip2csr_avmm_byteenable), .m_burstcount(1'b1),
         .m_ready(attest_cdc_ready), .m_readdata(attest_cdc_readdata),
         .m_readdatavalid(attest_cdc_readdatavalid),
+        .m_flush_active(pf1_local_close),
+        .m_flush_epoch(teardown_epoch_pf1),
+        .m_flush_done(attest_cdc_m_flush_done),
+        .m_flush_ack_epoch(attest_cdc_m_flush_ack_epoch),
         .s_clk(sys_clk), .s_rst_n(sys_rst_n_sync),
         .s_read(attest_host_read_sys), .s_write(attest_host_write_sys),
         .s_address(attest_host_address_sys),
@@ -4004,7 +4221,11 @@ module rv64_cxl_fpga_top #(
         .s_byteenable(attest_host_byteenable_sys), .s_burstcount(),
         .s_ready(!attest_host_waitrequest_sys),
         .s_readdata(attest_host_readdata_sys),
-        .s_readdatavalid(attest_host_readdatavalid_sys)
+        .s_readdatavalid(attest_host_readdatavalid_sys),
+        .s_flush_active(sys_local_close),
+        .s_flush_epoch(teardown_epoch_sys),
+        .s_flush_done(attest_cdc_s_flush_done),
+        .s_flush_ack_epoch(attest_cdc_s_flush_ack_epoch)
     );
 
     // ========================================================================
@@ -4032,10 +4253,10 @@ module rv64_cxl_fpga_top #(
     // via CXL.io BAR; Rocket reads payload via TEE_CSR MMIO.
     // ========================================================================
     //
-    // Mailbox is clocked on ip2cafu_avmm_clk (matches the IP). msg_* outputs
+    // Mailbox is clocked on ip2csr_avmm_clk (PF1). msg_* outputs
     // are CDC'd to sys_clk for the Rocket to consume.
     //
-    // BAR address decode (within ip2cafu_avmm_address):
+    // BAR address decode (within ip2csr_avmm_address):
     //   addr[11:0] ∈ [0x000, 0xFFF]  → key_install_mailbox (payload + status)
     //   anything else                → return 0, no waitrequest
     // (Future: addr[12]+ → stream_router OUT_BAR window in Phase 4c)
@@ -4048,23 +4269,28 @@ module rv64_cxl_fpga_top #(
     logic [18:0][63:0] kim_msg_data_avmm;     // packed: 19 × 64-bit
     logic              kim_msg_consume_avmm;
 
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_key_install_mbox
     key_install_mailbox u_key_install_mbox (
-        .clk            (ip2cafu_avmm_clk),
-        .rst_n          (ip2cafu_avmm_rstn),
-        .avmm_address   (cafu_avmm_address[21:0]),
-        .avmm_write     (cafu_avmm_write && cafu_bar_key_hit),
-        .avmm_read      (cafu_avmm_read && cafu_bar_key_hit),
-        .avmm_writedata (cafu_avmm_writedata),
-        .avmm_byteenable(8'hFF),
+        .clk            (ip2csr_avmm_clk),
+        .rst_n          (ip2csr_avmm_rstn),
+        .avmm_address   (ip2csr_avmm_address),
+        .avmm_write     (pf1_backend_write[0]),
+        .avmm_read      (pf1_backend_read[0]),
+        .avmm_writedata (ip2csr_avmm_writedata),
+        .avmm_byteenable(ip2csr_avmm_byteenable),
         .avmm_waitrequest    (kim_avmm_waitrequest),
         .avmm_readdata       (kim_avmm_readdata),
         .avmm_readdatavalid  (kim_avmm_readdatavalid),
         .msg_ready      (kim_msg_ready_avmm),
         .msg_data       (kim_msg_data_avmm),
-        .msg_consume    (kim_msg_consume_avmm)
+        .msg_consume    (kim_msg_consume_avmm),
+        .scrub_request  (pf1_local_close),
+        .scrub_epoch    (teardown_epoch_pf1),
+        .scrub_done     (kim_scrub_done),
+        .scrub_ack_epoch(kim_scrub_ack_epoch)
     );
 
-    // CDC msg_ready: ip2cafu_avmm_clk → sys_clk (2-FF synchronizer).
+    // CDC msg_ready: ip2csr_avmm_clk -> sys_clk (2-FF synchronizer).
     // msg_data is held stable on the AVMM side from at least 2 cycles before
     // msg_ready asserts until msg_consume clears it, so a simple 2-FF on
     // msg_ready is sufficient (Rocket reads msg_data combinationally only
@@ -4090,15 +4316,15 @@ module rv64_cxl_fpga_top #(
         end
     end
 
-    // CDC msg_consume: sys_clk → ip2cafu_avmm_clk via toggle handshake.
+    // CDC msg_consume: sys_clk -> ip2csr_avmm_clk via toggle handshake.
     logic        kim_consume_toggle_sys;
     always_ff @(posedge sys_clk or negedge sys_rst_n_sync) begin
         if (!sys_rst_n_sync)        kim_consume_toggle_sys <= 1'b0;
         else if (kim_msg_consume_sys) kim_consume_toggle_sys <= ~kim_consume_toggle_sys;
     end
     logic [2:0] kim_consume_sync_avmm;
-    always_ff @(posedge ip2cafu_avmm_clk or negedge ip2cafu_avmm_rstn) begin
-        if (!ip2cafu_avmm_rstn) kim_consume_sync_avmm <= 3'b0;
+    always_ff @(posedge ip2csr_avmm_clk or negedge ip2csr_avmm_rstn) begin
+        if (!ip2csr_avmm_rstn) kim_consume_sync_avmm <= 3'b0;
         else                    kim_consume_sync_avmm <= {kim_consume_sync_avmm[1:0], kim_consume_toggle_sys};
     end
     assign kim_msg_consume_avmm = kim_consume_sync_avmm[2] ^ kim_consume_sync_avmm[1];
@@ -4112,17 +4338,22 @@ module rv64_cxl_fpga_top #(
     logic [31:0] pull_fifo_credits;
     logic [31:0] pull_fifo_fill;
     logic [7:0]  pull_error_status;
+    logic        pf1_session_reset_write;
 
-    assign pull_avmm_address = {10'h0, ip2cafu_avmm_address[11:0]};
+    assign pull_avmm_address = {10'h0, ip2csr_avmm_address[11:0]};
+    assign pf1_session_reset_write = ip2csr_avmm_write &&
+        pf1_bar_control_hit &&
+        (ip2csr_avmm_address[11:0] == 12'h020);
 
+    (* preserve, dont_merge *) // CXLTEE_NETLIST_PROOF_PRESERVE:u_gpu_pull_window
     cxl_gpu_pull_window u_gpu_pull_window (
-        .clk                 (ip2cafu_avmm_clk),
-        .rst_n               (ip2cafu_avmm_rstn),
+        .clk                 (ip2csr_avmm_clk),
+        .rst_n               (ip2csr_avmm_rstn),
         .avmm_address        (pull_avmm_address),
-        .avmm_write          (cafu_avmm_write && cafu_bar_pull_hit),
-        .avmm_read           (cafu_avmm_read && cafu_bar_pull_hit),
-        .avmm_writedata      (cafu_avmm_writedata),
-        .avmm_byteenable     (ip2cafu_avmm_byteenable),
+        .avmm_write          (pf1_backend_write[1]),
+        .avmm_read           (pf1_backend_read[1]),
+        .avmm_writedata      (ip2csr_avmm_writedata),
+        .avmm_byteenable     (ip2csr_avmm_byteenable),
         .avmm_waitrequest    (pull_avmm_waitrequest),
         .avmm_readdata       (pull_avmm_readdata),
         .avmm_readdatavalid  (pull_avmm_readdatavalid),
@@ -4131,45 +4362,41 @@ module rv64_cxl_fpga_top #(
         .stream_data         (pull_stream_data),
         .fifo_credits        (pull_fifo_credits),
         .fifo_fill           (pull_fifo_fill),
-        .error_status        (pull_error_status)
+        .error_status        (pull_error_status),
+        .session_reset_request(session_reset_request_pf1),
+        .session_reset_accepted(session_reset_accepted_pf1),
+        .scrub_request       (pf1_local_close),
+        .scrub_epoch         (teardown_epoch_pf1),
+        .scrub_done          (pull_scrub_done),
+        .scrub_ack_epoch     (pull_scrub_ack_epoch)
     );
 
-    assign cafu2ip_avmm_waitrequest =
-        cafu_bar_key_hit  ? kim_avmm_waitrequest :
-        cafu_bar_pull_hit ? pull_avmm_waitrequest :
-        cafu_bar_attest_hit ? !attest_cdc_ready :
-                            wrapper_cafu2ip_avmm_waitrequest;
+    assign cafu2ip_avmm_waitrequest = wrapper_cafu2ip_avmm_waitrequest;
+    assign cafu2ip_avmm_readdata = wrapper_cafu2ip_avmm_readdata;
+    assign cafu2ip_avmm_readdatavalid = wrapper_cafu2ip_avmm_readdatavalid;
 
-    assign cafu2ip_avmm_readdata =
-        cafu_bar_key_hit  ? kim_avmm_readdata :
-        cafu_bar_pull_hit ? pull_avmm_readdata :
-        cafu_bar_attest_hit ? attest_cdc_readdata :
-                            wrapper_cafu2ip_avmm_readdata;
-
-    assign cafu2ip_avmm_readdatavalid =
-        cafu_bar_key_hit  ? kim_avmm_readdatavalid :
-        cafu_bar_pull_hit ? pull_avmm_readdatavalid :
-        cafu_bar_attest_hit ? attest_cdc_readdatavalid :
-                            wrapper_cafu2ip_avmm_readdatavalid;
-
-    // ========================================================================
-    // Key Synchronizer: sys_clk → ip2hdm_clk for P2P DMA
-    // ========================================================================
-    key_sync u_key_sync (
-        .src_clk        (sys_clk),
-        .src_rst_n      (sys_rst_n_sync),
-        .k1_key_src     (k1_aes_key),
-        .k1_iv_src      (k1_aes_iv_base),
-        .k2_key_src     (k2_aes_key),
-        .k2_iv_src      (k2_aes_iv_base),
-        .keys_valid_src (keys_valid),
-        .dst_clk        (ip2hdm_clk),
-        .dst_rst_n      (cxl_rst_n_sync),
-        .k1_key_dst     (k1_aes_key_cxl),
-        .k1_iv_dst      (k1_aes_iv_base_cxl),
-        .k2_key_dst     (k2_aes_key_cxl),
-        .k2_iv_dst      (k2_aes_iv_base_cxl),
-        .keys_valid_dst (keys_valid_cxl)
+    cxltee_pf1_response_router u_pf1_response_router (
+        .clk(ip2csr_avmm_clk), .rst_n(ip2csr_avmm_rstn),
+        .host_read(ip2csr_avmm_read), .host_write(ip2csr_avmm_write),
+        .key_hit(pf1_bar_key_hit), .control_hit(pf1_bar_control_hit),
+        .attest_hit(pf1_bar_attest_hit), .status_hit(pf1_teardown_status_hit),
+        .reset_write(pf1_session_reset_write),
+        .reset_ready(session_reset_transport_ready_pf1),
+        .local_close(pf1_local_close),
+        .status_data(teardown_status_readdata_pf1),
+        .backend_wait({!attest_cdc_ready, pull_avmm_waitrequest,
+                       kim_avmm_waitrequest}),
+        .backend_valid({attest_cdc_readdatavalid, pull_avmm_readdatavalid,
+                        kim_avmm_readdatavalid}),
+        .backend_data({attest_cdc_readdata, pull_avmm_readdata,
+                       kim_avmm_readdata}),
+        .backend_read(pf1_backend_read), .backend_write(pf1_backend_write),
+        .host_wait(csr2ip_avmm_waitrequest),
+        .host_valid(csr2ip_avmm_readdatavalid), .host_data(csr2ip_avmm_readdata)
     );
 
 endmodule
+
+`ifdef CXLTEE_NATIVE_HDM0
+ `undef CXLTEE_NATIVE_HDM0
+`endif

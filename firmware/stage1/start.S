@@ -8,14 +8,27 @@ _start:
     la      t0, stage1_trap
     csrw    mtvec, t0
 
-    la      t0, __bss_start
-    la      t1, __bss_end
+    /* Restore mutable initialized data from the measured immutable LMA. */
+    la      t0, __data_load_start
+    la      t1, __data_start
+    la      t2, __data_end
 1:
-    bgeu    t0, t1, 2f
-    sd      zero, 0(t0)
-    addi    t0, t0, 8
+    bgeu    t1, t2, 2f
+    lbu     t3, 0(t0)
+    sb      t3, 0(t1)
+    addi    t0, t0, 1
+    addi    t1, t1, 1
     j       1b
 2:
+    la      t0, __bss_start
+    la      t1, __bss_end
+3:
+    bgeu    t0, t1, 4f
+    sd      zero, 0(t0)
+    addi    t0, t0, 8
+    j       3b
+4:
+    fence   rw, rw
     call    stage1_main
 
 stage1_trap:
@@ -26,8 +39,8 @@ stage1_trap:
     li      t1, 0x7f
     sw      t1, 0(t0)
     fence   iorw, iorw
-3:
+5:
     wfi
-    j       3b
+    j       5b
 
 .section .note.GNU-stack,"",@progbits

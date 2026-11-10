@@ -70,6 +70,7 @@ static cc_status_t finished_hmac(const cc_session_t *s, const uint8_t *secret,
 /* Every failure path funnels here: no half-open sessions, no live keys. */
 static cc_status_t fail(cc_session_t *s, cc_status_t st)
 {
+    cc_memzero(&s->rm, sizeof s->rm);
     cc_transcript_wipe(&s->transcript);
     cc_spdm_secrets_wipe(&s->secrets);
     cc_spdm_record_wipe(&s->records);
@@ -82,6 +83,31 @@ static cc_status_t fail(cc_session_t *s, cc_status_t st)
     return st;
 }
 
+cc_status_t cc_session_set_spdm_transport(cc_session_t *s,
+    cc_plat_spdm_send_recv_fn transport,void *context)
+{
+    if(s==NULL || transport==NULL)return CC_ERR_NULL;
+    if(s->plat==NULL || s->state!=CC_SESSION_RESET)return CC_ERR_STATE;
+    s->spdm_transport=transport;s->spdm_transport_ctx=context;return CC_OK;
+}
+
+/* Private synchronous transport selection; never guess a message type from
+ * ciphertext or fall back after a typed callback has consumed a request. */
+static cc_status_t transport(cc_session_t *s,cc_spdm_transport_type_t kind,
+    const uint8_t *req,size_t req_len,uint8_t *rsp,size_t *rsp_len)
+{
+    size_t capacity=*rsp_len;
+    cc_status_t st;
+    if(s->spdm_transport){
+        cc_spdm_transport_type_t returned=(cc_spdm_transport_type_t)UINT32_MAX;
+        st=s->spdm_transport(s->spdm_transport_ctx,kind,req,req_len,rsp,rsp_len,&returned);
+        if(st==CC_OK && returned!=kind)st=CC_ERR_AUTH;
+    }else st=s->plat->send_recv(s->plat->ctx,req,req_len,rsp,rsp_len);
+    if(st==CC_OK && (!*rsp_len || *rsp_len>capacity))st=CC_ERR_SIZE;
+    if(st!=CC_OK){cc_memzero(rsp,capacity);*rsp_len=0;}
+    return st;
+}
+
 /* One handshake round-trip, recording both messages in the transcript.
  * `rsp_transcript_len` limits how much of the response is appended (0 = all),
  * which is how KEY_EXCHANGE_RSP's signature/HMAC split is honoured. */
@@ -90,7 +116,7 @@ static cc_status_t round_trip(cc_session_t *s,
                               uint8_t *rsp, size_t *rsp_len,
                               int append_req, size_t rsp_transcript_len)
 {
-    cc_status_t st = s->plat->send_recv(s->plat->ctx, req, req_len, rsp, rsp_len);
+    cc_status_t st = transport(s, CC_SPDM_TRANSPORT_NORMAL, req, req_len, rsp, rsp_len);
     if (st != CC_OK) return st;
     if (append_req) {
         st = cc_transcript_append(&s->transcript, req, req_len);
@@ -102,23 +128,27 @@ static cc_status_t round_trip(cc_session_t *s,
     return CC_OK;
 }
 
-cc_status_t cc_platform_check(const cc_platform_t *plat)
+cc_status_t cc_platform_check_firmware(const cc_platform_t *plat)
 {
     if (plat == NULL) return CC_ERR_NULL;
     /* key_install is mandatory: data-path keys must reach the fabric, and there
      * is no supported mode where the Rocket holds them and does bulk crypto. */
     if (plat->send_recv == NULL || plat->random == NULL ||
         plat->key_install == NULL) return CC_ERR_NULL;
-    /* The fabric-KDF pair is all-or-nothing. Half of it would silently take the
-     * weaker software-ratchet path while the table looks hardened, so reject it
-     * here rather than let an integration believe it has custody it does not. */
+    /* A partial legacy KDF pair is a malformed platform table in either mode.
+     * Firmware custody is explicitly selected, never inferred from omission. */
     if ((plat->kdf_seed == NULL) != (plat->kdf_derive == NULL))
         return CC_ERR_NULL;
+    return CC_OK;
+}
+
+cc_status_t cc_platform_check(const cc_platform_t *plat)
+{
+    cc_status_t st = cc_platform_check_firmware(plat);
+    if (st != CC_OK) return st;
 #ifndef CC_ALLOW_SOFTWARE_RATCHET
-    /* ...and a table with NEITHER is the same failure by omission: it would get
-     * the weak path without anyone having to do anything. Same rule as
-     * key_install — the alternative is strictly weaker, so it is not offered.
-     * Define CC_ALLOW_SOFTWARE_RATCHET only for bring-up (cc_platform.h §5). */
+    /* Preserve the legacy fabric initializer's custody contract. Production C
+     * custody uses cc_session_init_firmware rather than this bring-up macro. */
     if (plat->kdf_seed == NULL) return CC_ERR_UNSUPPORTED;
 #endif
     return CC_OK;
@@ -141,6 +171,18 @@ cc_status_t cc_session_init(cc_session_t *s, const cc_platform_t *plat)
     return CC_OK;
 }
 
+cc_status_t cc_session_init_firmware(cc_session_t *s, const cc_platform_t *plat)
+{
+    if (s == NULL) return CC_ERR_NULL;
+    cc_status_t st = cc_platform_check_firmware(plat);
+    if (st != CC_OK) return st;
+    cc_memzero(s, sizeof *s);
+    s->plat = plat;
+    s->custody = CC_CUSTODY_FIRMWARE;
+    s->state = CC_SESSION_RESET;
+    return CC_OK;
+}
+
 cc_session_state_t cc_session_state(const cc_session_t *s)
 {
     return (s == NULL) ? CC_SESSION_FAILED : s->state;
@@ -150,8 +192,10 @@ void cc_session_close(cc_session_t *s)
 {
     if (s == NULL) return;
     const cc_platform_t *plat = s->plat;
+    cc_custody_t custody = s->custody;
     cc_memzero(s, sizeof(*s));
     s->plat = plat;
+    s->custody = custody;
     s->state = CC_SESSION_RESET;
 }
 
@@ -290,7 +334,7 @@ static cc_status_t key_exchange(cc_session_t *s, uint8_t slot_id,
 
     rsp_len = rsp_cap;
     /* Send first, then append in pieces — the signature covers only a prefix. */
-    st = s->plat->send_recv(s->plat->ctx, req, req_len, rsp, &rsp_len);
+    st = transport(s, CC_SPDM_TRANSPORT_NORMAL, req, req_len, rsp, &rsp_len);
     if (st != CC_OK) return st;
 
     cc_spdm_kex_rsp_t kex;
@@ -411,7 +455,7 @@ static cc_status_t finish(cc_session_t *s, uint8_t slot_id)
     if (st != CC_OK) return st;
 
     size_t in_len = CC_SESSION_BUF_LEN;
-    st = s->plat->send_recv(s->plat->ctx, rsp, rec_len, req, &in_len);
+    st = transport(s, CC_SPDM_TRANSPORT_SECURED, rsp, rec_len, req, &in_len);
     if (st != CC_OK) return st;
 
     rsp_len = CC_SESSION_BUF_LEN;
@@ -491,7 +535,7 @@ cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
     return CC_OK;
 }
 
-cc_status_t cc_session_exchange(cc_session_t *s,
+static cc_status_t exchange_kind(cc_session_t *s,cc_spdm_transport_type_t kind,
                                 const uint8_t *req, size_t req_len,
                                 uint8_t *resp, size_t *resp_len)
 {
@@ -500,18 +544,29 @@ cc_status_t cc_session_exchange(cc_session_t *s,
         return CC_ERR_STATE;
 
     uint8_t *rec = s->msgbuf;
+    size_t capacity = *resp_len;
     size_t rec_len = CC_SESSION_BUF_LEN;
     cc_status_t st = cc_spdm_record_encode(&s->records, req, req_len, NULL, 0,
                                            rec, &rec_len);
-    if (st != CC_OK) return st;
-
-    uint8_t *in = s->rspbuf;
-    size_t in_len = CC_SESSION_BUF_LEN;
-    st = s->plat->send_recv(s->plat->ctx, rec, rec_len, in, &in_len);
-    if (st != CC_OK) return st;
-
-    return cc_spdm_record_decode(&s->records, in, in_len, resp, resp_len);
+    if (st == CC_OK) {
+        uint8_t *in = s->rspbuf;
+        size_t in_len = CC_SESSION_BUF_LEN;
+        st = transport(s, kind, rec, rec_len, in, &in_len);
+        if (st == CC_OK)
+            st = cc_spdm_record_decode(&s->records, in, in_len, resp, resp_len);
+    }
+    if (st != CC_OK) {
+        /* The peer may have consumed this sequence: no retry on uncertainty. */
+        cc_memzero(resp, capacity);
+        *resp_len = 0;
+        return fail(s, st);
+    }
+    return CC_OK;
 }
+
+cc_status_t cc_session_exchange(cc_session_t *s,
+    const uint8_t *req,size_t req_len,uint8_t *resp,size_t *resp_len)
+{ return exchange_kind(s,CC_SPDM_TRANSPORT_APPLICATION,req,req_len,resp,resp_len); }
 
 cc_status_t cc_session_attest(cc_session_t *s, uint8_t slot_id,
                               uint8_t nonce_out[CC_ATTEST_NONCE_LEN],
@@ -534,7 +589,7 @@ cc_status_t cc_session_attest(cc_session_t *s, uint8_t slot_id,
      * then prepend the request — no scratch buffer, no copy. */
     if (*evidence_len <= CC_ATTEST_REQ_LEN) return CC_ERR_SIZE;
     size_t rsp_len = *evidence_len - CC_ATTEST_REQ_LEN;
-    st = cc_session_exchange(s, req, sizeof req,
+    st = exchange_kind(s, CC_SPDM_TRANSPORT_SECURED, req, sizeof req,
                              evidence + CC_ATTEST_REQ_LEN, &rsp_len);
     if (st != CC_OK) return st;
 
@@ -596,21 +651,22 @@ cc_status_t cc_session_cc_keys(cc_session_t *s,
                                unsigned h2d_slot, unsigned d2h_slot)
 {
     if (s == NULL) return CC_ERR_NULL;
-    if (s->state != CC_SESSION_ESTABLISHED || !s->peer_authenticated)
+    if (s->state != CC_SESSION_ESTABLISHED || !s->peer_authenticated ||
+        s->firmware_keys_attempted || s->custody == CC_CUSTODY_FIRMWARE)
         return CC_ERR_STATE;
 
     cc_status_t st;
 
     /* --- hardened path: the ratchet lives in fabric --------------------
      * Firmware hands the export master secret over once and thereafter only
-     * commands "advance and derive". It never holds a seed or a key, so there
-     * is nothing for a compromised Rocket to read. `ratchet` is unused here and
+     * commands "advance and derive". It holds no resident channel seed or AES
+     * key, but its SPDM secrets can still regenerate them. `ratchet` is unused and
      * may be NULL; if the caller passed one we still refuse to touch it, so no
      * seed material can accumulate in firmware memory by accident. */
     if (cc_platform_has_fabric_kdf(s->plat)) {
         if (!s->fabric_kdf_seeded) {
             uint8_t emk[CC_MASTER_KEY_LEN];
-            st = cc_spdm_export_master_key(&s->secrets, emk, sizeof emk);
+            st = cc_spdm_export_nvidia_master_key(&s->secrets, emk, sizeof emk);
             if (st != CC_OK) return st;
             st = s->plat->kdf_seed(s->plat->ctx, emk, sizeof emk);
             cc_memzero(emk, sizeof emk);   /* wiped on success AND failure */
@@ -647,7 +703,7 @@ cc_status_t cc_session_cc_keys(cc_session_t *s,
     uint8_t h2d[CC_KEY_LEN], d2h[CC_KEY_LEN];
     if (ratchet->seed[0] == 0 && ratchet->generation == 0) {
         uint8_t emk[CC_MASTER_KEY_LEN];
-        st = cc_spdm_export_master_key(&s->secrets, emk, sizeof emk);
+        st = cc_spdm_export_nvidia_master_key(&s->secrets, emk, sizeof emk);
         if (st != CC_OK) return st;
         st = cc_keyseed_init(emk, ratchet);
         cc_memzero(emk, sizeof emk);
@@ -668,4 +724,38 @@ cc_status_t cc_session_cc_keys(cc_session_t *s,
     cc_memzero(d2h, sizeof d2h);
     return st;
 #endif /* CC_ALLOW_SOFTWARE_RATCHET */
+}
+
+cc_status_t __attribute__((noinline)) cc_session_install_initial_keys_in_firmware(
+    cc_session_t *s, unsigned h2d_slot, unsigned d2h_slot,
+    uint32_t *generation)
+{
+    if (generation == NULL) return CC_ERR_NULL;
+    *generation = 0;
+    if (s == NULL || s->plat == NULL || s->plat->key_install == NULL)
+        return CC_ERR_NULL;
+    if (s->state != CC_SESSION_ESTABLISHED || !s->peer_authenticated ||
+        s->firmware_keys_attempted || s->fabric_kdf_seeded ||
+        s->fabric_kdf_generation != 0)
+        return CC_ERR_STATE;
+    if (h2d_slot == d2h_slot) return CC_ERR_UNSUPPORTED;
+
+    uint8_t emk[CC_MASTER_KEY_LEN] = {0};
+    uint8_t h2d[CC_KEY_LEN] = {0}, d2h[CC_KEY_LEN] = {0};
+    cc_keyseed_t ratchet = {0};
+    s->firmware_keys_attempted = 1;
+    cc_status_t st = cc_spdm_export_nvidia_master_key(&s->secrets,
+                                                     emk, sizeof emk);
+    if (st == CC_OK) st = cc_keyseed_init(emk, &ratchet);
+    if (st == CC_OK) st = cc_keyseed_next(&ratchet, h2d, d2h);
+    if (st == CC_OK)
+        st = s->plat->key_install(s->plat->ctx, h2d_slot, h2d, sizeof h2d);
+    if (st == CC_OK)
+        st = s->plat->key_install(s->plat->ctx, d2h_slot, d2h, sizeof d2h);
+    if (st == CC_OK) *generation = ratchet.generation;
+    cc_memzero(emk, sizeof emk);
+    cc_memzero(h2d, sizeof h2d);
+    cc_memzero(d2h, sizeof d2h);
+    cc_keyseed_wipe(&ratchet);
+    return st == CC_OK ? CC_OK : fail(s, st);
 }

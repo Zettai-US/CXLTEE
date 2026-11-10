@@ -11,6 +11,10 @@ module cxltee_cc_fabric_kdf (
     input  logic         operation_authorized,
     input  logic         clear_error,
     input  logic         security_zeroize,
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch,
     input  logic [255:0] export_master_key,
     output logic         seed_accepted,
     output logic         derive_accepted,
@@ -48,8 +52,12 @@ module cxltee_cc_fabric_kdf (
     logic [255:0] hmac_key, hmac_digest;
     logic [1:0] hmac_label;
     logic internal_zeroize;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
+    wire scrub_fire = scrub_pending && scrub_request;
 
     assign internal_zeroize = security_zeroize ||
+                              scrub_request ||
+                              scrub_pending ||
                               (busy && !operation_authorized);
 
     cxltee_hmac_sha256_label u_hmac (
@@ -82,6 +90,8 @@ module cxltee_cc_fabric_kdf (
             hmac_start <= 1'b0;
             hmac_key <= '0;
             hmac_label <= '0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else if (internal_zeroize) begin
             state <= IDLE;
             emk_latched <= '0;
@@ -92,7 +102,8 @@ module cxltee_cc_fabric_kdf (
             seeded <= 1'b0;
             busy <= 1'b0;
             done <= 1'b0;
-            operation_error <= busy && !operation_authorized;
+            operation_error <= (busy && !operation_authorized) &&
+                               !scrub_pending;
             generation <= '0;
             seed_accepted <= 1'b0;
             derive_accepted <= 1'b0;
@@ -104,6 +115,13 @@ module cxltee_cc_fabric_kdf (
             hmac_start <= 1'b0;
             hmac_key <= '0;
             hmac_label <= '0;
+            if (scrub_pending) begin
+                scrub_done <= 1'b0;
+                if (scrub_fire) begin
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end
         end else begin
             done <= 1'b0;
             seed_accepted <= 1'b0;
@@ -269,5 +287,10 @@ module cxltee_cc_fabric_kdf (
     assert property (@(posedge clk) security_zeroize |=>
         !seeded && generation == 0 && key_install_data == 0);
     assert property (@(posedge clk) derive_accepted |-> generation != 0);
+    assert property (@(posedge clk) $past(scrub_fire) |->
+        scrub_done && scrub_ack_epoch == scrub_epoch &&
+        state == IDLE && emk_latched == 0 && seed == 0 &&
+        h2d_key == 0 && d2h_key == 0 && !busy && !seeded &&
+        generation == 0 && key_install_data == 0);
 `endif
 endmodule

@@ -1,0 +1,8 @@
+{
+  "classification": "INTEL_SYNTHETIC_TEST_IDENTITY_NOT_PRODUCTION",
+  "repository": "https://github.com/intel/confidential-computing.tee.dcap.qvl",
+  "commit": "d12717e3f1f2ab81313f88001fd902b5ef5f9c8c",
+  "source_directory": "Src/AttestationApp/sampleData/tdx",
+  "quote_sha256": "aa2cafadb32b80c51b74222bba189e311a6a49e369adfde5add67609e781989e",
+  "pck_certificate_sha256": "6a908835d64c5221a8e262f65af38b692d65e04e057524310c48e73247c14415"
+}

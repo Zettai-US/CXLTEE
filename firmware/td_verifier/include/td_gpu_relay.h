@@ -1,0 +1,70 @@
+#ifndef CXLTEE_TD_GPU_RELAY_H
+#define CXLTEE_TD_GPU_RELAY_H
+#include "td_control.h"
+#include "cc_session.h"
+#include "cc_nv_spdm_transport.h"
+
+#define TD_GPU_PAYLOAD_MAX CC_SESSION_BUF_LEN
+#define TD_GPU_FRAGMENT_MAX 2048u
+#define TD_GPU_RECORD_CAPACITY (32u+TD_GPU_FRAGMENT_MAX+24u)
+enum { TD_GPU_READY=1,TD_GPU_BUSY,TD_GPU_UPLOADING,TD_GPU_RESPONDING,TD_GPU_FAILED };
+
+/* PRIVATE, nonserialized state. API users must not mutate fields. No heap. */
+typedef struct {
+    td_admission_t *admission;
+    cc_responder_t *responder;
+    cc_plat_send_recv_fn courier;
+    void *courier_ctx;
+    uint8_t *tx,*rx,binding[48];
+    uint64_t transaction;
+    uint32_t magic,phase;
+} td_gpu_relay_t;
+typedef struct {
+    cc_session_t *session;
+    cc_plat_send_recv_fn backend;
+    void *backend_ctx;
+    uint8_t binding[48],request[CC_NV_SPDM_MAX_FRAME],response[CC_NV_SPDM_MAX_FRAME];
+    uint64_t transaction;
+    uint32_t total,received,response_total,sent,kind,magic,phase;
+} td_gpu_peer_t;
+
+/* Init requires an all-zero context, disjoint private state and buffers, and
+ * exclusive record ownership (after td_enroll_take_admission on FPGA). TD
+ * session must already authenticate the FPGA identity; only the FPGA checks TD
+ * production admission. No host verdict is accepted. tx/rx each hold2104 bytes.
+ * Callbacks are synchronous, bounded/cancelable, nonreentrant, honor capacity,
+ * and must not mutate owned state. backend runs in the measured trusted TD,
+ * takes/returns complete NVIDIA descriptors, and MUST NOT retry GPU operations.
+ * NULL/alias/nonzero-context errors are no-write. Once parameter validation
+ * succeeds, failed authentication terminally wipes acquired session state. */
+cc_status_t td_gpu_relay_init(td_gpu_relay_t *relay,td_admission_t *admission,
+    cc_responder_t *responder,cc_plat_send_recv_fn courier,void *courier_ctx,uint8_t *tx,uint8_t *rx);
+cc_status_t td_gpu_peer_init(td_gpu_peer_t *peer,cc_session_t *session,
+    cc_plat_send_recv_fn backend,void *backend_ctx);
+
+/* Typed GPU transport callback. req is immutable/private; response STORAGE
+ * must hold TD_GPU_PAYLOAD_MAX bytes, even when *response_len declares a smaller
+ * capacity. It may be the GPU requester's own rspbuf. Outputs/input must be
+ * disjoint from relay, TD admission/session, tx/rx, platform/chain/root inputs
+ * and each other. On failure clear min(capacity,PAYLOAD_MAX) bytes and length;
+ * NULL context/output/length/type and aliases (UNSUPPORTED) are no-write.
+ * Other active-operation failures revoke TD admission and close the transport.
+ * Response kind/length publish only after the final authenticated FINISH ACK.
+ * No retries, and no raw-key interface. */
+cc_status_t td_gpu_relay_exchange(void *relay,cc_spdm_transport_type_t kind,
+    const uint8_t *request,size_t request_len,uint8_t *response,size_t *response_len,
+    cc_spdm_transport_type_t *response_kind);
+
+/* TD record dispatcher. response STORAGE must hold RECORD_CAPACITY bytes even
+ * when declared capacity is smaller; all inputs/outputs must be private and
+ * disjoint from peer/session/platform/root and each other. Same no-write
+ * exceptions and terminal-failure policy as exchange. Dispatches backend once
+ * only after the complete request; rejects replay/order/type/length errors. */
+cc_status_t td_gpu_peer_handle(td_gpu_peer_t *peer,const uint8_t *record,size_t record_len,
+    uint8_t *response,size_t *response_len);
+/* Software erasure only. Runtime must revoke slots/RM, drain pending work,
+ * scrub retired crypto stack, and close BOTH endpoints after timeout/loss.
+ * An unreachable endpoint cannot be erased by this protocol. */
+void td_gpu_relay_close(td_gpu_relay_t *relay);
+void td_gpu_peer_close(td_gpu_peer_t *peer);
+#endif

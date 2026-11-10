@@ -112,7 +112,7 @@ sb_sdm_root_status_t sb_sdm_root_verify_profile(
         return clear_and_return(workspace, leaf_public_key, evidence, mapped);
     }
 
-    certificate_status = sb_spdm_cert_chain_verify(
+    certificate_status = sb_spdm_cert_chain_verify_sdm(
         workspace->certificate_chain, workspace->certificate_chain_length,
         profile->root_der, profile->root_der_length,
         profile->validation_days, profile->validation_seconds,
@@ -134,6 +134,7 @@ sb_sdm_root_status_t sb_sdm_root_verify_profile(
     }
 
     authenticated.certificate_chain_valid = 1;
+    authenticated.lifecycle_valid = 1;
     authenticated.measurement_signature_valid = 1;
     /* The signed transcript contains the nonce generated after negotiation. */
     authenticated.fresh_nonce_valid = 1;

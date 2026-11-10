@@ -1,3 +1,4 @@
+// FPGA synchronous SRAM adaptation; reproduce with scripts/adapt_rocket_memories.py.
 module cc_dir_ext(
   input  [9:0]   RW0_addr,
   input          RW0_clk,
@@ -2532,10 +2533,13 @@ module split_cc_dir_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [22:0] ram [0:1023];
   wire  ram_RW_0_r_en;
   wire [9:0] ram_RW_0_r_addr;
-  wire [22:0] ram_RW_0_r_data;
+  reg [22:0] ram_RW_0_r_data;
+  reg [22:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [22:0] ram_RW_0_w_data;
   wire [9:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -2543,17 +2547,23 @@ module split_cc_dir_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [9:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -2628,10 +2638,13 @@ module split_cc_banks_0_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [63:0] ram [0:8191];
   wire  ram_RW_0_r_en;
   wire [12:0] ram_RW_0_r_addr;
-  wire [63:0] ram_RW_0_r_data;
+  reg [63:0] ram_RW_0_r_data;
+  reg [63:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [63:0] ram_RW_0_w_data;
   wire [12:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -2639,17 +2652,23 @@ module split_cc_banks_0_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [12:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = 1'h1;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -2725,10 +2744,13 @@ module split_rockettile_dcache_data_arrays_0_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [7:0] ram [0:255];
   wire  ram_RW_0_r_en;
   wire [7:0] ram_RW_0_r_addr;
-  wire [7:0] ram_RW_0_r_data;
+  reg [7:0] ram_RW_0_r_data;
+  reg [7:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [7:0] ram_RW_0_w_data;
   wire [7:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -2736,17 +2758,23 @@ module split_rockettile_dcache_data_arrays_0_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [7:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -2822,10 +2850,13 @@ module split_rockettile_dcache_tag_array_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [24:0] ram [0:63];
   wire  ram_RW_0_r_en;
   wire [5:0] ram_RW_0_r_addr;
-  wire [24:0] ram_RW_0_r_data;
+  reg [24:0] ram_RW_0_r_data;
+  reg [24:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [24:0] ram_RW_0_w_data;
   wire [5:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -2833,17 +2864,23 @@ module split_rockettile_dcache_tag_array_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [5:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -2919,10 +2956,13 @@ module split_rockettile_icache_tag_array_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [23:0] ram [0:63];
   wire  ram_RW_0_r_en;
   wire [5:0] ram_RW_0_r_addr;
-  wire [23:0] ram_RW_0_r_data;
+  reg [23:0] ram_RW_0_r_data;
+  reg [23:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [23:0] ram_RW_0_w_data;
   wire [5:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -2930,17 +2970,23 @@ module split_rockettile_icache_tag_array_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [5:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -3016,10 +3062,13 @@ module split_rockettile_icache_data_arrays_0_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [31:0] ram [0:255];
   wire  ram_RW_0_r_en;
   wire [7:0] ram_RW_0_r_addr;
-  wire [31:0] ram_RW_0_r_data;
+  reg [31:0] ram_RW_0_r_data;
+  reg [31:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [31:0] ram_RW_0_w_data;
   wire [7:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -3027,17 +3076,23 @@ module split_rockettile_icache_data_arrays_0_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [7:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;
@@ -3113,10 +3168,13 @@ module split_mem_ext(
   reg [31:0] _RAND_1;
   reg [31:0] _RAND_2;
 `endif // RANDOMIZE_REG_INIT
+  (* ramstyle = "M20K, no_rw_check" *)
   reg [7:0] ram [0:8191];
   wire  ram_RW_0_r_en;
   wire [12:0] ram_RW_0_r_addr;
-  wire [7:0] ram_RW_0_r_data;
+  reg [7:0] ram_RW_0_r_data;
+  reg [7:0] ram_forward_data;
+  reg ram_forward_valid;
   wire [7:0] ram_RW_0_w_data;
   wire [12:0] ram_RW_0_w_addr;
   wire  ram_RW_0_w_mask;
@@ -3124,17 +3182,23 @@ module split_mem_ext(
   reg  ram_RW_0_r_en_pipe_0;
   reg [12:0] ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_r_en = ram_RW_0_r_en_pipe_0;
-  assign ram_RW_0_r_addr = ram_RW_0_r_addr_pipe_0;
-  assign ram_RW_0_r_data = ram[ram_RW_0_r_addr];
+  // Read this cycle's address, or keep observing the last read word.
+  assign ram_RW_0_r_addr = (RW0_en & ~RW0_wmode)
+      ? RW0_addr : ram_RW_0_r_addr_pipe_0;
   assign ram_RW_0_w_data = RW0_wdata;
   assign ram_RW_0_w_addr = RW0_addr;
   assign ram_RW_0_w_mask = RW0_wmask;
   assign ram_RW_0_w_en = RW0_en & RW0_wmode;
-  assign RW0_rdata = ram_RW_0_r_data;
+  // Explicit forwarding masks the RAM's unspecified collision result.
+  assign RW0_rdata = ram_forward_valid ? ram_forward_data : ram_RW_0_r_data;
   always @(posedge RW0_clk) begin
     if (ram_RW_0_w_en & ram_RW_0_w_mask) begin
       ram[ram_RW_0_w_addr] <= ram_RW_0_w_data;
     end
+    ram_RW_0_r_data <= ram[ram_RW_0_r_addr];
+    ram_forward_valid <= ram_RW_0_w_en & ram_RW_0_w_mask
+        & (ram_RW_0_w_addr == ram_RW_0_r_addr);
+    ram_forward_data <= ram_RW_0_w_data;
     ram_RW_0_r_en_pipe_0 <= RW0_en & ~RW0_wmode;
     if (RW0_en & ~RW0_wmode) begin
       ram_RW_0_r_addr_pipe_0 <= RW0_addr;

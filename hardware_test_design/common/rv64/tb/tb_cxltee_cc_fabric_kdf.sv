@@ -10,6 +10,10 @@ module tb_cxltee_cc_fabric_kdf;
     logic operation_authorized;
     logic clear_error;
     logic security_zeroize;
+    logic scrub_request;
+    logic scrub_epoch;
+    logic scrub_done;
+    logic scrub_ack_epoch;
     logic [255:0] export_master_key;
     logic seed_accepted;
     logic derive_accepted;
@@ -112,12 +116,52 @@ module tb_cxltee_cc_fabric_kdf;
               "initial generation needs no pair rotation");
     endtask
 
+    task automatic check_kdf_exact_zero(input string name);
+        logic exact_zero;
+        exact_zero = dut.state == dut.IDLE && dut.emk_latched == 0 &&
+            dut.seed == 0 && dut.h2d_key == 0 && dut.d2h_key == 0 &&
+            !dut.command_was_seed && !seeded && !busy && !done &&
+            !operation_error && generation == 0 && !seed_accepted &&
+            !derive_accepted && !key_install_valid &&
+            !key_install_direction && !key_install_next &&
+            key_install_data == 0 && !key_rotate_pair_valid &&
+            !dut.hmac_start && dut.hmac_key == 0 && dut.hmac_label == 0 &&
+            dut.u_hmac.state == dut.u_hmac.IDLE && dut.u_hmac.ready &&
+            !dut.u_hmac.done && dut.u_hmac.digest == 0 &&
+            dut.u_hmac.key_latched == 0 &&
+            dut.u_hmac.label_latched == 0 &&
+            dut.u_hmac.inner_digest == 0 &&
+            !dut.u_hmac.comp_start &&
+            dut.u_hmac.comp_initial_state == 0 &&
+            dut.u_hmac.comp_block == 0 &&
+            dut.u_hmac.u_compress.ready &&
+            !dut.u_hmac.u_compress.done &&
+            dut.u_hmac.u_compress.state_out == 0 &&
+            dut.u_hmac.u_compress.round == 0 &&
+            !dut.u_hmac.u_compress.busy &&
+            dut.u_hmac.u_compress.a == 0 &&
+            dut.u_hmac.u_compress.b == 0 &&
+            dut.u_hmac.u_compress.c == 0 &&
+            dut.u_hmac.u_compress.d == 0 &&
+            dut.u_hmac.u_compress.e == 0 &&
+            dut.u_hmac.u_compress.f == 0 &&
+            dut.u_hmac.u_compress.g == 0 &&
+            dut.u_hmac.u_compress.h == 0;
+        for (int i = 0; i < 8; i++)
+            exact_zero &= dut.u_hmac.u_compress.base[i] == 0;
+        for (int i = 0; i < 64; i++)
+            exact_zero &= dut.u_hmac.u_compress.w[i] == 0;
+        check(exact_zero, name);
+    endtask
+
     initial begin
         seed_valid = 0;
         derive_valid = 0;
         operation_authorized = 0;
         clear_error = 0;
         security_zeroize = 0;
+        scrub_request = 0;
+        scrub_epoch = 0;
         export_master_key = '0;
 
         repeat (2) @(negedge clk);
@@ -175,6 +219,69 @@ module tb_cxltee_cc_fabric_kdf;
         #1;
         check(operation_error && !key_install_valid,
               "no derived key is emitted after zeroize");
+
+        // Preload durable seed/generation and then enter an in-flight HMAC so
+        // recoverable teardown must erase command, working, and output state.
+        @(negedge clk); clear_error = 1;
+        @(negedge clk); clear_error = 0;
+        export_master_key = TEST_EMK;
+        pulse_seed();
+        wait_done();
+        pulse_derive();
+        repeat (8) @(negedge clk);
+        // Some KDF holder classes are phase-exclusive during a legal
+        // derivation.  Dirty them hierarchically at this edge so one scrub
+        // request proves the zeroization contract for every output/metadata
+        // holder as well as the naturally active HMAC/SHA working state.
+        dut.emk_latched = TEST_EMK;
+        dut.h2d_key = H2D_1;
+        dut.d2h_key = D2H_1;
+        dut.done = 1'b1;
+        dut.operation_error = 1'b1;
+        dut.generation = 32'h42;
+        dut.seed_accepted = 1'b1;
+        dut.derive_accepted = 1'b1;
+        dut.key_install_valid = 1'b1;
+        dut.key_install_direction = 1'b1;
+        dut.key_install_next = 1'b1;
+        dut.key_install_data = D2H_1;
+        dut.key_rotate_pair_valid = 1'b1;
+        #1;
+        check(busy && (dut.hmac_key != 0 ||
+                       dut.u_hmac.key_latched != 0 ||
+                       dut.u_hmac.u_compress.busy) &&
+              dut.emk_latched != 0 && dut.seed != 0 &&
+              dut.h2d_key != 0 && dut.d2h_key != 0 &&
+              dut.done && dut.operation_error && dut.generation != 0 &&
+              dut.seed_accepted && dut.derive_accepted &&
+              dut.key_install_valid && dut.key_install_direction &&
+              dut.key_install_next && dut.key_install_data != 0 &&
+              dut.key_rotate_pair_valid,
+              "every KDF secret, command, output, metadata, HMAC and SHA holder is preloaded");
+
+        scrub_epoch = 1;
+        repeat (2) @(negedge clk);
+        check(!scrub_done && scrub_ack_epoch == 0,
+              "withheld KDF scrub client blocks exact-epoch acknowledgement");
+        scrub_request = 1;
+        @(negedge clk);
+        #1;
+        check(scrub_done && scrub_ack_epoch == 1,
+              "KDF acknowledges the requested scrub epoch");
+        check_kdf_exact_zero(
+            "KDF ack follows exact EMK/seed/working/output/metadata erasure");
+        export_master_key = TEST_EMK;
+        seed_valid = 1;
+        derive_valid = 1;
+        clear_error = 1;
+        repeat (3) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1,
+              "held KDF scrub request retains the exact epoch acknowledgement");
+        check_kdf_exact_zero(
+            "held KDF scrub request fences seed, derive and error commands");
+        seed_valid = 0;
+        derive_valid = 0;
+        clear_error = 0;
 
         $display("ALL cxltee_cc_fabric_kdf TESTS PASSED");
         $finish;

@@ -125,6 +125,14 @@ localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 512;
 localparam MCTOP_EMIF_AMM_ADDR_WIDTH      = 27;
 localparam MCTOP_EMIF_AMM_DATA_WIDTH      = 576;
 `endif
+// CXL advertises usable bytes (64-byte cache lines, excluding ECC bits).
+// Keep DVSEC and CDAT tied to the same physical channel geometry.
+localparam logic [63:0] MCTOP_HDM_BYTES_PER_CHANNEL =
+    64'd1 << (MCTOP_EMIF_AMM_ADDR_WIDTH + 6);
+localparam logic [63:0] MCTOP_HDM_TOTAL_BYTES =
+    MCTOP_HDM_BYTES_PER_CHANNEL * MCTOP_MC_CHANNEL;
+localparam logic [35:0] MCTOP_HDM_TOTAL_256MB = MCTOP_HDM_TOTAL_BYTES[63:28];
+
 localparam MCTOP_EMIF_AMM_BURST_WIDTH     = 7;
 localparam MCTOP_EMIF_AMM_BE_WIDTH        = (MCTOP_EMIF_AMM_DATA_WIDTH/8);
 

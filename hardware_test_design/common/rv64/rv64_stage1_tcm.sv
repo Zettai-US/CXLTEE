@@ -50,15 +50,31 @@ module rv64_stage1_tcm #(
     // The parent decoder uses these to hold W/B and R routing after the
     // address-channel handshake has completed.
     output logic        write_selected,
-    output logic        read_selected
+    output logic        read_selected,
+
+    input  logic        scrub_request,
+    input  logic        scrub_epoch,
+    input  logic        firmware_quiesced,
+    input  logic        local_reset_active,
+    output logic        scrub_busy,
+    output logic        scrub_done,
+    output logic        scrub_done_epoch
 );
     localparam int unsigned WORD_COUNT = 16384;
     localparam int unsigned INDEX_WIDTH = $clog2(WORD_COUNT);
+    localparam logic [34:0] MUTABLE_BASE = 35'h0_8000_b000;
+    localparam int unsigned MUTABLE_FIRST_WORD =
+        int'((MUTABLE_BASE - BASE_ADDR) >> 3);
 
     logic        ram_write_enable;
     logic        ram_read_enable;
     logic [INDEX_WIDTH-1:0] ram_read_address;
     logic [63:0] ram_read_data;
+    logic [INDEX_WIDTH-1:0] ram_write_address;
+    logic [63:0] ram_write_data;
+    logic [7:0] ram_write_strobe;
+    logic [INDEX_WIDTH-1:0] scrub_index;
+    logic scrub_flush_pending;
 
     logic        write_active;
     logic [3:0]  write_id;
@@ -72,7 +88,7 @@ module rv64_stage1_tcm #(
     logic [1:0]  read_burst;
     logic        read_error;
 
-    wire write_addr_valid = (write_addr >= BASE_ADDR) &&
+    wire write_addr_valid = (write_addr >= MUTABLE_BASE) &&
                             (write_addr < END_ADDR);
     /* verilator lint_off UNUSEDSIGNAL */
     function automatic logic [INDEX_WIDTH-1:0] word_index(
@@ -100,13 +116,20 @@ module rv64_stage1_tcm #(
                            (next_read_address >= BASE_ADDR) &&
                            (next_read_address < END_ADDR);
 
-    assign ram_write_enable = s_axi_wvalid && s_axi_wready &&
-                              !write_error && write_addr_valid;
-    assign ram_read_enable = (s_axi_arvalid && s_axi_arready &&
+    assign ram_write_enable = scrub_busy ||
+                              (s_axi_wvalid && s_axi_wready &&
+                               !write_error && write_addr_valid);
+    assign ram_write_address = scrub_busy ? scrub_index : write_index;
+    assign ram_write_data = scrub_busy ? 64'b0 : s_axi_wdata;
+    assign ram_write_strobe = scrub_busy ? 8'hff : s_axi_wstrb;
+    assign ram_read_enable = scrub_flush_pending ||
+                             (s_axi_arvalid && s_axi_arready &&
                               ar_beat_valid) ||
                              (s_axi_rvalid && s_axi_rready &&
                               (read_remaining != 0) && next_read_valid);
-    assign ram_read_address = (s_axi_arvalid && s_axi_arready) ?
+    assign ram_read_address = scrub_flush_pending ?
+                              INDEX_WIDTH'(MUTABLE_FIRST_WORD) :
+                              (s_axi_arvalid && s_axi_arready) ?
                               word_index(s_axi_araddr) :
                               word_index(next_read_address);
 
@@ -117,9 +140,9 @@ module rv64_stage1_tcm #(
     ) u_memory (
         .clk(clk),
         .write_enable(ram_write_enable),
-        .write_address(write_index),
-        .write_data(s_axi_wdata),
-        .write_strobe(s_axi_wstrb),
+        .write_address(ram_write_address),
+        .write_data(ram_write_data),
+        .write_strobe(ram_write_strobe),
         .read_enable(ram_read_enable),
         .read_address(ram_read_address),
         .read_data(ram_read_data)
@@ -128,13 +151,18 @@ module rv64_stage1_tcm #(
     initial begin
         if ((END_ADDR - BASE_ADDR) != 35'd131072)
             $error("Stage-1 TCM must remain exactly 128 KiB");
+        if (MUTABLE_BASE <= BASE_ADDR || MUTABLE_BASE >= END_ADDR)
+            $error("Stage-1 mutable boundary must split the TCM");
     end
 
-    assign s_axi_awready = rst_n && !write_active && !s_axi_bvalid;
-    assign s_axi_wready = rst_n && write_active;
+    assign s_axi_awready = rst_n && !scrub_request && !scrub_busy &&
+                           !write_active && !s_axi_bvalid;
+    assign s_axi_wready = rst_n && !scrub_request && !scrub_busy &&
+                          write_active;
     assign write_selected = write_active || s_axi_bvalid;
 
-    assign s_axi_arready = rst_n && !s_axi_rvalid;
+    assign s_axi_arready = rst_n && !scrub_request && !scrub_busy &&
+                           !s_axi_rvalid;
     assign read_selected = s_axi_rvalid;
     always_comb s_axi_rdata = read_error ? 64'h0 : ram_read_data;
 
@@ -161,7 +189,55 @@ module rv64_stage1_tcm #(
             s_axi_rid <= '0;
             s_axi_rresp <= 2'b00;
             s_axi_rlast <= 1'b0;
+            scrub_busy <= 1'b0;
+            scrub_done <= 1'b0;
+            scrub_done_epoch <= 1'b0;
+            scrub_index <= INDEX_WIDTH'(MUTABLE_FIRST_WORD);
+            scrub_flush_pending <= 1'b0;
         end else begin
+            if (!scrub_request)
+                scrub_done <= 1'b0;
+
+            if (!scrub_busy && !scrub_flush_pending && !scrub_done &&
+                scrub_request && firmware_quiesced && local_reset_active) begin
+                scrub_busy <= 1'b1;
+                scrub_index <= INDEX_WIDTH'(MUTABLE_FIRST_WORD);
+                scrub_done_epoch <= scrub_epoch;
+            end else if (scrub_busy) begin
+                if (scrub_index == INDEX_WIDTH'(WORD_COUNT - 1)) begin
+                    scrub_busy <= 1'b0;
+                    scrub_flush_pending <= 1'b1;
+                end else begin
+                    scrub_index <= scrub_index + 1'b1;
+                end
+            end else if (scrub_flush_pending) begin
+                scrub_flush_pending <= 1'b0;
+                scrub_done <= 1'b1;
+                write_active <= 1'b0;
+                write_id <= '0;
+                write_addr <= BASE_ADDR;
+                write_remaining <= '0;
+                write_burst <= 2'b01;
+                write_error <= 1'b0;
+                s_axi_bvalid <= 1'b0;
+                s_axi_bid <= '0;
+                s_axi_bresp <= 2'b00;
+                read_addr <= BASE_ADDR;
+                read_remaining <= '0;
+                read_burst <= 2'b01;
+                read_error <= 1'b0;
+                s_axi_rvalid <= 1'b0;
+                s_axi_rid <= '0;
+                s_axi_rresp <= 2'b00;
+                s_axi_rlast <= 1'b0;
+            end
+
+            if (scrub_busy || scrub_flush_pending) begin
+                // The walker exclusively owns the single RAM write port.
+                write_active <= 1'b0;
+                s_axi_bvalid <= 1'b0;
+                s_axi_rvalid <= 1'b0;
+            end else begin
             if (s_axi_bvalid && s_axi_bready)
                 s_axi_bvalid <= 1'b0;
 
@@ -174,7 +250,7 @@ module rv64_stage1_tcm #(
                 write_error <= (s_axi_awsize != 3'd3) ||
                                (s_axi_awburst == 2'b10) ||
                                (s_axi_awburst == 2'b11) ||
-                               (s_axi_awaddr < BASE_ADDR) ||
+                               (s_axi_awaddr < MUTABLE_BASE) ||
                                (s_axi_awaddr >= END_ADDR) ||
                                (s_axi_awaddr[2:0] != 3'b000);
             end
@@ -221,6 +297,7 @@ module rv64_stage1_tcm #(
                     s_axi_rresp <= next_read_valid ? 2'b00 : 2'b10;
                     s_axi_rlast <= (read_remaining == 1);
                 end
+            end
             end
         end
     end

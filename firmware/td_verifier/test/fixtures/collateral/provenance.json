@@ -1,0 +1,11 @@
+{
+  "classification": "AUTHENTIC_INTEL_PUBLIC_COLLATERAL_WITH_MODELED_TEST_CLAIMS_NOT_HOST_IDENTITY",
+  "tcb_url": "https://api.trustedservices.intel.com/tdx/certification/v4/tcb?fmspc=00A06D080000",
+  "qe_url": "https://api.trustedservices.intel.com/tdx/certification/v4/qe/identity",
+  "qvl_commit": "d12717e3f1f2ab81313f88001fd902b5ef5f9c8c",
+  "validation_unix": 1792992600,
+  "files": {
+    "tcb-info.json": "523a1e8f94faf4f84a1f7226978aa1e538a225b9f31e6709c48c4bb92f792446",
+    "qe-identity.json": "ffb7cd6e4c1480f04b2330717d05607a4d1ab7f0fec985dcb5548c7b9b2d7f06"
+  }
+}

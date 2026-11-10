@@ -3,6 +3,7 @@
 module tb_cxltee_security_boundary;
     logic clk = 0;
     logic rst_n = 0;
+    logic boot_policy_rst_n = 0;
     always #5 clk <= ~clk;
 
     logic boot_mmio_wr_en;
@@ -48,6 +49,7 @@ module tb_cxltee_security_boundary;
     logic [7:0] policy_error;
     logic control_plane_enable, bulk_data_enable, runtime_exec_enable;
     logic security_zeroize, iopmp_locked, keys_ready;
+    logic scrub_request, scrub_epoch, scrub_done, scrub_ack_epoch;
 
     cxltee_security_boundary dut (.*);
 
@@ -100,10 +102,13 @@ module tb_cxltee_security_boundary;
         req_length_bytes = '0;
         @(posedge clk); #1;
         check(!request_grant && !request_deny,
+              "registered delta stage does not grant early");
+        @(posedge clk); #1;
+        check(!request_grant && !request_deny,
               "registered end-address stage does not grant early");
         @(posedge clk); #1;
         check(request_grant && !request_deny,
-              "boundary publishes grant only at N+2 decision");
+              "boundary publishes grant only at N+3 decision");
     endtask
 
     task automatic check_request_decision_clears;
@@ -134,9 +139,12 @@ module tb_cxltee_security_boundary;
         req_valid = 1; req_source = 2; req_address = 64'h1000;
         req_write = 0;
         req_length_bytes = 64;
+        scrub_request = 0;
+        scrub_epoch = 0;
 
         repeat (2) @(negedge clk);
         rst_n = 1;
+        boot_policy_rst_n = 1;
         #1;
         check(policy_state == 0 && security_zeroize && request_deny,
               "reset holds keys and data path closed");
@@ -205,6 +213,45 @@ module tb_cxltee_security_boundary;
               !active_producer_valid && active_producer_key == '0 &&
               active_tx_key == '0 && active_rx_key == '0,
               "revocation zeroizes explicit TX and RX vault outputs");
+
+        attestation_authorized = 1;
+        install_key(0, 0, 256'h1111);
+        install_key(0, 1, 256'h2222);
+        install_key(1, 0, 256'h3333);
+        check(keys_ready, "all three direct vault domains preload for scrub");
+
+        scrub_epoch = 1;
+        repeat (2) @(negedge clk);
+        check(!scrub_done && scrub_ack_epoch == 0 && !request_grant &&
+              !keys_ready && !gpu_keys_ready && !active_key_valid &&
+              !active_tx_valid && !active_rx_valid &&
+              !active_producer_valid && active_key_to_crypto == 0 &&
+              active_tx_key == 0 && active_rx_key == 0 &&
+              active_producer_key == 0 &&
+              dut.u_key_vault.tx_active_key != 0 &&
+              dut.u_key_vault.rx_active_key != 0 &&
+              dut.u_ingress_key_vault.active_key_q != 0,
+              "security-boundary epoch mismatch masks live keys before local scrub");
+        force dut.u_cc_fabric_kdf.scrub_request = 1'b0;
+        scrub_request = 1;
+        repeat (5) @(negedge clk);
+        check(dut.gpu_vault_scrub_done && dut.ingress_vault_scrub_done &&
+              !scrub_done && scrub_ack_epoch == 0,
+              "one withheld security client blocks aggregate ack");
+        release dut.u_cc_fabric_kdf.scrub_request;
+        repeat (5) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1,
+              "security aggregate acknowledges only all matching clients");
+        check(!keys_ready && !active_tx_valid && !active_rx_valid &&
+              !active_producer_valid &&
+              dut.u_key_vault.tx_active_key == 0 &&
+              dut.u_key_vault.rx_active_key == 0 &&
+              dut.u_ingress_key_vault.active_key_q == 0 &&
+              dut.u_cc_fabric_kdf.seed == 0,
+              "security aggregate ack follows exact child erasure");
+        repeat (3) @(negedge clk);
+        check(scrub_done && scrub_ack_epoch == 1,
+              "held security scrub request is idempotent");
 
         $display("ALL cxltee_security_boundary TESTS PASSED");
         $finish;

@@ -55,21 +55,23 @@ static int der_certificate_size(const uint8_t *der, size_t available,
     return 1;
 }
 
-int cxltee_spdm_chain_parse_sha256(const uint8_t *chain, size_t chain_len,
+static int parse_chain(const uint8_t *chain, size_t chain_len,
                                    const uint8_t *root_der,
                                    size_t root_der_len,
-                                   cxltee_spdm_chain_t *parsed)
+                                   cxltee_spdm_chain_t *parsed,
+                                   const br_hash_class *hash_impl,
+                                   size_t hash_len)
 {
     const uint8_t *all_certs[CXLTEE_SPDM_CHAIN_MAX_CERTS + 1u];
     size_t all_lens[CXLTEE_SPDM_CHAIN_MAX_CERTS + 1u];
     size_t cert_count = 0u;
-    size_t offset = 36u;
-    uint8_t root_hash[32];
-    br_sha256_context hash;
+    size_t offset = 4u + hash_len;
+    uint8_t root_hash[48];
+    br_hash_compat_context hash;
 
     clear_parsed(parsed);
     if (chain == NULL || root_der == NULL || root_der_len == 0u ||
-        parsed == NULL || chain_len < 36u || chain_len > UINT16_MAX ||
+        parsed == NULL || chain_len < offset || chain_len > UINT16_MAX ||
         ((size_t)chain[0] | ((size_t)chain[1] << 8)) != chain_len ||
         chain[2] != 0u || chain[3] != 0u)
         return 0;
@@ -88,10 +90,10 @@ int cxltee_spdm_chain_parse_sha256(const uint8_t *chain, size_t chain_len,
     if (offset != chain_len || cert_count == 0u)
         return 0;
 
-    br_sha256_init(&hash);
-    br_sha256_update(&hash, root_der, root_der_len);
-    br_sha256_out(&hash, root_hash);
-    if (!bytes_equal(chain + 4u, root_hash, sizeof root_hash))
+    hash_impl->init(&hash.vtable);
+    hash_impl->update(&hash.vtable, root_der, root_der_len);
+    hash_impl->out(&hash.vtable, root_hash);
+    if (!bytes_equal(chain + 4u, root_hash, hash_len))
         return 0;
 
     /* SPDM orders root-to-leaf, whereas BearSSL's streaming verifier is fed
@@ -112,4 +114,22 @@ int cxltee_spdm_chain_parse_sha256(const uint8_t *chain, size_t chain_len,
         parsed->cert_lens[i] = all_lens[source];
     }
     return 1;
+}
+
+int cxltee_spdm_chain_parse_sha256(const uint8_t *chain, size_t chain_len,
+                                   const uint8_t *root_der,
+                                   size_t root_der_len,
+                                   cxltee_spdm_chain_t *parsed)
+{
+    return parse_chain(chain, chain_len, root_der, root_der_len, parsed,
+                       &br_sha256_vtable, 32u);
+}
+
+int cxltee_spdm_chain_parse_sha384(const uint8_t *chain, size_t chain_len,
+                                   const uint8_t *root_der,
+                                   size_t root_der_len,
+                                   cxltee_spdm_chain_t *parsed)
+{
+    return parse_chain(chain, chain_len, root_der, root_der_len, parsed,
+                       &br_sha384_vtable, 48u);
 }

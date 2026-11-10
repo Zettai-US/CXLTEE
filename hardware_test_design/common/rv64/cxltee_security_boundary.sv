@@ -10,6 +10,7 @@ module cxltee_security_boundary #(
 ) (
     input  logic clk,
     input  logic rst_n,
+    input  logic boot_policy_rst_n,
 
     input  logic boot_mmio_wr_en,
     input  logic [7:0] boot_mmio_addr,
@@ -84,7 +85,12 @@ module cxltee_security_boundary #(
     output logic runtime_exec_enable,
     output logic security_zeroize,
     output logic iopmp_locked,
-    output logic keys_ready
+    output logic keys_ready,
+
+    input  logic scrub_request,
+    input  logic scrub_epoch,
+    output logic scrub_done,
+    output logic scrub_ack_epoch
 );
     logic iopmp_config_error;
     logic fatal_security_error;
@@ -98,14 +104,31 @@ module cxltee_security_boundary #(
     logic vault_rotate_valid, vault_rotate_accepted;
     logic gpu_rotation_error;
     logic gpu_pair_ready;
+    logic [255:0] vault_active_key_to_crypto;
+    logic vault_active_key_valid;
+    logic [255:0] vault_active_tx_key, vault_active_rx_key;
+    logic vault_active_tx_valid, vault_active_rx_valid;
     logic producer_install_valid, producer_install_accepted;
     logic producer_install_next;
     logic [255:0] producer_install_data;
     logic producer_rotate_valid, producer_rotate_accepted;
     logic producer_rotation_error;
+    logic [255:0] producer_active_key;
+    logic producer_active_valid_raw;
     logic iopmp_decision_valid;
     logic iopmp_decision_grant;
     logic iopmp_decision_deny;
+    logic gpu_vault_scrub_done, gpu_vault_scrub_ack_epoch;
+    logic ingress_vault_scrub_done, ingress_vault_scrub_ack_epoch;
+    logic kdf_scrub_done, kdf_scrub_ack_epoch;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
+    wire local_close = scrub_request || scrub_pending;
+    wire all_security_clients_scrubbed =
+        gpu_vault_scrub_done &&
+        gpu_vault_scrub_ack_epoch == scrub_epoch &&
+        ingress_vault_scrub_done &&
+        ingress_vault_scrub_ack_epoch == scrub_epoch &&
+        kdf_scrub_done && kdf_scrub_ack_epoch == scrub_epoch;
 
     assign key_rotation_error = gpu_rotation_error ||
                                 producer_rotation_error;
@@ -113,16 +136,37 @@ module cxltee_security_boundary #(
                                   iopmp_config_error || key_rotation_error;
     assign request_grant = iopmp_decision_valid && iopmp_decision_grant &&
                            bulk_data_enable && keys_ready &&
-                           !security_zeroize;
+                           !security_zeroize && !local_close;
     assign request_deny = req_valid && !request_grant;
 
-    secure_boot_control u_boot_control (
+    logic boot_cmd_valid;
+    logic [7:0] boot_cmd;
+
+    // Keep the frozen command decoder in the retained system-reset domain,
+    // but locally reset the policy FSM for each accepted teardown epoch.
+    secure_boot_mmio u_boot_mmio (
         .clk(clk),
         .rst_n(rst_n),
-        .mmio_wr_en(boot_mmio_wr_en),
-        .mmio_addr(boot_mmio_addr),
-        .mmio_wdata(boot_mmio_wdata),
-        .mmio_rdata(boot_mmio_rdata),
+        .wr_en(boot_mmio_wr_en && boot_policy_rst_n && !local_close),
+        .addr(boot_mmio_addr),
+        .wdata(boot_mmio_wdata),
+        .rdata(boot_mmio_rdata),
+        .cmd_valid(boot_cmd_valid),
+        .cmd(boot_cmd),
+        .policy_state(policy_state),
+        .error_code(policy_error),
+        .root_of_trust_ready(root_of_trust_ready),
+        .zeroize(security_zeroize),
+        .control_plane_enable(control_plane_enable),
+        .bulk_data_enable(bulk_data_enable),
+        .runtime_exec_enable(runtime_exec_enable)
+    );
+
+    secure_boot_policy u_boot_policy (
+        .clk(clk),
+        .rst_n(boot_policy_rst_n),
+        .cmd_valid(boot_cmd_valid),
+        .cmd(boot_cmd),
         .root_of_trust_ready(root_of_trust_ready),
         .runtime_measurement_valid(runtime_measurement_valid),
         .iopmp_locked(iopmp_locked),
@@ -132,7 +176,7 @@ module cxltee_security_boundary #(
         .session_ready(session_ready),
         .session_revoke(session_revoke),
         .fatal_security_error(fatal_security_error),
-        .policy_state(policy_state),
+        .state(policy_state),
         .error_code(policy_error),
         .control_plane_enable(control_plane_enable),
         .bulk_data_enable(bulk_data_enable),
@@ -174,7 +218,8 @@ module cxltee_security_boundary #(
         .clk(clk),
         .rst_n(rst_n),
         .install_valid(vault_install_valid),
-        .install_authorized(control_plane_enable && attestation_authorized),
+        .install_authorized(control_plane_enable && attestation_authorized &&
+                            !local_close),
         .install_direction(vault_install_direction),
         .install_next(vault_install_next),
         .install_key(vault_install_data),
@@ -186,13 +231,17 @@ module cxltee_security_boundary #(
         .rotate_pair_accepted(kdf_rotate_pair_accepted),
         .rotation_error(gpu_rotation_error),
         .security_zeroize(security_zeroize),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(gpu_vault_scrub_done),
+        .scrub_ack_epoch(gpu_vault_scrub_ack_epoch),
         .crypto_direction(crypto_direction),
-        .active_key_to_crypto(active_key_to_crypto),
-        .active_key_valid(active_key_valid),
-        .active_tx_key(active_tx_key),
-        .active_rx_key(active_rx_key),
-        .active_tx_valid(active_tx_valid),
-        .active_rx_valid(active_rx_valid),
+        .active_key_to_crypto(vault_active_key_to_crypto),
+        .active_key_valid(vault_active_key_valid),
+        .active_tx_key(vault_active_tx_key),
+        .active_rx_key(vault_active_rx_key),
+        .active_tx_valid(vault_active_tx_valid),
+        .active_rx_valid(vault_active_rx_valid),
         /* verilator lint_off PINCONNECTEMPTY */
         .any_key_valid(),
         /* verilator lint_on PINCONNECTEMPTY */
@@ -211,12 +260,29 @@ module cxltee_security_boundary #(
         .rotate_accepted(producer_rotate_accepted),
         .rotation_error(producer_rotation_error),
         .security_zeroize(security_zeroize),
-        .active_key(active_producer_key),
-        .active_valid(active_producer_valid)
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(ingress_vault_scrub_done),
+        .scrub_ack_epoch(ingress_vault_scrub_ack_epoch),
+        .active_key(producer_active_key),
+        .active_valid(producer_active_valid_raw)
     );
 
-    assign gpu_keys_ready = gpu_pair_ready;
-    assign keys_ready = gpu_pair_ready && active_producer_valid;
+    // An epoch mismatch is itself a close event.  Physical erasure may wait
+    // for the local scrub request, but no live key, valid bit, or readiness
+    // indication may cross this public boundary during that interval.
+    assign active_key_to_crypto = local_close ? '0 :
+                                  vault_active_key_to_crypto;
+    assign active_key_valid = !local_close && vault_active_key_valid;
+    assign active_tx_key = local_close ? '0 : vault_active_tx_key;
+    assign active_rx_key = local_close ? '0 : vault_active_rx_key;
+    assign active_tx_valid = !local_close && vault_active_tx_valid;
+    assign active_rx_valid = !local_close && vault_active_rx_valid;
+    assign active_producer_key = local_close ? '0 : producer_active_key;
+    assign active_producer_valid = !local_close && producer_active_valid_raw;
+    assign gpu_keys_ready = !local_close && gpu_pair_ready;
+    assign keys_ready = !local_close && gpu_pair_ready &&
+                        producer_active_valid_raw;
 
     always_comb begin
         // A fabric-ratchet operation owns the vault handoff until it completes;
@@ -254,9 +320,14 @@ module cxltee_security_boundary #(
     cxltee_cc_fabric_kdf u_cc_fabric_kdf (
         .clk(clk), .rst_n(rst_n),
         .seed_valid(kdf_seed_valid), .derive_valid(kdf_derive_valid),
-        .operation_authorized(control_plane_enable && attestation_authorized),
+        .operation_authorized(control_plane_enable &&
+                              attestation_authorized && !local_close),
         .clear_error(kdf_clear_error),
         .security_zeroize(security_zeroize),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(kdf_scrub_done),
+        .scrub_ack_epoch(kdf_scrub_ack_epoch),
         .export_master_key(kdf_seed_data),
         .seed_accepted(kdf_seed_accepted),
         .derive_accepted(kdf_derive_accepted),
@@ -271,6 +342,19 @@ module cxltee_security_boundary #(
         .key_rotate_pair_valid(kdf_rotate_pair_valid),
         .key_rotate_pair_accepted(kdf_rotate_pair_accepted)
     );
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
+        end else if (scrub_pending) begin
+            scrub_done <= 1'b0;
+            if (all_security_clients_scrubbed) begin
+                scrub_ack_epoch <= scrub_epoch;
+                scrub_done <= 1'b1;
+            end
+        end
+    end
 
 `ifndef SYNTHESIS
     property grant_implies_complete_trust;
@@ -296,5 +380,9 @@ module cxltee_security_boundary #(
             gpu_pair_ready && active_producer_valid;
     endproperty
     assert property (complete_keys_have_distinct_domains);
+
+    assert property (@(posedge clk) scrub_done &&
+        scrub_ack_epoch == scrub_epoch && scrub_request |->
+        all_security_clients_scrubbed && !keys_ready && !request_grant);
 `endif
 endmodule

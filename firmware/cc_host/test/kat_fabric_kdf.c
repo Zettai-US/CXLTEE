@@ -49,6 +49,23 @@ int main(void)
     printf("cc_host fabric-KDF (hardened key custody) KAT\n");
     for (size_t i = 0; i < sizeof fake_chain; i++) fake_chain[i] = (uint8_t)i;
 
+    /* NVIDIA uses SHA-384 for SPDM, then a 32-byte exporter prefix for CC. */
+    {
+        cc_session_t s; lb_ctx_t lb = {0}; cc_platform_t plat = {0};
+        lb_init(&lb, &plat, fake_chain, sizeof fake_chain, NULL, 0);
+        lb.hash = CC_HASH_SHA384;
+        lb.hash_len = 48;
+        CHECK(cc_session_init(&s, &plat) == CC_OK &&
+              cc_session_open(&s, 0x11, CC_SPDM_HASH_SHA_384, 0) == CC_OK &&
+              cc_session_authenticate_peer_p384(&s, lb.identity_pub,
+                                                 lb.identity_pub_len) == CC_OK,
+              "SHA-384 loopback handshake authenticates before CC derivation");
+        CHECK(cc_session_cc_keys(&s, NULL, 0, 1) == CC_OK &&
+              s.fabric_kdf_generation == 1,
+              "SHA-384 exporter feeds the NVIDIA 32-byte fabric KDF contract");
+        cc_session_close(&s);
+    }
+
     /* ---- 1. platform-table validation ---------------------------------- */
     {
         lb_ctx_t lb; cc_platform_t plat;

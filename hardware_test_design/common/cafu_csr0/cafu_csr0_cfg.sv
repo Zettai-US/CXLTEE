@@ -698,6 +698,11 @@ module cafu_csr0_cfg ( //lintra s-2096
 import cafu_csr0_cfg_pkg::*;
 import ed_rtlgen_pkg_v12::*;
 
+// Board integration passes the same compile-time capacity used by DVSEC.
+parameter logic [63:0] HDM_SIZE_BYTES = ddr_mc_top_common_pkg::MCTOP_HDM_TOTAL_BYTES;
+localparam logic [31:0] TYPE2_CDAT_HEADER1 =
+    cafu_common_pkg::cafu_type2_cdat_header1(HDM_SIZE_BYTES);
+
 parameter  CAFU_CSR0_CFG_CFG_ADDR_MSB = 11;
 parameter  CAFU_CSR0_CFG_MEM_ADDR_MSB = 47;
 parameter [CAFU_CSR0_CFG_MEM_ADDR_MSB:0] MEM_INST_SB_OFFSET = {CAFU_CSR0_CFG_MEM_ADDR_MSB+1{1'b0}};
@@ -4998,7 +5003,7 @@ always_comb begin
     new_CDAT_0.cdat_0[31:24];
 end
 
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h60, up_CDAT_0_cdat_0[0], nxt_CDAT_0_cdat_0[7:0], CDAT_0.cdat_0[7:0])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, cafu_common_pkg::CAFU_TYPE2_CDAT_0[7:0], up_CDAT_0_cdat_0[0], nxt_CDAT_0_cdat_0[7:0], CDAT_0.cdat_0[7:0])
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h0, up_CDAT_0_cdat_0[1], nxt_CDAT_0_cdat_0[15:8], CDAT_0.cdat_0[15:8])
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h0, up_CDAT_0_cdat_0[2], nxt_CDAT_0_cdat_0[23:16], CDAT_0.cdat_0[23:16])
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h0, up_CDAT_0_cdat_0[3], nxt_CDAT_0_cdat_0[31:24], CDAT_0.cdat_0[31:24])
@@ -5064,7 +5069,7 @@ always_comb begin
 end
 
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h1, up_CDAT_1_cdat_1[0], nxt_CDAT_1_cdat_1[7:0], CDAT_1.cdat_1[7:0])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h41, up_CDAT_1_cdat_1[1], nxt_CDAT_1_cdat_1[15:8], CDAT_1.cdat_1[15:8])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, TYPE2_CDAT_HEADER1[15:8], up_CDAT_1_cdat_1[1], nxt_CDAT_1_cdat_1[15:8], CDAT_1.cdat_1[15:8])
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h0, up_CDAT_1_cdat_1[2], nxt_CDAT_1_cdat_1[23:16], CDAT_1.cdat_1[23:16])
 `RTLGEN_CAFU_CSR0_CFG_EN_FF(rtl_clk, rst_n, 8'h0, up_CDAT_1_cdat_1[3], nxt_CDAT_1_cdat_1[31:24], CDAT_1.cdat_1[31:24])
 
@@ -5273,10 +5278,10 @@ always_comb begin
 end
 
 
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_4_dsmas_4[0], nxt_DSMAS_4_dsmas_4[7:0], DSMAS_4.dsmas_4[7:0])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_4_dsmas_4[1], nxt_DSMAS_4_dsmas_4[15:8], DSMAS_4.dsmas_4[15:8])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_4_dsmas_4[2], nxt_DSMAS_4_dsmas_4[23:16], DSMAS_4.dsmas_4[23:16])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_4_dsmas_4[3], nxt_DSMAS_4_dsmas_4[31:24], DSMAS_4.dsmas_4[31:24])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[7:0], up_DSMAS_4_dsmas_4[0], nxt_DSMAS_4_dsmas_4[7:0], DSMAS_4.dsmas_4[7:0])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[15:8], up_DSMAS_4_dsmas_4[1], nxt_DSMAS_4_dsmas_4[15:8], DSMAS_4.dsmas_4[15:8])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[23:16], up_DSMAS_4_dsmas_4[2], nxt_DSMAS_4_dsmas_4[23:16], DSMAS_4.dsmas_4[23:16])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[31:24], up_DSMAS_4_dsmas_4[3], nxt_DSMAS_4_dsmas_4[31:24], DSMAS_4.dsmas_4[31:24])
 
 //---------------------------------------------------------------------
 // DSMAS_5 Address Decode
@@ -5303,10 +5308,10 @@ always_comb begin
 end
 
 
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h4, up_DSMAS_5_dsmas_5[0], nxt_DSMAS_5_dsmas_5[7:0], DSMAS_5.dsmas_5[7:0])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_5_dsmas_5[1], nxt_DSMAS_5_dsmas_5[15:8], DSMAS_5.dsmas_5[15:8])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_5_dsmas_5[2], nxt_DSMAS_5_dsmas_5[23:16], DSMAS_5.dsmas_5[23:16])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSMAS_5_dsmas_5[3], nxt_DSMAS_5_dsmas_5[31:24], DSMAS_5.dsmas_5[31:24])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[39:32], up_DSMAS_5_dsmas_5[0], nxt_DSMAS_5_dsmas_5[7:0], DSMAS_5.dsmas_5[7:0])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[47:40], up_DSMAS_5_dsmas_5[1], nxt_DSMAS_5_dsmas_5[15:8], DSMAS_5.dsmas_5[15:8])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[55:48], up_DSMAS_5_dsmas_5[2], nxt_DSMAS_5_dsmas_5[23:16], DSMAS_5.dsmas_5[23:16])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[63:56], up_DSMAS_5_dsmas_5[3], nxt_DSMAS_5_dsmas_5[31:24], DSMAS_5.dsmas_5[31:24])
 
 //---------------------------------------------------------------------
 // DSIS_0 Address Decode
@@ -5693,10 +5698,10 @@ always_comb begin
 end
 
 
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_4_dsemts_4[0], nxt_DSEMTS_4_dsemts_4[7:0], DSEMTS_4.dsemts_4[7:0])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_4_dsemts_4[1], nxt_DSEMTS_4_dsemts_4[15:8], DSEMTS_4.dsemts_4[15:8])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_4_dsemts_4[2], nxt_DSEMTS_4_dsemts_4[23:16], DSEMTS_4.dsemts_4[23:16])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_4_dsemts_4[3], nxt_DSEMTS_4_dsemts_4[31:24], DSEMTS_4.dsemts_4[31:24])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[7:0], up_DSEMTS_4_dsemts_4[0], nxt_DSEMTS_4_dsemts_4[7:0], DSEMTS_4.dsemts_4[7:0])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[15:8], up_DSEMTS_4_dsemts_4[1], nxt_DSEMTS_4_dsemts_4[15:8], DSEMTS_4.dsemts_4[15:8])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[23:16], up_DSEMTS_4_dsemts_4[2], nxt_DSEMTS_4_dsemts_4[23:16], DSEMTS_4.dsemts_4[23:16])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[31:24], up_DSEMTS_4_dsemts_4[3], nxt_DSEMTS_4_dsemts_4[31:24], DSEMTS_4.dsemts_4[31:24])
 
 //---------------------------------------------------------------------
 // DSEMTS_5 Address Decode
@@ -5723,10 +5728,10 @@ always_comb begin
 end
 
 
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_5_dsemts_5[0], nxt_DSEMTS_5_dsemts_5[7:0], DSEMTS_5.dsemts_5[7:0])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_5_dsemts_5[1], nxt_DSEMTS_5_dsemts_5[15:8], DSEMTS_5.dsemts_5[15:8])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_5_dsemts_5[2], nxt_DSEMTS_5_dsemts_5[23:16], DSEMTS_5.dsemts_5[23:16])
-`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, 8'h0, up_DSEMTS_5_dsemts_5[3], nxt_DSEMTS_5_dsemts_5[31:24], DSEMTS_5.dsemts_5[31:24])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[39:32], up_DSEMTS_5_dsemts_5[0], nxt_DSEMTS_5_dsemts_5[7:0], DSEMTS_5.dsemts_5[7:0])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[47:40], up_DSEMTS_5_dsemts_5[1], nxt_DSEMTS_5_dsemts_5[15:8], DSEMTS_5.dsemts_5[15:8])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[55:48], up_DSEMTS_5_dsemts_5[2], nxt_DSEMTS_5_dsemts_5[23:16], DSEMTS_5.dsemts_5[23:16])
+`RTLGEN_CAFU_CSR0_CFG_EN_FF(gated_clk, rst_n, HDM_SIZE_BYTES[63:56], up_DSEMTS_5_dsemts_5[3], nxt_DSEMTS_5_dsemts_5[31:24], DSEMTS_5.dsemts_5[31:24])
 
 //---------------------------------------------------------------------
 // MC_STATUS Address Decode

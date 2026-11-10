@@ -19,6 +19,8 @@ SECTIONS {
     } > RUNTIME :text
 
     __runtime_text_end = .;
+    __workspace_start = ORIGIN(WORKSPACE);
+    __workspace_end = ORIGIN(WORKSPACE) + LENGTH(WORKSPACE);
     __handoff_start = ORIGIN(WORKSPACE);
     __handoff_end = __handoff_start + 256;
 
@@ -62,3 +64,10 @@ ASSERT(__bss_end <= __stack_bottom,
        "Runtime workspace overlaps its 16 KiB stack")
 ASSERT(__data_start >= __handoff_end,
        "Runtime mutable data overlaps the Stage-1 handoff")
+ASSERT(__handoff_start >= __workspace_start &&
+       __handoff_end <= __workspace_end,
+       "Runtime handoff escapes the scrubbed workspace")
+ASSERT(__data_start >= __workspace_start && __bss_end <= __stack_bottom,
+       "Runtime writable state escapes the scrubbed workspace")
+ASSERT(__stack_bottom >= __workspace_start && __stack_top == __workspace_end,
+       "Runtime stack escapes the scrubbed workspace")

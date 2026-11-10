@@ -63,6 +63,17 @@ module tb_rv64_secure_local_ram;
     logic [1:0]  ws_rresp;
     logic        ws_rlast;
     logic        ws_write_selected, ws_read_selected;
+    logic        scrub_request = 1'b0;
+    logic        scrub_epoch = 1'b0;
+    logic        firmware_quiesced = 1'b0;
+    logic        local_reset_active = 1'b0;
+    logic        workspace_scrub_busy, workspace_scrub_done;
+    logic        workspace_scrub_done_epoch;
+    logic        reload_unlock_request = 1'b0;
+    logic        reload_unlock_epoch = 1'b0;
+    logic        current_reset_epoch = 1'b0;
+    logic        runtime_reload_unlocked;
+    logic        runtime_write_locked;
 
     always #5 clk <= ~clk;
 
@@ -88,7 +99,13 @@ module tb_rv64_secure_local_ram;
         .s_axi_rvalid(rvalid), .s_axi_rready(rready),
         .s_axi_rid(rid), .s_axi_rdata(rdata),
         .s_axi_rresp(rresp), .s_axi_rlast(rlast),
-        .write_selected, .read_selected
+        .write_selected, .read_selected,
+        .scrub_request(1'b0), .scrub_epoch,
+        .firmware_quiesced, .local_reset_active,
+        .scrub_busy(), .scrub_done(), .scrub_done_epoch(),
+        .reload_unlock_request, .reload_unlock_epoch, .current_reset_epoch,
+        .reload_unlocked(runtime_reload_unlocked),
+        .write_lock_active(runtime_write_locked)
     );
 
     rv64_secure_local_ram #(
@@ -115,8 +132,71 @@ module tb_rv64_secure_local_ram;
         .s_axi_rid(ws_rid), .s_axi_rdata(ws_rdata),
         .s_axi_rresp(ws_rresp), .s_axi_rlast(ws_rlast),
         .write_selected(ws_write_selected),
-        .read_selected(ws_read_selected)
+        .read_selected(ws_read_selected),
+        .scrub_request, .scrub_epoch, .firmware_quiesced,
+        .local_reset_active, .scrub_busy(workspace_scrub_busy),
+        .scrub_done(workspace_scrub_done),
+        .scrub_done_epoch(workspace_scrub_done_epoch),
+        .reload_unlock_request(1'b0), .reload_unlock_epoch(1'b0),
+        .current_reset_epoch, .reload_unlocked(), .write_lock_active()
     );
+
+    task automatic test_workspace_scrub_and_reload_lock;
+        int i;
+        begin
+            for (i = 0; i < 8192; i++)
+                workspace_dut.u_memory.memory[i] =
+                    64'hcafe_0000_0000_0000 | i;
+
+            scrub_epoch = 1'b1;
+            current_reset_epoch = 1'b1;
+            scrub_request = 1'b1;
+            repeat (2) @(posedge clk);
+            if (workspace_scrub_busy || workspace_scrub_done)
+                $fatal(1, "workspace scrub began before firmware/reset proof");
+
+            // A wrong epoch alone must deny reload even when every other
+            // authorization gate is satisfied.
+            reload_unlock_request = 1'b1;
+            reload_unlock_epoch = 1'b0;
+            runtime_exec_enable = 1'b0;
+            firmware_quiesced = 1'b1;
+            local_reset_active = 1'b1;
+            repeat (2) @(posedge clk);
+            if (runtime_reload_unlocked || !runtime_write_locked)
+                $fatal(1, "wrong epoch unlocked an otherwise authorized reload");
+            $display("PASS: wrong epoch denies an otherwise authorized Runtime reload");
+
+            reload_unlock_epoch = 1'b1;
+            repeat (2) @(posedge clk);
+            if (!runtime_reload_unlocked || runtime_write_locked)
+                $fatal(1, "current reset epoch did not unlock Runtime reload");
+
+            while (!workspace_scrub_done) @(posedge clk);
+            if (workspace_scrub_done_epoch !== 1'b1)
+                $fatal(1, "workspace scrub done carried wrong epoch");
+            for (i = 0; i < 8192; i++)
+                if (workspace_dut.u_memory.memory[i] !== 64'b0)
+                    $fatal(1, "workspace word %0d not zero", i);
+            if (workspace_dut.write_active || workspace_dut.s_axi_bvalid ||
+                workspace_dut.s_axi_rvalid ||
+                workspace_dut.ram_read_data !== 64'b0)
+                $fatal(1, "workspace pipeline/hold survived scrub");
+            if (ws_awready || ws_arready)
+                $fatal(1, "CPU access was accepted during workspace scrub");
+
+            // Re-lock must happen before executable admission.
+            reload_unlock_request = 1'b0;
+            repeat (2) @(posedge clk);
+            if (!runtime_write_locked || runtime_reload_unlocked)
+                $fatal(1, "Runtime RX did not relock before exec enable");
+            runtime_exec_enable = 1'b1;
+            repeat (2) @(posedge clk);
+            if (!runtime_write_locked)
+                $fatal(1, "Runtime executable enable bypassed write lock");
+            scrub_request = 1'b0;
+        end
+    endtask
 
     task automatic runtime_write(
         input logic [34:0] addr,
@@ -249,6 +329,8 @@ module tb_rv64_secure_local_ram;
         workspace_write(64'ha5a5_5a5a_c3c3_3c3c, 2'b00);
         workspace_read(1'b0, 64'ha5a5_5a5a_c3c3_3c3c, 2'b00);
         workspace_read(1'b1, 64'h0, 2'b10);
+
+        test_workspace_scrub_and_reload_lock();
 
         $display("tb_rv64_secure_local_ram: PASS");
         $finish;

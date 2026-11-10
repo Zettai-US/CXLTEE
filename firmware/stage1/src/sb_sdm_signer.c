@@ -1,4 +1,5 @@
 #include "sb_sdm_signer.h"
+#include "cc_fcs_key_object.h"
 
 #include "bearssl.h"
 
@@ -91,9 +92,8 @@ cc_status_t sb_sdm_signer_open(sb_sdm_signer_t *signer,
     if (signer == NULL || mailbox == NULL || wrapped_key_object == NULL)
         return CC_ERR_NULL;
     signer_wipe(signer);
-    if (wrapped_key_object_len == 0u ||
-        wrapped_key_object_len > SB_SDM_SIGNER_MAX_KEY_OBJECT ||
-        (wrapped_key_object_len & 3u) != 0u || key_uid == 0u ||
+    if (!cc_fcs_wrapped_p384_valid(wrapped_key_object,
+                                   wrapped_key_object_len, key_uid) ||
         first_context_id == 0u)
         return CC_ERR_SIZE;
 

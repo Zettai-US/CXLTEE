@@ -18,8 +18,13 @@ STACK_BOTTOM = 0x8008C000
 
 FORBIDDEN = {
     ".interp", ".dynamic", ".dynsym", ".dynstr", ".gnu.hash",
-    ".plt", ".plt.got", ".got.plt",
+    ".plt", ".plt.got", ".got.plt", ".heap",
 }
+SECRET_SYMBOL = re.compile(
+    r"(?:^|_)(?:secret|private_key|export_master_key|traffic_key|"
+    r"session(?:_key_material)?|key_material|nonce|emk)(?:_|$)",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,20 @@ def inside(base: int, limit: int, address: int, size: int) -> bool:
     return size >= 0 and base <= address <= limit and address + size <= limit
 
 
+def uses_forbidden_isa(disassembly: str) -> bool:
+    instruction = re.compile(
+        r"^\s*[0-9a-f]+:\t[0-9a-f]{4,8}\s+\t"
+        r"([a-z][a-z0-9_.]*)\t",
+        re.MULTILINE,
+    )
+    for mnemonic in instruction.findall(disassembly):
+        if mnemonic.startswith("v") or (
+            mnemonic.startswith("f") and mnemonic not in {"fence", "fence.i"}
+        ):
+            return True
+    return False
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("usage: check_runtime_elf.py ELF", file=sys.stderr)
@@ -78,6 +97,12 @@ def main() -> int:
         errors.append(
             f"entry point 0x{entry:x} is not Runtime base 0x{RUNTIME_BASE:x}"
         )
+    flags_match = re.search(r"Flags:\s*([^\n]+)", header)
+    elf_flags = flags_match.group(1) if flags_match else ""
+    if "soft-float ABI" not in elf_flags or re.search(
+        r"(?:single|double|quad)-float ABI", elf_flags
+    ):
+        errors.append("Runtime ELF does not use the required soft-float ABI")
 
     sections = tool("riscv64-linux-gnu-readelf", "-SW", elf)
     section_re = re.compile(
@@ -91,8 +116,10 @@ def main() -> int:
         name, section_type, address_text, size_text, flags = match.groups()
         address = int(address_text, 16)
         size = int(size_text, 16)
-        if name in FORBIDDEN or name.startswith((".rel.", ".rela.")):
-            errors.append(f"forbidden section {name}")
+        if name in FORBIDDEN or name.startswith(
+            (".rel.", ".rela.", ".heap")
+        ):
+            errors.append(f"forbidden heap/dynamic section {name}")
         if "A" not in flags or size == 0:
             continue
         if "W" in flags and "X" in flags:
@@ -154,11 +181,28 @@ def main() -> int:
         fields = line.split()
         if len(fields) == 3:
             try:
-                symbol_values[fields[2]] = int(fields[0], 16)
+                value = int(fields[0], 16)
+                symbol_values[fields[2]] = value
             except ValueError:
                 pass
+    symbol_table = tool("riscv64-linux-gnu-readelf", "-sW", elf)
+    for line in symbol_table.splitlines():
+        fields = line.split()
+        if len(fields) < 8 or not fields[0].endswith(":") or \
+                fields[3] != "OBJECT":
+            continue
+        try:
+            value = int(fields[1], 16)
+        except ValueError:
+            continue
+        name = fields[7]
+        if inside(RUNTIME_BASE, RUNTIME_LIMIT, value, 0) and \
+                SECRET_SYMBOL.search(name):
+            errors.append(f"secret symbol {name} is retained in Runtime RX")
     expected = {
         "_start": RUNTIME_BASE,
+        "__workspace_start": WORKSPACE_BASE,
+        "__workspace_end": WORKSPACE_LIMIT,
         "__handoff_start": WORKSPACE_BASE,
         "__handoff_end": HANDOFF_LIMIT,
         "__stack_bottom": STACK_BOTTOM,
@@ -172,6 +216,8 @@ def main() -> int:
         errors.append(".data load image is not stored in Runtime RX memory")
 
     disassembly = tool("riscv64-linux-gnu-objdump", "-d", elf)
+    if uses_forbidden_isa(disassembly):
+        errors.append("Runtime ELF uses floating-point or vector ISA state")
     fail_match = re.search(
         r"<runtime_fail_stop>:\n(?P<body>.*?)(?:\n\n|\Z)",
         disassembly, re.DOTALL,
@@ -185,6 +231,23 @@ def main() -> int:
             if re.search(operation, fail_body) is None:
                 errors.append(
                     f"Runtime fail-stop lacks operation {operation!r}"
+                )
+
+    ack_match = re.search(
+        r"<cxltee_teardown_ack_and_park>:\n(?P<body>.*?)(?:\n\n|\Z)",
+        disassembly, re.DOTALL,
+    )
+    if ack_match is None:
+        errors.append("Runtime has no cxltee_teardown_ack_and_park trampoline")
+    else:
+        ack_body = ack_match.group("body")
+        for operation in (
+            r"csrw\tsie,zero", r"csrc\tsstatus,t0", r"sw\ta1,0\(a0\)",
+            r"fence", r"wfi",
+        ):
+            if re.search(operation, ack_body) is None:
+                errors.append(
+                    f"teardown ack trampoline lacks operation {operation!r}"
                 )
 
     if errors:

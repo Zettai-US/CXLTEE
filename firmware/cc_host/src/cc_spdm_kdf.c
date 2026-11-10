@@ -182,10 +182,21 @@ cc_status_t cc_spdm_export_master_key(const cc_spdm_secrets_t *s,
     if (s == NULL || out == NULL) return CC_ERR_NULL;
     size_t hlen = cc_hash_size(s->hash);
     if (hlen == 0) return CC_ERR_UNSUPPORTED;
-    /* No truncation: the CC key schedule's PRK is the whole export master
-     * secret, so a size mismatch means the caller assumed the wrong hash. */
+    /* Generic SPDM export: callers must request the entire secret. The
+     * NVIDIA-specific prefix contract has a separately named adapter. */
     if (out_len != hlen) return CC_ERR_SIZE;
     cc_memcpy(out, s->export_master_secret, hlen);
+    return CC_OK;
+}
+
+cc_status_t cc_spdm_export_nvidia_master_key(const cc_spdm_secrets_t *s,
+                                             uint8_t *out, size_t out_len)
+{
+    if (s == NULL || out == NULL) return CC_ERR_NULL;
+    if (out_len != 32u) return CC_ERR_SIZE;
+    if (s->hash != CC_HASH_SHA256 && s->hash != CC_HASH_SHA384)
+        return CC_ERR_UNSUPPORTED;
+    cc_memcpy(out, s->export_master_secret, out_len);
     return CC_OK;
 }
 

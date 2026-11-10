@@ -22,6 +22,8 @@ module cxltee_trust_control (
     input  logic         production_lifecycle,
     input  logic         debug_locked,
     input  logic [383:0] configuration_measurement,
+    input  logic         root_refresh_authorized,
+    input  logic [31:0]  current_boot_generation,
 
     // Attestation courier host BAR view. Place avmm_cdc_bridge before this
     // port when the BAR clock differs from clk.
@@ -77,11 +79,17 @@ module cxltee_trust_control (
     output logic         keys_ready,
     output logic [383:0] runtime_measurement_digest,
     output logic [31:0]  runtime_security_version,
+    output logic         runtime_evidence_current,
+    output logic         runtime_evidence_epoch,
     output logic [63:0]  authorized_session_id,
     output logic         root_of_trust_ready,
     output logic         sdm_evidence_seen,
     output logic         sdm_root_lost,
     output logic [383:0] configuration_measurement_latched,
+    output logic         fresh_root_generation_valid,
+    output logic [31:0]  fresh_root_generation,
+    output logic         root_refresh_current,
+    output logic         root_refresh_pending,
 
     // Ordered mirror of the Stage-1 IOPMP programming interface.  The live
     // HDM path transfers these events into its own clock domain and enforces a
@@ -94,7 +102,16 @@ module cxltee_trust_control (
     output logic [63:0]  iopmp_mirror_base,
     output logic [63:0]  iopmp_mirror_limit,
     output logic [15:0]  iopmp_mirror_source_mask,
-    output logic         iopmp_mirror_lock
+    output logic         iopmp_mirror_lock,
+
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch,
+    input  logic         teardown_reset_request,
+    input  logic         teardown_reset_epoch,
+    output logic         teardown_reset_locked,
+    output logic         teardown_reset_ack_epoch
 );
     logic measurement_commit;
     logic [383:0] measurement_digest;
@@ -139,6 +156,35 @@ module cxltee_trust_control (
     logic stage1_production_lifecycle;
     logic stage1_debug_locked;
     logic [383:0] stage1_configuration_measurement;
+    logic [31:0] stage1_root_generation;
+    logic raw_request_grant, raw_request_deny;
+    logic raw_control_plane_enable, raw_bulk_data_enable;
+    logic raw_runtime_exec_enable;
+    logic stage1_mmio_scrub_done, stage1_mmio_scrub_ack_epoch;
+    logic evidence_scrub_done, evidence_scrub_ack_epoch;
+    logic attest_fw_scrub_done, attest_fw_scrub_ack_epoch;
+    logic attest_mailbox_scrub_done, attest_mailbox_scrub_ack_epoch;
+    logic security_clients_scrub_done, security_clients_scrub_ack_epoch;
+    logic boot_policy_rst_n;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
+    wire teardown_reset_pending =
+        teardown_reset_epoch != teardown_reset_ack_epoch;
+    wire boot_policy_requires_current_evidence =
+        policy_state == 3'd0 || policy_state == 3'd1 ||
+        policy_state == 3'd2;
+    wire runtime_measurement_policy_current = runtime_measurement_valid &&
+        (!boot_policy_requires_current_evidence || runtime_evidence_current);
+    wire debug_policy_current = debug_policy_ok &&
+        (!boot_policy_requires_current_evidence || runtime_evidence_current);
+    wire all_trust_clients_scrubbed =
+        stage1_mmio_scrub_done &&
+        stage1_mmio_scrub_ack_epoch == scrub_epoch &&
+        evidence_scrub_done && evidence_scrub_ack_epoch == scrub_epoch &&
+        attest_fw_scrub_done && attest_fw_scrub_ack_epoch == scrub_epoch &&
+        attest_mailbox_scrub_done &&
+        attest_mailbox_scrub_ack_epoch == scrub_epoch &&
+        security_clients_scrub_done &&
+        security_clients_scrub_ack_epoch == scrub_epoch;
 
     assign iopmp_mirror_cfg_write = iopmp_cfg_write;
     assign iopmp_mirror_cfg_index = iopmp_cfg_index;
@@ -149,6 +195,17 @@ module cxltee_trust_control (
     assign iopmp_mirror_limit = iopmp_cfg_limit;
     assign iopmp_mirror_source_mask = iopmp_cfg_source_mask;
     assign iopmp_mirror_lock = iopmp_cfg_lock;
+    assign root_refresh_pending = current_boot_generation != 0 &&
+                                  !root_refresh_current;
+    assign request_grant = raw_request_grant && !root_refresh_pending;
+    assign request_deny = raw_request_deny ||
+                          (req_valid && root_refresh_pending);
+    assign control_plane_enable = raw_control_plane_enable &&
+                                  !root_refresh_pending;
+    assign bulk_data_enable = raw_bulk_data_enable &&
+                              !root_refresh_pending;
+    assign runtime_exec_enable = raw_runtime_exec_enable &&
+                                 !root_refresh_pending;
 
     cxltee_sdm_root_gate u_sdm_root_gate (
         .clk(clk), .rst_n(rst_n),
@@ -164,11 +221,17 @@ module cxltee_trust_control (
         .stage1_debug_locked(stage1_debug_locked),
         .stage1_configuration_measurement(
             stage1_configuration_measurement),
+        .stage1_evidence_generation(stage1_root_generation),
+        .current_boot_generation(current_boot_generation),
+        .root_refresh_authorized(root_refresh_authorized),
         .root_of_trust_ready(root_of_trust_ready),
         .evidence_seen(sdm_evidence_seen),
         .root_lost(sdm_root_lost),
         .configuration_measurement_latched(
-            configuration_measurement_latched)
+            configuration_measurement_latched),
+        .fresh_root_generation_valid(fresh_root_generation_valid),
+        .fresh_root_generation(fresh_root_generation),
+        .root_refresh_current(root_refresh_current)
     );
 
     cxltee_stage1_mmio u_stage1_mmio (
@@ -189,6 +252,7 @@ module cxltee_trust_control (
         .root_debug_locked(stage1_debug_locked),
         .root_configuration_measurement(
             stage1_configuration_measurement),
+        .root_evidence_generation(stage1_root_generation),
         .iopmp_cfg_write(iopmp_cfg_write),
         .iopmp_cfg_index(iopmp_cfg_index),
         .iopmp_cfg_entry_enable(iopmp_cfg_entry_enable),
@@ -227,7 +291,13 @@ module cxltee_trust_control (
         .root_of_trust_ready(root_of_trust_ready),
         .root_evidence_seen(sdm_evidence_seen),
         .root_lost(sdm_root_lost),
-        .security_zeroize(security_zeroize)
+        .root_refresh_current(root_refresh_current),
+        .fresh_root_generation(fresh_root_generation),
+        .security_zeroize(security_zeroize),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(stage1_mmio_scrub_done),
+        .scrub_ack_epoch(stage1_mmio_scrub_ack_epoch)
     );
 
     cxltee_stage1_evidence u_evidence (
@@ -248,7 +318,13 @@ module cxltee_trust_control (
         .debug_policy_ok(debug_policy_ok),
         .attestation_authorized(attestation_authorized),
         .authorized_session_id(authorized_session_id),
-        .evidence_error(evidence_error)
+        .evidence_error(evidence_error),
+        .runtime_evidence_current(runtime_evidence_current),
+        .runtime_evidence_epoch(runtime_evidence_epoch),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(evidence_scrub_done),
+        .scrub_ack_epoch(evidence_scrub_ack_epoch)
     );
 
     cxltee_attestation_fw_mmio u_attest_fw_mmio (
@@ -276,7 +352,11 @@ module cxltee_trust_control (
         .resp_publish_total(attest_resp_publish_total),
         .resp_publish_flags(attest_resp_publish_flags),
         .resp_pending(attest_resp_pending),
-        .mailbox_error(attest_mailbox_error)
+        .mailbox_error(attest_mailbox_error),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(attest_fw_scrub_done),
+        .scrub_ack_epoch(attest_fw_scrub_ack_epoch)
     );
 
     cxltee_attestation_mailbox u_attest_mailbox (
@@ -306,20 +386,25 @@ module cxltee_trust_control (
         .resp_publish_total(attest_resp_publish_total),
         .resp_publish_flags(attest_resp_publish_flags),
         .resp_pending(attest_resp_pending),
-        .mailbox_error(attest_mailbox_error)
+        .mailbox_error(attest_mailbox_error),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(attest_mailbox_scrub_done),
+        .scrub_ack_epoch(attest_mailbox_scrub_ack_epoch)
     );
 
     cxltee_security_boundary #(
         .IOPMP_ENTRY_COUNT(4), .SOURCE_WIDTH(4)
     ) u_boundary (
         .clk(clk), .rst_n(rst_n),
+        .boot_policy_rst_n(boot_policy_rst_n),
         .boot_mmio_wr_en(boot_wr_en),
         .boot_mmio_addr(boot_addr),
         .boot_mmio_wdata(boot_wdata),
         .boot_mmio_rdata(boot_rdata),
         .root_of_trust_ready(root_of_trust_ready),
-        .runtime_measurement_valid(runtime_measurement_valid),
-        .debug_policy_ok(debug_policy_ok),
+        .runtime_measurement_valid(runtime_measurement_policy_current),
+        .debug_policy_ok(debug_policy_current),
         .attestation_authorized(attestation_authorized),
         .session_ready(session_ready),
         .session_revoke(session_revoke),
@@ -368,12 +453,55 @@ module cxltee_trust_control (
         .req_valid(req_valid), .req_write(req_write),
         .req_source(req_source),
         .req_address(req_address), .req_length_bytes(req_length_bytes),
-        .request_grant(request_grant), .request_deny(request_deny),
+        .request_grant(raw_request_grant), .request_deny(raw_request_deny),
         .policy_state(policy_state), .policy_error(policy_error),
-        .control_plane_enable(control_plane_enable),
-        .bulk_data_enable(bulk_data_enable),
-        .runtime_exec_enable(runtime_exec_enable),
+        .control_plane_enable(raw_control_plane_enable),
+        .bulk_data_enable(raw_bulk_data_enable),
+        .runtime_exec_enable(raw_runtime_exec_enable),
         .security_zeroize(security_zeroize),
-        .iopmp_locked(iopmp_locked), .keys_ready(keys_ready)
+        .iopmp_locked(iopmp_locked), .keys_ready(keys_ready),
+        .scrub_request(scrub_request),
+        .scrub_epoch(scrub_epoch),
+        .scrub_done(security_clients_scrub_done),
+        .scrub_ack_epoch(security_clients_scrub_ack_epoch)
     );
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
+        end else if (scrub_pending) begin
+            scrub_done <= 1'b0;
+            if (all_trust_clients_scrubbed) begin
+                scrub_ack_epoch <= scrub_epoch;
+                scrub_done <= 1'b1;
+            end
+        end
+    end
+
+    assign boot_policy_rst_n = rst_n &&
+        !(teardown_reset_request && teardown_reset_pending);
+    assign teardown_reset_locked =
+        (teardown_reset_ack_epoch == teardown_reset_epoch) &&
+        (policy_state == 3'd0) && security_zeroize;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            teardown_reset_ack_epoch <= 1'b0;
+        end else if (teardown_reset_request && teardown_reset_pending &&
+                     policy_state == 3'd0 && security_zeroize) begin
+            teardown_reset_ack_epoch <= teardown_reset_epoch;
+        end
+    end
+
+`ifndef SYNTHESIS
+    assert property (@(posedge clk) scrub_done &&
+        scrub_ack_epoch == scrub_epoch && scrub_request |->
+        all_trust_clients_scrubbed && !keys_ready &&
+        !attestation_authorized && !request_grant);
+    assert property (@(posedge clk)
+        policy_state == 3'd3 && $past(policy_state) == 3'd2 |->
+        $past(runtime_evidence_current) &&
+        $past(runtime_evidence_epoch) == $past(scrub_ack_epoch));
+`endif
 endmodule

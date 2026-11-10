@@ -19,10 +19,16 @@ module cxltee_sdm_root_gate (
     input  logic         stage1_production_lifecycle,
     input  logic         stage1_debug_locked,
     input  logic [383:0] stage1_configuration_measurement,
+    input  logic [31:0]  stage1_evidence_generation,
+    input  logic [31:0]  current_boot_generation,
+    input  logic         root_refresh_authorized,
     output logic         root_of_trust_ready,
     output logic         evidence_seen,
     output logic         root_lost,
-    output logic [383:0] configuration_measurement_latched
+    output logic [383:0] configuration_measurement_latched,
+    output logic         fresh_root_generation_valid,
+    output logic [31:0]  fresh_root_generation,
+    output logic         root_refresh_current
 );
     logic hard_evidence_valid;
     logic stage1_evidence_valid;
@@ -44,33 +50,54 @@ module cxltee_sdm_root_gate (
                                  (!evidence_source_hard ||
                                   (hard_evidence_valid &&
                                    hard_measurement_matches));
+    assign fresh_root_generation_valid = evidence_seen && !root_lost;
+    assign root_refresh_current = fresh_root_generation_valid &&
+                                  fresh_root_generation ==
+                                      current_boot_generation;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             evidence_seen <= 1'b0;
             root_lost <= 1'b0;
             evidence_source_hard <= 1'b0;
+            fresh_root_generation <= '0;
             configuration_measurement_latched <= '0;
         end else if (!evidence_seen) begin
             if (stage1_evidence_commit) begin
-                if (stage1_evidence_valid) begin
+                if (stage1_evidence_valid &&
+                    current_boot_generation == 0 &&
+                    stage1_evidence_generation == 0) begin
                     evidence_seen <= 1'b1;
                     evidence_source_hard <= 1'b0;
                     configuration_measurement_latched <=
                         stage1_configuration_measurement;
+                    fresh_root_generation <= stage1_evidence_generation;
                 end else begin
                     root_lost <= 1'b1;
                 end
             end else if (hard_evidence_valid) begin
-                evidence_seen <= 1'b1;
-                evidence_source_hard <= 1'b1;
-                configuration_measurement_latched <=
-                    configuration_measurement;
+                if (current_boot_generation == 0) begin
+                    evidence_seen <= 1'b1;
+                    evidence_source_hard <= 1'b1;
+                    configuration_measurement_latched <=
+                        configuration_measurement;
+                    fresh_root_generation <= 0;
+                end else begin
+                    root_lost <= 1'b1;
+                end
             end
         end else begin
-            if (stage1_evidence_commit ||
-                (evidence_source_hard &&
-                 (!hard_evidence_valid || !hard_measurement_matches)))
+            if (stage1_evidence_commit) begin
+                if (root_refresh_authorized && stage1_evidence_valid &&
+                    stage1_evidence_generation == current_boot_generation &&
+                    stage1_evidence_generation != fresh_root_generation &&
+                    stage1_configuration_measurement ==
+                        configuration_measurement_latched)
+                    fresh_root_generation <= stage1_evidence_generation;
+                else
+                    root_lost <= 1'b1;
+            end else if (evidence_source_hard &&
+                         (!hard_evidence_valid || !hard_measurement_matches))
                 root_lost <= 1'b1;
         end
     end
@@ -91,5 +118,12 @@ module cxltee_sdm_root_gate (
         @(posedge clk) disable iff (!rst_n) root_lost |=> root_lost;
     endproperty
     assert property (lost_is_sticky);
+
+    property refresh_proof_matches_current_generation;
+        @(posedge clk) root_refresh_current |->
+            (fresh_root_generation_valid &&
+             fresh_root_generation == current_boot_generation);
+    endproperty
+    assert property (refresh_proof_matches_current_generation);
 `endif
 endmodule

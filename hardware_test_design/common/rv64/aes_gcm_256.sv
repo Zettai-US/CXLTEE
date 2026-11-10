@@ -199,6 +199,17 @@ module aes_gcm_256 #(
     logic [127:0] round_key_q;
     logic         round_is_last_q;
 
+    // Predict the existing output-publication cycle on the final MIXKEY edge.
+    // Each 128-bit output lane owns a separate control register, so the live
+    // round counter does not drive the wide output register's update mux.
+    // These copies consume the same D expression, never another copy's Q.
+    (* preserve, dont_merge,
+       altera_attribute = "-name DONT_MERGE_REGISTER ON; -name PRESERVE_REGISTER ON" *)
+    logic [3:0] data_publish_q;
+    logic       data_publish_next;
+    logic [511:0] data_publication_value_512;
+    logic [DATA_WIDTH-1:0] data_publication_value;
+
     // Latched control signals
     logic         mode_encrypt;
     logic [127:0] aes_state [0:3];
@@ -278,9 +289,10 @@ module aes_gcm_256 #(
     assign key_schedule_usable = rst_n && !zeroize && key_expanded;
     assign ready = rst_n && !zeroize && ready_q;
 
-    // A key replacement cancels any old H table before the new operation can
-    // load its freshly computed hash subkey.
-    assign ghash_zeroize = zeroize || zeroize_ghash_q || key_valid;
+    // A key replacement scrubs GHASH synchronously, while raw zeroize remains
+    // the only combinational handshake gate.  Keeping key_valid out of the
+    // ready path avoids coupling the AES state decode to every GHASH lane.
+    assign ghash_zeroize = zeroize || zeroize_ghash_q;
     assign ghash_h_valid = rst_n && !ghash_zeroize &&
                            (state == LOAD_H);
 
@@ -323,6 +335,7 @@ module aes_gcm_256 #(
         .clk         (clk),
         .rst_n       (rst_n),
         .zeroize     (ghash_zeroize),
+        .key_replace (key_valid),
         .h_valid     (ghash_h_valid),
         .h_ready     (ghash_h_ready),
         .h           (hash_subkey),
@@ -559,6 +572,54 @@ module aes_gcm_256 #(
         endcase
     end
 
+
+    assign data_publish_next = !zeroize && !zeroize_control_q &&
+        !key_valid && !ghash_fault &&
+        ((state == ENCRYPT_DATA) || (state == DECRYPT_DATA)) &&
+        (aes_round_phase == AES_ROUND_MIXKEY) && (round_cnt == 4'd14);
+
+    always_ff @(posedge clk) begin : local_publication_control
+        if (!rst_n)
+            data_publish_q <= '0;
+        else
+            data_publish_q <= {4{data_publish_next}};
+    end
+
+    // Preserve the original 512-bit temporary and its assignment conversion
+    // to DATA_WIDTH, including zero extension for wider parameterizations.
+    assign data_publication_value_512 = data_reg ^
+        {aes_out[3], aes_out[2], aes_out[1], aes_out[0]};
+    assign data_publication_value = data_publication_value_512;
+
+    always_ff @(posedge clk) begin : local_output_registers
+        if (!rst_n) begin
+            data_out <= '0;
+        end else begin
+            if (zeroize || zeroize_control_q) begin
+                // The control-only branch holds data; the secret branch
+                // below retains its original final override priority.
+            end else begin
+                if (data_out_valid)
+                    data_out <= '0;
+                if (key_valid)
+                    data_out <= '0;
+                else if (ghash_fault)
+                    data_out <= '0;
+                else begin
+                    for (int bit_index = 0; bit_index < DATA_WIDTH; bit_index++)
+                        if (data_publish_q[(bit_index < 512) ? bit_index/128 : 3])
+                            data_out[bit_index] <= data_publication_value[bit_index];
+                    if (((state == WAIT_DATA) && data_valid && data_ready &&
+                         ((data_blocks < 3'd1) || (data_blocks > 3'd4))) ||
+                        (state == FAULT_LOCKED))
+                        data_out <= '0;
+                end
+            end
+            if (zeroize || zeroize_secret_q)
+                data_out <= '0;
+        end
+    end
+
     // =========================================================================
     // Main State Machine
     // =========================================================================
@@ -569,7 +630,6 @@ module aes_gcm_256 #(
             done <= 1'b0;
             auth_fail <= 1'b0;
             auth_valid <= 1'b0;
-            data_out <= '0;
             data_out_valid <= 1'b0;
             tag_out <= '0;
             tag_valid <= 1'b0;
@@ -626,11 +686,6 @@ module aes_gcm_256 #(
             tag_valid <= 1'b0;
             done <= 1'b0;
             auth_valid <= 1'b0;
-            // Candidate plaintext/ciphertext is meaningful only while valid.
-            // Clear it on the following cycle so a failed decrypt does not
-            // leave residual plaintext indefinitely in an output register.
-            if (data_out_valid)
-                data_out <= '0;
 
             // A rekey is also an operation cancellation point.  It clears all
             // state that could otherwise be paired with the replacement key;
@@ -639,7 +694,6 @@ module aes_gcm_256 #(
                 state <= IDLE;
                 ready_q <= 1'b0;
                 auth_fail <= 1'b0;
-                data_out <= '0;
                 tag_out <= '0;
                 counter <= '0;
                 ghash_state <= '0;
@@ -672,7 +726,6 @@ module aes_gcm_256 #(
                 state <= FAULT_LOCKED;
                 ready_q <= 1'b0;
                 auth_fail <= 1'b0;
-                data_out <= '0;
                 tag_out <= '0;
                 ghash_state <= '0;
                 data_hash_req_issued <= 1'b0;
@@ -790,7 +843,6 @@ module aes_gcm_256 #(
                             // Metadata was accepted at the external boundary,
                             // but no partial GHASH request is allowed to launch.
                             state <= FAULT_LOCKED;
-                            data_out <= '0;
                             tag_out <= '0;
                         end else begin
                         data_reg <= data_in;
@@ -839,7 +891,6 @@ module aes_gcm_256 #(
                         keystream = {aes_out[3], aes_out[2],
                                      aes_out[1], aes_out[0]};
                         ciphertext = data_reg ^ keystream;
-                        data_out <= ciphertext;
                         data_out_valid <= 1'b1;
                         hash_blocks_reg <= ciphertext;
                         data_hash_req_issued <= 1'b0;
@@ -885,7 +936,6 @@ module aes_gcm_256 #(
                         keystream = {aes_out[3], aes_out[2],
                                      aes_out[1], aes_out[0]};
                         plaintext = data_reg ^ keystream;
-                        data_out <= plaintext;
                         data_out_valid <= 1'b1;
                         round_cnt <= '0;
                         aes_round_phase <= AES_ROUND_SUBSHIFT;
@@ -984,7 +1034,6 @@ module aes_gcm_256 #(
                 FAULT_LOCKED: begin
                     ready_q <= 1'b0;
                     auth_fail <= 1'b0;
-                    data_out <= '0;
                     tag_out <= '0;
                 end
 
@@ -1004,7 +1053,6 @@ module aes_gcm_256 #(
           end
 
            if (zeroize || zeroize_secret_q) begin
-              data_out <= '0;
               tag_out <= '0;
               counter <= '0;
               ghash_state <= '0;

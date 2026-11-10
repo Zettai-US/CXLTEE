@@ -25,18 +25,24 @@ BAREMETAL_INC := baremetal/include
 BAREMETAL_STRING := baremetal/src/bm_string.c
 COMMON_INC := include
 RUNTIME_CC_SOURCES := $(wildcard cc_host/src/*.c)
+RUNTIME_CC_HEADERS := $(wildcard cc_host/include/*.h)
 RUNTIME_GV_SOURCES := $(wildcard gpu_verifier/src/*.c)
+RUNTIME_TD_SOURCES := $(wildcard td_verifier/src/*.c)
+RUNTIME_TD_HEADERS := $(wildcard td_verifier/include/*.h) $(wildcard td_verifier/src/*.h)
 RUNTIME_PLATFORM_SOURCES := stage1/src/sb_attestation_transport.c \
 	stage1/src/sb_entropy.c stage1/src/sb_sdm_mailbox.c \
 	stage1/src/sb_sdm_rng.c stage1/src/sb_sdm_signer.c \
 	stage1/src/sb_cc_platform.c
-RUNTIME_SOURCES := runtime/start.S runtime/main.c runtime/admission.c \
+RUNTIME_SOURCES := runtime/start.S runtime/scrub_stack.S runtime/main.c runtime/teardown.c \
+	runtime/admission.c runtime/native_control.c runtime/native_control_mmio.c \
+	runtime/native_rm_binding.c runtime/native_rm_reservation.c \
 	runtime/gpu_profile.c runtime/device_identity.c runtime/spdm_chain.c \
-	runtime/producer_key.c \
+	runtime/producer_key.c runtime/control_state.c \
 	runtime/generated/cxltee_gpu_profile.c \
 	runtime/generated/cxltee_device_identity.c \
+	runtime/generated/cxltee_td_profile.c \
 	$(RUNTIME_PLATFORM_SOURCES) $(RUNTIME_CC_SOURCES) \
-	$(RUNTIME_GV_SOURCES) $(BAREMETAL_STRING)
+	$(RUNTIME_GV_SOURCES) $(RUNTIME_TD_SOURCES) $(BAREMETAL_STRING)
 
 .PHONY: all stage0 stage1-image runtime-image runtime-layout-test \
 	test-stage0 test-stage1 stage1-host-test \
@@ -45,6 +51,7 @@ RUNTIME_SOURCES := runtime/start.S runtime/main.c runtime/admission.c \
 	stage1-runtime-profile-test stage1-runtime-image-test \
 	runtime-gpu-profile runtime-gpu-profile-test runtime-host-test \
 	runtime-device-identity runtime-device-identity-test \
+	runtime-teardown-test \
 	clean
 
 all: stage0 stage1-image runtime-image
@@ -126,11 +133,12 @@ STAGE1_IMAGE_SOURCES := stage1/start.S stage1/main.c \
 	stage1/src/sb_sdm_root_evidence.c \
 	stage1/src/sb_sdm_mailbox.c stage1/src/sb_sdm_spdm_transport.c \
 	stage1/src/sb_sdm_rng.c stage1/src/sb_sdm_flash.c \
+	stage1/src/sb_embedded_media.c \
 	stage1/src/sb_stage1.c stage1/src/sb_pmp.c \
 	stage1/src/sb_pmp_riscv.c stage1/src/sb_runtime_profile.c \
 	stage1/src/sb_runtime_admit.c \
 	stage1/src/sb_spdm_requester.c \
-	stage1/src/sb_spdm_cert_chain.c \
+	stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c \
 	stage1/src/sb_spdm_measurement_auth.c \
 	stage1/src/sb_sdm_root_verify.c \
 	stage1/generated/sb_sdm_root_profile.c \
@@ -170,15 +178,18 @@ $(HW_STAGE1_HEX): stage1.hex
 
 runtime-image: runtime.elf runtime.bin runtime.dump
 
-runtime.elf: $(RUNTIME_SOURCES) runtime/platform.h runtime/admission.h \
-		runtime/gpu_profile.h runtime/device_identity.h runtime/spdm_chain.h \
+runtime.elf: $(RUNTIME_SOURCES) $(RUNTIME_CC_HEADERS) $(RUNTIME_TD_HEADERS) runtime/platform.h runtime/admission.h \
+		cc_host/include/cc_fcs_key_object.h \
+		runtime/teardown.h runtime/gpu_profile.h runtime/device_identity.h \
+		runtime/spdm_chain.h runtime/native_control.h runtime/native_rm_binding.h \
+	runtime/control_state.h runtime/td_profile.h \
 		include/cxltee_runtime_handoff.h runtime/link.ld \
 		stage1/include/sb_cc_platform.h stage1/include/sb_trust_mmio.h \
 		$(BEARSSL_RV64_LIB) tools/check_runtime_elf.py
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -ffunction-sections \
 		-fdata-sections -DCC_BAREMETAL -DGV_BAREMETAL \
 		$(RUNTIME_LDFLAGS) -Iruntime -I$(COMMON_INC) \
-		-Istage1/include -Icc_host/include -Igpu_verifier/include \
+		-Istage1/include -Icc_host/include -Igpu_verifier/include -Itd_verifier/include \
 		-I$(BEARSSL)/inc -I$(BAREMETAL_INC) \
 		$(RUNTIME_SOURCES) $(BEARSSL_RV64_LIB) -o $@
 	python3 tools/check_runtime_elf.py $@
@@ -193,6 +204,54 @@ runtime.dump: runtime.elf
 runtime-layout-test: runtime-image
 	python3 tests/test_check_runtime_elf.py
 
+.PHONY: runtime-control-test
+runtime-control-test: $(BEARSSL_LIB)
+	mkdir -p runtime/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Iruntime -Itd_verifier/include -Icc_host/include -I$(BEARSSL)/inc \
+		runtime/control_state.c runtime/kat_control_state.c runtime/generated/cxltee_td_profile.c \
+		$(RUNTIME_TD_SOURCES) $(RUNTIME_CC_SOURCES) \
+		$(BEARSSL_LIB) -o runtime/build/test_control_state
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_control_state
+	python3 tests/check_runtime_control_flow.py --sanitize --output runtime/build/control-flow
+
+.PHONY: runtime-control-rv64-test
+runtime-control-rv64-test: $(BEARSSL_LIB) $(BEARSSL_RV64_LIB)
+	python3 tests/check_runtime_control_rv64.py --output runtime/build/control-rv64
+
+.PHONY: runtime-rm-service-test
+runtime-rm-service-test: $(BEARSSL_LIB)
+	python3 tests/check_rm_service.py --sanitize --output runtime/build/rm-service
+
+.PHONY: runtime-rm-service-rv64-test
+runtime-rm-service-rv64-test: $(BEARSSL_LIB) $(BEARSSL_RV64_LIB)
+	python3 tests/check_rm_service_rv64.py --output runtime/build/rm-service-rv64
+
+.PHONY: runtime-native-rm-binding-rv64-test
+runtime/build/native-rm-binding-rv64.elf runtime/build/native-rm-key-vector-rv64.elf: runtime/native_rm_binding.c \
+		runtime/native_rm_binding.h runtime/native_control.c \
+		runtime/test_native_rm_binding.c $(RUNTIME_CC_SOURCES) \
+		$(RUNTIME_CC_HEADERS) $(BEARSSL_RV64_LIB) \
+		td_verifier/test/rv64_start.S td_verifier/test/rv64_link.ld \
+		$(BAREMETAL_STRING) | runtime/build
+	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -ffunction-sections \
+		-fdata-sections -static -no-pie -Wl,--gc-sections \
+		-Wl,--build-id=none \
+		-Ttd_verifier/test/rv64_link.ld -DCC_BAREMETAL \
+		-DCXLTEE_RV64_KAT $(if $(findstring key-vector,$@),-DCXLTEE_RV64_VECTOR) -Iruntime -Icc_host/include \
+		-I$(BEARSSL)/inc -I$(BAREMETAL_INC) \
+		td_verifier/test/rv64_start.S runtime/native_rm_binding.c \
+		runtime/native_control.c runtime/test_native_rm_binding.c \
+		$(RUNTIME_CC_SOURCES) $(BAREMETAL_STRING) \
+		$(BEARSSL_RV64_LIB) -o $@
+
+runtime-native-rm-binding-rv64-test: runtime/build/native-rm-binding-rv64.elf
+	qemu-riscv64 $<
+
+.PHONY: runtime-stack-scrub-test
+runtime-stack-scrub-test: $(BEARSSL_RV64_LIB)
+	python3 tests/test_runtime_stack_scrub.py
+
 runtime/build:
 	mkdir -p $@
 
@@ -204,9 +263,10 @@ runtime/build/test_gpu_profile: runtime/gpu_profile.c \
 
 runtime/build/test_device_identity: runtime/device_identity.c \
 		runtime/test_device_identity.c runtime/device_identity.h \
+		cc_host/include/cc_fcs_key_object.h tests/fcs_key_object_fixture.h \
 		runtime/generated/cxltee_device_identity.c | runtime/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
-		-Iruntime runtime/device_identity.c runtime/test_device_identity.c \
+		-Iruntime -Icc_host/include runtime/device_identity.c runtime/test_device_identity.c \
 		runtime/generated/cxltee_device_identity.c -o $@
 
 runtime/build/test_spdm_chain: runtime/spdm_chain.c \
@@ -222,9 +282,37 @@ runtime/build/test_admission: runtime/admission.c \
 		-Iruntime -Istage1/include runtime/admission.c \
 	runtime/test_admission.c -o $@
 
+runtime/build/test_native_control: runtime/native_control.c \
+		runtime/test_native_control.c runtime/native_control.h \
+		runtime/admission.h | runtime/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
+		-Iruntime runtime/native_control.c runtime/test_native_control.c -o $@
+
+runtime/build/test_native_rm_binding: runtime/native_rm_binding.c \
+		runtime/native_rm_binding.h runtime/native_control.c \
+		runtime/test_native_rm_binding.c $(RUNTIME_CC_SOURCES) \
+		$(RUNTIME_CC_HEADERS) $(BEARSSL_LIB) | runtime/build
+	$(HOST_CC) -std=c11 -O1 -g -Wall -Wextra -Werror \
+		-fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Iruntime -Icc_host/include -I$(BEARSSL)/inc \
+		runtime/native_rm_binding.c runtime/native_control.c \
+		runtime/test_native_rm_binding.c $(RUNTIME_CC_SOURCES) \
+		$(BEARSSL_LIB) -o $@
+
+runtime/build/test_native_rm_reservation: runtime/native_rm_reservation.c \
+		runtime/native_rm_reservation.h runtime/native_control.c \
+		runtime/producer_key.c runtime/test_native_rm_reservation.c \
+		$(RUNTIME_CC_SOURCES) $(RUNTIME_CC_HEADERS) $(BEARSSL_LIB) | runtime/build
+	$(HOST_CC) -std=c11 -O1 -g -Wall -Wextra -Werror \
+		-fsanitize=address,undefined -fno-omit-frame-pointer \
+		-Iruntime -Itd_verifier/include -Icc_host/include -I$(BEARSSL)/inc \
+		runtime/native_rm_reservation.c runtime/native_control.c \
+		runtime/producer_key.c runtime/test_native_rm_reservation.c \
+		$(RUNTIME_CC_SOURCES) $(BEARSSL_LIB) -o $@
+
 runtime/build/test_producer_key: runtime/producer_key.c \
 		runtime/test_producer_key.c runtime/producer_key.h \
-		stage1/include/sb_cc_platform.h $(RUNTIME_CC_SOURCES) \
+		stage1/include/sb_cc_platform.h $(RUNTIME_CC_SOURCES) $(RUNTIME_CC_HEADERS) \
 		$(BEARSSL_LIB) | runtime/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
 		-Iruntime -Istage1/include -Icc_host/include \
@@ -232,15 +320,35 @@ runtime/build/test_producer_key: runtime/producer_key.c \
 		runtime/test_producer_key.c $(RUNTIME_CC_SOURCES) \
 		$(BEARSSL_LIB) -o $@
 
-runtime-host-test: runtime-gpu-profile-test runtime-device-identity-test \
+runtime/build/test_teardown: runtime/teardown.c runtime/test_teardown.c \
+		runtime/teardown.h runtime/platform.h \
+		stage1/src/sb_attestation_transport.c \
+		stage1/include/sb_attestation_transport.h \
+		stage1/src/sb_sdm_mailbox.c stage1/include/sb_sdm_mailbox.h \
+		| runtime/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
+		-Iruntime -Istage1/include runtime/teardown.c \
+		runtime/test_teardown.c stage1/src/sb_attestation_transport.c \
+		stage1/src/sb_sdm_mailbox.c -o $@
+
+runtime-teardown-test: runtime/build/test_teardown
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_teardown
+
+runtime-host-test: runtime-gpu-profile-test runtime-device-identity-test runtime-control-test \
 		runtime/build/test_gpu_profile runtime/build/test_device_identity \
 		runtime/build/test_spdm_chain \
-		runtime/build/test_admission runtime/build/test_producer_key
+		runtime/build/test_admission runtime/build/test_producer_key \
+		runtime/build/test_teardown runtime/build/test_native_control \
+		runtime/build/test_native_rm_binding runtime/build/test_native_rm_reservation
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_gpu_profile
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_device_identity
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_spdm_chain
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_admission
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_producer_key
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_teardown
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_native_control
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_native_rm_binding
+	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_native_rm_reservation
 
 test-stage0: stage0
 	bash tests/test_stage0_layout.sh
@@ -298,6 +406,7 @@ stage1/build/test_sb_sdm_mailbox: stage1/src/sb_sdm_mailbox.c \
 
 stage1/build/test_sb_sdm_signer: stage1/src/sb_sdm_signer.c \
 		stage1/test/test_sb_sdm_signer.c \
+		cc_host/include/cc_fcs_key_object.h tests/fcs_key_object_fixture.h \
 		stage1/include/sb_sdm_signer.h stage1/include/sb_sdm_mailbox.h \
 		$(BEARSSL_LIB) | stage1/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
@@ -351,13 +460,13 @@ stage1/build/test_sb_spdm_measurement_auth: \
 		stage1/test/test_sb_spdm_measurement_auth.c \
 		$(BEARSSL_LIB) -o $@
 
-stage1/build/test_sb_spdm_cert_chain: stage1/src/sb_spdm_cert_chain.c \
+stage1/build/test_sb_spdm_cert_chain: stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c \
 		stage1/src/sb_sha384.c stage1/test/test_sb_spdm_cert_chain.c \
 		stage1/include/sb_spdm_cert_chain.h stage1/include/sb_stage1.h \
 		$(BEARSSL_LIB) | stage1/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
 		-Istage1/include -I$(BEARSSL)/inc \
-		stage1/src/sb_spdm_cert_chain.c stage1/src/sb_sha384.c \
+		stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c stage1/src/sb_sha384.c \
 		stage1/test/test_sb_spdm_cert_chain.c $(BEARSSL_LIB) -o $@
 
 stage1/build/test_sb_spdm_requester: stage1/src/sb_spdm_requester.c \
@@ -476,6 +585,7 @@ stage1/build/sb_sdm_mailbox.rv64.o: stage1/src/sb_sdm_mailbox.c \
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
 
 stage1/build/sb_sdm_signer.rv64.o: stage1/src/sb_sdm_signer.c \
+		cc_host/include/cc_fcs_key_object.h \
 		stage1/include/sb_sdm_signer.h stage1/include/sb_sdm_mailbox.h | stage1/build
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include \
 		-Icc_host/include -I$(BAREMETAL_INC) -I$(BEARSSL)/inc -c $< -o $@
@@ -508,7 +618,7 @@ stage1/build/sb_spdm_requester.rv64.o: stage1/src/sb_spdm_requester.c \
 		stage1/include/sb_stage1.h | stage1/build
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include -c $< -o $@
 
-stage1/build/sb_spdm_cert_chain.rv64.o: stage1/src/sb_spdm_cert_chain.c \
+stage1/build/sb_spdm_cert_chain.rv64.o: stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c \
 		stage1/include/sb_spdm_cert_chain.h \
 		stage1/include/sb_stage1.h | stage1/build
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -Istage1/include \
@@ -543,6 +653,7 @@ stage1/build/sb_runtime_admit.rv64.o: stage1/src/sb_runtime_admit.c \
 		-I$(BEARSSL)/inc -c $< -o $@
 
 stage1/build/test_sb_cc_platform: stage1/src/sb_cc_platform.c \
+		cc_host/include/cc_fcs_key_object.h \
 		stage1/src/sb_attestation_transport.c stage1/src/sb_entropy.c \
 		stage1/src/sb_sdm_rng.c stage1/src/sb_sdm_mailbox.c \
 		stage1/src/sb_sdm_signer.c \
@@ -595,3 +706,19 @@ clean:
 	rm -f stage1.elf stage1.bin stage1.bin.unpadded stage1.hex stage1.dump
 	rm -f runtime.elf runtime.bin runtime.dump
 	rm -rf stage1/build
+
+.PHONY: stage1-dice-policy-test
+stage1/build/check_dice_chain: stage1/test/check_dice_chain.c \
+        stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c \
+        stage1/src/sb_sha384.c stage1/include/sb_dice_policy.h \
+        stage1/include/sb_spdm_cert_chain.h $(BEARSSL_LIB) | stage1/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror $(HOST_SANITIZERS) \
+		-Istage1/include -I$(BEARSSL)/inc stage1/test/check_dice_chain.c \
+		stage1/src/sb_spdm_cert_chain.c stage1/src/sb_dice_policy.c \
+		stage1/src/sb_sha384.c $(BEARSSL_LIB) -o $@
+
+stage1-dice-policy-test: stage1/build/check_dice_chain
+	ASAN_OPTIONS=detect_leaks=0 python3 stage1/test/test_dice_vendor_policy.py \
+		--checker stage1/build/check_dice_chain \
+		--fixtures stage1/test/fixtures/dice \
+		--out stage1/build/dice-policy-regression.json

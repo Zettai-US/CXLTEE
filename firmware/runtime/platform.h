@@ -18,6 +18,18 @@
 #define CXLTEE_SESSION_SEQUENCE_HI_ADDR (CXLTEE_TRUST_BASE + UINT64_C(0x68))
 #define CXLTEE_SESSION_COMMAND_ADDR (CXLTEE_TRUST_BASE + UINT64_C(0x6c))
 #define CXLTEE_SESSION_STATUS_ADDR  (CXLTEE_TRUST_BASE + UINT64_C(0x70))
+#define CXLTEE_FW_TEARDOWN_STATUS_ADDR \
+    (CXLTEE_TRUST_BASE + UINT64_C(0x90))
+#define CXLTEE_FW_TEARDOWN_ACK_ADDR \
+    (CXLTEE_TRUST_BASE + UINT64_C(0x94))
+#define CXLTEE_BOOT_GENERATION_ADDR \
+    (CXLTEE_TRUST_BASE + UINT64_C(0x98))
+
+#define CXLTEE_FW_TEARDOWN_REQUEST UINT32_C(1)
+#define CXLTEE_FW_TEARDOWN_EPOCH   (UINT32_C(1) << 1)
+#define CXLTEE_FW_TEARDOWN_FAULT   (UINT32_C(1) << 2)
+#define CXLTEE_FW_TEARDOWN_ACK_VALUE(epoch) \
+    (CXLTEE_FW_TEARDOWN_REQUEST | (((uint32_t)(epoch) & UINT32_C(1)) << 1))
 
 #define CXLTEE_BOOT_RUNTIME_VERIFY 2u
 #define CXLTEE_BOOT_POLICY_LOCKED  3u
@@ -37,5 +49,13 @@ static inline void cxltee_runtime_force_fail(void)
         CXLTEE_BOOT_CMD_FORCE_FAIL;
     __asm__ volatile("fence iorw, iorw" ::: "memory");
 }
+
+void __attribute__((noreturn)) cxltee_teardown_ack_and_park(
+    uintptr_t ack_address, uint32_t ack_value);
+
+/* Leaf assembly; clears retired crypto frames below its entry SP. Requires
+ * the fixed, valid runtime stack bottom and an out-of-line crypto call. */
+extern uint8_t __stack_bottom[];
+void cxltee_scrub_retired_stack(void *stack_bottom);
 
 #endif

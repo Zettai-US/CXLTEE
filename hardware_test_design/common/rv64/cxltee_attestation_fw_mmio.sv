@@ -36,7 +36,12 @@ module cxltee_attestation_fw_mmio #(
     output logic [15:0]  resp_publish_total,
     output logic [1:0]   resp_publish_flags,
     input  logic         resp_pending,
-    input  logic         mailbox_error
+    input  logic         mailbox_error,
+
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch
 );
     localparam logic [11:0] MESSAGE_LIMIT = 12'(MAX_MESSAGE_BYTES);
     localparam logic [11:0] RX_LEN = 12'hf00;
@@ -56,16 +61,18 @@ module cxltee_attestation_fw_mmio #(
     logic [15:0] staged_tx_offset, staged_tx_total;
     logic [1:0] staged_tx_flags;
     wire data_access = fw_address < MESSAGE_LIMIT;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
+    wire local_open = !scrub_pending && !scrub_request;
 
     assign fw_waitrequest = 1'b0;
-    assign req_read_address = fw_address;
-    assign req_consume = fw_write && fw_address == RX_CONSUME &&
+    assign req_read_address = local_open ? fw_address : 12'h0;
+    assign req_consume = local_open && fw_write && fw_address == RX_CONSUME &&
                          fw_byteenable[0] && fw_writedata[0];
-    assign resp_write = fw_write && data_access;
+    assign resp_write = local_open && fw_write && data_access;
     assign resp_write_address = fw_address;
     assign resp_write_data = fw_writedata;
     assign resp_write_byteenable = fw_byteenable;
-    assign resp_publish = fw_write && fw_address == TX_SUBMIT &&
+    assign resp_publish = local_open && fw_write && fw_address == TX_SUBMIT &&
                           fw_byteenable[0] && fw_writedata[0];
     assign resp_publish_length = staged_tx_length;
     assign resp_publish_offset = staged_tx_offset;
@@ -74,6 +81,23 @@ module cxltee_attestation_fw_mmio #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            staged_tx_length <= '0;
+            staged_tx_offset <= '0;
+            staged_tx_total <= '0;
+            staged_tx_flags <= '0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
+        end else if (scrub_pending) begin
+            staged_tx_length <= '0;
+            staged_tx_offset <= '0;
+            staged_tx_total <= '0;
+            staged_tx_flags <= '0;
+            scrub_done <= 1'b0;
+            if (scrub_request) begin
+                scrub_ack_epoch <= scrub_epoch;
+                scrub_done <= 1'b1;
+            end
+        end else if (scrub_request) begin
             staged_tx_length <= '0;
             staged_tx_offset <= '0;
             staged_tx_total <= '0;
@@ -99,7 +123,7 @@ module cxltee_attestation_fw_mmio #(
     always_comb begin
         fw_readdata = 64'h0;
         fw_readdatavalid = fw_read;
-        if (fw_read) begin
+        if (fw_read && local_open) begin
             if (data_access)
                 fw_readdata = req_read_data;
             else if (fw_address == RX_LEN)
@@ -117,4 +141,22 @@ module cxltee_attestation_fw_mmio #(
                                resp_pending, req_pending};
         end
     end
+
+
+`ifndef SYNTHESIS
+    // Simulation history is valid only after one active edge in this reset
+    // epoch, including resets that assert between sampled clock edges.
+    logic scrub_checker_active;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) scrub_checker_active <= 1'b0;
+        else scrub_checker_active <= 1'b1;
+    end
+    assert property (@(posedge clk) disable iff (!rst_n)
+        scrub_checker_active &&
+        $past(scrub_request && scrub_epoch != scrub_ack_epoch) |->
+        scrub_done && scrub_ack_epoch == scrub_epoch &&
+        staged_tx_length == 0 && staged_tx_offset == 0 &&
+        staged_tx_total == 0 && staged_tx_flags == 0 &&
+        !resp_write && !resp_publish);
+`endif
 endmodule

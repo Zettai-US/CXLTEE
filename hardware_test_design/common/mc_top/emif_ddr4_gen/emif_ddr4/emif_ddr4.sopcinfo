@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <EnsembleReport name="emif_ddr4" kind="emif_ddr4" version="1.0" fabric="QSYS">
  <!-- Format version 25.1 129 (Future versions may contain additional information.) -->
- <!-- 2026.06.07.18:30:20 -->
+ <!-- 2026.08.24.08:54:33 -->
  <!-- A collection of modules and connections -->
  <parameter name="AUTO_GENERATION_ID">
   <type>java.lang.Integer</type>
@@ -148,7 +148,7 @@
    name="emif_ddr4"
    kind="altera_emif_fm"
    version="2.7.7"
-   entity="emif_ddr4_altera_emif_fm_277_vplb4li"
+   entity="emif_ddr4_altera_emif_fm_277_myqtx3q"
    library="altera_emif_fm_277"
    path="emif_ddr4"
    hpath="emif_ddr4"
@@ -372,7 +372,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_MEM_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -380,7 +380,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>300.0</value>
+   <value>33.33</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1228,7 +1228,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_VCO_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1324,7 +1324,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1340,7 +1340,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1356,7 +1356,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1372,7 +1372,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1839,7 +1839,7 @@ the requested settings for a module instance. -->
    <value>false</value>
    <derived>false</derived>
    <enabled>true</enabled>
-   <visible>false</visible>
+   <visible>true</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="PHY_DDR4_USER_DLL_CORE_UPDN_EN">
@@ -1852,7 +1852,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -1860,7 +1860,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ">
    <type>boolean</type>
-   <value>true</value>
+   <value>false</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -1868,10 +1868,10 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>-1.0</value>
+   <value>33.33</value>
    <derived>false</derived>
    <enabled>true</enabled>
-   <visible>false</visible>
+   <visible>true</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="PHY_DDR4_REF_CLK_JITTER_PS">
@@ -1956,10 +1956,10 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>300.0</value>
+   <value>33.33</value>
    <derived>true</derived>
    <enabled>true</enabled>
-   <visible>true</visible>
+   <visible>false</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="PHY_DDR4_PING_PONG_EN">
@@ -1975,12 +1975,12 @@ the requested settings for a module instance. -->
    <value>false</value>
    <derived>true</derived>
    <enabled>true</enabled>
-   <visible>true</visible>
+   <visible>false</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_SSTL_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -1988,7 +1988,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2004,7 +2004,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_OFF</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2012,7 +2012,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_SSTL_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2020,7 +2020,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2036,7 +2036,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_OFF</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2044,7 +2044,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_POD_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2052,7 +2052,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2068,7 +2068,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_HIGH</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2076,7 +2076,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IN_OCT_60_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2100,7 +2100,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_TRUE_DIFF_SIGNALING</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -2108,7 +2108,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_CMOS_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4756,7 +4756,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_FORMAT_ENUM">
    <type>java.lang.String</type>
-   <value>MEM_FORMAT_UDIMM</value>
+   <value>MEM_FORMAT_DISCRETE</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4764,7 +4764,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_READ_LATENCY">
    <type>double</type>
-   <value>18.0</value>
+   <value>22.0</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -4772,7 +4772,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_WRITE_LATENCY">
    <type>int</type>
-   <value>12</value>
+   <value>18</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -6036,7 +6036,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_FORMAT_ENUM">
    <type>java.lang.String</type>
-   <value>MEM_FORMAT_UDIMM</value>
+   <value>MEM_FORMAT_DISCRETE</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6063,7 +6063,7 @@ the requested settings for a module instance. -->
    <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
-   <visible>false</visible>
+   <visible>true</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="MEM_DDR4_NUM_OF_DIMMS">
@@ -6071,7 +6071,7 @@ the requested settings for a module instance. -->
    <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
-   <visible>true</visible>
+   <visible>false</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="MEM_DDR4_CHIP_ID_WIDTH">
@@ -6087,7 +6087,7 @@ the requested settings for a module instance. -->
    <value>1</value>
    <derived>false</derived>
    <enabled>true</enabled>
-   <visible>true</visible>
+   <visible>false</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="MEM_DDR4_CKE_PER_DIMM">
@@ -6108,7 +6108,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ROW_ADDR_WIDTH">
    <type>int</type>
-   <value>15</value>
+   <value>17</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6156,7 +6156,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_PLACEMENT_ENUM">
    <type>java.lang.String</type>
-   <value>DDR4_ALERT_N_PLACEMENT_AUTO</value>
+   <value>DDR4_ALERT_N_PLACEMENT_FM_LANE2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6172,7 +6172,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_AC_LANE">
    <type>int</type>
-   <value>0</value>
+   <value>3</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -6180,7 +6180,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_AC_PIN">
    <type>int</type>
-   <value>0</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -6236,7 +6236,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TCL">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6292,7 +6292,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_WTCL">
    <type>int</type>
-   <value>12</value>
+   <value>18</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -6719,7 +6719,7 @@ the requested settings for a module instance. -->
    <value>1</value>
    <derived>true</derived>
    <enabled>true</enabled>
-   <visible>true</visible>
+   <visible>false</visible>
    <valid>true</valid>
   </parameter>
   <parameter name="MEM_DDR4_CKE_WIDTH">
@@ -7052,7 +7052,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR0">
    <type>int</type>
-   <value>2112</value>
+   <value>2640</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7068,7 +7068,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR2">
    <type>int</type>
-   <value>131096</value>
+   <value>131120</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7076,7 +7076,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR3">
    <type>int</type>
-   <value>197120</value>
+   <value>197632</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7100,7 +7100,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR6">
    <type>int</type>
-   <value>395279</value>
+   <value>396303</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7540,7 +7540,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_SPEEDBIN_ENUM">
    <type>java.lang.String</type>
-   <value>DDR4_SPEEDBIN_2400</value>
+   <value>DDR4_SPEEDBIN_2666</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7548,7 +7548,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIS_PS">
    <type>int</type>
-   <value>60</value>
+   <value>55</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7556,7 +7556,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIS_AC_MV">
    <type>int</type>
-   <value>100</value>
+   <value>90</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7564,7 +7564,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIH_PS">
    <type>int</type>
-   <value>95</value>
+   <value>80</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7572,7 +7572,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIH_DC_MV">
    <type>int</type>
-   <value>75</value>
+   <value>65</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7580,7 +7580,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDIVW_TOTAL_UI">
    <type>double</type>
-   <value>0.2</value>
+   <value>0.22</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7588,7 +7588,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_VDIVW_TOTAL">
    <type>int</type>
-   <value>136</value>
+   <value>120</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7596,7 +7596,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDQSQ_UI">
    <type>double</type>
-   <value>0.16</value>
+   <value>0.18</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7604,7 +7604,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TQH_UI">
    <type>double</type>
-   <value>0.76</value>
+   <value>0.74</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7620,7 +7620,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDQSCK_PS">
    <type>int</type>
-   <value>165</value>
+   <value>170</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7636,7 +7636,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TQSH_CYC">
    <type>double</type>
-   <value>0.38</value>
+   <value>0.4</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7700,7 +7700,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRCD_NS">
    <type>double</type>
-   <value>15.0</value>
+   <value>14.25</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7708,7 +7708,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRP_NS">
    <type>double</type>
-   <value>15.0</value>
+   <value>14.25</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7716,7 +7716,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TREFI_US">
    <type>double</type>
-   <value>7.8</value>
+   <value>3.9</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7724,7 +7724,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_NS">
    <type>double</type>
-   <value>260.0</value>
+   <value>350.0</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7740,7 +7740,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWTR_L_CYC">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7748,7 +7748,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWTR_S_CYC">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7764,7 +7764,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRRD_L_CYC">
    <type>int</type>
-   <value>6</value>
+   <value>7</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7780,7 +7780,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TCCD_L_CYC">
    <type>int</type>
-   <value>6</value>
+   <value>7</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -7844,7 +7844,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TINIT_CK">
    <type>int</type>
-   <value>600000</value>
+   <value>666600</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7884,7 +7884,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRAS_CYC">
    <type>int</type>
-   <value>39</value>
+   <value>43</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7892,7 +7892,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRCD_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>19</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7900,7 +7900,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRP_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>19</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7908,7 +7908,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_CYC">
    <type>int</type>
-   <value>312</value>
+   <value>467</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7916,7 +7916,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWR_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7924,7 +7924,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRTP_CYC">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7932,7 +7932,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TFAW_CYC">
    <type>int</type>
-   <value>26</value>
+   <value>28</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7940,7 +7940,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TREFI_CYC">
    <type>int</type>
-   <value>9360</value>
+   <value>5200</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7948,7 +7948,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_WRITE_CMD_LATENCY">
    <type>int</type>
-   <value>5</value>
+   <value>6</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -7956,7 +7956,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_DLR_CYC">
    <type>int</type>
-   <value>108</value>
+   <value>120</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12460,7 +12460,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED">
    <type>boolean</type>
-   <value>false</value>
+   <value>true</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12620,7 +12620,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_AC_ISI_NS">
    <type>double</type>
-   <value>0.17</value>
+   <value>0.15</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12628,7 +12628,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_RCLK_ISI_NS">
    <type>double</type>
-   <value>0.17</value>
+   <value>0.15</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12636,7 +12636,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_WCLK_ISI_NS">
    <type>double</type>
-   <value>0.06</value>
+   <value>0.038</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12644,7 +12644,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_RDATA_ISI_NS">
    <type>double</type>
-   <value>0.12</value>
+   <value>0.075</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12652,7 +12652,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_WDATA_ISI_NS">
    <type>double</type>
-   <value>0.13</value>
+   <value>0.09</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -12660,7 +12660,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS">
    <type>double</type>
-   <value>0.12000000000000001</value>
+   <value>0.02</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -15548,7 +15548,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DIAG_EXPORT_PLL_LOCKED">
    <type>boolean</type>
-   <value>false</value>
+   <value>true</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -19077,6 +19077,60 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
+  <interface name="pll_locked" kind="conduit_end" version="25.1">
+   <!-- The connection points exposed by a module instance for the
+particular module parameters. Connection points and their
+parameters are a RESULT of the module parameters. -->
+   <parameter name="associatedClock">
+    <type>java.lang.String</type>
+    <value></value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="associatedReset">
+    <type>java.lang.String</type>
+    <value></value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="prSafe">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="deviceFamily">
+    <type>java.lang.String</type>
+    <value>UNKNOWN</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="generateLegacySim">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <type>conduit</type>
+   <span>0</span>
+   <isStart>false</isStart>
+   <port>
+    <name>pll_locked</name>
+    <direction>Output</direction>
+    <width>1</width>
+    <role>pll_locked</role>
+   </port>
+  </interface>
   <interface name="oct" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
@@ -19411,7 +19465,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="clockRate">
     <type>long</type>
-    <value>300000000</value>
+    <value>333300000</value>
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -19505,7 +19559,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="addressSpan">
     <type>java.math.BigInteger</type>
-    <value>4294967296</value>
+    <value>17179869184</value>
     <derived>true</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -19928,7 +19982,7 @@ parameters are a RESULT of the module parameters. -->
     <valid>true</valid>
    </parameter>
    <type>avalon</type>
-   <span>4294967296</span>
+   <span>17179869184</span>
    <isStart>false</isStart>
    <port>
     <name>amm_ready_0</name>
@@ -19951,7 +20005,7 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_address_0</name>
     <direction>Input</direction>
-    <width>26</width>
+    <width>28</width>
     <role>address</role>
    </port>
    <port>
@@ -20120,7 +20174,7 @@ parameters are a RESULT of the module parameters. -->
    name="emif_ddr4_arch"
    kind="altera_emif_arch_fm"
    version="19.1"
-   entity="emif_ddr4_altera_emif_arch_fm_191_uiclwki"
+   entity="emif_ddr4_altera_emif_arch_fm_191_dq3jm6q"
    library="altera_emif_arch_fm_191"
    path="emif_ddr4.arch"
    hpath="emif_ddr4|arch"
@@ -20329,7 +20383,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_MEM_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -20337,7 +20391,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>300.0</value>
+   <value>33.33</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21185,7 +21239,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_VCO_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21281,7 +21335,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_5">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21297,7 +21351,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_6">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21313,7 +21367,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_7">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21329,7 +21383,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_EXTRA_CLK_ACTUAL_FREQ_MHZ_8">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21809,7 +21863,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_MEM_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>1200.0</value>
+   <value>1333.2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21817,7 +21871,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_DEFAULT_REF_CLK_FREQ">
    <type>boolean</type>
-   <value>true</value>
+   <value>false</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21825,7 +21879,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>-1.0</value>
+   <value>33.33</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21913,7 +21967,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_REF_CLK_FREQ_MHZ">
    <type>double</type>
-   <value>300.0</value>
+   <value>33.33</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21937,7 +21991,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_SSTL_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21945,7 +21999,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21961,7 +22015,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_AC_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_OFF</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21969,7 +22023,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_SSTL_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21977,7 +22031,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -21993,7 +22047,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_CK_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_OFF</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22001,7 +22055,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_POD_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22009,7 +22063,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_OUT_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>OUT_OCT_40_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22025,7 +22079,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_OUT_DEEMPHASIS_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>DEEMPHASIS_MODE_HIGH</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22033,7 +22087,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_DATA_IN_MODE_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IN_OCT_60_CAL</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22057,7 +22111,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_PLL_REF_CLK_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_TRUE_DIFF_SIGNALING</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -22065,7 +22119,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PHY_DDR4_USER_RZQ_IO_STD_ENUM">
    <type>java.lang.String</type>
-   <value>unset</value>
+   <value>IO_STD_CMOS_12</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24713,7 +24767,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_FORMAT_ENUM">
    <type>java.lang.String</type>
-   <value>MEM_FORMAT_UDIMM</value>
+   <value>MEM_FORMAT_DISCRETE</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24721,7 +24775,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_READ_LATENCY">
    <type>double</type>
-   <value>18.0</value>
+   <value>22.0</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -24729,7 +24783,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_WRITE_LATENCY">
    <type>int</type>
-   <value>12</value>
+   <value>18</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -25993,7 +26047,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_FORMAT_ENUM">
    <type>java.lang.String</type>
-   <value>MEM_FORMAT_UDIMM</value>
+   <value>MEM_FORMAT_DISCRETE</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26065,7 +26119,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ROW_ADDR_WIDTH">
    <type>int</type>
-   <value>15</value>
+   <value>17</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26113,7 +26167,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_PLACEMENT_ENUM">
    <type>java.lang.String</type>
-   <value>DDR4_ALERT_N_PLACEMENT_AUTO</value>
+   <value>DDR4_ALERT_N_PLACEMENT_FM_LANE2</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26129,7 +26183,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_AC_LANE">
    <type>int</type>
-   <value>0</value>
+   <value>3</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26137,7 +26191,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_ALERT_N_AC_PIN">
    <type>int</type>
-   <value>0</value>
+   <value>8</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26193,7 +26247,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TCL">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -26249,7 +26303,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_WTCL">
    <type>int</type>
-   <value>12</value>
+   <value>18</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27009,7 +27063,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR0">
    <type>int</type>
-   <value>2112</value>
+   <value>2640</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27025,7 +27079,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR2">
    <type>int</type>
-   <value>131096</value>
+   <value>131120</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27033,7 +27087,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR3">
    <type>int</type>
-   <value>197120</value>
+   <value>197632</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27057,7 +27111,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_MR6">
    <type>int</type>
-   <value>395279</value>
+   <value>396303</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27497,7 +27551,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_SPEEDBIN_ENUM">
    <type>java.lang.String</type>
-   <value>DDR4_SPEEDBIN_2400</value>
+   <value>DDR4_SPEEDBIN_2666</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27505,7 +27559,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIS_PS">
    <type>int</type>
-   <value>60</value>
+   <value>55</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27513,7 +27567,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIS_AC_MV">
    <type>int</type>
-   <value>100</value>
+   <value>90</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27521,7 +27575,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIH_PS">
    <type>int</type>
-   <value>95</value>
+   <value>80</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27529,7 +27583,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TIH_DC_MV">
    <type>int</type>
-   <value>75</value>
+   <value>65</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27537,7 +27591,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDIVW_TOTAL_UI">
    <type>double</type>
-   <value>0.2</value>
+   <value>0.22</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27545,7 +27599,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_VDIVW_TOTAL">
    <type>int</type>
-   <value>136</value>
+   <value>120</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27553,7 +27607,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDQSQ_UI">
    <type>double</type>
-   <value>0.16</value>
+   <value>0.18</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27561,7 +27615,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TQH_UI">
    <type>double</type>
-   <value>0.76</value>
+   <value>0.74</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27577,7 +27631,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TDQSCK_PS">
    <type>int</type>
-   <value>165</value>
+   <value>170</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27593,7 +27647,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TQSH_CYC">
    <type>double</type>
-   <value>0.38</value>
+   <value>0.4</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27657,7 +27711,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRCD_NS">
    <type>double</type>
-   <value>15.0</value>
+   <value>14.25</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27665,7 +27719,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRP_NS">
    <type>double</type>
-   <value>15.0</value>
+   <value>14.25</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27673,7 +27727,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TREFI_US">
    <type>double</type>
-   <value>7.8</value>
+   <value>3.9</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27681,7 +27735,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_NS">
    <type>double</type>
-   <value>260.0</value>
+   <value>350.0</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27697,7 +27751,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWTR_L_CYC">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27705,7 +27759,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWTR_S_CYC">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27721,7 +27775,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRRD_L_CYC">
    <type>int</type>
-   <value>6</value>
+   <value>7</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27737,7 +27791,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TCCD_L_CYC">
    <type>int</type>
-   <value>6</value>
+   <value>7</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27801,7 +27855,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TINIT_CK">
    <type>int</type>
-   <value>600000</value>
+   <value>666600</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27841,7 +27895,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRAS_CYC">
    <type>int</type>
-   <value>39</value>
+   <value>43</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27849,7 +27903,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRCD_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>19</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27857,7 +27911,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRP_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>19</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27865,7 +27919,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_CYC">
    <type>int</type>
-   <value>312</value>
+   <value>467</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27873,7 +27927,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TWR_CYC">
    <type>int</type>
-   <value>18</value>
+   <value>20</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27881,7 +27935,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRTP_CYC">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27889,7 +27943,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TFAW_CYC">
    <type>int</type>
-   <value>26</value>
+   <value>28</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27897,7 +27951,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TREFI_CYC">
    <type>int</type>
-   <value>9360</value>
+   <value>5200</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27905,7 +27959,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_WRITE_CMD_LATENCY">
    <type>int</type>
-   <value>5</value>
+   <value>6</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -27913,7 +27967,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="MEM_DDR4_TRFC_DLR_CYC">
    <type>int</type>
-   <value>108</value>
+   <value>120</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32417,7 +32471,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_IS_SKEW_WITHIN_DQS_DESKEWED">
    <type>boolean</type>
-   <value>false</value>
+   <value>true</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32577,7 +32631,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_AC_ISI_NS">
    <type>double</type>
-   <value>0.17</value>
+   <value>0.15</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32585,7 +32639,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_RCLK_ISI_NS">
    <type>double</type>
-   <value>0.17</value>
+   <value>0.15</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32593,7 +32647,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_WCLK_ISI_NS">
    <type>double</type>
-   <value>0.06</value>
+   <value>0.038</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32601,7 +32655,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_RDATA_ISI_NS">
    <type>double</type>
-   <value>0.12</value>
+   <value>0.075</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32609,7 +32663,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_WDATA_ISI_NS">
    <type>double</type>
-   <value>0.13</value>
+   <value>0.09</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -32617,7 +32671,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="BOARD_DDR4_SKEW_WITHIN_DQS_NS">
    <type>double</type>
-   <value>0.12000000000000001</value>
+   <value>0.02</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -35505,7 +35559,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DIAG_EXPORT_PLL_LOCKED">
    <type>boolean</type>
-   <value>false</value>
+   <value>true</value>
    <derived>false</derived>
    <enabled>true</enabled>
    <visible>false</visible>
@@ -38897,7 +38951,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DIAG_ABSTRACT_PHY_WLAT">
    <type>int</type>
-   <value>6</value>
+   <value>9</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -38905,7 +38959,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="DIAG_ABSTRACT_PHY_RLAT">
    <type>int</type>
-   <value>18</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -38977,7 +39031,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEQ_PT_SYN_CONTENT">
    <type>java.lang.String</type>
-   <value>00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f</value>
+   <value>00024c400000000000000001000a2be801121608400808010102110802000101001401000803033400000000000000000d00c08100b0000000000000000000004066008000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a50000100010002003000030400000408000005146000060c0f</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -38985,7 +39039,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEQ_PT_SIM_CONTENT">
    <type>java.lang.String</type>
-   <value>00024c400000000000000101000927c0010c1208400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300001e780000010400000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a79780000084000010001000200180003020000040800000514600006080f</value>
+   <value>00024c400000000000000001000a2be801121608400808010102110802000101001401000803033400000000000000000d20e08100b0000000000000000000004077d58000c40707016000d40000012300000f3c0000015e00000000000000080814040c000b0a091003020100001211000000060000000400020301000000002b2a290012111000161514131a1918172524231b0000272600280b000000090800000000443424147464540445352515756555054636261676665606131211101b1a1918232221202b2a2928333231303b3a3938434241404b4a4948030201000b0a0908535251505b5a5958636261606b6a6968737271707b7a797800000a50000100010002003000030400000408000005146000060c0f</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -42737,7 +42791,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ROW_ADDR_WIDTH">
    <type>java.lang.String</type>
-   <value>row_width_15</value>
+   <value>row_width_17</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43081,7 +43135,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_RD_ODT_ON">
    <type>int</type>
-   <value>5</value>
+   <value>3</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43185,7 +43239,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_DQSTRK_TO_VALID_LAST">
    <type>int</type>
-   <value>26</value>
+   <value>28</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43257,7 +43311,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC">
    <type>int</type>
-   <value>15</value>
+   <value>16</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43273,7 +43327,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_TCL">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43289,7 +43343,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_4_ACT_TO_ACT">
    <type>int</type>
-   <value>12</value>
+   <value>13</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43577,7 +43631,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ACT_TO_ACT">
    <type>int</type>
-   <value>29</value>
+   <value>31</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43585,7 +43639,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ACT_TO_ACT_DIFF_BANK">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43601,7 +43655,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ACT_TO_PCH">
    <type>int</type>
-   <value>20</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43617,7 +43671,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ARF_PERIOD">
    <type>int</type>
-   <value>4681</value>
+   <value>2601</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43625,7 +43679,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_ARF_TO_VALID">
    <type>int</type>
-   <value>157</value>
+   <value>234</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43705,7 +43759,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_PCH_ALL_TO_VALID">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43713,7 +43767,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_PCH_TO_VALID">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43745,7 +43799,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_RD_AP_TO_VALID">
    <type>int</type>
-   <value>14</value>
+   <value>15</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43753,7 +43807,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_RD_TO_PCH">
    <type>int</type>
-   <value>5</value>
+   <value>6</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43761,7 +43815,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_RD_TO_RD">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43865,7 +43919,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_SB_DDR4_MR3">
    <type>int</type>
-   <value>197120</value>
+   <value>197632</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43985,7 +44039,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_AP_TO_VALID">
    <type>int</type>
-   <value>27</value>
+   <value>31</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -43993,7 +44047,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_TO_PCH">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44001,7 +44055,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_TO_RD">
    <type>int</type>
-   <value>17</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44009,7 +44063,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_BG">
    <type>int</type>
-   <value>15</value>
+   <value>18</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44017,7 +44071,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_TO_RD_DIFF_CHIP">
    <type>int</type>
-   <value>13</value>
+   <value>17</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44025,7 +44079,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PRI_HMC_CFG_WR_TO_WR">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44225,7 +44279,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ROW_ADDR_WIDTH">
    <type>java.lang.String</type>
-   <value>row_width_15</value>
+   <value>row_width_17</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44569,7 +44623,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_RD_ODT_ON">
    <type>int</type>
-   <value>5</value>
+   <value>3</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44673,7 +44727,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_DQSTRK_TO_VALID_LAST">
    <type>int</type>
-   <value>26</value>
+   <value>28</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44745,7 +44799,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_MEM_CLK_DISABLE_ENTRY_CYC">
    <type>int</type>
-   <value>15</value>
+   <value>16</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44761,7 +44815,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_TCL">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -44777,7 +44831,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_4_ACT_TO_ACT">
    <type>int</type>
-   <value>12</value>
+   <value>13</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45065,7 +45119,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ACT_TO_ACT">
    <type>int</type>
-   <value>29</value>
+   <value>31</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45073,7 +45127,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ACT_TO_ACT_DIFF_BANK">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45089,7 +45143,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ACT_TO_PCH">
    <type>int</type>
-   <value>20</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45105,7 +45159,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ARF_PERIOD">
    <type>int</type>
-   <value>4681</value>
+   <value>2601</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45113,7 +45167,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_ARF_TO_VALID">
    <type>int</type>
-   <value>157</value>
+   <value>234</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45193,7 +45247,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_PCH_ALL_TO_VALID">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45201,7 +45255,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_PCH_TO_VALID">
    <type>int</type>
-   <value>9</value>
+   <value>10</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45233,7 +45287,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_RD_AP_TO_VALID">
    <type>int</type>
-   <value>14</value>
+   <value>15</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45241,7 +45295,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_RD_TO_PCH">
    <type>int</type>
-   <value>5</value>
+   <value>6</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45249,7 +45303,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_RD_TO_RD">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45353,7 +45407,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_SB_DDR4_MR3">
    <type>int</type>
-   <value>197120</value>
+   <value>197632</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45473,7 +45527,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_AP_TO_VALID">
    <type>int</type>
-   <value>27</value>
+   <value>31</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45481,7 +45535,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_TO_PCH">
    <type>int</type>
-   <value>18</value>
+   <value>22</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45489,7 +45543,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_TO_RD">
    <type>int</type>
-   <value>17</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45497,7 +45551,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_BG">
    <type>int</type>
-   <value>15</value>
+   <value>18</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45505,7 +45559,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_TO_RD_DIFF_CHIP">
    <type>int</type>
-   <value>13</value>
+   <value>17</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -45513,7 +45567,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="SEC_HMC_CFG_WR_TO_WR">
    <type>int</type>
-   <value>3</value>
+   <value>4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51473,7 +51527,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PORT_CTRL_AMM_ADDRESS_WIDTH">
    <type>int</type>
-   <value>26</value>
+   <value>28</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51801,7 +51855,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_VCO_FREQ_MHZ_INT">
    <type>int</type>
-   <value>1200</value>
+   <value>1333</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51817,7 +51871,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_MEM_CLK_FREQ_PS">
    <type>int</type>
-   <value>834</value>
+   <value>750</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51833,7 +51887,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_VCO_FREQ_PS_STR">
    <type>java.lang.String</type>
-   <value>834 ps</value>
+   <value>750 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51841,7 +51895,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_VCO_FREQ_MHZ_STR">
    <type>java.lang.String</type>
-   <value>1200 MHz</value>
+   <value>1333 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51849,7 +51903,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_REF_CLK_FREQ_PS_STR">
    <type>java.lang.String</type>
-   <value>3336 ps</value>
+   <value>30000 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51857,7 +51911,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_REF_CLK_FREQ_MHZ_STR">
    <type>java.lang.String</type>
-   <value>300.0 MHz</value>
+   <value>33.33 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51865,7 +51919,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_REF_CLK_FREQ_PS">
    <type>int</type>
-   <value>3336</value>
+   <value>30000</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51873,7 +51927,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_SIM_VCO_FREQ_PS">
    <type>int</type>
-   <value>840</value>
+   <value>752</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51881,7 +51935,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_SIM_PHYCLK_0_FREQ_PS">
    <type>int</type>
-   <value>1680</value>
+   <value>1504</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51889,7 +51943,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_SIM_PHYCLK_1_FREQ_PS">
    <type>int</type>
-   <value>3360</value>
+   <value>3008</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51897,7 +51951,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_SIM_PHYCLK_FB_FREQ_PS">
    <type>int</type>
-   <value>3360</value>
+   <value>3008</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51913,7 +51967,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_M_CNT_HIGH">
    <type>int</type>
-   <value>2</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -51921,7 +51975,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_M_CNT_LOW">
    <type>int</type>
-   <value>2</value>
+   <value>20</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52001,7 +52055,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_CP_SETTING">
    <type>java.lang.String</type>
-   <value>pll_cp_setting7</value>
+   <value>pll_cp_setting12</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52009,7 +52063,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_BW_CTRL">
    <type>java.lang.String</type>
-   <value>pll_bw_res_setting3</value>
+   <value>pll_bw_res_setting4</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52073,7 +52127,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_PS_STR_0">
    <type>java.lang.String</type>
-   <value>3336 ps</value>
+   <value>3000 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52081,7 +52135,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_0">
    <type>java.lang.String</type>
-   <value>300.0 MHz</value>
+   <value>333.3 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52161,7 +52215,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_PS_STR_1">
    <type>java.lang.String</type>
-   <value>1668 ps</value>
+   <value>1500 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52169,7 +52223,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_1">
    <type>java.lang.String</type>
-   <value>600.0 MHz</value>
+   <value>666.6 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52249,7 +52303,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_PS_STR_2">
    <type>java.lang.String</type>
-   <value>3336 ps</value>
+   <value>3000 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52257,7 +52311,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_2">
    <type>java.lang.String</type>
-   <value>300.0 MHz</value>
+   <value>333.3 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52337,7 +52391,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_PS_STR_3">
    <type>java.lang.String</type>
-   <value>1668 ps</value>
+   <value>1500 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52345,7 +52399,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_3">
    <type>java.lang.String</type>
-   <value>600.0 MHz</value>
+   <value>666.6 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52425,7 +52479,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_PS_STR_4">
    <type>java.lang.String</type>
-   <value>3336 ps</value>
+   <value>3000 ps</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52433,7 +52487,7 @@ the requested settings for a module instance. -->
   </parameter>
   <parameter name="PLL_C_CNT_FREQ_MHZ_STR_4">
    <type>java.lang.String</type>
-   <value>300.0 MHz</value>
+   <value>333.3 MHz</value>
    <derived>true</derived>
    <enabled>true</enabled>
    <visible>true</visible>
@@ -52985,6 +53039,60 @@ parameters are a RESULT of the module parameters. -->
     <role>clk</role>
    </port>
   </interface>
+  <interface name="pll_locked" kind="conduit_end" version="25.1">
+   <!-- The connection points exposed by a module instance for the
+particular module parameters. Connection points and their
+parameters are a RESULT of the module parameters. -->
+   <parameter name="associatedClock">
+    <type>java.lang.String</type>
+    <value></value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="associatedReset">
+    <type>java.lang.String</type>
+    <value></value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="prSafe">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>false</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="deviceFamily">
+    <type>java.lang.String</type>
+    <value>UNKNOWN</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <parameter name="generateLegacySim">
+    <type>boolean</type>
+    <value>false</value>
+    <derived>false</derived>
+    <enabled>true</enabled>
+    <visible>true</visible>
+    <valid>true</valid>
+   </parameter>
+   <type>conduit</type>
+   <span>0</span>
+   <isStart>false</isStart>
+   <port>
+    <name>pll_locked</name>
+    <direction>Output</direction>
+    <width>1</width>
+    <role>pll_locked</role>
+   </port>
+  </interface>
   <interface name="oct" kind="conduit_end" version="25.1">
    <!-- The connection points exposed by a module instance for the
 particular module parameters. Connection points and their
@@ -53319,7 +53427,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="clockRate">
     <type>long</type>
-    <value>300000000</value>
+    <value>333300000</value>
     <derived>false</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -53405,7 +53513,7 @@ parameters are a RESULT of the module parameters. -->
    </parameter>
    <parameter name="addressSpan">
     <type>java.math.BigInteger</type>
-    <value>4294967296</value>
+    <value>17179869184</value>
     <derived>true</derived>
     <enabled>true</enabled>
     <visible>false</visible>
@@ -53828,7 +53936,7 @@ parameters are a RESULT of the module parameters. -->
     <valid>true</valid>
    </parameter>
    <type>avalon</type>
-   <span>4294967296</span>
+   <span>17179869184</span>
    <isStart>false</isStart>
    <port>
     <name>amm_ready_0</name>
@@ -53851,7 +53959,7 @@ parameters are a RESULT of the module parameters. -->
    <port>
     <name>amm_address_0</name>
     <direction>Input</direction>
-    <width>26</width>
+    <width>28</width>
     <role>address</role>
    </port>
    <port>
@@ -54025,7 +54133,7 @@ parameters are a RESULT of the module parameters. -->
   <version>2.7.7</version>
  </plugin>
  <plugin>
-  <instanceCount>12</instanceCount>
+  <instanceCount>14</instanceCount>
   <name>conduit_end</name>
   <type>com.altera.entityinterfaces.IElementClass</type>
   <subtype>com.altera.entityinterfaces.IMutableConnectionPoint</subtype>

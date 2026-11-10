@@ -56,6 +56,45 @@ int main(void)
     uint8_t zero[CC_SEED_LEN] = {0};
     CHECK(EQ(ks.seed, zero, CC_SEED_LEN),               "keyseed_wipe zeroes the seed");
 
+    memset(h2d, 0xa5, sizeof h2d);
+    memset(d2h, 0xa5, sizeof d2h);
+    st = cc_keyseed_next(&ks, h2d, d2h);
+    CHECK(st == CC_ERR_STATE && EQ(h2d, zero, sizeof h2d) &&
+          EQ(d2h, zero, sizeof d2h) && EQ(ks.seed, zero, sizeof ks.seed) &&
+          ks.generation == 0, "wiped ratchet cannot generate predictable keys");
+
+    cc_keyseed_init(test_master_key, &ks);
+    ks.generation = UINT64_MAX;
+    st = cc_keyseed_next(&ks, h2d, d2h);
+    CHECK(st == CC_ERR_STATE && EQ(h2d, zero, sizeof h2d) &&
+          EQ(d2h, zero, sizeof d2h) && EQ(ks.seed, zero, sizeof ks.seed) &&
+          ks.generation == 0, "exhausted generation refuses wrap and wipes state");
+
+    cc_keyseed_init(test_master_key, &ks);
+    ks.generation = UINT64_MAX - 1;
+    st = cc_keyseed_next(&ks, h2d, d2h);
+    CHECK(st == CC_OK && ks.generation == UINT64_MAX &&
+          EQ(h2d, kat_h2d0, sizeof h2d), "last representable generation is usable once");
+    CHECK(cc_keyseed_next(&ks, h2d, d2h) == CC_ERR_STATE,
+          "next call after last generation is refused");
+
+    cc_keyseed_init(test_master_key, &ks);
+    cc_keyseed_t before = ks;
+    st = cc_keyseed_next(&ks, h2d, h2d);
+    CHECK(st == CC_ERR_UNSUPPORTED && EQ(&ks, &before, sizeof ks),
+          "same H2D/D2H output rejected without consuming seed");
+    st = cc_keyseed_next(&ks, ks.seed, d2h);
+    CHECK(st == CC_ERR_UNSUPPORTED && EQ(&ks, &before, sizeof ks),
+          "key output overlapping state rejected without mutation");
+    uint8_t overlap[CC_KEY_LEN + 1];
+    st = cc_keyseed_next(&ks, overlap, overlap + 1);
+    CHECK(st == CC_ERR_UNSUPPORTED && EQ(&ks, &before, sizeof ks),
+          "partial output overlap rejected");
+    st = cc_keyseed_next(&ks, NULL, NULL);
+    CHECK(st == CC_OK && ks.generation == 1 && EQ(ks.seed, kat_seed1, CC_SEED_LEN),
+          "explicit discard consumes exactly one channel position");
+    cc_keyseed_wipe(&ks);
+
     /* --- global keys ------------------------------------------------------ */
     derive_and_check(CC_LABEL_GSP_CPU_LOCKED_RPC, kat_gk_gsp_cpu_locked_rpc, "global key gsp_cpu_locked_rpc");
     derive_and_check(CC_LABEL_CPU_GSP_LOCKED_RPC, kat_gk_cpu_gsp_locked_rpc, "global key cpu_gsp_locked_rpc");

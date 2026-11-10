@@ -1,0 +1,999 @@
+# -------------------------------------------------------------------------- #
+#
+# Copyright (C) 2025  Altera Corporation. All rights reserved.
+# Your use of Altera Corporation's design tools, logic functions 
+# and other software and tools, and any partner logic 
+# functions, and any output files from any of the foregoing 
+# (including device programming or simulation files), and any 
+# associated documentation or information are expressly subject 
+# to the terms and conditions of the Altera Program License 
+# Subscription Agreement, the Altera Quartus Prime License Agreement,
+# the Altera IP License Agreement, or other applicable license
+# agreement, including, without limitation, that your use is for
+# the sole purpose of programming logic devices manufactured by
+# Altera and sold by Altera or its authorized distributors.  Please
+# refer to the Altera Software License Subscription Agreements 
+# on the Quartus Prime software download page.
+#
+# -------------------------------------------------------------------------- #
+#
+# Quartus Prime
+# Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+# Date created = 19:14:59  August 30, 2026
+#
+# -------------------------------------------------------------------------- #
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION "25.1.0 SP0.36"
+set_global_assignment -name PROJECT_CREATION_TIME_DATE "19:14:59  AUGUST 30, 2026"
+# (C) 2001-2025 Altera Corporation. All rights reserved.
+# Your use of Altera Corporation's design tools, logic functions and other
+# software and tools, and its AMPP partner logic functions, and any output
+# files from any of the foregoing (including device programming or simulation
+# files), and any associated documentation or information are expressly subject
+# to the terms and conditions of the Altera Program License Subscription
+# Agreement, Altera IP License Agreement, or other applicable
+# license agreement, including, without limitation, that your use is for the
+# sole purpose of programming logic devices manufactured by Altera and sold by
+# Altera or its authorized distributors.  Please refer to the applicable
+# agreement for further details.
+
+set_global_assignment -name TOP_LEVEL_ENTITY rv64_cxl_fpga_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files/host_cxl
+set_global_assignment -name FAMILY "Agilex 7"
+
+##############
+#set_global_assignment -name FLOW_DISABLE_ASSEMBLER OFF
+#set_global_assignment -name NUM_PARALLEL_PROCESSORS 16
+#set_global_assignment -name GENERATE_COMPRESSED_SOF ON
+#
+#set_global_assignment -name VID_OPERATION_MODE "PMBUS MASTER"
+#set_global_assignment -name PWRMGT_BUS_SPEED_MODE "100 KHZ"
+#set_global_assignment -name USE_CONF_DONE SDM_IO16
+#set_global_assignment -name USE_PWRMGT_SCL SDM_IO0
+#set_global_assignment -name USE_PWRMGT_SDA SDM_IO12
+#set_global_assignment -name PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT"
+#
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE_TYPE OTHER
+#set_global_assignment -name PWRMGT_LINEAR_FORMAT_N "-13"
+#
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE0_ADDRESS 47
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE1_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE2_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE3_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE4_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE5_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE6_ADDRESS 00
+#set_global_assignment -name PWRMGT_SLAVE_DEVICE7_ADDRESS 00
+#set_global_assignment -name PWRMGT_DIRECT_FORMAT_COEFFICIENT_M 1
+#set_global_assignment -name PWRMGT_TRANSLATED_VOLTAGE_VALUE_UNIT VOLTS
+#set_global_assignment -name PWRMGT_PAGE_COMMAND_ENABLE OFF
+# Configuration scheme + SDM settings — REQUIRED for VID/PMBus parts.
+# Mirror /root/cxl_t2_dual_port_new/hardware_test_design/cxltyp2_ed.qsf
+# (verified-flashable reference). Without these the SDM bitstream header
+# is incomplete and JTAG chain breaks mid-config.
+set_global_assignment -name ACTIVE_SERIAL_CLOCK AS_FREQ_115MHZ_IOSC
+#source ./constraints/qsf_device_pinout.tcl
+#set_global_assignment -name QSYS_FILE ./../intel_rtile_cxl_top_cxltyp2_ed.ip
+
+# IA-780i (AGIB023R18A1E2VR0) — name-mapped BittWare bbrev1 pinout (cxl_tx_p,
+# mem_a, refclk0/1/4, …). The R2/devkit pinout (qsf_device_pinout.tcl) targets
+# AGIB027R29A1E2VR2 locations that don't exist on the IA-780i package.
+source ./constraints/ia780i_pinout.tcl
+
+# 18A retarget overrides — ia780i_pinout.tcl assigns AGIB027R29A1E2VR2 / PMBUS MASTER
+# (LTM4677 direct-format workaround). Per BittWare IA-780i Card Test design (doc
+# 683501 §3.1), the populated part is AGIB023R18A1E2VR0 and VID is PMBUS SLAVE @ 0x01.
+set_global_assignment -name DEVICE AGIB023R18A1E2VR0
+set_global_assignment -name VID_OPERATION_MODE "PMBUS SLAVE"
+set_global_assignment -name PWRMGT_DEVICE_ADDRESS_IN_PMBUS_SLAVE_MODE 01
+
+# BMC interface: this design does not talk to the BittWare BMC, so drive
+# BMC_IF_PRESENT_N high (PIN_K18, bbrev1). Per BittWare IA-780i guide:
+# "If a user FPGA design does not connect to the BMC, the design must
+#  disable access to the FPGA-to-BMC interface by pulling BMC_IF_PRESENT_N
+#  high." Other BMC pins default to weak pull-up (tri-stated) and need no
+#  explicit assignment.
+set_location_assignment PIN_K18 -to bmc_if_present_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to bmc_if_present_n -entity cxltyp2_ed
+
+# PMBUS MASTER override (legacy; conflicts with PMBUS SLAVE above) — disabled.
+#source ./constraints/pmbus_master.tcl
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/t2_s2.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/dram/dram0_ddr2666_32gb.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/dram/dram1_ddr2666_32gb.ip
+#set_global_assignment -name QSYS_FILE ../../AGIB023R18A1E1V/pcie/sigtap_512.ip
+set_global_assignment -name VERILOG_MACRO IA780I
+#set_global_assignment -name VERILOG_MACRO DELAY_BUFFER_EN
+set_global_assignment -name VERILOG_MACRO SYNTHESIS
+# Production CXLTEE image: require software key installation before HDM use
+# and keep host CXL.mem ownership under VFIO.
+set_global_assignment -name VERILOG_MACRO CXL_SECURED_BOOTSTRAP
+# The R-Tile is a two-slice Type-2 instance. Keep both board DDR4 channels
+# elaborated so its slice-ready contract and physical HDM capacity agree.
+# Boot-safe host-DAX debug image: keep the HDM path wired to DDR, but mask the
+# DVSEC HDM range so boot firmware/Linux use the component-HDM fallback path.
+# Production CXLTEE image: expose the Type-2 HDM DVSEC. The diagnostic mask
+# remains available by uncommenting this assignment for link-only experiments.
+#set_global_assignment -name VERILOG_MACRO DIAG_MASK_DVSEC_HDM
+# The Intel example-design wrapper owns both mc_top channels and their
+# physical EMIFs. Do not define DRAM_DISABLE: the active image uses the
+# wrapper-local DDR implementation as its sole physical memory owner.
+# RocketChip sources are left in the file list for development only; they are
+# not the active top for the bootable shell.
+#set_global_assignment -name SYSTEMVERILOG_FILE ../../axi_delay/axi_r.sv
+##
+source ./constraints/cxltyp2_quartus_constraints_ed_en.tcl
+
+
+####-----------------SIM 9 compilance-------------------------####
+set_global_assignment -name EDA_EXDES_CUSTOM_SIM_SCRIPT_QUESTA ../intel_rtile_cxl_top_cxltyp2_ed/sim/mentor/run_msim_setup.tcl -section_id eda_simulation
+set_global_assignment -name EDA_EXDES_CUSTOM_SIM_SCRIPT_VCS ../intel_rtile_cxl_top_cxltyp2_ed/sim/synopsys/vcs/vcs_setup.sh -section_id eda_simulation
+set_global_assignment -name EDA_EXDES_CUSTOM_SIM_SCRIPT_VCSMX ../intel_rtile_cxl_top_cxltyp2_ed/sim/synopsys/vcsmx/vcsmx_setup.sh -section_id eda_simulation
+#set_global_assignment -name EDA_EXDES_CUSTOM_SIM_SCRIPT_RIVIERAPRO ./switch_ed/sim/ -section_id eda_simulation
+#set_global_assignment -name EDA_EXDES_CUSTOM_SIM_SCRIPT_XCELIUM ./switch_ed/sim/ -section_id eda_simulation
+####-----------------SIM 9 compilance-------------------------####
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/tmp_cafu_csr0_cfg_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_gbl_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_common_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ed_rtlgen_include_v12.vh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ed_rtlgen_pkg_v12.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ed_cxlip_top_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ed_mc_axi_if_pkg.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/ddr_mc_top_common_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/hdm_axi_if_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_ecc_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/ia780i_emif_ddr4_compat.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_emif_avmm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_devmem_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_devmem_errors.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_cdc_reqfifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_cdc_reqfifo_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ip2hdm_axi_req_chans.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_hdm2ip_axi_resp_chans.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ram_init.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ram_init_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_rmw_block.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_rmw_block_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ecc_req.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_hdm_axi_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_avmm_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_avmm_rsp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_single_chan_ecc_rsp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/mc_top/mc_top.sv
+set_global_assignment -name IP_FILE ./common/cdc_fifos/fifo_12b_256w_show_ahead.ip
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ex_default_csr/ex_default_csr_avmm_slave.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/ex_default_csr/ex_default_csr_top.sv
+
+set_global_assignment -name IP_FILE ./common/cdc_fifos/cfg_to_iosf_fifo_vcd_ED.ip
+set_global_assignment -name IP_FILE ./common/cdc_fifos/iosf_to_cfg_fifo_vcd_ED.ip
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_pio_parameters.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_avalon_sc_fifo_1931_vhmcgqy.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_avalon_st_pipeline_stage_1920_zterisq.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_burst_adapter_1922_tsepz7q.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_burst_adapter_altera_avalon_st_pipeline_stage_1922_pev47ty.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_demultiplexer_1921_s5kn7vi.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_master_agent_191_mpbm6tq.sv
+# Removed: mm_interconnect + pcie_ed_MEM0 (replaced by PIO-to-CSR bridge in intel_cxl_pio_ed_top.sv)
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_master_translator_191_g7h47bq.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_multiplexer_1921_5zcdh2i.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_multiplexer_1921_zxmqgaq.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_router_1921_6kkcoeq.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_router_1921_sv2vwxi.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_slave_agent_191_ncfkfri.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_merlin_slave_translator_191_x56fcki.sv
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_altera_mm_interconnect_1920_sx2feoa.v
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_MEM0.v
+# set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_MEM0_altera_avalon_onchip_memory2_1932_vi4l4uq.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_reset_sync.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_std_synchronizer_nocut.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_avmm_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_avst_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_cpl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_rw.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_sch_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_pio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_aer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_bam_v2_crdt_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_default_config.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_pf_checker.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_pcie_bam_v2_hwtcl.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed_pio0.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/pcie_ed.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_pio_ed_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cxl_pio/intel_cxl_tx_crdt_intf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_pld_if.svh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_fifo_vcd.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_dcfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_scfifo_pipe_vcd.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_data_fifos_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_core_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_crd_check.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_crd_lmt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_crd_type.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_rx_hdr_data_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/avst4to1_ss_tlp_hdr_decode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/cxl_ed_avst_4to1_rx_side.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/avst4to1_rx/ed_define.svh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/axi_to_avst/axi_avst_if_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/axi_to_avst/axi_to_avst_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/axi_to_avst/intel_cxl_afu_cache_io_demux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/axi_to_avst/intel_cxl_afu_pio_mux.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/axi_to_avst/intel_cxl_tx_tlp_fifos.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_reg_macros.vh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_reg_macros.vh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_globals.vh.iv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cust_afu/cust_afu_wrapper.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_cfg_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_cfg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_mem_target_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_alg1a_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_ram_1r1w.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_ram_1r1w_be.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_cdc_fifo_vcd.v
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/fifo_sync_1.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/pattern_expand_by_byte_mask.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/pattern_expand_by_byte_mask_ver2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/pattern_reduce_by_pattern_size.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/verify_sc_compare.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/verify_sc_extract_error_pattern.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/verify_sc_index_byte_offset.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg_1a_calc_error_address.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg_1a_top_level_fsm_sc_only.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_latency_mode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_verify_sc_read_resps.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_verify_sc_send_read_reqs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_verify_sc_gen_read_reqs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_verify_sc_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_execute_write_resps.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_execute_send_write_reqs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_execute_gen_write_reqs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_execute_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/alg1a_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_afu_status_regs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_config_and_cxl_errors_reg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_config_check.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_debug_logs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_error_injection_regs.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_poison_injection.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_top_level_fsm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/mwae_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr_doe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_mem_target.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_devreg_mailbox_elog.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_devreg_mailbox.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_reg_router.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_csr_avmm_slave.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/ccv_afu_cdc_fifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_wrapper.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/cafu_csr0/cafu_csr0_avmm_wrapper.sv
+
+# AFU files re-enabled for ed_top_wrapper_typ2 (Chunk 1 of TEE bring-up).
+# Even though RocketChip doesn't act as the AFU, the wrapper instantiates afu_top
+# internally to own the R-Tile's user-master AXI path (cafu2ip_aximm0_*).
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/afu/afu_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/afu/axi_mc_arbiter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/afu/afu_csr_avmm_slave.sv
+# ed_top_wrapper_typ2 — Intel example-design wrapper between R-Tile IP and user
+# logic. Required from Task 4 onward (instantiated inside rv64_cxl_fpga_top).
+# Was inadvertently dropped from the source list during the rocketchip refactor.
+set_global_assignment -name SYSTEMVERILOG_FILE ./ed_top_wrapper_typ2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./cxltyp2_ed.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/atomic_afu/afu_ate_mem_target_pkg.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/atomic_afu/afu_ate_comparator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/atomic_afu/afu_atomic_test_engine.sv
+
+set_global_assignment -name IP_FILE ./common/mc_top/altecc_enc_dec_ip/altecc_enc_latency0.ip
+set_global_assignment -name IP_FILE ./common/mc_top/altecc_enc_dec_ip/altecc_dec_latency1.ip
+set_global_assignment -name IP_FILE ./common/mc_top/altecc_enc_dec_ip/altecc_dec_latency2.ip
+# IA-780i boards route only the 64-bit DDR4 data lanes. Use the generated
+# IA-780i DDR4 EMIF and matching EMIF calibration collateral.
+set_global_assignment -name IP_FILE ./common/mc_top/emif_ip/emif_cal_two_ch.ip
+#set_global_assignment -name IP_FILE ./common/mc_top/emif_ip/emif.ip
+set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo.ip
+set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_580b_256w.ip
+set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/rspfifo_IP/rspfifo_16b_256w.ip
+set_global_assignment -name IP_FILE ./common/mc_top/sip_quartus_ips/reqfifo_IP/reqfifo.ip
+
+set_global_assignment -name QSYS_FILE common/intel_reset_release/intel_reset_release.ip
+set_global_assignment -name SEARCH_PATH ./common/
+set_global_assignment -name SEARCH_PATH ./common/avst4to1_rx/
+set_global_assignment -name SEARCH_PATH ./common/axi_to_avst/
+set_global_assignment -name SEARCH_PATH ./common/cafu_csr0/
+set_global_assignment -name SEARCH_PATH ./common/rv64/
+set_global_assignment -name SEARCH_PATH "./common/rv64/gen-collateral/"
+set_global_assignment -name SEARCH_PATH ./../intel_rtile_cxl_top_cxltyp2_ed
+set_global_assignment -name SEARCH_PATH ./../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_1160/synth
+
+# CXL IP - include the QIP file which has all the dependencies
+set_global_assignment -name QIP_FILE ./../intel_rtile_cxl_top_cxltyp2_ed/intel_rtile_cxl_top_cxltyp2_ed.qip
+set_global_assignment -name QIP_FILE ./common/mc_top/emif_ddr4_gen/emif_ddr4/emif_ddr4.qip
+# The two-slice Rocket top uses the generated two-channel calibrator above.
+# Do not include this one-channel QIP: both variants define IOSSM collateral.
+#set_global_assignment -name QIP_FILE ./common/mc_top/emif_cal_gen/emif_cal/emif_cal.qip
+
+# ============================================================================
+# rv64 RocketChip + CXL TEE Integration
+# ============================================================================
+
+# CXL MemUring package
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxl_memuring_pkg.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_axi_error_responder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_training_ready_bridge.sv
+# RocketChip FPGA top-level (replaces ed_top_wrapper_typ2 + cxltyp2_ed)
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_fpga_top.sv
+
+# RocketChip + TEE pipeline (DigitalTop -> Width Conv -> AES-GCM)
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_secure_sync_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/secure_boot_policy.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/secure_boot_mmio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/secure_boot_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_sdm_root_gate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_stage1_evidence.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_stage1_mmio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_attestation_fw_mmio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_attestation_mailbox.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_iopmp.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_axi_admission_gate.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_key_vault.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_ingress_key_vault.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_sha256_compress.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_hmac_sha256_label.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_cc_fabric_kdf.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_security_boundary.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_trust_control.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_m20k_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_stage1_tcm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_secure_local_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/axi4_512_to_64_cacheline_adapter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/rv64_cxl_top.sv
+
+# TEE encryption modules
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/ghash_gf128_mul_pipe.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/ghash4_lookahead.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/aes_gcm_256.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hkdf_sha256.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/key_sync.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/fifo2_top.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_bb_interceptor.sv
+
+# Host-RC redesign — new modules (Phase 4b/Phase 1+2)
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/key_install_mailbox.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxl_gpu_pull_window.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_stream_ingress.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_secure_record_parser.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_authenticated_record.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_authenticated_decrypt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_record_encrypt.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/hdm_secure_record_translator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_hdm_record_axi_writer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_iopmp_policy_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/secure_session_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/stream_router.sv
+# (p2p_dma_engine.sv, p2p_reencrypt_pipe.sv, bb_tag_store.sv removed — replaced
+#  by host-app-orchestrated GPU pull + stream_router elastic buffer.)
+
+# Fail-closed compatibility shim retained for unit-test compilation only.  The
+# FPGA top instantiates generated sdm_mailbox_hw IP below; neither interface is
+# accepted as an entropy or configuration-authentication evidence source.
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/sdm_mailbox.sv
+
+# AXI infrastructure
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/axi4_width_converter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/axi4_async_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/axi4_to_avmm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/avmm_cdc_bridge.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/reset_sync.sv
+
+# Chipyard/RocketChip generated RTL (DigitalTop hierarchy)
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AMOALU.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4Buffer.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4Buffer_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4Deinterleaver.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4Fragmenter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4IdIndexer.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4IdIndexer_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4RAM.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4UserYanker.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AXI4UserYanker_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Arbiter2_Valid_PTWReq.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Arbiter3_LLWB.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueue.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSink_DebugInternalBundle.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSink_Phit.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSink_Phit_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSink_TLBundleA_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSink_TLBundleD_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSource_DebugInternalBundle.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSource_Phit.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSource_Phit_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSource_TLBundleA_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueueSource_TLBundleD_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncQueue_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetRegVec_w1_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetRegVec_w1_i1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetRegVec_w2_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerPrimitiveShiftReg_d3_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerPrimitiveShiftReg_d3_i0_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w1_d3_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w1_d3_i0_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w1_d3_i0_1_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w1_d3_i0_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w4_d3_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncResetSynchronizerShiftReg_w4_d3_i0_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncValidSync.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/AsyncValidSync_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Atomics.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/BTB.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/BankBinder.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/BankedStore.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/BreakpointUnit.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/BundleBridgeNexus_UInt1_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CLINT.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CLINTClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CSRFile.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CaptureChain_JTAGIdcodeBundle.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CaptureUpdateChain_DMIAccessCapture_To_DMIAccessUpdate.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CaptureUpdateChain_DTMInfo_To_DTMInfo.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CaptureUpdateChain_UInt5_To_UInt5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ChipTop.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ChipyardPRCICtrlClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockCrossingReg_w15.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockCrossingReg_w32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockCrossingReg_w32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockCrossingReg_w43.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockCrossingReg_w55.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockGroupAggregator_allClocks.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockGroupAsyncResetCoercer.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockGroupCombiner.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ClockGroupResetSynchronizer.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/ClockSourceAtFreqMHz.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CoherenceManagerWrapper.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/CompareRecFN.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DCache.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DCacheDataArray.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DMIToTL.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DebugTransportModuleJTAG.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DecoupledSerialPhy.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DecoupledSerialPhy_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DigitalTop.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Directory.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRawFN_small_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRawFN_small_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRawFN_small_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFMToRaw_small_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFMToRaw_small_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFMToRaw_small_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFM_small_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFM_small_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/DivSqrtRecFM_small_e8_s24.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/EICG_wrapper.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ErrorDeviceWrapper.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPToFP.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPToInt.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPU.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPUDecoder.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPUFMAPipe_l3_f16.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPUFMAPipe_l3_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FPUFMAPipe_l4_f64.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FixedClockBroadcast_2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FixedClockBroadcast_3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FixedClockBroadcast_5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FixedClockBroadcast_7.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FlitToPhit_f32_p32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FlitToPhit_f32_p32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/FrontBus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Frontend.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw10_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw10_f32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw67_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw67_f32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw87_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw87_f32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw88_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericDeserializer_TLBeatw88_f32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/GenericDigitalInIOCell.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/GenericDigitalOutIOCell.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericSerializer_TLBeatw10_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericSerializer_TLBeatw67_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericSerializer_TLBeatw87_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/GenericSerializer_TLBeatw88_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/HellaCacheArbiter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IBuf.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ICache.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IDPool.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/INToRecFN_i64_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/INToRecFN_i64_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/INToRecFN_i64_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ITLB.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/InclusiveCache.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/InclusiveCacheBankScheduler.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/InclusiveCacheControl.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/InferredResetSynchronizerPrimitiveShiftReg_d3_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncAsyncCrossingSink_n1x1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncCrossingSource_n1x1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncCrossingSource_n1x1_Registered.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncCrossingSource_n1x2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncSyncCrossingSink_n1x1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntSyncSyncCrossingSink_n1x2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntToFP.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/IntXbar_i4_o1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/JtagBypassChain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/JtagStateMachine.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/JtagTapController.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/LevelGateway.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ListBuffer_PutBufferAEntry_q40_e40.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ListBuffer_PutBufferCEntry_q2_e8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ListBuffer_QueuedRequest_q36_e28.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MSHR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MaxPeriodFibonacciLFSR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MemoryBus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNPipe_l2_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNPipe_l2_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNPipe_l2_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_postMul_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_postMul_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_postMul_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_preMul_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_preMul_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulAddRecFNToRaw_preMul_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/MulDiv.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/NonSyncResetSynchronizerPrimitiveShiftReg_d3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/OptimizationBarrier_PTE.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/OptimizationBarrier_TLBEntryData.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/OptimizationBarrier_UInt.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PLICClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PLICFanIn.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PMAChecker.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PMPChecker_s2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PMPChecker_s3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PTW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PeripheryBus_cbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PeripheryBus_pbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitArbiter_p32_f32_n5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitArbiter_p32_f32_n5_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitDemux_p32_f32_n5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitDemux_p32_f32_n5_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitToFlit_p32_f32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PhitToFlit_p32_f32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/PlusArgTimeout.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ProbePicker.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue12_TLBundleC_a35d64s4k3z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleAR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleARW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleARW_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleAW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleW_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_AXI4BundleW_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_BankedStoreInnerAddress.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_BundleMap.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_BundleMap_24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_DirectoryWrite.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_RegMapperInput_i23_m8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_RegMapperInput_i9_m8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_SinkXRequest.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_SourceXRequest.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleA_a14d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleA_a26d64s11k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleA_a35d128s6k4z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleA_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleD_a26d64s11k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleD_a35d128s6k4z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue1_TLBundleD_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleAR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleAR_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleAW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleAW_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleB.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleB_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleR_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleW.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_AXI4BundleW_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_BundleMap.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a14d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a21d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a28d64s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a29d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a29d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a35d64s1k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a35d64s4k3z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a35d64s4k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleA_a35d64s5k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleB_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleC_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleC_a35d128s6k4z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a14d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a21d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a28d64s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a29d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a29d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d64s1k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d64s4k3z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d64s4k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d64s5k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleD_a35d8s1k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleE_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue2_TLBundleE_a35d64s4k3z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue3_BankedStoreInnerDecoded.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue8_AXI4BundleR.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue8_Flit.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue8_Flit_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue8_UInt8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Queue8_UInt8_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RVCExpander.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RecFNToIN_e11_s53_i32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RecFNToIN_e11_s53_i64.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RecFNToRecFN.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RecFNToRecFN_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a12d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a13d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a17d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a21d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a26d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a28d64s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a28d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a29d128s6k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a29d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleA_a35d128s6k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleD_a35d128s5k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleD_a35d512s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Repeater_TLBundleD_a35d64s1k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ResetCatchAndSync_d3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ResetCatchAndSync_d3_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ResetSynchronizerShiftReg_w1_d3_i0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/Rocket.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RocketALU.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RocketTile.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie11_is53_oe5_os11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie11_is53_oe8_os24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie11_is55_oe11_os53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie5_is13_oe5_os11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie7_is64_oe11_os53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie7_is64_oe5_os11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie7_is64_oe8_os24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundAnyRawFNToRecFN_ie8_is26_oe8_os24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundRawFNToRecFN_e11_s53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundRawFNToRecFN_e5_s11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/RoundRawFNToRecFN_e8_s24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SBToTL.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ScratchpadBank.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SerialRAM.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SerialTL0ClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ShiftQueue.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SimAXIMem.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/SimDRAM.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/SimJTAG.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/SimTSI.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/SimUART.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SinkA.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SinkC.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SinkD.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SinkE.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SinkX.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceA.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceB.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceC.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceD.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceE.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SourceX.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SynchronizerShiftReg_w1_d3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/SystemBus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAFromBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAFromBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAToBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAsyncCrossingSink_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAsyncCrossingSource_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAtomicAutomata_cbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLAtomicAutomata_pbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBFromBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBFromBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBToBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a14d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a21d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a26d64s11k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a28d64s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a28d64s5k1z3u_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a29d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a29d64s7k1z3u_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a29d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a35d128s2k4z4c_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a35d128s6k4z3c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a35d64s1k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a35d64s4k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBuffer_a35d64s5k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBusBypass.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLBusBypassBar.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLCFromBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLCFromBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLCToBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLCacheCork.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDFromBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDFromBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDToBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDebugModule.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDebugModuleInner.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDebugModuleInnerAsync.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDebugModuleOuter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLDebugModuleOuterAsync.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLEFromBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLEFromBeat_serial_tl_0_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLEToBeat_SerialRAM_a64d64s8k8z8c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLError.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLError_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_BootAddrReg.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_CLINT.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_Debug.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_LLCCtrl.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_PLIC.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_ScratchpadBank.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_TileClockGater.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_TileResetSetter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_UART.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLFragmenter_bootrom.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_bootrom.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_clint.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_debug.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_l2_ctrl.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_plic.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_cbus_to_prci_ctrl.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_fbus_from_debug_sb.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_fbus_from_port_named_serial_tl_0_in.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_mbus_to_memory_controller_port_named_axi4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_pbus_to_bootaddressreg.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_pbus_to_device_named_uart_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_sbus_from_bus_named_fbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_sbus_to_bus_named_cbus.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLInterconnectCoupler_sbus_to_port_named_mmio_port_axi4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_10.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_12.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_13.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_14.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_15.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_16.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_17.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_18.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_19.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_20.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_21.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_22.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_23.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_24.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_25.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_26.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_27.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_28.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_29.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_30.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_31.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_33.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_34.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_35.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_36.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_37.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_38.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_39.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_40.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_41.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_42.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_43.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_44.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_45.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_46.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_47.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_48.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_49.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_50.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_51.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_52.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_53.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_54.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_55.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_56.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_57.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_58.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_59.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_6.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_60.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_61.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_62.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_63.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_64.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_65.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_66.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_7.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLMonitor_9.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLPLIC.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLRAM_ScratchpadBank.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLROM.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLSerdesser_SerialRAM.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLSerdesser_serial_tl_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLToAXI4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLToAXI4_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLUART.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLUARTClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLWidthWidget1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLWidthWidget16.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLWidthWidget16_2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLWidthWidget8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLWidthWidget8_4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_MasterXbar_RocketTile_i2_o1_a35d128s2k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_cbus_in_i2_o1_a29d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_cbus_out_i1_o8_a29d64s7k1z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_dmixbar_i1_o2_a9d32s1k1z2u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_fbus_i2_o1_a35d64s5k4z4u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_mbus_i1_o2_a35d64s5k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_pbus_out_i1_o2_a29d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_prcibus_i1_o2_a21d64s7k1z3u.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TLXbar_sbus_i2_o3_a35d128s6k4z4c.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TSIToTileLink.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TestHarness.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TileClockGater.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TilePRCIDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/TileResetSetter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/UARTAdapter.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/UARTRx.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/UARTRx_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/UARTTx.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/UARTTx_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/bootromClockSinkDomain.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_6.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_banks_7.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/cc_dir.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/chipyard.harness.TestHarness.IA780iCXLTEERocketConfig.model.mems.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/chipyard.harness.TestHarness.IA780iCXLTEERocketConfig.top.mems.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/data_28x50.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/data_40x145.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/data_8x129.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/extern_modules.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/head_2x3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/head_36x5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/head_40x6.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/mem.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/mem_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/next_28x5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/next_40x6.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/next_8x3.sv"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/plusarg_reader.v"
+set_global_assignment -name VERILOG_FILE "./common/rv64/gen-collateral/plusarg_reader_TestHarness_UNIQUIFIED.v"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_12x113.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x10.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x104.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x11.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x110.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x115.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x118.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x119.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x119_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x121.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x122.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x130.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x145.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x176.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x179.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x192.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x23.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x6.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x63.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x64.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x7.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x71.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x72.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x73.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x73_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x80.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x80_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x81.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x82.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x83.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_2x84.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_8x8.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_8x82.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_8x8_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_data_3x128.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_flit_8x32.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_flit_8x32_TestHarness_UNIQUIFIED.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_sink_2x3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/ram_sink_2x4.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/regfile_32x65.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rf_31x64.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_dcache_data_arrays_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_dcache_data_arrays_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_dcache_tag_array.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_icache_data_arrays_0.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_icache_data_arrays_1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_icache_data_arrays_2.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_icache_data_arrays_3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/rockettile_icache_tag_array.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/table_512x1.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/tail_2x3.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/tail_36x5.sv"
+set_global_assignment -name SYSTEMVERILOG_FILE "./common/rv64/gen-collateral/tail_40x6.sv"
+# TestDriver.v is simulator-only (delay controls and CLOCK_PERIOD macro).
+# ============================================================================
+# End rv64 RocketChip + CXL TEE
+# ============================================================================
+
+set_global_assignment -name SDC_FILE ./constraints/cxltyp2_ed.sdc
+set_global_assignment -name SDC_FILE ./common/mc_top/cdc.sdc
+
+# PIPE PHY virtual pins (link training simulation interface - no board connection)
+# The staged Rocket top still exposes the generated R-Tile PIPE simulation
+# interface.  It is not routed to IA-780i package pins and must remain virtual.
+set_instance_assignment -name VIRTUAL_PIN ON -to phy_sys_ial_* -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to o_phy_* -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to i_phy_* -entity rv64_cxl_fpga_top
+
+# Both DDR4 channels are board-routed physical interfaces. Do not mark their
+# bidirectional pins virtual: Quartus ignores VIRTUAL_PIN there and may
+# auto-place them.
+
+# Board-external status signals are observation-only.
+set_instance_assignment -name VIRTUAL_PIN ON -to tee_key_ready -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to pll_lock_o -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to cxl_warm_rst_n -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to cxl_cold_rst_n -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to heartbeat[*] -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to rocket_active -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to debug_dmactive -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to crypto_ready -entity rv64_cxl_fpga_top
+set_instance_assignment -name VIRTUAL_PIN ON -to crypto_error -entity rv64_cxl_fpga_top
+
+# sys_resetn / jtag_* / uart_* are no longer top-level ports — they are tied
+# off inside rv64_cxl_fpga_top.sv. See the note next to `assign sys_clk = refclk4;`.
+
+# IA-780i DDR4 uses 64 data bits and 8 byte lanes. IA780I plus the FireSim
+# emif_ddr4/emif_cal QIP files keeps the top entity and EMIF black boxes at
+# [63:0]/[7:0], matching the routed pinout with no phantom ECC lane warnings.
+
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1.0 SP0.36 Pro Edition"
+
+# Include generated AVMM interconnect synthesis HDL omitted from the generated R-Tile CXL QIP.
+set_global_assignment -name QIP_FILE ./../intel_rtile_cxl_top_cxltyp2_ed/avmm_ic_synth_files.qip
+# (trailing PWRMGT_VOLTAGE_OUTPUT_FORMAT "LINEAR FORMAT" + LINEAR_FORMAT_N "-12"
+#  removed — they overrode pmbus_master.tcl's DIRECT FORMAT and reintroduced
+#  the VOUT_MODE programming failure. Quartus appended them on a prior
+#  asm "fix-incomplete-VID" pass; not regenerated by us.)
+set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_mailbox.ip
+set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_private_workspace.ip
+set_global_assignment -name QSYS_FILE common/rv64/sdm_mailbox_hw.qsys
+set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_clock_bridge_0.ip
+set_global_assignment -name IP_FILE common/rv64/ip/sdm_mailbox_hw/sdm_mailbox_hw_reset_bridge_0.ip
+
+# CXLTEE timing closure (2026-08-28): 521 setup paths missed by ~0.3 ns in
+# coreclkout_hip at 400 MHz with default flow settings. Raise physical
+# synthesis effort and enable register retiming (logic moves, semantics do
+# not change; the RTL test suite pins behavior).
+set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
+# Obsolete assignment in <Version 25.1> "set_global_assignment -name PHYSICAL_SYNTHESIS_EFFORT EXTRA"
+set_global_assignment -name ALLOW_REGISTER_RETIMING ON
+
+# PF1 accepted-read ownership and registered completions.
+set_global_assignment -name SYSTEMVERILOG_FILE ./common/rv64/cxltee_pf1_response_router.sv

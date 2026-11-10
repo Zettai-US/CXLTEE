@@ -7,6 +7,7 @@ module tb_ghash4_lookahead;
 
     logic         rst_n;
     logic         zeroize;
+    logic         key_replace;
     logic         h_valid;
     logic         h_ready;
     logic [127:0] h;
@@ -435,6 +436,7 @@ module tb_ghash4_lookahead;
     initial begin
         rst_n = 1'b0;
         zeroize = 1'b0;
+        key_replace = 1'b0;
         h_valid = 1'b0;
         h = '0;
         req_valid = 1'b0;

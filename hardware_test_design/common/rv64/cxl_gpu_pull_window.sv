@@ -32,7 +32,15 @@ module cxl_gpu_pull_window #(
 
     output logic [31:0]       fifo_credits,
     output logic [31:0]       fifo_fill,
-    output logic [7:0]        error_status
+    output logic [7:0]        error_status,
+
+    output logic              session_reset_request,
+    input  logic              session_reset_accepted,
+
+    input  logic              scrub_request,
+    input  logic              scrub_epoch,
+    output logic              scrub_done,
+    output logic              scrub_ack_epoch
 );
     localparam int PTR_W = (FIFO_DEPTH <= 1) ? 1 : $clog2(FIFO_DEPTH);
     localparam int COUNT_W = $clog2(FIFO_DEPTH + 1);
@@ -49,17 +57,27 @@ module cxl_gpu_pull_window #(
     logic [PTR_W-1:0] fifo_rptr;
     logic [COUNT_W-1:0] fifo_count;
     logic pattern_mode;
+    logic avmm_write_in_progress;
+    logic fifo_scrub_active;
+    logic [PTR_W-1:0] fifo_scrub_index;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
 
     wire fifo_empty = (fifo_count == '0);
     wire fifo_full  = (fifo_count == FIFO_DEPTH[COUNT_W-1:0]);
     wire stream_push = stream_valid && stream_ready;
     wire pull_read = avmm_read && (avmm_address >= PULL_BASE);
     wire fifo_pull = pull_read && !pattern_mode && !fifo_empty;
-    wire soft_reset = avmm_write && (avmm_address == REG_RESET) &&
+    wire reset_write_selected = avmm_write && (avmm_address == REG_RESET);
+    wire avmm_write_accept = avmm_write && !avmm_waitrequest;
+    wire soft_reset = avmm_write_accept && (avmm_address == REG_RESET) &&
                       avmm_byteenable[0] && avmm_writedata[0];
 
-    assign avmm_waitrequest = 1'b0;
-    assign stream_ready = !fifo_full;
+    assign avmm_waitrequest = avmm_write &&
+                              (avmm_write_in_progress ||
+                               (reset_write_selected && session_reset_request) ||
+                               (scrub_pending && !reset_write_selected));
+    assign stream_ready = !fifo_full && !scrub_pending &&
+                          !scrub_request && !fifo_scrub_active;
     assign fifo_fill = {{(32-COUNT_W){1'b0}}, fifo_count};
     assign fifo_credits = FIFO_DEPTH[31:0] - fifo_fill;
 
@@ -91,9 +109,57 @@ module cxl_gpu_pull_window #(
             error_status <= 8'h0;
             avmm_readdata <= 64'h0;
             avmm_readdatavalid <= 1'b0;
+            avmm_write_in_progress <= 1'b0;
+            session_reset_request <= 1'b0;
+            fifo_scrub_active <= 1'b0;
+            fifo_scrub_index <= '0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
             avmm_readdatavalid <= avmm_read;
 
+            if (!avmm_write)
+                avmm_write_in_progress <= 1'b0;
+            else if (avmm_write_accept)
+                avmm_write_in_progress <= 1'b1;
+
+            if (session_reset_accepted)
+                session_reset_request <= 1'b0;
+            if (soft_reset)
+                session_reset_request <= 1'b1;
+
+            if (scrub_pending) begin
+                scrub_done <= 1'b0;
+                avmm_readdata <= 64'h0;
+                fifo_wptr <= '0;
+                fifo_rptr <= '0;
+                fifo_count <= '0;
+                pattern_mode <= 1'b0;
+                error_status <= 8'h0;
+                if (scrub_request && !fifo_scrub_active) begin
+                    fifo_scrub_active <= 1'b1;
+                    fifo_scrub_index <= '0;
+                end
+                if (fifo_scrub_active) begin
+                    fifo_mem[fifo_scrub_index] <= 64'h0;
+                    if (fifo_scrub_index == FIFO_DEPTH[PTR_W-1:0] - 1'b1) begin
+                        fifo_scrub_active <= 1'b0;
+                        fifo_scrub_index <= '0;
+                        scrub_ack_epoch <= scrub_epoch;
+                        scrub_done <= 1'b1;
+                    end else begin
+                        fifo_scrub_index <= ptr_inc(fifo_scrub_index);
+                    end
+                end
+            end else if (scrub_request) begin
+                // Hold the already acknowledged epoch in an exact clean state.
+                fifo_wptr <= '0;
+                fifo_rptr <= '0;
+                fifo_count <= '0;
+                pattern_mode <= 1'b0;
+                error_status <= 8'h0;
+                avmm_readdata <= 64'h0;
+            end else begin
             if (avmm_read) begin
                 if (avmm_address >= PULL_BASE) begin
                     if (pattern_mode) begin
@@ -109,7 +175,7 @@ module cxl_gpu_pull_window #(
                 end
             end
 
-            if (avmm_write) begin
+            if (avmm_write_accept) begin
                 if (avmm_address == REG_CONTROL && avmm_byteenable[0]) begin
                     pattern_mode <= avmm_writedata[0];
                 end
@@ -142,6 +208,22 @@ module cxl_gpu_pull_window #(
                     default: fifo_count <= fifo_count;
                 endcase
             end
+            end
         end
     end
+
+`ifndef SYNTHESIS
+    // Reset selects RESET_PATTERN_MODE. A held request clears that mode on
+    // the first active edge. Async reset also invalidates sampled history.
+    logic scrub_checker_active;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) scrub_checker_active <= 1'b0;
+        else scrub_checker_active <= 1'b1;
+    end
+    assert property (@(posedge clk) disable iff (!rst_n)
+        scrub_checker_active && scrub_done &&
+        scrub_ack_epoch == scrub_epoch && scrub_request |->
+        fifo_wptr == 0 && fifo_rptr == 0 && fifo_count == 0 &&
+        !pattern_mode && error_status == 0 && !fifo_scrub_active);
+`endif
 endmodule

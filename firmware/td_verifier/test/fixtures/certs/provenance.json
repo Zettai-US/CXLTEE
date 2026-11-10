@@ -1,0 +1,20 @@
+{
+  "intel_qvl_test_commit": "d12717e3f1f2ab81313f88001fd902b5ef5f9c8c",
+  "test_fixture_classification": "SYNTHETIC_INTEL_TEST_IDENTITY_NOT_PRODUCTION",
+  "production_ca_crl_url": "https://api.trustedservices.intel.com/sgx/certification/v4/pckcrl?ca=platform&encoding=der",
+  "production_root_crl_url": "https://certificates.trustedservices.intel.com/IntelSGXRootCA.der",
+  "validation_unix_for_historical_fixture_tests": 1792990800,
+  "files": {
+    "production-platform-ca.der": "22eb770dca215b607b5ccfc21a672b1da5cc660b1ad0365020567979edcaa0e1",
+    "intel-test-root-crl.der": "52b3b5bf53d4b6d2f47d4bd905e3f104ca28296223debba96daa3b2f4924516e",
+    "production-platform-crl.der": "32412e30f93222e335d75c3a5ba3cf618adfa392550bb6c8cd7363a38db7d22f",
+    "intel-test-pck.der": "7d63d60ea683bb178ec67a7d5bad09266710069257aeeb877b8fa123d3a672a2",
+    "intel-test-root.der": "bf85a53fc08f84cb1f73a4f75f48af566e30ac040699ba0ec1b8d593c05b56fc",
+    "intel-test-ca.der": "e9bb54a96d1139ab18e67d41e0f82b4d696a341b59579922b07a0fcd4ea4acc9",
+    "intel-test-signer.der": "bc561a1d0128ddec16c6084d97a27ea917b7b69ef07aef3764d09dd26c810b63",
+    "intel-test-ca-crl.der": "feddc2062e1b153d37e821f3fb19fcf1444abd8e67d199d06431c98f01eee190",
+    "production-root-crl.der": "c114be5d5ca7aab2d37817eca55aa8a2353853809904ff3695b31c26bcb7465b",
+    "production-tcb-signer.der": "c0575e76d0303b61d09cde8cbdb70db34a74f38318300d7c0e6ba8cf4bf45aea"
+  },
+  "production_signer_url": "https://api.trustedservices.intel.com/tdx/certification/v4/qe/identity"
+}

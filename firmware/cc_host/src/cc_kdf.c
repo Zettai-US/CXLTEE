@@ -24,9 +24,15 @@ static int cc_is_all_zero(const uint8_t *p, size_t n)
     for (size_t i = 0; i < n; i++) acc |= p[i];
     return acc == 0;
 }
+static int cc_overlaps(const void *a, size_t an, const void *b, size_t bn)
+{
+    if (a == NULL || b == NULL) return 0;
+    uintptr_t x = (uintptr_t)a, y = (uintptr_t)b;
+    return x <= y ? y - x < an : x - y < bn;
+}
 
-/* The CC key schedule is SHA-256 by contract (the exportMasterKey is 32 bytes,
- * i.e. the session hash size of a SHA-256 SPDM session). Kept as its own name
+/* The CC key schedule is SHA-256 by contract. Its 32-byte input is NVIDIA's
+ * exporter prefix, even when SPDM negotiated SHA-384. Kept as its own name
  * so call sites read as the NVIDIA contract rather than generic HKDF. */
 cc_status_t cc_hkdf_sha256_expand(const uint8_t *prk, size_t prk_len,
                                   const uint8_t *info, size_t info_len,
@@ -90,47 +96,58 @@ cc_status_t cc_keyseed_next(cc_keyseed_t *ks,
                             uint8_t d2h[CC_KEY_LEN])
 {
     if (ks == NULL) return CC_ERR_NULL;
+    /* Shape errors leave state and outputs untouched: wiping an aliased output
+     * would itself corrupt the live seed. Callers serialize this primitive. */
+    if (cc_overlaps(h2d, CC_KEY_LEN, d2h, CC_KEY_LEN) ||
+        cc_overlaps(h2d, CC_KEY_LEN, ks, sizeof *ks) ||
+        cc_overlaps(d2h, CC_KEY_LEN, ks, sizeof *ks))
+        return CC_ERR_UNSUPPORTED;
 
-    /* Work from a copy: the ratchet overwrites ks->seed in place. */
-    uint8_t cur[CC_SEED_LEN];
-    cc_memcpy(cur, ks->seed, CC_SEED_LEN);
-
+    uint8_t next[CC_SEED_LEN] = {0};
+    uint8_t hk[CC_KEY_LEN] = {0}, dk[CC_KEY_LEN] = {0};
     cc_status_t st = CC_OK;
-    uint8_t k[CC_KEY_LEN];
+    if (ks->generation == UINT64_MAX || cc_is_all_zero(ks->seed, CC_SEED_LEN)) {
+        st = CC_ERR_STATE;
+        goto out;
+    }
 
     if (h2d != NULL) {
-        st = cc_hkdf_sha256_expand(cur, CC_SEED_LEN,
+        st = cc_hkdf_sha256_expand(ks->seed, CC_SEED_LEN,
                                    (const uint8_t *)CC_LABEL_H2D_UPDATE_KEY,
-                                   cc_strlen(CC_LABEL_H2D_UPDATE_KEY), k, CC_KEY_LEN);
+                                   cc_strlen(CC_LABEL_H2D_UPDATE_KEY), hk, CC_KEY_LEN);
         if (st != CC_OK) goto out;
         /* LCEs raise an error/interrupt on an all-zero key — treat as fatal. */
-        if (cc_is_all_zero(k, CC_KEY_LEN)) { st = CC_ERR_WEAK_KEY; goto out; }
-        cc_memcpy(h2d, k, CC_KEY_LEN);
+        if (cc_is_all_zero(hk, CC_KEY_LEN)) { st = CC_ERR_WEAK_KEY; goto out; }
     }
     if (d2h != NULL) {
-        st = cc_hkdf_sha256_expand(cur, CC_SEED_LEN,
+        st = cc_hkdf_sha256_expand(ks->seed, CC_SEED_LEN,
                                    (const uint8_t *)CC_LABEL_D2H_UPDATE_KEY,
-                                   cc_strlen(CC_LABEL_D2H_UPDATE_KEY), k, CC_KEY_LEN);
+                                   cc_strlen(CC_LABEL_D2H_UPDATE_KEY), dk, CC_KEY_LEN);
         if (st != CC_OK) goto out;
-        if (cc_is_all_zero(k, CC_KEY_LEN)) { st = CC_ERR_WEAK_KEY; goto out; }
-        cc_memcpy(d2h, k, CC_KEY_LEN);
+        if (cc_is_all_zero(dk, CC_KEY_LEN)) { st = CC_ERR_WEAK_KEY; goto out; }
     }
 
-    /* Ratchet: seed_{n+1} = Expand(seed_n, "update_keyseeed"). Forward secrecy
-     * comes from seed_n being unrecoverable afterwards, so wipe `cur` below. */
-    st = cc_hkdf_sha256_expand(cur, CC_SEED_LEN,
+    /* Publish only after both outputs and the next seed have succeeded. */
+    st = cc_hkdf_sha256_expand(ks->seed, CC_SEED_LEN,
                                (const uint8_t *)CC_LABEL_UPDATE_KEYSEED,
                                cc_strlen(CC_LABEL_UPDATE_KEYSEED),
-                               ks->seed, CC_SEED_LEN);
-    if (st == CC_OK) ks->generation++;
+                               next, CC_SEED_LEN);
+    if (st != CC_OK) goto out;
+    if (cc_is_all_zero(next, CC_SEED_LEN)) { st = CC_ERR_WEAK_KEY; goto out; }
+    if (h2d) cc_memcpy(h2d, hk, CC_KEY_LEN);
+    if (d2h) cc_memcpy(d2h, dk, CC_KEY_LEN);
+    cc_memcpy(ks->seed, next, CC_SEED_LEN);
+    ks->generation++;
 
 out:
-    cc_memzero(cur, sizeof(cur));
-    cc_memzero(k, sizeof(k));
+    cc_memzero(next, sizeof next);
+    cc_memzero(hk, sizeof hk);
+    cc_memzero(dk, sizeof dk);
     if (st != CC_OK) {
         /* Fail closed: never leave a half-derived key pair usable. */
         if (h2d) cc_memzero(h2d, CC_KEY_LEN);
         if (d2h) cc_memzero(d2h, CC_KEY_LEN);
+        cc_keyseed_wipe(ks);
     }
     return st;
 }

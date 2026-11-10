@@ -157,7 +157,7 @@ begin
                          doe_fsm_comb = 6'b000011; set_doe_err_comb = 1'b0;
                          //THK: Valid EntryHandles in Type 2 device - CDAT Header, DSMAS, DSLBIS, DSIS and DSEMTS
                     end
-                    else if( (cxl_dev_type == cafu_common_pkg::CAFU_TYPE_2_DEV) && ( (treg_req_doe.data[31:16]==16'h0000) || (treg_req_doe.data[31:16]==16'h0001) || (treg_req_doe.data[31:16]==16'h0002) || (treg_req_doe.data[31:16]==16'h0004) || (treg_req_doe.data[31:16]==16'h0005) ) )
+                    else if( (cxl_dev_type == cafu_common_pkg::CAFU_TYPE_2_DEV) && ( (treg_req_doe.data[31:16]==16'h0000) || (treg_req_doe.data[31:16]==16'h0001) || (CAFU_TYPE2_CDAT_HAS_DSLBIS && (treg_req_doe.data[31:16]==16'h0002)) || (treg_req_doe.data[31:16]==16'h0004) || (treg_req_doe.data[31:16]==16'h0005) ) )
                     begin
                          doe_fsm_comb = 6'b000011; set_doe_err_comb = 1'b0;
                          //THK: Valid EntryHandles in Type 3 device - CDAT Header, DSMAS, DSLBIS and DSEMTS
@@ -537,7 +537,7 @@ always_ff @(posedge clk) begin
                         if (treg_req_doe.data[31:16] == 16'h0000)               // curr_EntryHandle = CDAT HEADER
                             wr_mbox_2 <= {16'h0001, treg_req_doe.data[15:0]};   // next_EntryHandle = DSMAS
                         else if (treg_req_doe.data[31:16] == 16'h0001)          // curr_EntryHandle = DSMAS
-                            wr_mbox_2 <= {16'h0002, treg_req_doe.data[15:0]};   // next_EntryHandle = DSLBIS
+                            wr_mbox_2 <= { (CAFU_TYPE2_CDAT_HAS_DSLBIS ? 16'h0002 : 16'h0004), treg_req_doe.data[15:0]};   // next_EntryHandle = DSLBIS
                         else if (treg_req_doe.data[31:16] == 16'h0002)          // curr_EntryHandle = DSLBIS
                             wr_mbox_2 <= {16'h0004, treg_req_doe.data[15:0]};   // next_EntryHandle = DSIS
                         else if (treg_req_doe.data[31:16] == 16'h0004)          // curr_EntryHandle = DSIS

@@ -1,0 +1,11 @@
+{
+  "source_base": "0x800a0000",
+  "capacity": 131072,
+  "signed_slot_bytes": 106448,
+  "signature_verified": true,
+  "runtime_elf_policy_verified": true,
+  "slot_sha256": "e8eca6bcc82480896e7c2fbcb72cbd759481d9f7a8badf5be229817dc733a7ed",
+  "hex_sha256": "87e33559a3e302fcb85c9ec25f81ea9079055ef05cb0c25a3b84fe832c4e4d3a",
+  "stage1_trust_policy_configured": false,
+  "hardware_qualified": false
+}

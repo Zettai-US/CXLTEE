@@ -8,6 +8,10 @@
  * install it into the non-readable producer vault, and wipe the transient
  * firmware copies. The fixed label prevents NVIDIA GPU keys and producer keys
  * from ever sharing a cryptographic domain. */
+/* A native reservation may rederive the same K1 into private transient
+ * storage. The caller must wipe that storage immediately after CSR submission. */
+cc_status_t cxltee_derive_producer_key(
+    const cc_responder_t *responder, uint8_t key_out[32]);
 cc_status_t cxltee_install_producer_key(
     const cc_responder_t *responder,
     const cc_platform_t *platform,

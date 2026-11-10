@@ -18,6 +18,13 @@ typedef struct {
 
 int cxltee_runtime_authorize_gpu(
     const cxltee_runtime_admission_io_t *io, uint32_t session_id);
+/* Read-only guard for the pre-channel state: policy locked, GPU authorized,
+ * root/foundation intact, and no installed-key/crypto-ready indication. */
+int cxltee_runtime_waiting_for_rm(const cxltee_runtime_admission_io_t *io);
+/* After K1 is installed, remain POLICY_LOCKED with no ordinary H2D/D2H,
+ * GPU-key or crypto-ready indication. Native K2 has its own protected slot. */
+int cxltee_runtime_waiting_for_native_rm(
+    const cxltee_runtime_admission_io_t *io);
 int cxltee_runtime_activate_data_plane(
     const cxltee_runtime_admission_io_t *io, uint32_t generation,
     uint8_t direction, uint16_t stream_id, uint64_t initial_sequence);

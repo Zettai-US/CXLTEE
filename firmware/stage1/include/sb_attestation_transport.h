@@ -30,6 +30,7 @@ typedef uint64_t (*sb_attestation_read64_fn)(void *ctx, uint32_t offset);
 typedef void (*sb_attestation_write64_fn)(void *ctx, uint32_t offset,
                                           uint64_t value);
 typedef void (*sb_attestation_relax_fn)(void *ctx);
+typedef int (*sb_attestation_cancel_fn)(void *ctx);
 
 typedef struct {
     sb_attestation_read64_fn read64;
@@ -37,6 +38,8 @@ typedef struct {
     sb_attestation_relax_fn relax;
     void *ctx;
     uint32_t max_polls;
+    sb_attestation_cancel_fn cancel;
+    void *cancel_ctx;
 } sb_attestation_transport_t;
 
 typedef enum {
@@ -45,13 +48,18 @@ typedef enum {
     SB_ATTEST_BUSY = -2,
     SB_ATTEST_TIMEOUT = -3,
     SB_ATTEST_HW_ERROR = -4,
-    SB_ATTEST_RESPONSE_SIZE = -5
+    SB_ATTEST_RESPONSE_SIZE = -5,
+    SB_ATTEST_CANCELLED = -6
 } sb_attestation_result_t;
 
 /* Configure direct volatile-MMIO access for the Rocket deployment. */
 void sb_attestation_transport_init_mmio(sb_attestation_transport_t *transport,
                                         uintptr_t base,
                                         uint32_t max_polls);
+void sb_attestation_transport_set_cancel(
+    sb_attestation_transport_t *transport,
+    sb_attestation_cancel_fn cancel,
+    void *cancel_ctx);
 
 /*
  * Publish one opaque request and wait for one opaque response. The courier is

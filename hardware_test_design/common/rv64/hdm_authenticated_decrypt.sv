@@ -257,7 +257,11 @@ module hdm_authenticated_decrypt #(
     always_comb begin
         cipher_ram_wr_en = 1'b0;
         cipher_ram_wr_addr = '0;
-        cipher_ram_wr_data = '0;
+        // wr_en already qualifies storage. Select data using only the local
+        // collection state, so parser/lifecycle ready logic does not also
+        // gate every data bit. All consume/scrub writes still select zero.
+        cipher_ram_wr_data = state == ST_COLLECT ?
+            {parser_cipher_data, ciphertext_assemble} : '0;
         cipher_ram_rd_en = 1'b0;
         cipher_ram_rd_addr = '0;
 
@@ -272,10 +276,6 @@ module hdm_authenticated_decrypt #(
                 cipher_word_in_chunk == 3'd7) begin
                 cipher_ram_wr_en = 1'b1;
                 cipher_ram_wr_addr = CHUNK_W'(occupied_chunk_count);
-                cipher_ram_wr_data = {
-                    parser_cipher_data,
-                    ciphertext_assemble
-                };
             end else if (state == ST_LATCH_CIPHER) begin
                 // Once the registered read data is captured locally, erase
                 // its backing chunk. Read and write are never requested on

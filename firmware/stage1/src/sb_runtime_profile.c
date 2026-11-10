@@ -1,4 +1,5 @@
 #include "sb_runtime_profile.h"
+#include "sb_embedded_media.h"
 
 #include "bearssl.h"
 
@@ -28,7 +29,13 @@ int sb_runtime_profile_validate(const sb_runtime_profile_t *profile)
     if (profile == NULL || profile->manifest.slot_size < SB_MANIFEST_SIZE ||
         profile->manifest.slot_size > UINT32_MAX - profile->flash_slot_base ||
         (profile->flash_slot_base & 3u) != 0u ||
-        profile->flash_chip_select > 7u ||
+        profile->flash_chip_select > 3u ||
+        (profile->media_kind != SB_RUNTIME_MEDIA_SDM_QSPI &&
+         profile->media_kind != SB_RUNTIME_MEDIA_EMBEDDED_ROM) ||
+        (profile->media_kind == SB_RUNTIME_MEDIA_EMBEDDED_ROM &&
+         (profile->flash_slot_base != SB_EMBEDDED_SLOT_BASE ||
+          profile->manifest.slot_size != SB_EMBEDDED_SLOT_SIZE ||
+          profile->flash_chip_select != 0u)) ||
         profile->signing_key_count == 0u ||
         profile->signing_key_count > SB_RUNTIME_PROFILE_KEY_COUNT ||
         profile->iopmp_entry_count == 0u ||
@@ -42,6 +49,13 @@ int sb_runtime_profile_validate(const sb_runtime_profile_t *profile)
         profile->pmp.safe_mmio.base != SB_SAFE_MMIO_BASE ||
         profile->pmp.safe_mmio.size != SB_SAFE_MMIO_SIZE ||
         sb_pmp_build_plan(&profile->pmp, &plan) != SB_PMP_OK)
+        return 0;
+
+    /* Runtime S-mode must not receive the private boot source as shared RAM. */
+    if (profile->pmp.shared_ciphertext.base < SB_EMBEDDED_SLOT_BASE + SB_EMBEDDED_SLOT_SIZE &&
+        profile->pmp.shared_ciphertext.size > SB_EMBEDDED_SLOT_BASE -
+            (profile->pmp.shared_ciphertext.base < SB_EMBEDDED_SLOT_BASE ?
+             profile->pmp.shared_ciphertext.base : SB_EMBEDDED_SLOT_BASE))
         return 0;
 
     for (uint8_t index = 0u; index < profile->signing_key_count; ++index) {

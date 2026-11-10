@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import argparse
+import importlib.util
 import os
 import pathlib
 import re
@@ -21,6 +23,7 @@ VERILATOR = shutil.which("verilator") or \
 DECRYPT_STORAGE_SOURCES = ["cxltee_secure_sync_ram.sv"]
 
 TESTS = {
+    "tb_cxltee_pf1_response_router": ["cxltee_pf1_response_router.sv"],
     "tb_cxltee_training_ready_bridge": [
         "cxltee_training_ready_bridge.sv",
     ],
@@ -49,7 +52,15 @@ TESTS = {
     "tb_cxltee_sdm_root_gate": ["cxltee_sdm_root_gate.sv"],
     "tb_cxltee_stage1_evidence": ["cxltee_stage1_evidence.sv"],
     "tb_cxltee_stage1_mmio": ["cxltee_stage1_mmio.sv"],
+    "tb_cxltee_key_vault": ["cxltee_key_vault.sv"],
+    "tb_cxltee_ingress_key_vault": ["cxltee_ingress_key_vault.sv"],
+    "tb_cxltee_cc_fabric_kdf": [
+        "cxltee_sha256_compress.sv", "cxltee_hmac_sha256_label.sv",
+        "cxltee_cc_fabric_kdf.sv",
+    ],
+    "tb_key_install_mailbox": ["key_install_mailbox.sv"],
     "tb_cxltee_iopmp": ["cxltee_iopmp.sv"],
+    "tb_cxltee_iopmp_ce": ["cxltee_iopmp.sv"],
     "tb_cxltee_attestation_mailbox": ["cxltee_attestation_mailbox.sv"],
     "tb_cxltee_attestation_fw_mmio": ["cxltee_attestation_fw_mmio.sv"],
     "tb_rv64_stage1_tcm": ["rv64_m20k_ram.sv", "rv64_stage1_tcm.sv"],
@@ -102,6 +113,34 @@ TESTS = {
         "hdm_record_encrypt.sv", "hdm_secure_record_translator.sv",
         "cxltee_hdm_record_axi_writer.sv",
     ],
+    "tb_cxltee_pf1_secure_teardown_boundary": [
+        "cxltee_pf1_secure_teardown_boundary.sv",
+    ],
+    "tb_cxl_gpu_pull_window": ["cxl_gpu_pull_window.sv"],
+    "tb_avmm_cdc_bridge": ["avmm_cdc_bridge.sv"],
+    "tb_secure_session_cdc": ["secure_session_cdc.sv"],
+    "tb_cxltee_teardown_status_cdc": [
+        "cxltee_teardown_status_cdc.sv",
+    ],
+    "tb_cxltee_rocket_security_island": [
+        "cxltee_rocket_security_island.sv",
+    ],
+    "tb_cxltee_pf1_secure_teardown_integration": [
+        "reset_sync.sv", "rv64_m20k_ram.sv", "rv64_stage1_tcm.sv",
+        "rv64_secure_local_ram.sv", "cxltee_rocket_security_island.sv",
+        "avmm_cdc_bridge.sv", "secure_session_cdc.sv",
+        "cxltee_teardown_status_cdc.sv",
+        "key_install_mailbox.sv", "cxl_gpu_pull_window.sv",
+        "cxltee_attestation_fw_mmio.sv", "cxltee_attestation_mailbox.sv",
+        "cxltee_stage1_mmio.sv", "cxltee_stage1_evidence.sv",
+        "secure_boot_policy.sv", "secure_boot_mmio.sv",
+        "secure_boot_control.sv", "cxltee_sdm_root_gate.sv",
+        "cxltee_iopmp.sv", "cxltee_key_vault.sv",
+        "cxltee_ingress_key_vault.sv", "cxltee_sha256_compress.sv",
+        "cxltee_hmac_sha256_label.sv", "cxltee_cc_fabric_kdf.sv",
+        "cxltee_security_boundary.sv", "cxltee_trust_control.sv",
+        "cxltee_pf1_secure_teardown_boundary.sv",
+    ],
 }
 
 
@@ -120,8 +159,40 @@ def _simple_pin_map(instance: str, body: str) -> dict[str, str]:
     return pin_map
 
 
+def select_native_board_profile(top: str, native: bool | str) -> str:
+    """Resolve native ownership with the same nested selector audit as wiring."""
+    spec = importlib.util.spec_from_file_location(
+        "native_board_wiring", ROOT / "scripts/check_native_board_wiring.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.select(top, native)
+
+
 def audit_top_reset_structure(top: str) -> None:
-    """Pin reset owners to their exact clock, source, output, and consumer."""
+    """Check each mutually exclusive native/legacy reset topology strictly."""
+    for native in (False, True, "mmio"):
+        _audit_top_reset_profile(select_native_board_profile(top, native), native)
+
+
+def audit_top_bulk_gate_fanout(top: str) -> None:
+    for native in (False, True, "mmio"):
+        profile = select_native_board_profile(top, native)
+        for index in range(4):
+            token = f"pf0_bulk_open_cxl[{index}]"
+            # Each IOPMP has one dedicated closure lane; native admission
+            # uses its equivalent lane from the timing-closed boundary.
+            expected = 1
+            if profile.count(token) != expected:
+                raise RuntimeError(f"Task7 PF0 bulk gate {index} unexpected active-profile fanout")
+        if native and not re.search(
+                r"assign native_board_admit = secure_bulk_enable_cxl &&\s*"
+                r"secure_session_valid_cxl && !secure_zeroize_cxl &&\s*"
+                r"native_admission_open_cxl && !iopmp_mirror_overflow_cxl;", profile):
+            raise RuntimeError("native endpoint bulk admission is not closed by policy/lifecycle")
+
+
+def _audit_top_reset_profile(top: str, native: bool) -> None:
+    """Pin reset owners to exact clock, source, output and active consumers."""
     reset_owners = {
         "u_rst_sync_secure_writer": "secure_writer_rst_n_sync",
     }
@@ -139,19 +210,26 @@ def audit_top_reset_structure(top: str) -> None:
             raise RuntimeError(
                 f"top: {instance} pins {pins} do not match {expected}"
             )
-        # Declaration, synchronizer output, and both secure HDM writers are
-        # the only legal consumers.  The CXL configuration/link plane never
-        # uses this reset or the key-admission state.
-        if len(re.findall(rf"\b{re.escape(output)}\b", top)) != 4:
-            raise RuntimeError(f"top: {output} must have exactly two consumers")
+        # Default: declaration + sync output + two legacy writers. Native:
+        # use the striped endpoint + MC arbiter and one shared ACK register (edge+if).
+        # Link/config reset owners are never allowed to consume this reset.
+        expected_uses = 6 if native else 4
+        if len(re.findall(rf"\b{re.escape(output)}\b", top)) != expected_uses:
+            raise RuntimeError(f"top: {output} unexpected active-profile fanout")
 
-    for instance in ("u_hdm0_secure_writer", "u_hdm1_secure_writer"):
+    writers = [("u_hdm0_native_endpoint", "hdm_rst_n"), ("u_native_two_channel_mc", "rst_n")] if native else [
+        ("u_hdm0_secure_writer", "rst_n"), ("u_hdm1_secure_writer", "rst_n")]
+    for instance, reset_pin in writers:
         writer = _instance_body(top, instance)
-        if _simple_pin_map(instance, writer).get("rst_n") != \
+        if _simple_pin_map(instance, writer).get(reset_pin) != \
                 "secure_writer_rst_n_sync":
             raise RuntimeError(
                 f"top: {instance} reset consumer is not isolated"
             )
+    if native and not re.search(
+            r"always_ff @\(posedge ip2hdm_clk or negedge secure_writer_rst_n_sync\) begin\s*"
+            r"if \(!secure_writer_rst_n_sync\)", top):
+        raise RuntimeError("top: native teardown acknowledgment reset is not isolated")
     if "u_hdm1_error_responder" in top or "u_rst_sync_hdm1_error" in top:
         raise RuntimeError("top: HDM1 must use the key/policy admission path")
     if re.search(r"(?m)^\s*module\s+hdm_axi_error_responder\b", top):
@@ -180,13 +258,13 @@ def mutation_test_reset_audit(top: str) -> None:
             "        .clk                    (ip2hdm_clk),\n"
             "        .rst_n                  (secure_writer_rst_n_sync),\n"
             "        .keys_valid             (secure_session_valid_cxl &&\n"
-            "                                 !secure_zeroize_cxl),\n"
+            "                                 !secure_zeroize_cxl && !cxl_local_close),\n"
             "        .k1_key",
             ") u_hdm1_secure_writer (\n"
             "        .clk                    (ip2hdm_clk),\n"
             "        .rst_n                  (sys_rst_n_sync),\n"
             "        .keys_valid             (secure_session_valid_cxl &&\n"
-            "                                 !secure_zeroize_cxl),\n"
+            "                                 !secure_zeroize_cxl && !cxl_local_close),\n"
             "        .k1_key",
         ),
         "HDM0 writer reset": (
@@ -194,13 +272,13 @@ def mutation_test_reset_audit(top: str) -> None:
             "        .clk                    (ip2hdm_clk),\n"
             "        .rst_n                  (secure_writer_rst_n_sync),\n"
             "        .keys_valid             (secure_session_valid_cxl &&\n"
-            "                                 !secure_zeroize_cxl),\n"
+            "                                 !secure_zeroize_cxl && !cxl_local_close),\n"
             "        .k1_key",
             ") u_hdm0_secure_writer (\n"
             "        .clk                    (ip2hdm_clk),\n"
             "        .rst_n                  (sys_rst_n_sync),\n"
             "        .keys_valid             (secure_session_valid_cxl &&\n"
-            "                                 !secure_zeroize_cxl),\n"
+            "                                 !secure_zeroize_cxl && !cxl_local_close),\n"
             "        .k1_key",
         ),
     }
@@ -478,32 +556,385 @@ def audit_lifecycle_key_valid_structure() -> None:
             )
 
 
+def audit_legacy_top_key_owners_removed() -> None:
+    common_forbidden = (
+        "mmio_key_reg", "mmio_salt_reg", "tee_root_key", "tee_salt",
+        "tee_key_valid", "hkdf_sha256", "u_hkdf", "hkdf_okm",
+        "key_state_t",
+    )
+    for top_name in ("rv64_cxl_top.sv", "rv64_cxl_fpga_top.sv"):
+        source = (RV64 / top_name).read_text()
+        forbidden = common_forbidden + (("key_sync", "u_key_sync")
+                                         if top_name.endswith("fpga_top.sv")
+                                         else ())
+        retained = [name for name in forbidden if name in source]
+        if retained:
+            raise RuntimeError(
+                f"{top_name}: legacy secret owner(s) remain: " +
+                ", ".join(retained)
+            )
+
+
+def audit_teardown_bundle_source_text(source: str) -> None:
+    errors = []
+    trusted_lease_sources = (
+        "lease_session_id_sys <= accepted_session_id_sys;",
+        "lease_session_epoch_sys <= accepted_session_epoch_sys;",
+    )
+    for required in trusted_lease_sources:
+        if required not in source:
+            errors.append("lease identity is not retained state")
+    for forbidden in (
+        "lease_session_id_sys <= secure_session_id;",
+        "lease_session_epoch_sys <= secure_session_epoch;",
+    ):
+        if forbidden in source:
+            errors.append("mutable staging redirects lease")
+
+    retained_proof = (
+        "trusted_authorized_session_id_sys ==\n"
+        "                        accepted_session_id_sys;",
+        "lease_policy_run_sys <= trusted_policy_run_sys &&",
+        "lease_root_evidence_live_sys <=\n"
+        "                    trusted_root_evidence_live_sys;",
+    )
+    for required in retained_proof:
+        if required not in source:
+            errors.append("lease proof is not current trusted retained state")
+
+    close_marker = "if (sys_local_close) begin"
+    if source.count(close_marker) != 1:
+        errors.append("sys close block is ambiguous")
+    else:
+        close_body = source.split(close_marker, 1)[1].split("end", 1)[0]
+        if "candidate_hold_valid_sys <= 1'b0;" in close_body or \
+                "lease_hold_valid_sys <= 1'b0;" in close_body:
+            errors.append("sys close silently drops held bundle")
+
+    if "assign sys_done =" not in source:
+        errors.append("sys_done aggregate missing")
+    else:
+        aggregate = source.split("assign sys_done =", 1)[1].split(";", 1)[0]
+        for required in (
+            "runtime_reload_lock_rearmed_sys",
+            "candidate_source_clean",
+            "candidate_source_clean_epoch",
+            "lease_source_clean",
+            "lease_source_clean_epoch",
+        ):
+            if required not in aggregate:
+                errors.append(f"sys_done omits {required}")
+    if errors:
+        raise RuntimeError(
+            "cxltee_pf1_secure_teardown_boundary.sv: " + "; ".join(errors)
+        )
+
+
+def audit_teardown_bundle_sources() -> None:
+    source = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    audit_teardown_bundle_source_text(source)
+
+    mutations = {
+        "mutable staging lease": (
+            "lease_session_id_sys <= accepted_session_id_sys;",
+            "lease_session_id_sys <= candidate_session_id_in_sys;",
+        ),
+        "sys close drops candidate": (
+            "if (sys_local_close) begin\n"
+            "                accepted_session_valid_sys <= 1'b0;",
+            "if (sys_local_close) begin\n"
+            "                candidate_hold_valid_sys <= 1'b0;\n"
+            "                accepted_session_valid_sys <= 1'b0;",
+        ),
+        "missing runtime relock": (
+            "        runtime_reload_lock_rearmed_sys;",
+            "        1'b1;",
+        ),
+    }
+    for name, (before, after) in mutations.items():
+        if source.count(before) != 1:
+            raise RuntimeError(f"teardown audit mutation is not unique: {name}")
+        mutant = source.replace(before, after, 1)
+        try:
+            audit_teardown_bundle_source_text(mutant)
+        except RuntimeError:
+            continue
+        raise RuntimeError(f"teardown audit accepted mutation: {name}")
+
+
+def audit_task7_source_clean_lifecycle() -> None:
+    source = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    required = (
+        "module cxltee_pf1_teardown_integration",
+        "candidate_source_clean",
+        "candidate_source_clean_epoch",
+        "lease_source_clean",
+        "lease_source_clean_epoch",
+        "candidate_k1_key_sys <= '0;",
+        "candidate_k2_key_sys <= '0;",
+        "secure_session_cdc_src_accepted",
+        "sys_local_close && candidate_boundary_accepted_sys &&\n"
+        "                !candidate_cdc_inflight_sys &&",
+        "(candidate_cdc_inflight_sys ||\n"
+        "                 (secure_session_cdc_src_accepted &&",
+        "session_src_flush_done_sys &&\n"
+        "                (session_src_flush_ack_epoch_sys == teardown_epoch_sys)",
+    )
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise RuntimeError(
+            "Task7 source-clean lifecycle missing: " + ", ".join(missing)
+        )
+
+
+def audit_task7_pf1_snapshot_validity() -> None:
+    source = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    required = (
+        "pf1_status_known",
+        "pf1_status_age <= '0;",
+        "assign pf1_status_known = pf1_reset_n && (&pf1_status_age) &&",
+        "({teardown_active_pf1,teardown_epoch_pf1} == pf1_status_h1) &&",
+        "(pf1_status_h1 == pf1_status_h2) && (pf1_status_h2 == pf1_status_h3)",
+        "assign pf1_local_close = !pf1_status_known ||",
+    )
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise RuntimeError(
+            "Task7 PF1 reset validity fail-closed missing: " +
+            ", ".join(missing)
+        )
+
+
+def audit_task7_runtime_relock_ordering() -> None:
+    source = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    required = (
+        "sys_completion_captured",
+        "quarantine_entry_captured",
+        "runtime_reload_authorized_sys",
+        "runtime_reload_cycle_started",
+        "restart_release_request_raw_sys &&",
+        "runtime_reload_lock_rearmed_sys",
+    )
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise RuntimeError(
+            "Task7 runtime relock serialization missing: " +
+            ", ".join(missing)
+        )
+
+
+def audit_task7_reusable_real_integration() -> None:
+    production = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    top = (RV64 / "rv64_cxl_fpga_top.sv").read_text()
+    bench = (RV64 / "tb" /
+             "tb_cxltee_pf1_secure_teardown_integration.sv").read_text()
+    if production.count("module cxltee_pf1_teardown_integration") != 1:
+        raise RuntimeError("Task7 reusable production integration missing")
+    for name, source in (("real top", top), ("integration bench", bench)):
+        if source.count("cxltee_pf1_teardown_integration") != 1:
+            raise RuntimeError(
+                f"Task7 {name} does not instantiate reusable integration"
+            )
+    for stale in ("candidate_hold_valid_sys", "lease_hold_valid_sys"):
+        if stale in top:
+            raise RuntimeError(
+                f"Task7 real top retains stale source owner: {stale}"
+            )
+    required_top = (
+        ".secure_session_source_idle_sys(secure_session_source_idle_sys)",
+        "assign secure_session_transport_ready = "
+        "secure_session_source_idle_sys &&",
+    )
+    missing_top = [item for item in required_top if item not in top]
+    if missing_top:
+        raise RuntimeError(
+            "Task7 real-top source-idle wiring missing: " +
+            ", ".join(missing_top)
+        )
+    required_bench = (
+        ".secure_session_source_idle_sys(secure_session_source_idle)",
+        "test_teardown_after_boundary_accept_before_cdc_launch",
+        "test_teardown_after_cdc_launch_before_ack",
+        "sticky protocol fault allowed future source activity",
+    )
+    missing_bench = [item for item in required_bench if item not in bench]
+    if missing_bench:
+        raise RuntimeError(
+            "Task7 directed integration coverage missing: " +
+            ", ".join(missing_bench)
+        )
+
+
+def audit_task7_reject_dominance() -> None:
+    source = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    required = (
+        "candidate_protocol_fault",
+        "candidate_decision_reject_dominates",
+        "candidate_request_sys && !candidate_protocol_fault &&",
+        "lease_request_sys && !candidate_protocol_fault &&",
+        "teardown_active_sys ||\n                            candidate_protocol_fault ||",
+        "!candidate_protocol_fault && !sys_local_close;",
+    )
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise RuntimeError(
+            "Task7 simultaneous decision reject dominance missing: " +
+            ", ".join(missing)
+        )
+
+
+def audit_task7_authoritative_fault_and_bulk_gates() -> None:
+    production = (RV64 / "cxltee_pf1_secure_teardown_boundary.sv").read_text()
+    top = (RV64 / "rv64_cxl_fpga_top.sv").read_text()
+    bench = (RV64 / "tb" /
+             "tb_cxltee_pf1_secure_teardown_integration.sv").read_text()
+
+    required_production = (
+        "input  logic         source_protocol_fault,",
+        "localparam logic [5:0] CAUSE_PROTOCOL = 6'b100000;",
+        "logic protocol_fault_latched;",
+        "if (source_protocol_fault)\n"
+        "                protocol_fault_latched <= 1'b1;",
+        "teardown_active = teardown_locked || protocol_fault;",
+        "teardown_cause <= teardown_cause | CAUSE_PROTOCOL;",
+        ".source_protocol_fault(source_protocol_fault_cxl)",
+        "assign pf0_bulk_open_cxl[close_lane] =",
+        "!(teardown_active_local_cxl[close_lane] || (teardown_epoch_cxl != cxl_ack_epoch) ||",
+        "teardown_event_local_cxl[close_lane]);",
+        "assign native_admission_open_cxl =",
+        "!(teardown_active_local_cxl[4] || (teardown_epoch_cxl != cxl_ack_epoch) ||",
+        "teardown_event_local_cxl[4]);",
+        "logic session_reset_ack_cxl;",
+        "session_reset_ack_cxl <= 1'b1;",
+        "assign session_reset_transport_ready_pf1=pf1_reset_n&&(session_reset_ack_ready_held_pf1||session_reset_ack_low_qualified_pf1);",
+        "session_reset_ack_age_pf1<=0;session_reset_accepted_pf1<=0;",
+        "wire session_reset_ack_low_qualified_pf1=(&session_reset_ack_age_pf1)&&!session_reset_ack_sync_pf1&&!session_reset_ack_h1_pf1&&!session_reset_ack_h2_pf1&&!session_reset_ack_h3_pf1;",
+        "session_reset_ack_ready_held_pf1<=session_reset_transport_ready_pf1&&!session_reset_ack_sync_pf1;",
+        "session_reset_accepted_pf1<=session_reset_transport_ready_pf1&&session_reset_ack_sync_pf1&&session_reset_request_pf1;",
+    )
+    missing = [item for item in required_production
+               if item not in production]
+    if missing:
+        raise RuntimeError(
+            "Task7 authoritative protocol-fault path missing: " +
+            ", ".join(missing)
+        )
+    for forbidden in (
+        "session_reset_accept_toggle_cxl",
+        "session_reset_accept_seen_pf1",
+    ):
+        if forbidden in production:
+            raise RuntimeError(
+                "Task7 SESSION_RESET acknowledgement still uses an "
+                f"independently reset toggle half: {forbidden}"
+            )
+
+    if (".src_fault(pre_reset_fault_cxl || post_reset_fault_cxl ||\n"
+            "                   protocol_fault_cxl)" not in top):
+        raise RuntimeError(
+            "Task7 PF1 status omits authoritative protocol fault"
+        )
+    for required in (
+        ".session_reset_transport_ready_pf1(\n"
+        "            session_reset_transport_ready_pf1)",
+        ".reset_write(pf1_session_reset_write)",
+        ".reset_ready(session_reset_transport_ready_pf1)",
+        ".avmm_write          (pf1_backend_write[1])",
+    ):
+        if required not in top:
+            raise RuntimeError(
+                "Task7 reset-transport recovery gate is not wired to PF1"
+            )
+    router = (RV64 / "cxltee_pf1_response_router.sv").read_text()
+    for required in (
+        "(reset_write && !reset_ready)",
+        "(!reset_write || reset_ready)",
+        "issue = rst_n && !pending && !host_valid;",
+        "pending_route <= route;",
+        "backend_valid[pending_route]",
+    ):
+        if required not in router:
+            raise RuntimeError("PF1 request ownership/reset gate missing: " + required)
+    audit_top_bulk_gate_fanout(top)
+
+    required_bench = (
+        "session_reset_accept_count",
+        "pulse_session_reset_expect_accept",
+        "test_epoch_mismatch_only_closes_each_domain",
+        "pf0_bulk_open_cxl != 4'b1111",
+        "pf0_bulk_open_cxl != 4'b0000",
+        "protocol_fault_cxl && teardown_cause[5] && cxl_close",
+        "status_fault && status_cause[5]",
+        "test_pf1_reset_does_not_forge_reset_ack",
+        "PF1-only reset forged a SESSION_RESET acknowledgement",
+        "SESSION_RESET was lost after PF1 ack-channel recovery",
+    )
+    missing = [item for item in required_bench if item not in bench]
+    if missing:
+        raise RuntimeError(
+            "Task7 reset/mismatch/fault directed coverage missing: " +
+            ", ".join(missing)
+        )
+
+
 def main() -> int:
-    if len(TESTS) != 24:
-        raise RuntimeError(f"expected 24 RTL groups, found {len(TESTS)}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", action="append", default=[])
+    parser.add_argument("--assertions", action="store_true",
+                        help="enable executable RTL assertions in Verilator")
+    parser.add_argument("--keep-going", action="store_true",
+                        help="collect remaining group results after a failure; exit remains nonzero")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="bounded parallel C++ compile jobs per RTL group")
+    args = parser.parse_args()
+    if not 1 <= args.jobs <= 8:
+        parser.error("--jobs must be between 1 and 8")
+    unknown = sorted(set(args.test) - set(TESTS))
+    if unknown:
+        parser.error("unknown RTL test group(s): " + ", ".join(unknown))
+    selected = args.test if args.test else list(TESTS)
     audit_reset_structure()
     audit_aes_key_schedule_structure()
     audit_zeroize_fanout_structure()
     audit_lifecycle_key_valid_structure()
+    audit_legacy_top_key_owners_removed()
+    audit_teardown_bundle_sources()
+    audit_task7_source_clean_lifecycle()
+    audit_task7_pf1_snapshot_validity()
+    audit_task7_runtime_relock_ordering()
+    audit_task7_reusable_real_integration()
+    audit_task7_reject_dominance()
+    audit_task7_authoritative_fault_and_bulk_gates()
     if not pathlib.Path(VERILATOR).is_file():
         print(f"ERROR: Verilator not found: {VERILATOR}")
         return 2
     environment = os.environ.copy()
     environment["CCACHE_DISABLE"] = "1"
+    failures = []
     with tempfile.TemporaryDirectory(prefix="cxltee-rtl-") as temporary:
-        for top, modules in TESTS.items():
+        for top in selected:
+            modules = TESTS[top]
             build = pathlib.Path(temporary) / top
             command = [
                 VERILATOR, "--binary", "--timing", "-Wall", "-Wno-fatal",
+                *(["--assert"] if args.assertions else []),
+                "-j", str(args.jobs),
                 "--top-module", top, "--Mdir", str(build),
                 *(str(RV64 / module) for module in modules),
                 str(RV64 / "tb" / f"{top}.sv"),
             ]
             print(f"RTL_TEST={top} BUILD")
-            subprocess.run(command, check=True, cwd=ROOT, env=environment)
-            print(f"RTL_TEST={top} RUN")
-            subprocess.run([str(build / f"V{top}")], check=True,
-                           cwd=ROOT, env=environment)
+            try:
+                subprocess.run(command, check=True, cwd=ROOT, env=environment)
+                print(f"RTL_TEST={top} RUN")
+                subprocess.run([str(build / f"V{top}")], check=True,
+                               cwd=ROOT, env=environment)
+            except subprocess.CalledProcessError as error:
+                if not args.keep_going:
+                    raise
+                failures.append(top)
+                print(f"RTL_TEST={top} FAIL exit={error.returncode}", flush=True)
+                continue
             print(f"RTL_TEST={top} PASS")
         trust_sources = [
             "secure_boot_policy.sv", "secure_boot_mmio.sv",
@@ -523,7 +954,9 @@ def main() -> int:
             *(str(RV64 / module) for module in trust_sources),
         ], check=True, cwd=ROOT, env=environment)
         print("RTL_LINT=cxltee_trust_control PASS")
-    return 0
+    if failures:
+        print("RTL_FAILED_GROUPS=" + ",".join(failures), flush=True)
+    return int(bool(failures))
 
 
 if __name__ == "__main__":

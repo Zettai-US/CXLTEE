@@ -42,6 +42,23 @@ typedef cc_status_t (*cc_plat_send_recv_fn)(void *ctx,
                                             const uint8_t *req, size_t req_len,
                                             uint8_t *resp, size_t *resp_len);
 
+/* Explicit SPDM message class, matching NVIDIA's descriptor values. A secured
+ * SPDM command (e.g. FINISH or GET_MEASUREMENTS) is distinct from application
+ * traffic even though both carry secured records. Never infer this from bytes.
+ * The callback must honor the input response capacity; validating its returned
+ * length cannot undo an out-of-bounds callback write. The response type is
+ * mandatory on success. Select this callback on a RESET
+ * session with cc_session_set_spdm_transport(); it does not replace generic
+ * platform.send_recv users such as the separate RPC component. */
+typedef enum {
+    CC_SPDM_TRANSPORT_NORMAL=0,
+    CC_SPDM_TRANSPORT_SECURED=1,
+    CC_SPDM_TRANSPORT_APPLICATION=2
+} cc_spdm_transport_type_t;
+typedef cc_status_t (*cc_plat_spdm_send_recv_fn)(void *ctx,
+    cc_spdm_transport_type_t request_type,const uint8_t *req,size_t req_len,
+    uint8_t *resp,size_t *resp_len,cc_spdm_transport_type_t *response_type);
+
 /* ---- 2. entropy --------------------------------------------------------
  * Must be cryptographically strong: it seeds the ephemeral ECDHE key and the
  * attestation nonce. The Agilex 7 Mailbox Client does not establish a random
@@ -58,16 +75,17 @@ typedef cc_status_t (*cc_plat_random_fn)(void *ctx, uint8_t *out, size_t len);
  * rate even if we wanted it to, and wanting it to would be the wrong design —
  * bulk crypto belongs in fabric (~35 GB/s AES-GCM), firmware only orchestrates.
  *
- * So firmware derives a data-path key and installs it into a numbered fabric
- * slot; the fabric uses it and never hands it back. A compromised Rocket can
- * then misuse a key through commands but cannot exfiltrate it (Inv-B).
+ * Firmware derives a data-path key and installs it into a numbered fabric
+ * slot; the fabric does not expose readback. Firmware C custody means the key
+ * and channel seed can exist in private Rocket memory, which is part of the TCB.
  *
  * There is deliberately NO fallback in which firmware keeps the key and does
  * the crypto itself: that path would be both unusably slow and a strictly
  * weaker security posture, so it is not offered.
  *
  * `slot` is a fabric key-slot index; `key` is CC_AEAD_KEY_LEN bytes. The caller
- * wipes its copy immediately after installing.
+ * wipes transient installation copies; the managed session retains required
+ * private per-channel copies until retirement or teardown.
  */
 typedef cc_status_t (*cc_plat_key_install_fn)(void *ctx, unsigned slot,
                                               const uint8_t *key, size_t key_len);
@@ -89,76 +107,19 @@ typedef cc_status_t (*cc_plat_sign_fn)(void *ctx,
                                        const uint8_t *tbs, size_t tbs_len,
                                        uint8_t *sig, size_t *sig_len);
 
-/* ---- 5. fabric-side key derivation — REQUIRED -------------------------
+/* ---- 5. legacy fabric-side key derivation -----------------------------
+ * These hooks serve the explicit legacy fabric-custody API. The production
+ * firmware-C path selected by cc_session_init_firmware does not call them;
+ * its final GPU keys and ordered CE seed are owned by private RISC-V C state.
+ * The caller installs selected keys into hardware for bulk cryptography.
  *
- * key_install closes the exfiltration path for a key that has already been
- * derived. It does nothing about the thing that *generates* them, and that is
- * the larger exposure. The NVIDIA CC schedule is a forward ratchet whose seed
- * currently lives in firmware for the whole session:
+ * Legacy cc_session_init requires both callbacks (except its explicit bring-up
+ * macro); firmware initialization permits both or neither, rejecting a partial
+ * pair. Custody is selected explicitly, never inferred from a missing callback.
  *
- *     seed_0     = HKDF-Expand(exportMasterKey, "ce_channel")
- *     h2d_n      = HKDF-Expand(seed_n, "update_key1")
- *     d2h_n      = HKDF-Expand(seed_n, "update_key2")
- *     seed_{n+1} = HKDF-Expand(seed_n, "update_keyseeed")
- *
- * The ratchet protects PAST keys. It does nothing for FUTURE ones: a compromised
- * Rocket that reads seed_n derives every subsequent H2D/D2H key for the session.
- * So `cc_keyseed_t` in firmware memory — not the momentary key copy inside
- * cc_session_cc_keys() — is the real thing an attacker wants.
- *
- * If the fabric can run HKDF-SHA256 itself, this pair removes the RESIDENT seed.
- * Firmware hands over the export master secret ONCE, into a register it can
- * never read back, and thereafter only issues "advance and derive" commands, so
- * no data-path key material sits in firmware memory at any instant.
- *
- * WHAT THIS DOES *NOT* BUY — stated precisely, because an earlier version of
- * this comment overclaimed it as "firmware cannot obtain a key":
- *
- *   Firmware must hold the SPDM handshake secrets (`cc_spdm_secrets_t`) to speak
- *   the protocol at all. From those it can recompute the export master secret,
- *   hence seed_0 = HKDF(emk,"ce_channel"), hence EVERY h2d/d2h key. So an
- *   attacker with CODE EXECUTION on the Rocket can still derive them.
- *
- * What it does buy is real but narrower: no data-path key or seed is RESIDENT in
- * firmware memory, so a passive memory-disclosure bug — the far more common
- * class than full RCE — no longer yields keys, and the seed stops sitting in RAM
- * for the whole session. Defence in depth, not a new impossibility.
- *
- * Reaching a true "cannot obtain" would require the SPDM handshake secrets
- * themselves to live in fabric, i.e. fabric running the handshake key schedule
- * too. That is a larger change and is not done.
- *
- * There is exactly one ratchet per session, so the seed needs no slot index —
- * it lives in a dedicated fabric register, distinct from the numbered key slots
- * that key_install writes.
- *
- * WHY REQUIRED, not optional. This pair follows key_install's rule for the same
- * reason: the alternative is strictly weaker, so it is not offered. An earlier
- * version of this header made it optional, which meant a platform table that
- * simply *forgot* these two pointers silently got the weak software ratchet —
- * obtaining the weaker posture by omission, with nobody having to do anything.
- * That was inconsistent with the very check below, which already rejects a
- * HALF-pair on the grounds that it "would silently fall back while looking
- * hardened". A table with neither pointer did exactly that, and was accepted.
- *
- * The two arguments for keeping it optional do not survive contact:
- *   - "the tests need a software path" — they do not; test/plat_loopback.c
- *     models the fabric side, so every KAT can run fully hardened;
- *   - "some platform might lack fabric HKDF" — HKDF-SHA256 is HMAC-SHA256, run
- *     ONCE PER SESSION. Any fabric that can do the line-rate AES-256-GCM this
- *     design already requires (~35 GB/s) can do this.
- *
- * Provide BOTH. cc_platform_check rejects a table missing either one.
- *
- * BRING-UP ESCAPE HATCH: define CC_ALLOW_SOFTWARE_RATCHET at build time to
- * re-enable the in-firmware ratchet while the fabric HKDF RTL is still being
- * built. It is deliberately a compile-time opt-in and not a runtime flag, so
- * that a production image does not even CONTAIN the code that can derive a key.
- * It must be off at acceptance — see HW-HANDOFF.md §5.3.
- *
- * `generation` (may be NULL) receives the ratchet generation the fabric just
- * produced, so firmware can check it advances monotonically without ever
- * seeing key material.
+ * Fabric derivation can reduce resident software seed material but cannot make
+ * a compromised firmware SPDM endpoint unable to reconstruct its GPU keys.
+ * Neither mode makes the untrusted host a permissible plaintext key recipient.
  */
 typedef cc_status_t (*cc_plat_kdf_seed_fn)(void *ctx,
                                            const uint8_t *emk, size_t emk_len);
@@ -196,6 +157,9 @@ typedef struct {
  * With CC_ALLOW_SOFTWARE_RATCHET defined, a table lacking the KDF pair is
  * accepted (bring-up only) but must still be all-or-nothing. */
 cc_status_t cc_platform_check(const cc_platform_t *plat);
+/* Explicit firmware custody: same mandatory I/O and key-install callbacks;
+ * fabric KDF callbacks may both be absent. A partial pair remains invalid. */
+cc_status_t cc_platform_check_firmware(const cc_platform_t *plat);
 
 /* Non-zero when the platform derives data-path keys in fabric. In a normal
  * build this is always true for any table that passed cc_platform_check — it

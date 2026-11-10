@@ -36,7 +36,7 @@ BM_INC    := -I$(BAREMETAL)/include
 BM_SRC    := $(BAREMETAL)/src/bm_string.c
 
 INC      := -Iinclude
-CORE     := src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c
+CORE     := src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c
 
 HOST_CFLAGS := $(INC) -std=c11 -O1 -g -Wall -Wextra -Werror \
                -fsanitize=address,undefined -fno-omit-frame-pointer
@@ -45,7 +45,36 @@ RV64_CFLAGS := $(INC) -std=c11 -O2 -Wall -Wextra -Werror \
                -nostdlib -ffreestanding -DCC_BAREMETAL
 
 .PHONY: all test-fabric-kdf interop fuzz test-dsm test-gsp-rpc test-msgq test-msgq fuzz-record fuzz-handshake test-kdf test-ccsl test-spdm-kdf test-spdm-record test-handshake test-session rv64 rv64-size rv64-stack vectors clean
-all: test-kdf test-ccsl test-spdm-kdf test-spdm-record test-handshake test-session test-dsm test-gsp-rpc test-msgq test-fabric-kdf
+all: test-kdf test-rm-session test-rm-kdf test-ccsl test-spdm-kdf test-spdm-record test-handshake test-session test-dsm test-gsp-rpc test-msgq test-fabric-kdf test-firmware-keys test-td-binding test-transport
+
+.PHONY: test-transport
+kat_transport: $(CORE) $(wildcard include/*.h) test/kat_transport.c test/plat_loopback.c $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_transport.c test/plat_loopback.c $(BEARSSL_LIB) -o $@
+test-transport: kat_transport
+	./kat_transport
+	CC_HOST='$(CC_HOST)' python3 test/check_nv_transport.py
+
+kat_kdf kat_rm_kdf kat_ccsl kat_spdm_kdf kat_spdm_record kat_handshake \
+kat_session kat_dsm kat_gsp_rpc kat_msgq kat_fabric_kdf kat_firmware_keys: $(wildcard include/*.h)
+
+.PHONY: test-rm-kdf
+kat_rm_session: $(CORE) test/kat_rm_session.c test/plat_loopback.c $(wildcard include/*.h) $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_rm_session.c test/plat_loopback.c $(BEARSSL_LIB) -o $@
+.PHONY: test-rm-session
+test-rm-session: kat_rm_session
+	./kat_rm_session
+
+kat_rm_kdf: $(CORE) test/kat_rm_kdf.c $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_rm_kdf.c $(BEARSSL_LIB) -o $@
+test-rm-kdf: kat_rm_kdf
+	./kat_rm_kdf
+	CC_HOST='$(CC_HOST)' python3 test/check_rm_kdf.py
+
+.PHONY: test-firmware-keys
+kat_firmware_keys: $(CORE) test/kat_firmware_keys.c test/plat_loopback.c $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_firmware_keys.c test/plat_loopback.c $(BEARSSL_LIB) -o $@
+test-firmware-keys: kat_firmware_keys
+	./kat_firmware_keys
 
 $(BEARSSL_LIB):
 	@test -f $(BEARSSL)/Makefile || { echo "run: git submodule update --init $(BEARSSL)"; exit 1; }
@@ -81,6 +110,12 @@ kat_dsm: $(CORE) test/kat_dsm.c $(BEARSSL_LIB)
 	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_dsm.c $(BEARSSL_LIB) -o $@
 test-dsm: kat_dsm
 	./kat_dsm
+
+.PHONY: test-td-binding
+kat_td_binding: $(CORE) $(wildcard include/*.h) test/kat_td_binding.c test/td_spdm_fixture.c test/td_spdm_fixture.h $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/td_spdm_fixture.c test/kat_td_binding.c $(BEARSSL_LIB) -o $@
+test-td-binding: kat_td_binding
+	./kat_td_binding
 
 kat_gsp_rpc: $(CORE) test/kat_gsp_rpc.c $(BEARSSL_LIB)
 	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_gsp_rpc.c $(BEARSSL_LIB) -o $@
@@ -225,6 +260,7 @@ vectors:
 	python3 test/genvec.py > test/cc_vectors.h
 
 clean:
+	rm -f kat_rm_kdf kat_rm_session kat_td_binding kat_transport
 	rm -f interop_libspdm mkseed kat_msgq kat_gsp_rpc kat_dsm kat_kdf kat_ccsl kat_spdm_kdf kat_spdm_record kat_handshake kat_session fuzz_handshake fuzz_record *.o
 	rm -rf $(RV64_BSDIR)
 

@@ -40,7 +40,12 @@ module cxltee_attestation_mailbox #(
     input  logic [15:0]  resp_publish_total,
     input  logic [1:0]   resp_publish_flags,
     output logic         resp_pending,
-    output logic         mailbox_error
+    output logic         mailbox_error,
+
+    input  logic         scrub_request,
+    input  logic         scrub_epoch,
+    output logic         scrub_done,
+    output logic         scrub_ack_epoch
 );
     localparam logic [11:0] REQ_LEN = 12'hf00;
     localparam logic [11:0] REQ_SUBMIT = 12'hf08;
@@ -73,6 +78,8 @@ module cxltee_attestation_mailbox #(
     logic req_scrub_busy, resp_scrub_busy;
     logic [$clog2(WORD_COUNT)-1:0] req_scrub_index, resp_scrub_index;
     logic policy_was_enabled, clear_was_asserted, initial_scrub_done;
+    logic recoverable_scrub_inflight;
+    wire scrub_pending = scrub_epoch != scrub_ack_epoch;
 
     wire host_data_access = avmm_address < MESSAGE_LIMIT;
     wire host_req_write_blocked = req_pending || resp_pending || req_scrub_busy;
@@ -111,12 +118,14 @@ module cxltee_attestation_mailbox #(
         end
     endfunction
 
-    assign avmm_waitrequest = avmm_write && host_data_access &&
-                              host_req_write_blocked;
+    assign avmm_waitrequest = avmm_write &&
+                              (scrub_pending || scrub_request ||
+                               (host_data_access && host_req_write_blocked));
 
     always_comb begin
         req_read_data = 64'h0;
-        if (control_plane_enable && req_pending &&
+        if (control_plane_enable && !scrub_pending && !scrub_request &&
+            req_pending &&
             req_read_address < req_length &&
             req_read_address < MESSAGE_LIMIT) begin
             for (int byte_index = 0; byte_index < 8; byte_index++)
@@ -152,6 +161,9 @@ module cxltee_attestation_mailbox #(
             policy_was_enabled <= 1'b0;
             clear_was_asserted <= 1'b0;
             initial_scrub_done <= 1'b0;
+            recoverable_scrub_inflight <= 1'b0;
+            scrub_done <= 1'b1;
+            scrub_ack_epoch <= 1'b0;
         end else begin
             policy_was_enabled <= control_plane_enable;
             clear_was_asserted <= security_clear;
@@ -176,7 +188,53 @@ module cxltee_attestation_mailbox #(
                 end
             end
 
-            if (!control_plane_enable || security_clear) begin
+            if (scrub_pending) begin
+                req_pending <= 1'b0;
+                req_length <= '0;
+                req_offset <= '0;
+                req_total <= '0;
+                req_flags <= '0;
+                staged_req_length <= '0;
+                staged_req_offset <= '0;
+                staged_req_total <= '0;
+                staged_req_flags <= '0;
+                resp_pending <= 1'b0;
+                response_length <= '0;
+                response_offset <= '0;
+                response_total <= '0;
+                response_flags <= '0;
+                mailbox_error <= 1'b0;
+                scrub_done <= 1'b0;
+                if (scrub_request && !recoverable_scrub_inflight) begin
+                    req_scrub_busy <= 1'b1;
+                    resp_scrub_busy <= 1'b1;
+                    req_scrub_index <= '0;
+                    resp_scrub_index <= '0;
+                    recoverable_scrub_inflight <= 1'b1;
+                end else if (recoverable_scrub_inflight &&
+                             !req_scrub_busy && !resp_scrub_busy) begin
+                    recoverable_scrub_inflight <= 1'b0;
+                    scrub_ack_epoch <= scrub_epoch;
+                    scrub_done <= 1'b1;
+                end
+            end else if (scrub_request) begin
+                // Hold the acknowledged epoch closed and exactly keyless.
+                req_pending <= 1'b0;
+                req_length <= '0;
+                req_offset <= '0;
+                req_total <= '0;
+                req_flags <= '0;
+                staged_req_length <= '0;
+                staged_req_offset <= '0;
+                staged_req_total <= '0;
+                staged_req_flags <= '0;
+                resp_pending <= 1'b0;
+                response_length <= '0;
+                response_offset <= '0;
+                response_total <= '0;
+                response_flags <= '0;
+                mailbox_error <= 1'b0;
+            end else if (!control_plane_enable || security_clear) begin
                 req_pending <= 1'b0;
                 req_length <= '0;
                 req_offset <= '0;
@@ -251,7 +309,8 @@ module cxltee_attestation_mailbox #(
                 end
             end
 
-            if (control_plane_enable && req_consume) begin
+            if (control_plane_enable && !scrub_pending && !scrub_request &&
+                req_consume) begin
                 if (!req_pending) begin
                     mailbox_error <= 1'b1;
                 end else begin
@@ -269,7 +328,8 @@ module cxltee_attestation_mailbox #(
                 end
             end
 
-            if (control_plane_enable && resp_write) begin
+            if (control_plane_enable && !scrub_pending && !scrub_request &&
+                resp_write) begin
                 if (req_pending || resp_pending || resp_scrub_busy ||
                     resp_write_address >= MESSAGE_LIMIT) begin
                     mailbox_error <= 1'b1;
@@ -283,7 +343,8 @@ module cxltee_attestation_mailbox #(
                         end
                 end
             end
-            if (control_plane_enable && resp_publish) begin
+            if (control_plane_enable && !scrub_pending && !scrub_request &&
+                resp_publish) begin
                 if (req_pending || resp_pending || resp_scrub_busy ||
                     !frame_metadata_valid(resp_publish_length,
                                           resp_publish_offset,
@@ -307,9 +368,12 @@ module cxltee_attestation_mailbox #(
             avmm_readdatavalid <= 1'b0;
         end else begin
             avmm_readdatavalid <= 1'b0;
-            if (avmm_read && !avmm_waitrequest) begin
+            if (scrub_pending || scrub_request) begin
                 avmm_readdata <= 64'h0;
-                if (control_plane_enable && host_data_access && resp_pending &&
+            end else if (avmm_read && !avmm_waitrequest) begin
+                avmm_readdata <= 64'h0;
+                if (control_plane_enable && !scrub_pending &&
+                    !scrub_request && host_data_access && resp_pending &&
                     avmm_address < response_length) begin
                     for (int byte_index = 0; byte_index < 8; byte_index++)
                         if (response_valid[avmm_address[11:3]][byte_index] &&
