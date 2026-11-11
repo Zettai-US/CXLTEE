@@ -40,3 +40,7 @@ work
 /hardware_test_design/tmp-clearbox/
 /.worktrees/
 *.elf
+
+# Reproducible simulator products; retain RTL/testbench source instead.
+/obj_dir/
+/hardware_test_design/common/rv64/obj_dir*/
