@@ -163,6 +163,25 @@ static sb_pmp_status_t apply_hart_pmp(void *ctx,
     return sb_pmp_apply_riscv(plan);
 }
 
+/* IA780i Rocket inclusive-cache control: flush64 is at base + 0x200.
+ * FENCE.I alone does not drain dirty L2 lines into private runtime RAM.
+ * Complete coherent line writebacks before admission irreversibly locks RAM.
+ * The control write response waits for the cache flush response. This runs
+ * only in Stage1 M-mode; runtime S-mode is not granted this control aperture.
+ */
+static void drain_runtime_cache(void)
+{
+    volatile uint64_t *const flush64 =
+        (volatile uint64_t *)(uintptr_t)UINT64_C(0x02010200);
+    __asm__ volatile("fence iorw, iorw\n\tfence.i" ::: "memory");
+    for (uint64_t address = CXLTEE_RUNTIME_BASE;
+         address < CXLTEE_RUNTIME_BASE + CXLTEE_RUNTIME_CAPACITY;
+         address += UINT64_C(64)) {
+        *flush64 = address;
+        __asm__ volatile("fence iorw, iorw" ::: "memory");
+    }
+}
+
 static void prepare_runtime_handoff(const sb_verify_result_t *result)
 {
     volatile cxltee_runtime_handoff_t *handoff =
@@ -291,6 +310,7 @@ void __attribute__((noreturn)) stage1_main(void)
         stage1_fail_stop();
     }
 
+    drain_runtime_cache();
     prepare_runtime_handoff(&verify_result);
     admit_io.write32 = trust_write32;
     admit_io.read32 = trust_read32;

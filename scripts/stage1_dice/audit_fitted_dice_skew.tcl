@@ -32,6 +32,18 @@ for {set i 0} {$i < 42} {incr i} {lappend retained [format {%s[%d]} $prefix $i]}
 dict set original candidate_sid_epoch targets [lsort $retained]
 puts "CLOSURE_EXPLICIT_COMPARE_TRANSFORMATION 7 full-width captures -> 42 16-bit captures; same edge and bounds"
 set actual $::cxltee_direct_held_receipt
+# Optional, explicit source-clock migration; all endpoints and bounds remain exact.
+if {[info exists ::env(CLOSURE_PRIVATE_CLOCK_MIGRATION)]} {
+    if {$::env(CLOSURE_PRIVATE_CLOCK_MIGRATION) ne "1" || $baseline_mode} {
+        error "INVALID_PRIVATE_CLOCK_MIGRATION_MODE"
+    }
+    source [file join $base private_clock_migration.tcl]
+    set migrated_clock [get_clocks -nowarn {u_private_clock|u_core_pll|pll|pll_outclk0}]
+    if {[get_collection_size $migrated_clock] != 1} {error "PRIVATE_MIGRATION_CLOCK_MISSING"}
+    foreach_in_collection c $migrated_clock {set migrated_period [get_clock_info -period $c]}
+    set original [cxltee_private_clock_migration $original $actual $migrated_period]
+    puts "CLOSURE_EXPLICIT_PRIVATE_CLOCK_MIGRATION 100MHz; endpoints and bounds unchanged"
+}
 set f [open [file join $out membership.tcldict] w]
 puts $f $actual
 close $f
