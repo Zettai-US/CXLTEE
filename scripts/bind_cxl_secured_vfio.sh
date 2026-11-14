@@ -19,6 +19,12 @@ Default PF1: ${default_pf1}
 PF0 (.0) must remain bound to cxl_type2_accel with one committed devdax
 range. This transaction binds only sibling PF1 (.1) to vfio-pci, verifies
 the split before and after the mutation, and restores PF1 on any failure.
+
+vfio-pci must be loaded with disable_idle_d3=1: this card's PF1 rejects
+idle D3hot transitions. If already loaded without this option, stop its
+users and reload it during a maintenance window. This script never unloads
+modules or changes another device's driver. The option applies to all VFIO
+PCI devices and must be set when loading the module, not through sysfs.
 USAGE
 }
 
@@ -118,6 +124,13 @@ pf1_dev=${sysfs_root}/bus/pci/devices/${pf1}
 # The first proof is deliberately before modprobe or any sysfs write.
 initial_state=$(run_preflight 0)
 [[ -d $pf1_dev ]] || die "PF1 does not exist: ${pf1_dev}"
+# Linux copies this parameter into vfio_pci_core at module initialization.
+# A sysfs parameter write after loading does not establish the required policy.
+idle_d3_param=${sysfs_root}/module/vfio_pci/parameters/disable_idle_d3
+if [[ -d ${sysfs_root}/module/vfio_pci ]]; then
+    [[ -r $idle_d3_param && $(<"$idle_d3_param") == Y ]] ||
+        die "reload idle vfio-pci with disable_idle_d3=1 before binding PF1; no device changed"
+fi
 prior_driver=$(driver_name "$pf1_dev")
 [[ -r ${pf1_dev}/driver_override ]] || die "PF1 driver_override is unreadable"
 prior_override=$(<"${pf1_dev}/driver_override")
@@ -126,7 +139,9 @@ if [[ $prior_override == "(null)" ]]; then
 fi
 transaction_started=1
 
-run_root modprobe vfio-pci
+run_root modprobe vfio-pci disable_idle_d3=1
+[[ -r $idle_d3_param && $(<"$idle_d3_param") == Y ]] ||
+    die "vfio-pci did not load with the required idle power policy"
 write_sysfs vfio-pci "${pf1_dev}/driver_override"
 current_driver=$(driver_name "$pf1_dev")
 if [[ -n $current_driver && $current_driver != vfio-pci ]]; then
