@@ -1,0 +1,71 @@
+{
+  "status": "RUNNING_CASES",
+  "security": "CC OFF host inference; no FPGA crypto translation",
+  "phase": "matrix",
+  "started_utc": "2026-11-14T03:41:07Z",
+  "updated_utc": "2026-11-14T03:43:11Z",
+  "cases": [
+    {
+      "prompt": 512,
+      "generate": 128,
+      "batch": 1,
+      "mode": "gpu",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g128-b1-gpu.json",
+      "token_sha256": "112ac84fdb50b63dc3f9d3ff80283b0d368f1023c0ae52a29579d69281ae5839"
+    },
+    {
+      "prompt": 512,
+      "generate": 128,
+      "batch": 1,
+      "mode": "cxl_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g128-b1-cxl_direct.json",
+      "token_sha256": "112ac84fdb50b63dc3f9d3ff80283b0d368f1023c0ae52a29579d69281ae5839"
+    },
+    {
+      "prompt": 512,
+      "generate": 128,
+      "batch": 1,
+      "mode": "dram_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g128-b1-dram_direct.json",
+      "token_sha256": "112ac84fdb50b63dc3f9d3ff80283b0d368f1023c0ae52a29579d69281ae5839"
+    },
+    {
+      "prompt": 512,
+      "generate": 128,
+      "batch": 1,
+      "mode": "cxl_bounce",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g128-b1-cxl_bounce.json",
+      "token_sha256": "112ac84fdb50b63dc3f9d3ff80283b0d368f1023c0ae52a29579d69281ae5839"
+    }
+  ],
+  "source_hashes": {
+    "run_campaign.py": "b4f48c4909109f23b9bca8cd474951145d27692d55fdae5ff0e31696df99da2a",
+    "probe_dax_cuda.py": "21c71b5f10c500757103fcdfc03a25756ec518a3fb8f2ea7eee4055884bc0fe3",
+    "kv_cache.py": "7c6c1160289f09d2fd565445ba7e7bb5ac263f8e4907c12027e4c506ab3197c3",
+    "run_case.py": "ccfa54b2b15ffd8aba5e62ff0bffd072481ea5d4c4f2f76b5f78ba049e9abf1f",
+    "summarize.py": "83ca8602646a342fc142345ea2f182fc2b4b38da6c3e8b06d3274c4d883ca2b5",
+    "probe_transfer.py": "3ea275052b13dceb9780bef0fc287661c485ebd5b3ca84672ef3f4f888109c12",
+    "inspect_fpga_gpu_source.py": "83a7b5e9aa2fffdcdc389a7e7dfb3ec02af1575dd4bf21b5798c594eba2e615e"
+  },
+  "topology": {
+    "dax": "dax6.0",
+    "region": "region6",
+    "decoder": "decoder7.0",
+    "memdev": "mem0",
+    "pci_bdf": "0000:3b:00.0",
+    "pci_id": "8086:0ddb",
+    "hpa_base": 13329431003136,
+    "size_bytes": 17179869184,
+    "dpa_base": 0,
+    "alignment": 2097152,
+    "device_major": 249,
+    "device_minor": 0
+  },
+  "gpu_before": "00000000:8A:00.0, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 595.99.02, 97887 MiB\n",
+  "cc_before": "\n==============NVSMI CONF-COMPUTE LOG==============\n\n    CC State                   : OFF\n    Multi-GPU Mode             : None\n    CPU CC Capabilities        : None\n    GPU CC Capabilities        : CC Capable\n    CC GPUs Ready State        : Not Ready\n\n",
+  "partial_snapshot": true
+}

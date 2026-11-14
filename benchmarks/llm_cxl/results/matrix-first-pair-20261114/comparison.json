@@ -1,0 +1,32 @@
+{
+  "campaign_status": "RUNNING_CASES",
+  "security": "CC OFF host inference; no FPGA crypto translation",
+  "qualified_pairs": 1,
+  "pairs": [
+    {
+      "prompt": 512,
+      "generate": 128,
+      "batch": 1,
+      "cxl_bounce_ttft_ms": 65.01590500192833,
+      "cxl_bounce_tpot_median_ms": 48.37321100058034,
+      "cxl_bounce_tpot_p95_ms": 52.26181559919496,
+      "cxl_bounce_output_tokens_per_s": 20.358281771391606,
+      "cxl_bounce_decode_tokens_per_s": 20.410289779389586,
+      "cxl_bounce_peak_allocated_gpu_bytes": 8163651072,
+      "cxl_bounce_process_cpu_s": 25.135701753999996,
+      "cxl_bounce_measured_repeats": 3,
+      "cxl_bounce_cpu_copy_bytes": 10956423168,
+      "cxl_direct_ttft_ms": 50.89316700104973,
+      "cxl_direct_tpot_median_ms": 39.906148998852586,
+      "cxl_direct_tpot_p95_ms": 40.231463199233986,
+      "cxl_direct_output_tokens_per_s": 24.99988584036051,
+      "cxl_direct_decode_tokens_per_s": 25.053403217833587,
+      "cxl_direct_peak_allocated_gpu_bytes": 8163651072,
+      "cxl_direct_process_cpu_s": 5.1160677240000005,
+      "cxl_direct_measured_repeats": 3,
+      "cxl_direct_cpu_copy_bytes": 0,
+      "direct_throughput_gain_pct": 22.79958653235412,
+      "direct_tpot_reduction_pct": 17.503617863255293
+    }
+  ]
+}
