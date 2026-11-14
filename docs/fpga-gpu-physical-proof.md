@@ -1,0 +1,86 @@
+# Physical FPGA record consumption by a confidential GPU
+
+This qualification is **not passed**. Topology, a software-produced native
+record, a simulated consumer, or a successful CUDA copy is not sufficient.
+The intended scope is a fresh TD-to-FPGA input record, FPGA translation into
+GPU-native ciphertext in physical FPGA memory, and GPU authentication followed
+by authenticated readback into the TD. A trusted experimental deployment must
+be identified separately from production CPU/FPGA remote attestation.
+
+## Current concrete gaps (14 November 2026)
+
+The live host source observation finds a committed, single-target 16 GiB region:
+`dax6.0 -> region6 -> decoder7.0 -> mem0 -> 0000:3b:00.0` (`8086:0ddb`).
+The running CIO VM does not map this DAX backing. This is host topology
+observation, not a TD DMA mapping or proof of record consumption.
+
+The historical 595.91.07 P1/P2 experiment encrypts with Linux AES-GCM and
+copies the ciphertext into a selected source backend. The newer retained DAX
+backend is guarded by a guest kernel profile for fixed emulated CXL RAM.
+A DAX name inside the VM cannot establish physical FPGA backing on the host.
+The retained source-mutation branch modifies the published source rather than
+the private producer buffer, which is useful once physical backing is proven.
+Its historical success does not qualify the complete FPGA producer path.
+
+The runtime has authenticated RM-service bind/reserve/result APIs, but its
+production TD policy and trusted clock remain unconfigured. The TD NVIDIA RM
+provider, physical mapping and drain/activation composition are still missing
+(see `firmware/runtime/CONTROL.md`). `native_rm_binding.c` deliberately requires
+its C-derived H2D key to equal the actual RM keyOut. An unrelated GPU SPDM
+session or an arbitrary test key cannot satisfy that contract.
+
+The managed Stage1 enrollment image under construction exercises SDOS identity;
+it does not deploy the complete application runtime or supply the TD provider.
+Its successful completion must not automatically be labeled an e2e pass.
+
+## Read-only source inspection
+
+Run on the hardware host, with the exact test VM PID when available:
+
+```sh
+python3 scripts/inspect_fpga_gpu_source.py \
+  --dax dax6.0 --pci 0000:3b:00.0 --vm-pid TEST_VM_PID
+```
+
+This reads metadata only. It validates the DAX/region/decoder/PCI chain and
+matching sizes, then checks QEMU memory-backend objects and live mappings.
+Ordinary files, anonymous RAM, another device, private mappings, interleaved
+regions and incomplete topology cannot count as this physical source.
+The output always leaves `gpu_authentication_proven` and `fpga_producer_proven`
+false. Host metadata is not protected against a malicious host and does not
+prove the GPU's submitted DMA address or the complete guest translation.
+
+The focused fixture tests run without opening a device:
+
+```sh
+python3 -m unittest discover -s scripts/tests -p test_fpga_gpu_source.py -v
+```
+
+## Required real execution evidence
+
+1. Bind the actual image, runtime, card UID and fresh session to a qualified
+   deployment. Establish TD/GPU admission and the actual native RM channel;
+   retain private key/nonce ownership, never publish raw key material.
+2. Hold the exact physical source mappings for the full operation. Trace the
+   GPU submission address through guest and host mappings into the approved
+   FPGA extent. A QEMU CXL object backed by a RAM file is a negative control,
+   not a substitute. Exclude an intermediate host ciphertext copy.
+3. Submit a fresh unpredictable payload from the TD using the K1 record path.
+   Match the FPGA reservation, K1 verdict, native K2 output and acknowledged
+   writes to that same session, generation and slot. Observe publication before
+   submitting GPU consumption; retain the original private expected payload.
+4. Require native GPU completion/error checks, authenticated D2H readback and
+   equality of all 4096 plaintext bytes. This establishes a bounded trusted
+   observer result, not an independently signed GPU HMAC receipt.
+5. In a separately fresh lease, change the actual published FPGA ciphertext or
+   tag after FPGA publication and before GPU submission. Preserve the private
+   reference and exclude any alternate source. Require a recorded GPU/native
+   authentication failure with no accepted plaintext. A timeout, driver crash,
+   generic nonzero return or a test's `fault` flag is not authentication proof.
+6. Repeat a fresh positive operation after qualified recovery. Never resubmit
+   an uncertain consumed nonce or reuse a slot until GPU DMA drain is proven.
+   Retain failed attempts separately and restore the authorized environment.
+
+Do not enable the data path by replacing admission checks with constant true,
+force a successful GPU result, or treat copy-engine submission as completion.
+Performance timing begins only after this byte-path and failure qualification.
