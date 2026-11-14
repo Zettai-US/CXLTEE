@@ -1,0 +1,24 @@
+{
+  "status": "REVIEWED_WITH_STATED_SCOPE",
+  "figure": "qwen-cxl-summary.pdf",
+  "paper_figure_number": 5,
+  "paper_page": 9,
+  "checked_pages": [
+    9,
+    11
+  ],
+  "checks": [
+    "six plot panels visible with legends and units",
+    "caption and discussion match raw metrics",
+    "no overlapping legends or clipped labels",
+    "conclusion and acknowledgments fit page 11",
+    "11 body pages plus 1 reference page; no overfull boxes or undefined references"
+  ],
+  "plot_sha256": "d7ac9ae41adf4394ea9c2bd43e7a7b729945e50a402015746c5b68c27f38f2ba",
+  "analytical_caveats": [
+    "16 completed slices, not full matrix",
+    "CC OFF host cores, not VM vCPUs",
+    "process CPU includes waiting",
+    "PSS and allocations overlap"
+  ]
+}

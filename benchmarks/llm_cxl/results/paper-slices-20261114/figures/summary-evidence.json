@@ -1,0 +1,186 @@
+{
+  "campaign_status": "PARTIAL_SNAPSHOT",
+  "configurations": [
+    [
+      512,
+      128,
+      1,
+      1
+    ],
+    [
+      512,
+      128,
+      1,
+      2
+    ],
+    [
+      512,
+      128,
+      1,
+      4
+    ],
+    [
+      512,
+      128,
+      1,
+      8
+    ],
+    [
+      512,
+      128,
+      1,
+      16
+    ],
+    [
+      512,
+      128,
+      4,
+      4
+    ],
+    [
+      512,
+      128,
+      8,
+      4
+    ],
+    [
+      512,
+      512,
+      1,
+      4
+    ],
+    [
+      2048,
+      128,
+      1,
+      4
+    ],
+    [
+      2048,
+      128,
+      4,
+      4
+    ],
+    [
+      2048,
+      128,
+      8,
+      4
+    ],
+    [
+      2048,
+      512,
+      1,
+      4
+    ],
+    [
+      8192,
+      128,
+      1,
+      4
+    ],
+    [
+      8192,
+      512,
+      1,
+      4
+    ],
+    [
+      32768,
+      128,
+      1,
+      4
+    ],
+    [
+      32768,
+      512,
+      1,
+      4
+    ]
+  ],
+  "qualified_configurations": 16,
+  "qualified_cases": 64,
+  "source_results_sha256": {
+    "p512-g128-b1-c1-gpu.json": "268d59c97a2f7bb738b30b04839bc2060b9c2a118a98632531e591200ee7b59f",
+    "p512-g128-b1-c1-cxl_direct.json": "8850fea54fbaccad1f04125d5d697c7e4904ed35c389e4264be1762effc280fc",
+    "p512-g128-b1-c1-dram_direct.json": "ca4ae4e381f8e3245d9d11960c627e1ef1de409ca9c5d1b96482626cc8a4af84",
+    "p512-g128-b1-c1-cxl_bounce.json": "15fc1e4c95b423ea4dc570e2f204cb8819e7885cab4dd34dcdb4bda4f209395e",
+    "p512-g128-b1-c4-gpu.json": "400bda7f05d796d03d012f13f5b638608bb5b2d9a090a3a39f31646c568e518e",
+    "p512-g128-b1-c4-cxl_direct.json": "6663943109400f37a223ab8a5dfd7fbbba9411c4cde5b2e0c3793c08eb32b8fd",
+    "p512-g128-b1-c4-dram_direct.json": "d9c4eb89a0c7bc223c70e9c1599fbbafba35a61cea40524bb8fc23838507962e",
+    "p512-g128-b1-c4-cxl_bounce.json": "f85a1aebd20c33647f0aa52dd9881be84727111a2300675f5e9e8d3944e37ddb",
+    "p512-g128-b1-c2-gpu.json": "bd39d1ec9808860b3784799c402ecd6a6471fcca5b9e7640b454a929c80e97e5",
+    "p512-g128-b1-c2-cxl_direct.json": "312c572cc4c89f3d23f7509a07a15ceadd696bc19119881694179cac5579b7fd",
+    "p512-g128-b1-c2-dram_direct.json": "ca648b58e3357beaa3064c00c8f1fcc9945357f7440ce176e258da8bfdd86996",
+    "p512-g128-b1-c2-cxl_bounce.json": "86ed1ed57cd0b8e9488cb6314f087d1db910988eaad08dda52b97c385beb2579",
+    "p512-g128-b1-c8-gpu.json": "1eade28c4f29cd5cabc40249b04bd3e2349a896530d8ca0534568125c5341424",
+    "p512-g128-b1-c8-cxl_direct.json": "f2ca5e8c4d282102232f2c46bb721fcb84a3cbe5d9d5b01b404677b49c6400e5",
+    "p512-g128-b1-c8-dram_direct.json": "232d900d41bad97c841ceaaf46e98416041d78242809ef58267abd76cf69abf7",
+    "p512-g128-b1-c8-cxl_bounce.json": "595617350467ce48f15c7fd60de7caebbdadf6b7054886d386c190e565aeb129",
+    "p512-g128-b1-c16-gpu.json": "a9ea979bb79eee6e02c8db64e1228810189fad3fde90d849cb4ee5de1d326f92",
+    "p512-g128-b1-c16-cxl_direct.json": "54eaffff651c2ec4e7e8ec572285a5db04a842259a9cba17cda308fd30d9030b",
+    "p512-g128-b1-c16-dram_direct.json": "292528892a660613b513274f027ec7517c20ae0fc78ad76ace09e79e0f521648",
+    "p512-g128-b1-c16-cxl_bounce.json": "095253a4104483f7f25d49d67bb12d300041460910717c3f0b00b075ae872241",
+    "p2048-g128-b1-c4-gpu.json": "afd4bcf2c7c145ed92ac512d5a4873aa9d6cedacc1203f63bee9c677ecf733f5",
+    "p2048-g128-b1-c4-cxl_bounce.json": "8652e773ba94b2dffae663f16d0d3f2d99dee17021d41215930a915947bd1a1c",
+    "p2048-g128-b1-c4-dram_direct.json": "b5ba73c1da45278461a2b46765d6d28b8132a2c1b9f7ba087ce26fafef27cf0b",
+    "p2048-g128-b1-c4-cxl_direct.json": "b2a9abc0cd09e23600c8ac72502d9034d3304106aa627f7996a612614683482c",
+    "p8192-g128-b1-c4-gpu.json": "d251b55346cf08301099559b67a82aa4180d239c4016f61517b8236b49fa81a2",
+    "p8192-g128-b1-c4-cxl_bounce.json": "c50c071c00e370f92641d8d49793f3d5faef410ba012fd9085eecc13be7dd392",
+    "p8192-g128-b1-c4-cxl_direct.json": "28e99188c53a171d46446fb64ee353388026b56c1fae1bd2c567084f61737d4c",
+    "p8192-g128-b1-c4-dram_direct.json": "72d2a97d6b84da633b229f33ec51a80036ff5a097909b32f2ef72e88dabaaef4",
+    "p32768-g128-b1-c4-gpu.json": "399fb7da42f008053120a31d0490d6c5ec8488ff38df3fe41222d4b97565aede",
+    "p32768-g128-b1-c4-cxl_direct.json": "e2fb165498e3c30bdf81ade82d45acaf1d8747fe1fed292f866a3d9af3fb7264",
+    "p32768-g128-b1-c4-dram_direct.json": "5d1cb01ac0466621fba4514328a8d163950c7ffaf9e74ad5ebcc7e3bf1c302a5",
+    "p32768-g128-b1-c4-cxl_bounce.json": "25e94223f4ff93535b1d163f0d0b473fd272064182bf84638235aac368d7474e",
+    "p512-g512-b1-c4-gpu.json": "097187df31afc74fc7244b806d2a68e0fd3f3f7594b0084964536c72203add22",
+    "p512-g512-b1-c4-cxl_bounce.json": "352cefdba696183559c9aa2ee4a57cb60c2238dee34710e98f0ee9b3d4ce4bdf",
+    "p512-g512-b1-c4-cxl_direct.json": "6f4935efadbe0e02d7be854ff448444d879164cc53644199e7e12c1ecac02330",
+    "p512-g512-b1-c4-dram_direct.json": "931957077f974eaaabb34eeaa3dad86a5e662743e58fd6d5056055ec89c625ca",
+    "p2048-g512-b1-c4-gpu.json": "ef5a2e17bdd4d334a803175e7b4d9500771e0316b06215c11afefbf5faeafb05",
+    "p2048-g512-b1-c4-cxl_bounce.json": "d0c20394db7215eaf30b44c5dbf38986310ad71cb6e97dd0e5ea4831156fe318",
+    "p2048-g512-b1-c4-cxl_direct.json": "8645e1e6f91f91b0d35cf664bad3ead972073dddd0c2d2f3e35df2213f579570",
+    "p2048-g512-b1-c4-dram_direct.json": "e4a2ff1209cd716313b19c2cf6ac49fab9ef4a54b1faebf0d4d1caf2bc2cf5c8",
+    "p8192-g512-b1-c4-gpu.json": "7b112a3324f77693b4085e342f84ad09998c56612c83976d3f0677f01fa804b4",
+    "p8192-g512-b1-c4-cxl_bounce.json": "20b447077ff1a93ba6d3443acad3beeefa6f68510ce076bb48fbc8ff37e859a8",
+    "p8192-g512-b1-c4-cxl_direct.json": "88ef9c9082082a12760f9b7cd465b79625c9bcc64452be69263cd64cce721c10",
+    "p8192-g512-b1-c4-dram_direct.json": "c3614a7731a82c01a8f9f4874ab33aee9645473c6e71b727da111a5b85543324",
+    "p32768-g512-b1-c4-gpu.json": "1d01e91a213397935e26fdfabc4b208c73ac65efdf2a396401eb87f81c668c9b",
+    "p32768-g512-b1-c4-cxl_bounce.json": "d8ddade6dd75520676206ce5a3bfa48560d8b57172f8f49d9bb290e4c3cff9e2",
+    "p32768-g512-b1-c4-dram_direct.json": "c08c3e12a644347e07a383fa169d2b6b1f247470210bf81594b53bcf0f08e4c5",
+    "p32768-g512-b1-c4-cxl_direct.json": "f0590b88f0ec0cc089440344635f8178525fcb3bbdc97e9d48357989cd61b985",
+    "p512-g128-b4-c4-gpu.json": "6850dcbc7d0d516de3a57190342e8fdcd15e7cea2828e858f8e9f847328b9b3f",
+    "p512-g128-b4-c4-dram_direct.json": "d910bc611c956cf1dfa43c2e4b5dcbbb0ecad7485830551bae6e32515d7890b6",
+    "p512-g128-b4-c4-cxl_direct.json": "351321176d154e3ba5f3409f170af5371229f5868417ecdb3222c40d7ae9db22",
+    "p512-g128-b4-c4-cxl_bounce.json": "7056ed5cbea3ccfb58f6bcf53a479ccdd3667eb123c3f9fe67d23b194e94c28b",
+    "p512-g128-b8-c4-gpu.json": "6dfb14f4ac409d2170c1156d0cc304097b22349a589177dd648f982006a965ac",
+    "p512-g128-b8-c4-cxl_bounce.json": "86063cc0e47ff6d4dc18d27584790f67bb1ca6b6fb903db4f3b84335ed54d5a2",
+    "p512-g128-b8-c4-dram_direct.json": "c25fa01b99249e7b46a185a4729d368a1ae57467a4889f48436603db6ce8d388",
+    "p512-g128-b8-c4-cxl_direct.json": "82920a3e9c512dbaaf31c6bd99b0eee4b729827fc7e05ab6e57a701f5bf2f225",
+    "p2048-g128-b4-c4-gpu.json": "62af39222bdb17b76120cdbe06c60593ad2fd4d855ef4c28f245c9c66c7ac732",
+    "p2048-g128-b4-c4-cxl_bounce.json": "dd8aa497f1554640be8bdc67ac6c6e1de93718fdcb3147c27f83beca406de5c7",
+    "p2048-g128-b4-c4-cxl_direct.json": "9f57b0c4626bf76364b57ee2da7b96e308c5625d6af13248bbab3b447a9fa178",
+    "p2048-g128-b4-c4-dram_direct.json": "e8871df8283e05731b84182248b675176e22401bd069e1b95ced3a3b1a85add2",
+    "p2048-g128-b8-c4-gpu.json": "70fdc887c26eaa44a64e9ade7e74727dbd60e252aab17128d7ae06574e4e7472",
+    "p2048-g128-b8-c4-cxl_bounce.json": "33015545d7ac3a91dda9fe18d42bd51e248eb926f7f4f99a7220aeffb201a168",
+    "p2048-g128-b8-c4-cxl_direct.json": "d8e4e43bdbd37b1b07c8bf19fdedc92d7e93436a9e8c677c8c5ee043ef58a323",
+    "p2048-g128-b8-c4-dram_direct.json": "8128b9b6a5951b805cd4bfa27e8bbdee86f2ece358657fa4528d13b4c77571b5"
+  },
+  "plot_source_sha256": "c6c2b329348d0b28316ebac1dd2a48f2bc3219d0ad487b1e1d64701b93d73aef",
+  "statistics": "Median of 3 measured repetitions; whiskers observed min/max, not confidence intervals.",
+  "security": "CC OFF host inference; no FPGA crypto translation",
+  "vm_vcpu_measurement": false,
+  "cpu_cost": "Process CPU including OpenMP waiting; excludes observer and whole-host CPU. Passive-policy control still pending.",
+  "memory": "PSS sampled every 200 ms, may include DAX; exact staging separately counted. No sum of overlapping counters.",
+  "scope": "16 complete configurations selected by predetermined slices, not the entire matrix. Four modes verified per configuration; two CXL paths plotted.",
+  "metrics": {
+    "QwenLengthSpeedupEightK": 2.05912754004458,
+    "QwenLengthSpeedupThirtyTwoK": 2.121402440869705,
+    "QwenBatchEightBounce": 63.349468551854116,
+    "QwenBatchEightDirect": 138.2306287028966,
+    "QwenCpuOneBounce": 70.61217019531252,
+    "QwenCpuSixteenBounce": 718.6995532578127,
+    "QwenCpuSixteenDirect": 39.90956911718749,
+    "QwenStagingThirtyTwoK": 128.5
+  }
+}
