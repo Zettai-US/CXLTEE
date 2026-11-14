@@ -33,11 +33,10 @@ inclusive-cache MMIO block (0x02010000 + 0x200), whose write acknowledgement
 waits for its flush response. Runtime S-mode is not granted that aperture.
 
 The corrected Stage1 compiled successfully. Complete signed-runtime simulation
-is running separately; until it passes, this is a validated local repair
-candidate, not a successful secure boot or provisioning result. The original
-fit and failed simulation are preserved. A separate fit copy updates only
-Stage1 initialization data and reruns checks; assembly is gated on the new
-signed-runtime simulation. No new image has been flashed by this work.
+is running separately. The original fit and failed simulation are preserved.
+A separate fit copy updates only Stage1 initialization data and reruns checks.
+Following the authorized flash request, the recoverable physical-card test
+runs in parallel with that simulation; their outcomes are recorded separately.
 
 The first firmware-only update exposed another packaging issue: Quartus used
 the generated `ram1_*.hdl.mif`, which still contained the original Stage1,
@@ -73,10 +72,67 @@ builds a signed runtime containing that certificate and sealed object, reapplies
 the cache-only roots, and tests that the same key reopens and signs a new
 challenge. It also restores the original configuration. Each worker's seven
 offline recovery tests passed. Both refuse unrelated workload or memory changes.
-Neither result is yet a real-card pass; manufacturer attestation, permanent
-provisioning and full confidential application deployment are not claimed.
+Manufacturer attestation, permanent provisioning and full confidential
+application deployment are not claimed.
 
-Queued board evidence:
+## Physical enrollment and certificate issuance
+
+The first test completed actual Stage1 and SDOS enrollment on the IA-780i.
+After the second warm boot, both CXL functions enumerated. The 409-byte public
+enrollment record had a valid P-384 possession signature and matched the
+expected physical UID, owner and fresh challenge. Its flags reported successful
+seal/unseal and rejection of the wrong public key and altered ciphertext.
+Independent verification of the captured record passed; mutations of UID,
+owner, nonce, public key, sealed ciphertext and signature were all rejected.
+The record SHA-256 is
+`c02e786c7d82cd27c3bb3cdde60eb55e4c88c84dded07ce2fc26a1f6a93a54de`.
+
+The deployment CA issued and verified a certificate for that captured public
+key. This is an operator-managed identity with cache-only SDM roots, not an
+Altera manufacturer certificate. Its root lifetime is explicitly
+`managed-cache`: card power removal clears the root. Regenerating that root
+requires a new device-key enrollment; it cannot be treated as restoration of
+the earlier root or identity.
+
+The follow-up image contained exactly the same 152-byte sealed object and
+97-byte public key as the captured enrollment. Both CXL functions enumerated
+after the second warm boot, but runtime reported `0xe737fe7f`: phase 3,
+SDOS decrypt command `0x7f`, error `0x3ff`. No enrollment record was emitted.
+The worker failed closed and restored the original image and workloads.
+Same-key reuse across root clearing therefore **failed**, and complete
+provisioning is not claimed.
+
+The test's root-lifetime assumption was incorrect. The identical compact
+certificate authorizes key generation; it does not contain a restorable copy
+of the previous SDOS root. The
+[Altera root-generation command](https://docs.altera.com/r/docs/d710186/current/security-technical-reference-manual/generate_service_root_key-command?contentId=IISchHR3n~ndpBGBYOrxlg)
+uses internal randomness, optionally combined with client entropy. Its
+[certificate format](https://docs.altera.com/r/docs/d710186/current/security-technical-reference-manual/sdos-service-root-key-certificate?contentId=yRbMThs~0_qo_TxSn_uKew)
+separates cache-only storage from physical fusing. The safe next validation
+must retain the same cache root through enrollment, CA issuance and image
+reload. That same-powered-session flow has not yet been demonstrated;
+cross-power identity persistence remains unqualified. No permanent provisioning
+has been attempted. The CA tool now explicitly reports reenrollment required
+after root loss and never describes root reapplication as identity restoration.
+
+The original 350 MHz image, 16 GiB devdax configuration, CIO VM and evaluation
+timer were restored after the first test. CIO initially failed to restart
+because reboot had removed its ephemeral `/dev/ram0`; recreating the original
+40 GiB RAM block device restored its existing launch configuration and guest
+SSH. No previous RAM-disk content was restored or claimed to be backed up.
+Physical fuse readbacks were unchanged, and cached provisioning roots were
+no longer reported after recovery.
+
+Two new BMC PCI SERR records were retained during the transition sequence.
+They prevent a claim of error-free host/card transition stability, despite
+the successful cryptographic enrollment. BMC timestamps alone do not prove
+their cause. Two further SERR records (3421 and 3422) were retained during the
+failed reopen test; its early runtime failure prevented completion of the
+planned operational-window capture. Recovery again restored old350, DAX, CIO
+and the timer, with unchanged physical fuses and cleared cache roots. Complete
+boot simulation remains pending.
+
+Board evidence (local, not published identity material):
 
 - `build/board-managed-cache-drain-20261114/continuation-state.json`
 - `build/board-managed-cache-drain-reopen-20261114/continuation-state.json`

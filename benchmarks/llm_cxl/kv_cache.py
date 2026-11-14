@@ -8,6 +8,7 @@ not authenticated native-record production by the FPGA.
 import ctypes
 import mmap
 import os
+import time
 from pathlib import Path
 import torch
 from transformers.cache_utils import Cache, DynamicLayer
@@ -203,10 +204,14 @@ class Layer(DynamicLayer):
                     2,
                 )
                 cuda.sync()
+                copy_cpu_start = time.process_time_ns()
+                copy_wall_start = time.perf_counter_ns()
                 stored[:, :, self.length : end, :].copy_(
                     staging[:, :, self.length : end, :]
                 )
                 staging[:, :, :end, :].copy_(stored[:, :, :end, :])
+                owner.cpu_copy_wall_ns += time.perf_counter_ns() - copy_wall_start
+                owner.cpu_copy_cpu_ns += time.process_time_ns() - copy_cpu_start
                 source = staging
                 owner.cpu_copy_bytes += (q + end) * rows * owner.head_dim * 2
             else:
@@ -249,6 +254,7 @@ class ExplicitKV(Cache):
         self.scratch = None
         self.resident = None
         self.h2d_bytes = self.d2h_bytes = self.cpu_copy_bytes = 0
+        self.cpu_copy_cpu_ns = self.cpu_copy_wall_ns = 0
         shape = (
             config.num_hidden_layers,
             2,
@@ -275,6 +281,12 @@ class ExplicitKV(Cache):
             "mode": self.mode,
             "pool": self.pool.evidence() if self.pool else {"kind": "gpu_vram"},
             "explicit_cpu_copy_bytes": self.cpu_copy_bytes,
+            "explicit_cpu_copy_cpu_s": self.cpu_copy_cpu_ns / 1e9,
+            "explicit_cpu_copy_wall_s": self.cpu_copy_wall_ns / 1e9,
+            "pinned_host_staging_bytes": self.staging.numel() * self.staging.element_size() if self.staging is not None else 0,
+            "gpu_scratch_bytes": self.scratch.numel() * self.scratch.element_size() if self.scratch is not None else 0,
+            "resident_gpu_kv_bytes": self.resident.numel() * self.resident.element_size() if self.resident is not None else 0,
+            "logical_kv_capacity_bytes": self.capacity * self.batch * self.heads * self.head_dim * 2 * 2 * len(self.layers),
             "cuda_h2d_payload_bytes": self.h2d_bytes,
             "cuda_d2h_payload_bytes": self.d2h_bytes,
             "allocation_in_timing": False,

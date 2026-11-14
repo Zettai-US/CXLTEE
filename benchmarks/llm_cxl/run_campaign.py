@@ -102,10 +102,50 @@ def check_kernel(output, suffix):
         raise RuntimeError("New hardware errors: " + "; ".join(errors))
 
 
+def cpu_plan(budgets):
+    """Use one thread per physical core on node 0, with a separate observer."""
+    allowed = os.sched_getaffinity(0)
+    cores = {}
+    topology = call(["lscpu", "-p=CPU,CORE,SOCKET,NODE"])
+    for line in topology.splitlines():
+        if line.startswith("#"):
+            continue
+        cpu, core, socket, node = map(int, line.split(","))
+        if node == 0 and cpu in allowed:
+            cores.setdefault((socket, core), cpu)
+    candidates = sorted(cores.values())
+    # Keep the first core available for housekeeping and the second for sampling.
+    if len(candidates) < max(budgets) + 2:
+        raise RuntimeError("Insufficient distinct node-0 cores for requested CPU budgets")
+    return {"kind": "host_cpu_budget", "vm_vcpus": None,
+            "budgets": budgets, "observer_cpu": candidates[1],
+            "affinities": {str(n): candidates[2:2+n] for n in budgets},
+            "exclusive_cpu_isolation": False, "lscpu": topology}
+
+
+def configurations(stage, budgets):
+    if stage == "qualification":
+        return list(dict.fromkeys([(64, 8, 1, n) for n in (min(budgets), max(budgets))] + [(512, 8, 4, 4)]))
+    configs = [(p, g, b, n) for p in (512, 2048, 8192, 32768)
+               for g in (128, 512) for b in (1, 4, 8) for n in budgets]
+    random.Random(20261114).shuffle(configs)
+    # Qualify a small measured pair at every CPU budget before long requests.
+    first = [(512, 128, 1, n) for n in budgets]
+    first += [(p, g, 1, 4) for g in (128, 512) for p in (512, 2048, 8192, 32768)]
+    first += [(p, 128, b, 4) for p in (512, 2048) for b in (4, 8)]
+    first = list(dict.fromkeys(first))
+    return first + [c for c in configs if c not in first]
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--stage", choices=["qualification", "matrix"], required=True)
+    p.add_argument("--cpu-budgets", default="1,4,2,8,16",
+                   help="Host physical-core counts, not VM vCPU counts")
     a = p.parse_args()
+    budgets = list(dict.fromkeys(int(v) for v in a.cpu_budgets.split(",")))
+    if not budgets or min(budgets) < 1 or 4 not in budgets:
+        p.error("CPU budgets must be positive and include the 4-core qualification control")
     output = HERE / a.stage
     output.mkdir(exist_ok=False)
     state = {
@@ -114,6 +154,8 @@ def main():
         "phase": a.stage,
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "cases": [],
+        "schema_version": 2,
+        "cpu_budgets": budgets,
         "source_hashes": {
             f.name: hashlib.sha256(f.read_bytes()).hexdigest()
             for f in HERE.glob("*.py")
@@ -142,6 +184,13 @@ def main():
 
         state["topology"] = inspect_topology(Path("/sys"), "dax6.0", "0000:3b:00.0")
         state["boot_id"] = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        state["cpu_plan"] = cpu_plan(budgets)
+        state["environment"] = {
+            "kernel": call(["uname", "-a"]),
+            "loadavg": Path("/proc/loadavg").read_text(),
+            "memory": Path("/proc/meminfo").read_text(),
+            "numa": call(["numactl", "--hardware"]),
+        }
         state["gpu_before"] = call(
             [
                 "nvidia-smi",
@@ -187,24 +236,14 @@ def main():
         if a.stage == "matrix":
             q = json.loads((HERE / "qualification/state.json").read_text())
             assert q["status"] == "COMPLETE_AND_WORKLOAD_RESTORED"
-        configs = (
-            [(64, 8, 1), (512, 8, 4)]
-            if a.stage == "qualification"
-            else [
-                (n, g, b)
-                for n in (512, 2048, 8192, 32768)
-                for g in (128, 512)
-                for b in (1, 4, 8)
-            ]
-        )
-        random.Random(20261114).shuffle(configs)
-        if a.stage == "matrix":
-            # Start with a bounded measured pair before the long contexts.
-            configs.remove((512, 128, 1))
-            configs.insert(0, (512, 128, 1))
+            assert q["source_hashes"] == state["source_hashes"], "Source changed since qualification"
+            assert q["cpu_plan"] == state["cpu_plan"], "CPU topology/budget changed"
+            assert q["boot_id"] == state["boot_id"], "Host rebooted since qualification"
+        configs = configurations(a.stage, budgets)
+        state["planned_configurations"] = len(configs)
         state["status"] = "RUNNING_CASES"
         save()
-        for prompt, generate, batch in configs:
+        for prompt, generate, batch, cpu_budget in configs:
             expected = None
             modes = ["dram_direct", "cxl_bounce", "cxl_direct"]
             random.Random(prompt + generate + batch).shuffle(modes)
@@ -216,6 +255,7 @@ def main():
                     "generate": generate,
                     "batch": batch,
                     "mode": mode,
+                    "host_cpu_budget": cpu_budget,
                 }
                 state["cases"].append(item)
                 kv_bytes = 36 * 2 * batch * 8 * (prompt + generate) * 128 * 2
@@ -226,7 +266,7 @@ def main():
                     item.update(status="SKIPPED_CXL_CAPACITY", required_bytes=kv_bytes)
                     save()
                     continue
-                name = f"p{prompt}-g{generate}-b{batch}-{mode}"
+                name = f"p{prompt}-g{generate}-b{batch}-c{cpu_budget}-{mode}"
                 out = output / (name + ".json")
                 item.update(status="RUNNING", result=out.name)
                 save()
@@ -252,6 +292,9 @@ def main():
                             str(out),
                             "--repeats",
                             "1" if a.stage == "qualification" else "3",
+                            "--cpu-threads", str(cpu_budget),
+                            "--cpu-set", ",".join(map(str, state["cpu_plan"]["affinities"][str(cpu_budget)])),
+                            "--observer-cpu", str(state["cpu_plan"]["observer_cpu"]),
                         ],
                         log,
                         7200,
@@ -259,6 +302,18 @@ def main():
                 assert result.returncode == 0, name + " failed; inspect retained log"
                 data = json.loads(out.read_text())
                 assert data["status"] == "CASE_COMPLETE_NOT_YET_PAIRED"
+                assert data["schema_version"] == 2
+                assert data["cpu_configuration"]["affinity"] == state["cpu_plan"]["affinities"][str(cpu_budget)]
+                assert data["cpu_configuration"]["intraop_threads"] == cpu_budget
+                for sample in data["samples"]:
+                    assert sample["memory_footprint"]["status"] == "COMPLETE"
+                    assert sample["memory_footprint"]["samples"] >= 2
+                    assert sample["memory_footprint"]["observer_affinity"] == [state["cpu_plan"]["observer_cpu"]]
+                    if mode == "cxl_direct":
+                        assert sample["transfers"]["pinned_host_staging_bytes"] == 0
+                        assert sample["transfers"]["explicit_cpu_copy_bytes"] == 0
+                    if mode.startswith("cxl_"):
+                        assert sample["transfers"]["pool"]["physical_pfn_samples_match"]
                 hashes = {v["token_sha256"] for v in data["samples"]}
                 assert len(hashes) == 1, name + " non-repeatable output"
                 digest = hashes.pop()

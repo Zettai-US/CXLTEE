@@ -1,28 +1,7 @@
 #!/usr/bin/env python3
-import argparse, gc, hashlib, json, time
+import argparse, gc, hashlib, json, os, resource, time
 from pathlib import Path
-import numpy as np
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from kv_cache import ExplicitKV
-from transformers.cache_utils import DynamicCache
-
-
-class ReferenceKV(DynamicCache):
-    """Unmodified Transformers cache semantics for a separate correctness control."""
-
-    def evidence(self):
-        return {
-            "mode": "gpu_reference",
-            "pool": {"kind": "gpu_vram"},
-            "explicit_cpu_copy_bytes": 0,
-            "allocation_in_timing": True,
-        }
-
-    def close(self):
-        torch.cuda.synchronize()
-        self.layers = []
-
+from resource_metrics import MemoryObserver
 
 p = argparse.ArgumentParser()
 p.add_argument("--model", required=True)
@@ -36,8 +15,41 @@ p.add_argument(
 )
 p.add_argument("--out", type=Path, required=True)
 p.add_argument("--repeats", type=int, default=3)
+p.add_argument("--cpu-threads", type=int, default=4)
+p.add_argument("--cpu-set", help="Comma-separated host CPU IDs; this is not a VM vCPU setting")
+p.add_argument("--observer-cpu", type=int)
 a = p.parse_args()
-torch.set_num_threads(4)
+if a.cpu_threads < 1:
+    p.error("--cpu-threads must be positive")
+if a.cpu_set:
+    selected = {int(value) for value in a.cpu_set.split(",")}
+    if not selected or not selected.issubset(os.sched_getaffinity(0)):
+        p.error("--cpu-set must be a nonempty subset of the allowed CPUs")
+    os.sched_setaffinity(0, selected)
+os.environ["OMP_NUM_THREADS"] = str(a.cpu_threads)
+os.environ["MKL_NUM_THREADS"] = str(a.cpu_threads)
+os.environ["OPENBLAS_NUM_THREADS"] = str(a.cpu_threads)
+import numpy as np
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from kv_cache import ExplicitKV
+from transformers.cache_utils import DynamicCache
+
+
+class ReferenceKV(DynamicCache):
+    """Unmodified Transformers cache semantics for a separate correctness control."""
+
+    def evidence(self):
+        return {"mode": "gpu_reference", "pool": {"kind": "gpu_vram"},
+                "explicit_cpu_copy_bytes": 0, "allocation_in_timing": True}
+
+    def close(self):
+        torch.cuda.synchronize()
+        self.layers = []
+
+
+torch.set_num_threads(a.cpu_threads)
+torch.set_num_interop_threads(1)
 torch.manual_seed(271828)
 torch.backends.cuda.matmul.allow_tf32 = False
 model = (
@@ -58,7 +70,7 @@ base = tok.encode(
 prompt = (base * ((a.prompt + len(base) - 1) // len(base)))[: a.prompt]
 inputs = torch.tensor([prompt for _ in range(a.batch)], device="cuda", dtype=torch.long)
 result = {
-    "schema_version": 1,
+    "schema_version": 2,
     "model": a.model,
     "prompt_tokens": a.prompt,
     "generated_tokens_per_sequence": a.generate,
@@ -66,6 +78,11 @@ result = {
     "max_sequence_tokens": a.prompt + a.generate,
     "mode": a.mode,
     "security": "native host GPU CC OFF; no FPGA crypto translation",
+    "cpu_configuration": {"kind": "host_cpu_budget", "vm_vcpus": None,
+                          "affinity": sorted(os.sched_getaffinity(0)),
+                          "intraop_threads": torch.get_num_threads(),
+                          "interop_threads": torch.get_num_interop_threads()},
+    "model_gpu_allocated_bytes": torch.cuda.memory_allocated(),
     "prompt_style": "fixed public technical text repeated/truncated; identical batch requests",
     "cache_policy": "synchronous per-layer offload; no speculative decode or cross-layer prefetch",
     "samples": [],
@@ -78,6 +95,7 @@ def save():
 
 
 save()
+observer = MemoryObserver(a.observer_cpu)
 try:
     for repeat in range(-1, a.repeats):
         cache = (
@@ -91,6 +109,8 @@ try:
             torch.cuda.reset_peak_memory_stats()
             steps = []
             tokens = []
+            memory_baseline = observer.start()
+            usage_begin = resource.getrusage(resource.RUSAGE_SELF)
             cpu_begin = time.process_time()
             start = time.perf_counter()
             with torch.inference_mode():
@@ -121,6 +141,8 @@ try:
                     steps.append(time.perf_counter() - t)
             end = time.perf_counter()
             cpu_s = time.process_time() - cpu_begin
+            usage_end = resource.getrusage(resource.RUSAGE_SELF)
+            memory_footprint = observer.stop()
             output = torch.cat(tokens, dim=1).cpu().numpy()
             sample = {
                 "repeat": repeat,
@@ -133,7 +155,19 @@ try:
                 "output_tokens_per_s": a.batch * a.generate / (end - start),
                 "decode_tokens_per_s": a.batch * (a.generate - 1) / (end - first),
                 "process_cpu_s": cpu_s,
+                "cpu_user_s": usage_end.ru_utime - usage_begin.ru_utime,
+                "cpu_system_s": usage_end.ru_stime - usage_begin.ru_stime,
+                "cpu_s_per_output_token": cpu_s / (a.batch * a.generate),
+                "cpu_core_equivalents": cpu_s / (end - start),
+                "cpu_budget_utilization_pct": 100 * cpu_s / (end - start) / len(os.sched_getaffinity(0)),
+                "voluntary_context_switches": usage_end.ru_nvcsw - usage_begin.ru_nvcsw,
+                "involuntary_context_switches": usage_end.ru_nivcsw - usage_begin.ru_nivcsw,
+                "minor_faults": usage_end.ru_minflt - usage_begin.ru_minflt,
+                "major_faults": usage_end.ru_majflt - usage_begin.ru_majflt,
+                "memory_before_inference": memory_baseline["baseline"],
+                "memory_footprint": memory_footprint,
                 "peak_allocated_gpu_bytes": torch.cuda.max_memory_allocated(),
+                "peak_reserved_gpu_bytes": torch.cuda.max_memory_reserved(),
                 "token_sha256": hashlib.sha256(output.tobytes()).hexdigest(),
                 "tokens_shape": list(output.shape),
                 "placement": placement,
@@ -155,3 +189,5 @@ except BaseException as error:
     result["error"] = type(error).__name__ + ": " + str(error)
     save()
     raise
+finally:
+    observer.close()

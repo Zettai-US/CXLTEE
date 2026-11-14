@@ -29,15 +29,25 @@ This is a controlled offload implementation, not a claim of optimal serving.
   mutation check showing that GPU reads reflect the actual CXL mapping.
 - `run_case.py`: fixed-length greedy Qwen inference, timings, token hashes,
   transfer counts and memory-placement evidence.
+- `resource_metrics.py`: separate observer process samples inference RSS/PSS,
+  private/locked memory and virtual address space every 200 ms.
 - `run_campaign.py`: machine-specific orchestration, scoped GPU workload
   pause/restore, hardware-error checks, qualification and parameter sweep.
 - `summarize.py`: measured-only medians and bounce/direct comparisons from
   cases whose output hashes match the GPU control.
+- `plot_results.py`: PDF/PNG CPU and request-length figures; requires complete
+  paired slices and retains input hashes. Bars show observed min/max across
+  three repetitions, not confidence intervals.
 
 ## Measurement contract
 
 Qwen3-4B-Instruct-2507, prompt 512/2048/8192/32768 tokens, generation 128/512
-tokens, batch 1/4/8; identical repeated public technical prompts within a batch.
+tokens, batch 1/4/8, host CPU budgets 1/2/4/8/16; identical repeated public
+technical prompts within a batch. CPU budgets pin the process to that many
+distinct physical cores on NUMA node 0 and set PyTorch intra-op threads to the
+same count (inter-op threads: 1). They are **not VM vCPU measurements**. These
+cores are not exclusively isolated from other host tasks. The observer runs on
+a different core and its CPU time is reported separately.
 Qualification additionally compares against the unmodified Transformers
 `DynamicCache` (`gpu_reference`) at batch 1 and 4; its allocation occurs inside
 timing and its timings are not part of the bounce comparison.
@@ -51,6 +61,54 @@ KV allocation/registration are outside timed intervals. GPU control runs first;
 the order of the other modes and configurations is deterministically shuffled,
 with the bounded 512-prompt/128-generation/batch-1 configuration run first.
 No statistical confidence interval is claimed from three repetitions.
+
+Schema 2 records user/system/process CPU seconds, CPU seconds per output token,
+CPU core equivalents (`process_cpu_s / wall_s`) and budget utilization (core
+equivalents divided by affinity size). These are inference-process costs, not
+whole-host IRQ, kernel worker, hypervisor or network-backend costs. Explicit
+bounce-copy intervals also record process CPU time and wall time; the former
+includes all process threads active during those intervals, not an attributed
+hardware cycle count. Memory sampling is outside the inference process and
+outside its CPU accounting, although sampling still has host overhead.
+
+Memory footprint is reported in separate categories:
+
+| Metric | Meaning |
+| --- | --- |
+| Sampled peak RSS/PSS/private/locked bytes | Linux process accounting during each inference repetition; may miss peaks between 200 ms samples |
+| Lifetime RSS high-water mark | Diagnostic process-lifetime value, **not** a per-repetition peak |
+| CXL mapping bytes | Registered device-DAX mapping, rounded to 2 MiB; not assumed to appear in RSS |
+| Logical KV capacity | BF16 KV allocation for all layers and requested maximum sequence length |
+| Pinned staging bytes | Exact application bounce allocation; zero for `cxl_direct` |
+| Pinned DRAM pool bytes | Persistent KV allocation in the DRAM control |
+| GPU scratch/resident KV bytes | Explicit allocations, separate from model and other activations |
+| GPU allocated/reserved peaks | PyTorch allocator counters during inference; not whole-device memory usage |
+
+Do not add these overlapping counters into a single total: staging may already
+appear in RSS, and scratch/model/KV are already included in GPU allocation.
+Linux locked-memory accounting may omit driver-pinned pages; explicit buffer
+sizes supply the application allocation count independently.
+Allocations and registration occur before timing; footprints include those
+resident allocations. Capacity is not equivalent to the amount of valid KV at
+every decode step. Raw repetitions remain available; summaries report medians
+of the three measured values, including median sampled peaks.
+
+## Relationship to Bifrost
+
+[Bifrost (USENIX ATC 2023)](https://www.usenix.org/conference/atc23/presentation/li-dingji)
+studies network I/O in confidential VMs. Its copy/encryption deduplication
+motivates comparing staging overhead here, but these Qwen experiments measure
+a different workload and a CC-OFF host GPU/CXL path. They are not a Bifrost
+reproduction and do not establish its CVM security properties or end-to-end
+speedup. The [authors' artifact](https://github.com/IPADS-Bifrost/ae-guide)
+uses dedicated network servers, custom guest/host software and NICs; published
+network results must not be mixed numerically with these LLM measurements.
+
+Use matched local bounce/direct pairs for throughput, TTFT/TPOT, CPU cost per
+token, explicit copied bytes and memory footprint. Keep the unmodified GPU
+cache correctness control and pinned-DRAM control. Actual VM-vCPU scaling and
+confidential GPU execution require separate qualification and are not supplied
+by the host CPU-affinity sweep.
 
 The 16 GiB CXL capacity is a hard bound. BF16 KV requires
 `36 * 2 * batch * 8 * (prompt + generate) * 128 * 2` bytes. The 32K prompt
