@@ -57,6 +57,26 @@ Quartus documents the two-step memory update/assembler flow in
 The local 25.1 update log and full-word comparisons are the evidence for this
 particular inferred RAM; source HEX equality alone is insufficient.
 
+The corrected Quartus update completed and committed the cloned database.
+The complete boot simulation and repeated timing checks remain pending.
+Two dependent workers are queued for the previously authorized real-card
+flow. The first waits for this exact bitstream and boot simulation, signs it
+with the existing device-bound owner key, tests Stage1/SDOS enrollment, restores
+the original image and workloads, and issues the deployment certificate only
+after checking the physical device's fresh possession proof. The second then
+builds a signed runtime containing that certificate and sealed object, reapplies
+the cache-only roots, and tests that the same key reopens and signs a new
+challenge. It also restores the original configuration. Each worker's seven
+offline recovery tests passed. Both refuse unrelated workload or memory changes.
+Neither result is yet a real-card pass; manufacturer attestation, permanent
+provisioning and full confidential application deployment are not claimed.
+
+Queued board evidence:
+
+- `build/board-managed-cache-drain-20261114/continuation-state.json`
+- `build/board-managed-cache-drain-reopen-20261114/continuation-state.json`
+- `build/managed-cache-drain-reopen-350-20261114/build.py`
+
 Local evidence:
 
 - `build/managed-stage1-350-20261114/audit-clock-migration/`
