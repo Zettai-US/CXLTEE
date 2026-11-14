@@ -38,6 +38,8 @@ This is a controlled offload implementation, not a claim of optimal serving.
 - `plot_results.py`: PDF/PNG CPU and request-length figures; requires complete
   paired slices and retains input hashes. Bars show observed min/max across
   three repetitions, not confidence intervals.
+- `validate_results.py`: independently checks the full configuration inventory,
+  output hashes, actual CPU affinity, copy-byte formulas and footprint sizes.
 
 ## Measurement contract
 
@@ -123,6 +125,8 @@ experiment directory. Run qualification before the matrix:
 python3 run_campaign.py --stage qualification
 python3 run_campaign.py --stage matrix
 python3 summarize.py matrix --csv comparison.csv
+python3 validate_results.py matrix --out validation.json
+python3 plot_results.py matrix --output figures
 ```
 
 Results directories must not already exist. Preserve failed attempts under a
