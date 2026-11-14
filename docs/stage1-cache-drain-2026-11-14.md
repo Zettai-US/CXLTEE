@@ -39,6 +39,24 @@ fit and failed simulation are preserved. A separate fit copy updates only
 Stage1 initialization data and reruns checks; assembly is gated on the new
 signed-runtime simulation. No new image has been flashed by this work.
 
+The first firmware-only update exposed another packaging issue: Quartus used
+the generated `ram1_*.hdl.mif`, which still contained the original Stage1,
+even though the source HEX was new. All 16,384 words matched the old HEX;
+1,114 differed from the replacement. That attempt was stopped before assembly.
+`firmware/tools/update_fitted_stage1_mif.py` now checks the synthesis report's
+Stage1 instance binding, 64-bit/16,384-word geometry, and every original word
+before replacing only that generated MIF in the private fit copy. It preserves
+the original MIF and records hashes. The corrected worker checks that Quartus
+processed this exact file and committed its database, and that all other MIFs
+and original-build inputs stayed unchanged. Five tests cover word ordering,
+backup, incorrect baseline/binding, incomplete or duplicate addresses, and
+unknown bits. This is an initialization-data update, not a new fit.
+
+Quartus documents the two-step memory update/assembler flow in
+[Update Memory Contents Without Recompiling](https://docs.altera.com/r/docs/683432/26.1/quartus-prime-pro-edition-user-guide/update-memory-contents-without-recompiling).
+The local 25.1 update log and full-word comparisons are the evidence for this
+particular inferred RAM; source HEX equality alone is insufficient.
+
 Local evidence:
 
 - `build/managed-stage1-350-20261114/audit-clock-migration/`
