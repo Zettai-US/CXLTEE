@@ -58,10 +58,15 @@ The local 25.1 update log and full-word comparisons are the evidence for this
 particular inferred RAM; source HEX equality alone is insufficient.
 
 The corrected Quartus update completed and committed the cloned database.
-The complete boot simulation and repeated timing checks remain pending.
-Two dependent workers are queued for the previously authorized real-card
-flow. The first waits for this exact bitstream and boot simulation, signs it
-with the existing device-bound owner key, tests Stage1/SDOS enrollment, restores
+Repeated timing, private/CXL clock checks and the fitted skew audit passed;
+setup remains +0.001 ns, hold 0 ns, and worst held-bundle skew +0.466 ns.
+The complete boot simulation remains pending. Following the explicit request
+to flash and validate on the real card, it runs concurrently with the recoverable
+hardware diagnostic. The assembled candidate is explicitly labelled
+`MANAGED_CACHE_DRAIN_DIAGNOSTIC_READY_BOOT_SIM_PENDING`; this does not mark
+simulation or provisioning as passed. The first dependent worker requires the
+fitted checks, exact firmware/MIF binding and completed rejection checks, signs
+the image with the existing device-bound owner key, tests Stage1/SDOS enrollment, restores
 the original image and workloads, and issues the deployment certificate only
 after checking the physical device's fresh possession proof. The second then
 builds a signed runtime containing that certificate and sealed object, reapplies
