@@ -1,6 +1,6 @@
-// Fail-safe consumer for production SDM/configuration security evidence.
-// The inputs must come from a hard or independently authenticated boundary;
-// this block validates and latches evidence but cannot manufacture trust.
+// Latch Stage1 or hard-security decisions; this block cannot manufacture trust.
+// Default images require authenticated SDM evidence. Explicit managed images
+// label operator-controlled UID/local-measurement evidence as a separate mode.
 `timescale 1ns/1ps
 
 module cxltee_sdm_root_gate #(
@@ -15,9 +15,9 @@ module cxltee_sdm_root_gate #(
     input  logic         production_lifecycle,
     input  logic         debug_locked,
     input  logic [383:0] configuration_measurement,
-    // One-cycle decision from the authenticated Stage 1 verifier. The
-    // verifier has already checked the SDM signature/certificate/policy; this
-    // block makes that decision immutable for the reset epoch.
+    // One-cycle Stage1 decision: verified SDM signature/certificate/policy in
+    // the default profile, or a UID-bound local measurement under a controlled
+    // loader in managed mode. Authority stays immutable for the reset epoch.
     input  logic         stage1_evidence_commit,
     input  logic         stage1_configuration_authenticated,
     input  logic         stage1_production_lifecycle,

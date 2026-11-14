@@ -911,9 +911,9 @@ module rv64_cxl_top #(
                             (mmio_region == 2'b00);
 
     // The full composed trust controller is in the production hierarchy.
-    // Agilex SDM configuration evidence is intentionally tied invalid until
-    // the supported hard-security export is available; consequently this
-    // image synthesizes fail-closed and cannot enter RUN by software alone.
+    // The hard-security export stays invalid. The default profile requires
+    // Stage1 to authenticate vendor evidence. A separately selected managed
+    // image accepts only the distinct operator-controlled authority policy.
 `ifdef CXLTEE_MANAGED_DEPLOYMENT
     localparam bit CXLTEE_ALLOW_MANAGED_DEPLOYMENT = `CXLTEE_MANAGED_DEPLOYMENT;
 `else
