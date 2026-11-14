@@ -69,6 +69,9 @@ axes[1].set_title('(b) FPGA RTL simulation');axes[1].set_ylabel('Core cycles / u
 axes[0].legend(frameon=False,ncol=1)
 a.figures.mkdir(parents=True,exist_ok=True)
 for ext in ('pdf','svg','png'):fig.savefig(a.figures/f'crypto-cpu-rtl.{ext}',dpi=220)
+# Matplotlib SVG path lines may contain harmless trailing whitespace.
+svg=a.figures/'crypto-cpu-rtl.svg'
+svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines())+'\n')
 plt.close(fig)
 lines=[r'\begin{tabular}{llrrr}',r'\toprule',r'Operation & AAD & CPU ($\mu$s) & RTL cycles & Est. ($\mu$s) \\',r'\midrule']
 for row in summary:
