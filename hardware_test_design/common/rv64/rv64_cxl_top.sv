@@ -914,7 +914,14 @@ module rv64_cxl_top #(
     // Agilex SDM configuration evidence is intentionally tied invalid until
     // the supported hard-security export is available; consequently this
     // image synthesizes fail-closed and cannot enter RUN by software alone.
-    cxltee_trust_control u_cxltee_trust_control (
+`ifdef CXLTEE_MANAGED_DEPLOYMENT
+    localparam bit CXLTEE_ALLOW_MANAGED_DEPLOYMENT = `CXLTEE_MANAGED_DEPLOYMENT;
+`else
+    localparam bit CXLTEE_ALLOW_MANAGED_DEPLOYMENT = 1'b0;
+`endif
+    cxltee_trust_control #(
+        .ALLOW_MANAGED_DEPLOYMENT(CXLTEE_ALLOW_MANAGED_DEPLOYMENT)
+    ) u_cxltee_trust_control (
         .clk(sys_clk), .rst_n(sys_rst_n),
         .boot_wr_en(secure_boot_wr_en),
         .boot_addr(mmio_reg_addr[7:0]),

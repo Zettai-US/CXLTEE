@@ -348,6 +348,12 @@ void __attribute__((noreturn)) runtime_main(
         runtime_canary != UINT64_C(0x43584c5452554e31))
         runtime_fail();
 
+    /* A runtime signed for one authority profile must not run under the other. */
+    uint32_t root_state = admission_read32(NULL, CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
+    if (((root_state & SB_TRUST_STATUS_MANAGED_DEPLOYMENT) != 0u) !=
+        (CXLTEE_MANAGED_DEPLOYMENT != 0))
+        runtime_fail();
+
     runtime_seen_security_version = handoff->security_version;
     __asm__ volatile("fence rw, rw" ::: "memory");
 

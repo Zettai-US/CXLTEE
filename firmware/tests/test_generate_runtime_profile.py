@@ -64,6 +64,18 @@ class GenerateRuntimeProfileTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not on secp384r1", result.stderr)
 
+    def test_explicitly_disabled_shared_window(self):
+        config = fixture()
+        config["pmp"]["shared_ciphertext"] = {"disabled": True}
+        result = self.run_tool(config)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(".shared_ciphertext = { UINT64_C(0x0), UINT64_C(0x0), 0u }", result.generated)
+        for value in (None, {}, {"disabled": False}, {"disabled": 1},
+                      {"disabled": True, "base": 0}, {"base": 0, "size": 0}):
+            with self.subTest(value=value):
+                config["pmp"]["shared_ciphertext"] = value
+                self.assertNotEqual(self.run_tool(config).returncode, 0)
+
     def test_rejects_mmio_without_fail_stop_path(self) -> None:
         config = fixture()
         config["pmp"]["safe_mmio"] = {"base": "0x400000000", "size": "0x1000"}

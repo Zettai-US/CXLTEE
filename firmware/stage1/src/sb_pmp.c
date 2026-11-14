@@ -58,7 +58,10 @@ sb_pmp_status_t sb_pmp_build_plan(const sb_pmp_policy_t *policy,
     regions[3] = &policy->safe_mmio;
 
     for (unsigned i = 0; i < 4; ++i) {
-        status = validate_region(regions[i], permissions[i], i == 3);
+        /* Native MMIO deployments have no Rocket external memory port.
+         * A canonical zero shared region leaves PMP entry 2 OFF: S-mode
+         * accesses outside the remaining whitelist are still denied. */
+        status = validate_region(regions[i], permissions[i], i == 2 || i == 3);
         if (status != SB_PMP_OK)
             return status;
     }

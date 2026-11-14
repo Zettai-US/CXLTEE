@@ -41,6 +41,7 @@ module tb_cxltee_sdm_root_gate;
             stage1_configuration_authenticated),
         .stage1_production_lifecycle(stage1_production_lifecycle),
         .stage1_debug_locked(stage1_debug_locked),
+        .stage1_managed_deployment(1'b0),
         .stage1_configuration_measurement(
             stage1_configuration_measurement),
         .stage1_evidence_generation(stage1_evidence_generation),

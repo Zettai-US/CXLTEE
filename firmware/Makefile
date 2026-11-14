@@ -1,12 +1,34 @@
 CC      := riscv64-linux-gnu-gcc
+.DEFAULT_GOAL := all
 OBJCOPY := riscv64-linux-gnu-objcopy
 OBJDUMP := riscv64-linux-gnu-objdump
 HOST_CC ?= cc
+MANAGED_DEPLOYMENT ?= 0
+ifneq ($(words $(MANAGED_DEPLOYMENT)),1)
+$(error MANAGED_DEPLOYMENT must be exactly 0 or 1)
+endif
+ifneq ($(filter $(MANAGED_DEPLOYMENT),0 1),$(MANAGED_DEPLOYMENT))
+$(error MANAGED_DEPLOYMENT must be 0 or 1)
+endif
+DEPLOYMENT_FLAGS := -DCXLTEE_MANAGED_DEPLOYMENT=$(MANAGED_DEPLOYMENT)
+
+# Switching trust profiles must rebuild firmware even when no C file changed.
+.PHONY: force-deployment-mode
+force-deployment-mode:
+
+build-config/deployment-mode: force-deployment-mode
+	@mkdir -p build-config
+	@printf '%s\n' '$(MANAGED_DEPLOYMENT)' > $@.tmp
+	@cmp -s $@.tmp $@ || cp $@.tmp $@
+	@rm -f $@.tmp
+
+stage1.elf runtime.elf: build-config/deployment-mode
+
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany
 FREESTANDING_FLAGS := -nostdlib -nostartfiles -ffreestanding -fno-pie \
                       -fno-stack-protector -fno-asynchronous-unwind-tables \
-                      -fno-unwind-tables -Os -Wall -Wextra -Werror
+                      -fno-unwind-tables -Os -Wall -Wextra -Werror $(DEPLOYMENT_FLAGS)
 STAGE0_LDFLAGS := -T stage0/link.ld -nostdlib -static -no-pie \
                   -Wl,--build-id=none -Wl,--gc-sections
 STAGE1_LDFLAGS := -T stage1/link.ld -nostdlib -static -no-pie \
@@ -131,6 +153,7 @@ $(HW_STAGE0_HEX): stage0.hex
 STAGE1_IMAGE_SOURCES := stage1/start.S stage1/main.c \
 	stage1/src/sb_sha384.c stage1/src/sb_sdm_measurements.c \
 	stage1/src/sb_sdm_root_evidence.c \
+	stage1/src/sb_managed_root.c stage1/generated/sb_managed_root_profile.c \
 	stage1/src/sb_sdm_mailbox.c stage1/src/sb_sdm_spdm_transport.c \
 	stage1/src/sb_sdm_rng.c stage1/src/sb_sdm_flash.c \
 	stage1/src/sb_embedded_media.c \
@@ -153,7 +176,7 @@ stage1.elf: $(STAGE1_IMAGE_SOURCES) $(BEARSSL_RV64_LIB) \
 		stage1/include/sb_sdm_spdm_transport.h \
 		stage1/include/sb_sdm_root_verify.h stage1/include/sb_trust_mmio.h
 	$(CC) $(ARCH_FLAGS) $(FREESTANDING_FLAGS) -ffunction-sections \
-		-fdata-sections $(STAGE1_LDFLAGS) -Istage1 -Istage1/include \
+		-fdata-sections -flto $(STAGE1_LDFLAGS) -Istage1 -Istage1/include \
 		-I$(COMMON_INC) \
 		-I$(BEARSSL)/inc -I$(BAREMETAL_INC) \
 		$(STAGE1_IMAGE_SOURCES) $(BEARSSL_RV64_LIB) -o $@
@@ -514,7 +537,11 @@ stage1/build/test_sb_runtime_admit: stage1/src/sb_runtime_admit.c \
 		stage1/src/sb_pmp.c stage1/test/test_sb_runtime_admit.c \
 		$(BEARSSL_LIB) -o $@
 
-stage1-host-test: stage1/build/test_stage1_verify stage1/build/test_sb_pmp \
+stage1/build/test_sb_managed_root: stage1/src/sb_managed_root.c stage1/src/sb_sha384.c stage1/test/test_sb_managed_root.c stage1/include/sb_managed_root.h | stage1/build
+	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -g -Istage1/include $(filter %.c,$^) -o $@
+
+
+stage1-host-test: stage1/build/test_stage1_verify stage1/build/test_sb_pmp stage1/build/test_sb_managed_root \
 		stage1/build/test_sb_trust_mmio \
 		stage1/build/test_sb_attestation_transport \
 		stage1/build/test_sb_entropy stage1/build/test_sb_sdm_mailbox \
@@ -531,6 +558,7 @@ stage1-host-test: stage1/build/test_stage1_verify stage1/build/test_sb_pmp \
 		stage1/build/test_sb_runtime_admit \
 		stage1/build/test_sb_sdm_rng \
 		stage1/build/test_sb_cc_platform
+	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_sb_managed_root
 	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_stage1_verify
 	ASAN_OPTIONS=detect_leaks=0 stage1/build/test_sb_pmp
 	stage1/build/test_sb_trust_mmio

@@ -50,6 +50,19 @@ static void test_policy_encoding(void)
            "runtime is RX while all other regions are locked NX");
     expect(plan.active_entries == 4, "only declared regions are exposed");
 
+    policy.shared_ciphertext = (sb_pmp_region_t){0};
+    expect(sb_pmp_build_plan(&policy, &plan) == SB_PMP_OK &&
+           plan.active_entries == 3 && plan.pmpaddr[2] == 0 &&
+           plan.pmpcfg0 == UINT64_C(0x9b009b9d),
+           "native MMIO profile leaves shared entry OFF and remaining whitelist locked");
+    policy.shared_ciphertext.permissions = SB_PMP_RW;
+    expect(sb_pmp_build_plan(&policy, &plan) == SB_PMP_ERR_SIZE,
+           "disabled shared entry cannot retain permissions");
+    policy.shared_ciphertext.permissions = 0;
+    policy.shared_ciphertext.base = UINT64_C(0x100000000);
+    expect(sb_pmp_build_plan(&policy, &plan) == SB_PMP_ERR_SIZE,
+           "disabled shared entry cannot retain an address");
+
     policy = valid_policy(); policy.runtime.size = UINT64_C(0x30000);
     expect(sb_pmp_build_plan(&policy, &plan) == SB_PMP_ERR_SIZE,
            "non-power-of-two size rejected");

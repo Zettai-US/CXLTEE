@@ -49,6 +49,7 @@ TESTS = {
         "secure_boot_policy.sv", "secure_boot_mmio.sv",
         "secure_boot_control.sv",
     ],
+    "tb_cxltee_managed_root_gate": ["cxltee_sdm_root_gate.sv"],
     "tb_cxltee_sdm_root_gate": ["cxltee_sdm_root_gate.sv"],
     "tb_cxltee_stage1_evidence": ["cxltee_stage1_evidence.sv"],
     "tb_cxltee_stage1_mmio": ["cxltee_stage1_mmio.sv"],

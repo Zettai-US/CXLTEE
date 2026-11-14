@@ -143,8 +143,13 @@ def normalize(config: Any) -> dict[str, Any]:
                                      f"signing_keys[{index}].public_key_hex"),
         })
 
-    shared = region(pmp.get("shared_ciphertext"),
-                    "pmp.shared_ciphertext", "SB_PMP_RW")
+    shared_config = pmp.get("shared_ciphertext")
+    if isinstance(shared_config, dict) and "disabled" in shared_config:
+        if set(shared_config) != {"disabled"} or shared_config["disabled"] is not True:
+            fail("disabled shared ciphertext must be exactly {disabled: true}")
+        shared = {"base": 0, "size": 0, "permissions": "0u"}
+    else:
+        shared = region(shared_config, "pmp.shared_ciphertext", "SB_PMP_RW")
     if shared["base"] < 0x800c0000 and shared["base"] + shared["size"] > 0x800a0000:
         fail("shared ciphertext must not overlap the private boot ROM")
     safe_mmio = region(pmp.get("safe_mmio"), "pmp.safe_mmio", "SB_PMP_RW")
@@ -226,7 +231,7 @@ int sb_runtime_load_profile(sb_runtime_profile_t *profile)
         .pmp = {{
             .runtime = {{ UINT64_C(0x{RUNTIME_BASE:x}), UINT64_C(0x{RUNTIME_SIZE:x}), SB_PMP_RX }},
             .workspace = {{ UINT64_C(0x{WORKSPACE_BASE:x}), UINT64_C(0x{WORKSPACE_SIZE:x}), SB_PMP_RW }},
-            .shared_ciphertext = {{ UINT64_C(0x{profile["shared"]["base"]:x}), UINT64_C(0x{profile["shared"]["size"]:x}), SB_PMP_RW }},
+            .shared_ciphertext = {{ UINT64_C(0x{profile["shared"]["base"]:x}), UINT64_C(0x{profile["shared"]["size"]:x}), {profile["shared"]["permissions"]} }},
             .safe_mmio = {{ UINT64_C(0x{profile["safe_mmio"]["base"]:x}), UINT64_C(0x{profile["safe_mmio"]["size"]:x}), SB_PMP_RW }}
         }},
         .signing_keys = {{

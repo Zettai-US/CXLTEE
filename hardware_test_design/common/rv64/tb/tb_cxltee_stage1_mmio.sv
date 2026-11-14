@@ -15,6 +15,8 @@ module tb_cxltee_stage1_mmio;
     logic root_configuration_authenticated;
     logic root_production_lifecycle;
     logic root_debug_locked;
+    logic root_managed_deployment;
+    logic managed_deployment_latched = 0;
     logic [383:0] root_configuration_measurement;
     logic [31:0] root_evidence_generation;
     logic iopmp_cfg_write, iopmp_cfg_entry_enable, iopmp_cfg_lock;
@@ -218,6 +220,18 @@ module tb_cxltee_stage1_mmio;
         check(rdata[0] && rdata[1] && !rdata[2] && !rdata[3] && !rdata[4],
               "status exposes policy bits without secrets");
         rd_en = 0;
+
+        write32(12'h330, 32'h8);
+        check(root_managed_deployment && !root_configuration_authenticated &&
+              !root_production_lifecycle && !root_debug_locked,
+              "managed policy uses only its distinct authority bit");
+        addr = 12'h000; rd_en = 1; #1;
+        check(!rdata[9], "staging managed policy cannot change accepted authority");
+        managed_deployment_latched = 1; #1;
+        check(rdata[9], "status exposes only hardware-latched managed authority");
+        rd_en = 0;
+        managed_deployment_latched = 0;
+        write32(12'h330, 32'h7);
 
         root_of_trust_ready = 1;
         root_evidence_seen = 1;

@@ -10,6 +10,7 @@
 #include "sb_embedded_media.h"
 #include "sb_sdm_mailbox.h"
 #include "sb_sdm_root_verify.h"
+#include "sb_managed_root.h"
 #include "sb_sdm_spdm_transport.h"
 #include "sb_trust_mmio.h"
 
@@ -75,8 +76,16 @@ static void stage1_diagnostic(uint32_t value)
 static void verify_and_commit_root(uint32_t generation)
 {
     stage1_diagnostic(UINT32_C(0x53010000));
+#if CXLTEE_MANAGED_DEPLOYMENT
+    uint8_t expected_uid[8];
+    sb_sdm_root_status_t status = SB_SDM_ROOT_PROVISIONING;
+    if (sb_managed_root_load_uid(expected_uid))
+        status = sb_managed_root_collect(&sdm_spdm_transport, expected_uid,
+                                         &root_evidence);
+#else
     sb_sdm_root_status_t status = sb_sdm_root_verify(&sdm_spdm_transport,
                                                     &root_evidence);
+#endif
     if (status != SB_SDM_ROOT_OK) {
         uint32_t command = sdm_mailbox.first_error_code != 0u ?
             sdm_mailbox.first_error_command : sdm_mailbox.last_command;
@@ -87,6 +96,10 @@ static void verify_and_commit_root(uint32_t generation)
         stage1_fail_stop();
     }
     root_commit(&root_evidence, generation);
+    uint32_t root_state = cxltee_mmio_read32(CXLTEE_TRUST_CSR_BASE, SB_TRUST_STATUS);
+    if (((root_state & SB_TRUST_STATUS_MANAGED_DEPLOYMENT) != 0u) !=
+        (CXLTEE_MANAGED_DEPLOYMENT != 0))
+        stage1_fail_stop();
     stage1_diagnostic(UINT32_C(0x53020000));
 }
 

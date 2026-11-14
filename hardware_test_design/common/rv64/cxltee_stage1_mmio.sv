@@ -25,6 +25,7 @@ module cxltee_stage1_mmio (
     output logic         root_configuration_authenticated,
     output logic         root_production_lifecycle,
     output logic         root_debug_locked,
+    output logic         root_managed_deployment,
     output logic [383:0] root_configuration_measurement,
     output logic [31:0]  root_evidence_generation,
 
@@ -71,6 +72,7 @@ module cxltee_stage1_mmio (
     input  logic         root_evidence_seen,
     input  logic         root_lost,
     input  logic         root_refresh_current,
+    input  logic         managed_deployment_latched,
     input  logic [31:0]  fresh_root_generation,
     input  logic         security_zeroize,
     input  logic         scrub_request,
@@ -116,7 +118,7 @@ module cxltee_stage1_mmio (
         if (rd_en) begin
             case (addr)
                 12'h000:
-                    rdata = {23'h0, root_refresh_current,
+                    rdata = {22'h0, managed_deployment_latched, root_refresh_current,
                              root_lost, root_evidence_seen,
                              root_of_trust_ready,
                              evidence_error, iopmp_locked,
@@ -151,6 +153,7 @@ module cxltee_stage1_mmio (
             root_configuration_authenticated <= 1'b0;
             root_production_lifecycle <= 1'b0;
             root_debug_locked <= 1'b0;
+            root_managed_deployment <= 1'b0;
             root_evidence_generation <= '0;
             iopmp_cfg_write <= 1'b0;
             iopmp_cfg_index <= '0;
@@ -291,6 +294,7 @@ module cxltee_stage1_mmio (
                             root_configuration_authenticated <= wdata[0];
                             root_production_lifecycle <= wdata[1];
                             root_debug_locked <= wdata[2];
+                            root_managed_deployment <= wdata[3];
                         end
                         12'h334: begin
                             if (wdata[0])

@@ -3,7 +3,11 @@
 // this block validates and latches evidence but cannot manufacture trust.
 `timescale 1ns/1ps
 
-module cxltee_sdm_root_gate (
+module cxltee_sdm_root_gate #(
+    // A distinct, opt-in image for operator-controlled enrollment. This mode
+    // does not assert manufacturer attestation, production fuses or debug lock.
+    parameter bit ALLOW_MANAGED_DEPLOYMENT = 1'b0
+) (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         sdm_evidence_valid,
@@ -18,6 +22,7 @@ module cxltee_sdm_root_gate (
     input  logic         stage1_configuration_authenticated,
     input  logic         stage1_production_lifecycle,
     input  logic         stage1_debug_locked,
+    input  logic         stage1_managed_deployment,
     input  logic [383:0] stage1_configuration_measurement,
     input  logic [31:0]  stage1_evidence_generation,
     input  logic [31:0]  current_boot_generation,
@@ -28,7 +33,8 @@ module cxltee_sdm_root_gate (
     output logic [383:0] configuration_measurement_latched,
     output logic         fresh_root_generation_valid,
     output logic [31:0]  fresh_root_generation,
-    output logic         root_refresh_current
+    output logic         root_refresh_current,
+    output logic         managed_deployment_latched
 );
     logic hard_evidence_valid;
     logic stage1_evidence_valid;
@@ -39,11 +45,15 @@ module cxltee_sdm_root_gate (
                                  configuration_authenticated &&
                                  production_lifecycle && debug_locked &&
                                  (|configuration_measurement);
+    // The two profiles are mutually exclusive. Managed firmware cannot set
+    // production flags, and the production image never accepts managed claims.
     assign stage1_evidence_valid = stage1_evidence_commit &&
-                                   stage1_configuration_authenticated &&
-                                   stage1_production_lifecycle &&
-                                   stage1_debug_locked &&
-                                   (|stage1_configuration_measurement);
+        (|stage1_configuration_measurement) &&
+        ((!stage1_managed_deployment && stage1_configuration_authenticated &&
+          stage1_production_lifecycle && stage1_debug_locked) ||
+         (ALLOW_MANAGED_DEPLOYMENT && stage1_managed_deployment &&
+          !stage1_configuration_authenticated && !stage1_production_lifecycle &&
+          !stage1_debug_locked));
     assign hard_measurement_matches = configuration_measurement ==
                                       configuration_measurement_latched;
     assign root_of_trust_ready = evidence_seen && !root_lost &&
@@ -60,6 +70,7 @@ module cxltee_sdm_root_gate (
             evidence_seen <= 1'b0;
             root_lost <= 1'b0;
             evidence_source_hard <= 1'b0;
+            managed_deployment_latched <= 1'b0;
             fresh_root_generation <= '0;
             configuration_measurement_latched <= '0;
         end else if (!evidence_seen) begin
@@ -69,6 +80,7 @@ module cxltee_sdm_root_gate (
                     stage1_evidence_generation == 0) begin
                     evidence_seen <= 1'b1;
                     evidence_source_hard <= 1'b0;
+                    managed_deployment_latched <= stage1_managed_deployment;
                     configuration_measurement_latched <=
                         stage1_configuration_measurement;
                     fresh_root_generation <= stage1_evidence_generation;
@@ -89,6 +101,7 @@ module cxltee_sdm_root_gate (
         end else begin
             if (stage1_evidence_commit) begin
                 if (root_refresh_authorized && stage1_evidence_valid &&
+                    stage1_managed_deployment == managed_deployment_latched &&
                     stage1_evidence_generation == current_boot_generation &&
                     stage1_evidence_generation != fresh_root_generation &&
                     stage1_configuration_measurement ==

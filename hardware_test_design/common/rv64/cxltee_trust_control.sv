@@ -2,7 +2,9 @@
 // secure-boot policy, lock-once IOPMP, and write-only active/next key vault.
 `timescale 1ns/1ps
 
-module cxltee_trust_control (
+module cxltee_trust_control #(
+    parameter bit ALLOW_MANAGED_DEPLOYMENT = 1'b0
+) (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         boot_wr_en,
@@ -155,6 +157,8 @@ module cxltee_trust_control (
     logic stage1_configuration_authenticated;
     logic stage1_production_lifecycle;
     logic stage1_debug_locked;
+    logic stage1_managed_deployment;
+    logic managed_deployment_latched;
     logic [383:0] stage1_configuration_measurement;
     logic [31:0] stage1_root_generation;
     logic raw_request_grant, raw_request_deny;
@@ -207,7 +211,9 @@ module cxltee_trust_control (
     assign runtime_exec_enable = raw_runtime_exec_enable &&
                                  !root_refresh_pending;
 
-    cxltee_sdm_root_gate u_sdm_root_gate (
+    cxltee_sdm_root_gate #(
+        .ALLOW_MANAGED_DEPLOYMENT(ALLOW_MANAGED_DEPLOYMENT)
+    ) u_sdm_root_gate (
         .clk(clk), .rst_n(rst_n),
         .sdm_evidence_valid(sdm_evidence_valid),
         .configuration_authenticated(configuration_authenticated),
@@ -219,6 +225,7 @@ module cxltee_trust_control (
             stage1_configuration_authenticated),
         .stage1_production_lifecycle(stage1_production_lifecycle),
         .stage1_debug_locked(stage1_debug_locked),
+        .stage1_managed_deployment(stage1_managed_deployment),
         .stage1_configuration_measurement(
             stage1_configuration_measurement),
         .stage1_evidence_generation(stage1_root_generation),
@@ -231,7 +238,8 @@ module cxltee_trust_control (
             configuration_measurement_latched),
         .fresh_root_generation_valid(fresh_root_generation_valid),
         .fresh_root_generation(fresh_root_generation),
-        .root_refresh_current(root_refresh_current)
+        .root_refresh_current(root_refresh_current),
+        .managed_deployment_latched(managed_deployment_latched)
     );
 
     cxltee_stage1_mmio u_stage1_mmio (
@@ -250,6 +258,7 @@ module cxltee_trust_control (
             stage1_configuration_authenticated),
         .root_production_lifecycle(stage1_production_lifecycle),
         .root_debug_locked(stage1_debug_locked),
+        .root_managed_deployment(stage1_managed_deployment),
         .root_configuration_measurement(
             stage1_configuration_measurement),
         .root_evidence_generation(stage1_root_generation),
@@ -292,6 +301,7 @@ module cxltee_trust_control (
         .root_evidence_seen(sdm_evidence_seen),
         .root_lost(sdm_root_lost),
         .root_refresh_current(root_refresh_current),
+        .managed_deployment_latched(managed_deployment_latched),
         .fresh_root_generation(fresh_root_generation),
         .security_zeroize(security_zeroize),
         .scrub_request(scrub_request),

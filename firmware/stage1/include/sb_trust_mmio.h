@@ -87,6 +87,8 @@
 #define SB_TRUST_ROOT_AUTHENTICATED       (UINT32_C(1) << 0)
 #define SB_TRUST_ROOT_PRODUCTION          (UINT32_C(1) << 1)
 #define SB_TRUST_ROOT_DEBUG_LOCKED        (UINT32_C(1) << 2)
+#define SB_TRUST_ROOT_MANAGED_DEPLOYMENT (UINT32_C(1) << 3)
+#define SB_TRUST_STATUS_MANAGED_DEPLOYMENT (UINT32_C(1) << 9)
 #define SB_TRUST_ROOT_COMMIT_VALID        (UINT32_C(1) << 0)
 
 static inline uint32_t sb_trust_iopmp_control(int enable,
