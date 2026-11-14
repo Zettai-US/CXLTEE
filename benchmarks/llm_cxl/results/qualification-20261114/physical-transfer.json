@@ -1,0 +1,18 @@
+{
+  "status": "CUDA_PHYSICAL_DAX_COPY_AND_SOURCE_INTERVENTION_PASS",
+  "bytes": 4096,
+  "source": {
+    "kind": "physical_devdax",
+    "bytes": 4096,
+    "registered": true,
+    "device": "/dev/dax6.0",
+    "mapping_bytes": 2097152,
+    "offset": 0,
+    "fpga_producer": false,
+    "physical_pfn_samples": 2,
+    "physical_pfn_samples_match": true
+  },
+  "cc_mode": "OFF",
+  "gpu_authentication_proven": false,
+  "fpga_record_production": false
+}

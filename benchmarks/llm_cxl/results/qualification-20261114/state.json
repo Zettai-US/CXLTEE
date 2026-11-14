@@ -1,0 +1,126 @@
+{
+  "status": "COMPLETE_AND_WORKLOAD_RESTORED",
+  "security": "CC OFF host inference; no FPGA crypto translation",
+  "phase": "qualification",
+  "started_utc": "2026-11-14T03:39:05Z",
+  "updated_utc": "2026-11-14T03:40:44Z",
+  "cases": [
+    {
+      "prompt": 512,
+      "generate": 8,
+      "batch": 4,
+      "mode": "gpu_reference",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g8-b4-gpu_reference.json",
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736"
+    },
+    {
+      "prompt": 512,
+      "generate": 8,
+      "batch": 4,
+      "mode": "gpu",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g8-b4-gpu.json",
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736"
+    },
+    {
+      "prompt": 512,
+      "generate": 8,
+      "batch": 4,
+      "mode": "cxl_bounce",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g8-b4-cxl_bounce.json",
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736"
+    },
+    {
+      "prompt": 512,
+      "generate": 8,
+      "batch": 4,
+      "mode": "cxl_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g8-b4-cxl_direct.json",
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736"
+    },
+    {
+      "prompt": 512,
+      "generate": 8,
+      "batch": 4,
+      "mode": "dram_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p512-g8-b4-dram_direct.json",
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736"
+    },
+    {
+      "prompt": 64,
+      "generate": 8,
+      "batch": 1,
+      "mode": "gpu_reference",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p64-g8-b1-gpu_reference.json",
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61"
+    },
+    {
+      "prompt": 64,
+      "generate": 8,
+      "batch": 1,
+      "mode": "gpu",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p64-g8-b1-gpu.json",
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61"
+    },
+    {
+      "prompt": 64,
+      "generate": 8,
+      "batch": 1,
+      "mode": "cxl_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p64-g8-b1-cxl_direct.json",
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61"
+    },
+    {
+      "prompt": 64,
+      "generate": 8,
+      "batch": 1,
+      "mode": "dram_direct",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p64-g8-b1-dram_direct.json",
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61"
+    },
+    {
+      "prompt": 64,
+      "generate": 8,
+      "batch": 1,
+      "mode": "cxl_bounce",
+      "status": "PAIRED_OUTPUT_VERIFIED",
+      "result": "p64-g8-b1-cxl_bounce.json",
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61"
+    }
+  ],
+  "source_hashes": {
+    "run_campaign.py": "4d437a7d75d00925a9791a3bba679f485e07f9ce39c4db2997974b2100010a76",
+    "probe_dax_cuda.py": "e0baa9f6f1b808eff0000aca7ff6c3780aaba31d3af0db832f76eb02757a52bc",
+    "kv_cache.py": "1d731e835c0711c9d43cdc0e50521af333fa226a18fd3df95633a6910c652f96",
+    "run_case.py": "aa3d56236a4ffc72766b1cf68020f312779224181279e16abe16647745537da3",
+    "summarize.py": "18a8a7836d758df5b95472b599769b1cde0316305dbc06f8eed32b6bf22606ab",
+    "probe_transfer.py": "779984e74837de41746b3f7fe7a640d040b09a71445fef66b9355635586275f4",
+    "inspect_fpga_gpu_source.py": "83a7b5e9aa2fffdcdc389a7e7dfb3ec02af1575dd4bf21b5798c594eba2e615e"
+  },
+  "topology": {
+    "dax": "dax6.0",
+    "region": "region6",
+    "decoder": "decoder7.0",
+    "memdev": "mem0",
+    "pci_bdf": "0000:3b:00.0",
+    "pci_id": "8086:0ddb",
+    "hpa_base": 13329431003136,
+    "size_bytes": 17179869184,
+    "dpa_base": 0,
+    "alignment": 2097152,
+    "device_major": 249,
+    "device_minor": 0
+  },
+  "boot_id": "e0705c40-414a-4049-adea-334c3e951c87",
+  "gpu_before": "00000000:8A:00.0, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 595.99.02, 97887 MiB\n",
+  "cc_before": "\n==============NVSMI CONF-COMPUTE LOG==============\n\n    CC State                   : OFF\n    Multi-GPU Mode             : None\n    CPU CC Capabilities        : None\n    GPU CC Capabilities        : CC Capable\n    CC GPUs Ready State        : Not Ready\n\n",
+  "code_provenance": "Qualification precedes formatting and matrix-only ordering change; original scripts retained in /root/cxltee-llm-kv-20261114/qualification-code on 6787p."
+}

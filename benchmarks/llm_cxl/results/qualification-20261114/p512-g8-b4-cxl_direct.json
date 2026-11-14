@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "model": "/home/jcsu/.cache/huggingface/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554",
+  "prompt_tokens": 512,
+  "generated_tokens_per_sequence": 8,
+  "batch": 4,
+  "max_sequence_tokens": 520,
+  "mode": "cxl_direct",
+  "security": "native host GPU CC OFF; no FPGA crypto translation",
+  "prompt_style": "fixed public technical text repeated/truncated; identical batch requests",
+  "cache_policy": "synchronous per-layer offload; no speculative decode or cross-layer prefetch",
+  "samples": [
+    {
+      "repeat": -1,
+      "warmup": true,
+      "ttft_ms": 542.731207999168,
+      "decode_step_ms": [
+        177.4518359998183,
+        47.321309000835754,
+        47.07431100177928,
+        46.719581998331705,
+        46.62667400043574,
+        46.51659900264349,
+        46.43214899988379
+      ],
+      "tpot_median_ms": 46.719581998331705,
+      "tpot_p95_ms": 138.41267790012344,
+      "total_s": 1.000912840001547,
+      "output_tokens_per_s": 31.970815760491732,
+      "decode_tokens_per_s": 61.11113594325539,
+      "process_cpu_s": 0.9998093330000017,
+      "peak_allocated_gpu_bytes": 8280512512,
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736",
+      "tokens_shape": [
+        4,
+        8
+      ],
+      "placement": {
+        "mode": "cxl_direct",
+        "pool": {
+          "kind": "physical_devdax",
+          "bytes": 306708480,
+          "registered": true,
+          "device": "/dev/dax6.0",
+          "mapping_bytes": 308281344,
+          "offset": 0,
+          "fpga_producer": false,
+          "physical_pfn_samples": 148,
+          "physical_pfn_samples_match": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "cxl_direct",
+        "pool": {
+          "kind": "physical_devdax",
+          "bytes": 306708480,
+          "registered": true,
+          "device": "/dev/dax6.0",
+          "mapping_bytes": 308281344,
+          "offset": 0,
+          "fpga_producer": false,
+          "physical_pfn_samples": 148,
+          "physical_pfn_samples_match": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 2432434176,
+        "cuda_d2h_payload_bytes": 306118656,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    },
+    {
+      "repeat": 0,
+      "warmup": false,
+      "ttft_ms": 144.45752699975856,
+      "decode_step_ms": [
+        46.61146499711322,
+        46.241650998126715,
+        46.14934699930018,
+        46.16302300200914,
+        46.35190399858402,
+        46.35061500084703,
+        46.16632499892148
+      ],
+      "tpot_median_ms": 46.241650998126715,
+      "tpot_p95_ms": 46.53359669755446,
+      "total_s": 0.4685158469983435,
+      "output_tokens_per_s": 68.3007847120124,
+      "decode_tokens_per_s": 86.4042003307376,
+      "process_cpu_s": 0.46835574800000046,
+      "peak_allocated_gpu_bytes": 8280513024,
+      "token_sha256": "959d37eeb84d4d4d67ef9b24dad8b2d8fe8b7ae2c9af197221ee599eeb8dc736",
+      "tokens_shape": [
+        4,
+        8
+      ],
+      "placement": {
+        "mode": "cxl_direct",
+        "pool": {
+          "kind": "physical_devdax",
+          "bytes": 306708480,
+          "registered": true,
+          "device": "/dev/dax6.0",
+          "mapping_bytes": 308281344,
+          "offset": 0,
+          "fpga_producer": false,
+          "physical_pfn_samples": 148,
+          "physical_pfn_samples_match": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "cxl_direct",
+        "pool": {
+          "kind": "physical_devdax",
+          "bytes": 306708480,
+          "registered": true,
+          "device": "/dev/dax6.0",
+          "mapping_bytes": 308281344,
+          "offset": 0,
+          "fpga_producer": false,
+          "physical_pfn_samples": 148,
+          "physical_pfn_samples_match": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 2432434176,
+        "cuda_d2h_payload_bytes": 306118656,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    }
+  ],
+  "status": "CASE_COMPLETE_NOT_YET_PAIRED"
+}

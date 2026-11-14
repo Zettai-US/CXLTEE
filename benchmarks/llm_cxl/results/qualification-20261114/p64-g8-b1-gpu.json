@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "model": "/home/jcsu/.cache/huggingface/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554",
+  "prompt_tokens": 64,
+  "generated_tokens_per_sequence": 8,
+  "batch": 1,
+  "max_sequence_tokens": 72,
+  "mode": "gpu",
+  "security": "native host GPU CC OFF; no FPGA crypto translation",
+  "prompt_style": "fixed public technical text repeated/truncated; identical batch requests",
+  "cache_policy": "synchronous per-layer offload; no speculative decode or cross-layer prefetch",
+  "samples": [
+    {
+      "repeat": -1,
+      "warmup": true,
+      "ttft_ms": 465.8185290027177,
+      "decode_step_ms": [
+        137.2484319981595,
+        36.06199600108084,
+        35.704348996659974,
+        35.59067699825391,
+        35.58281699952204,
+        35.41406299700611,
+        35.613380998256616
+      ],
+      "tpot_median_ms": 35.613380998256616,
+      "tpot_p95_ms": 106.89250119903583,
+      "total_s": 0.8170755730025121,
+      "output_tokens_per_s": 9.791015989625484,
+      "decode_tokens_per_s": 19.928425976289027,
+      "process_cpu_s": 0.8172861279999992,
+      "peak_allocated_gpu_bytes": 8126647296,
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61",
+      "tokens_shape": [
+        1,
+        8
+      ],
+      "placement": {
+        "mode": "gpu",
+        "pool": {
+          "kind": "gpu_vram"
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "gpu",
+        "pool": {
+          "kind": "gpu_vram"
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    },
+    {
+      "repeat": 0,
+      "warmup": false,
+      "ttft_ms": 38.55964300237247,
+      "decode_step_ms": [
+        35.95927000060328,
+        35.71003999968525,
+        35.52944699913496,
+        35.66996999870753,
+        35.79980799986515,
+        35.70197299995925,
+        35.57964400170022
+      ],
+      "tpot_median_ms": 35.70197299995925,
+      "tpot_p95_ms": 35.911431400381844,
+      "total_s": 0.2885337879997678,
+      "output_tokens_per_s": 27.72638884152603,
+      "decode_tokens_per_s": 28.002896059802257,
+      "process_cpu_s": 0.28862805900000055,
+      "peak_allocated_gpu_bytes": 8126516736,
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61",
+      "tokens_shape": [
+        1,
+        8
+      ],
+      "placement": {
+        "mode": "gpu",
+        "pool": {
+          "kind": "gpu_vram"
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "gpu",
+        "pool": {
+          "kind": "gpu_vram"
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    }
+  ],
+  "status": "CASE_COMPLETE_NOT_YET_PAIRED"
+}

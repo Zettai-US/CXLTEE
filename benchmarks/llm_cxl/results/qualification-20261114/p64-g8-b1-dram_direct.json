@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "model": "/home/jcsu/.cache/huggingface/hub/models--Qwen--Qwen3-4B-Instruct-2507/snapshots/cdbee75f17c01a7cc42f958dc650907174af0554",
+  "prompt_tokens": 64,
+  "generated_tokens_per_sequence": 8,
+  "batch": 1,
+  "max_sequence_tokens": 72,
+  "mode": "dram_direct",
+  "security": "native host GPU CC OFF; no FPGA crypto translation",
+  "prompt_style": "fixed public technical text repeated/truncated; identical batch requests",
+  "cache_policy": "synchronous per-layer offload; no speculative decode or cross-layer prefetch",
+  "samples": [
+    {
+      "repeat": -1,
+      "warmup": true,
+      "ttft_ms": 468.4114489973581,
+      "decode_step_ms": [
+        140.9394800029986,
+        40.407802000117954,
+        40.05210499963141,
+        40.14698999890243,
+        39.947023997228825,
+        39.93600600006175,
+        39.862556997832144
+      ],
+      "tpot_median_ms": 40.05210499963141,
+      "tpot_p95_ms": 110.77997660213434,
+      "total_s": 0.8497419149971392,
+      "output_tokens_per_s": 9.4146232624372,
+      "decode_tokens_per_s": 18.35678138552931,
+      "process_cpu_s": 0.8496377129999999,
+      "peak_allocated_gpu_bytes": 8115604480,
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61",
+      "tokens_shape": [
+        1,
+        8
+      ],
+      "placement": {
+        "mode": "dram_direct",
+        "pool": {
+          "kind": "pinned_dram",
+          "bytes": 10616832,
+          "registered": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "dram_direct",
+        "pool": {
+          "kind": "pinned_dram",
+          "bytes": 10616832,
+          "registered": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 79626240,
+        "cuda_d2h_payload_bytes": 10469376,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    },
+    {
+      "repeat": 0,
+      "warmup": false,
+      "ttft_ms": 43.157083997357404,
+      "decode_step_ms": [
+        40.124607003235724,
+        39.68224699929124,
+        39.759105999110034,
+        39.793183001165744,
+        39.98785500152735,
+        39.80520800178056,
+        39.49331100011477
+      ],
+      "tpot_median_ms": 39.793183001165744,
+      "tpot_p95_ms": 40.08358140272321,
+      "total_s": 0.3218247539989534,
+      "output_tokens_per_s": 24.85824940621571,
+      "decode_tokens_per_s": 25.11952678242119,
+      "process_cpu_s": 0.32174939400000113,
+      "peak_allocated_gpu_bytes": 8115604992,
+      "token_sha256": "25db3a13d9802c1976ed4d8d32088827914bf19e8679f140129ed69f89990a61",
+      "tokens_shape": [
+        1,
+        8
+      ],
+      "placement": {
+        "mode": "dram_direct",
+        "pool": {
+          "kind": "pinned_dram",
+          "bytes": 10616832,
+          "registered": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 0,
+        "cuda_d2h_payload_bytes": 0,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      },
+      "transfers": {
+        "mode": "dram_direct",
+        "pool": {
+          "kind": "pinned_dram",
+          "bytes": 10616832,
+          "registered": true
+        },
+        "explicit_cpu_copy_bytes": 0,
+        "cuda_h2d_payload_bytes": 79626240,
+        "cuda_d2h_payload_bytes": 10469376,
+        "allocation_in_timing": false,
+        "overlap": false,
+        "confidential_mode": false
+      }
+    }
+  ],
+  "status": "CASE_COMPLETE_NOT_YET_PAIRED"
+}
