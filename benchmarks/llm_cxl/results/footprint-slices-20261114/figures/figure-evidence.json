@@ -1,0 +1,33 @@
+{
+  "campaign_status": "RUNNING_CASES",
+  "qualified_pairs_used": 8,
+  "sources_sha256": {
+    "p512-g128-b1-c1-cxl_direct.json": "8850fea54fbaccad1f04125d5d697c7e4904ed35c389e4264be1762effc280fc",
+    "p512-g128-b1-c1-cxl_bounce.json": "15fc1e4c95b423ea4dc570e2f204cb8819e7885cab4dd34dcdb4bda4f209395e",
+    "p512-g128-b1-c4-cxl_direct.json": "6663943109400f37a223ab8a5dfd7fbbba9411c4cde5b2e0c3793c08eb32b8fd",
+    "p512-g128-b1-c4-cxl_bounce.json": "f85a1aebd20c33647f0aa52dd9881be84727111a2300675f5e9e8d3944e37ddb",
+    "p512-g128-b1-c2-cxl_direct.json": "312c572cc4c89f3d23f7509a07a15ceadd696bc19119881694179cac5579b7fd",
+    "p512-g128-b1-c2-cxl_bounce.json": "86ed1ed57cd0b8e9488cb6314f087d1db910988eaad08dda52b97c385beb2579",
+    "p512-g128-b1-c8-cxl_direct.json": "f2ca5e8c4d282102232f2c46bb721fcb84a3cbe5d9d5b01b404677b49c6400e5",
+    "p512-g128-b1-c8-cxl_bounce.json": "595617350467ce48f15c7fd60de7caebbdadf6b7054886d386c190e565aeb129",
+    "p512-g128-b1-c16-cxl_direct.json": "54eaffff651c2ec4e7e8ec572285a5db04a842259a9cba17cda308fd30d9030b",
+    "p512-g128-b1-c16-cxl_bounce.json": "095253a4104483f7f25d49d67bb12d300041460910717c3f0b00b075ae872241",
+    "p2048-g128-b1-c4-cxl_bounce.json": "8652e773ba94b2dffae663f16d0d3f2d99dee17021d41215930a915947bd1a1c",
+    "p2048-g128-b1-c4-cxl_direct.json": "b2a9abc0cd09e23600c8ac72502d9034d3304106aa627f7996a612614683482c",
+    "p8192-g128-b1-c4-cxl_bounce.json": "c50c071c00e370f92641d8d49793f3d5faef410ba012fd9085eecc13be7dd392",
+    "p8192-g128-b1-c4-cxl_direct.json": "28e99188c53a171d46446fb64ee353388026b56c1fae1bd2c567084f61737d4c",
+    "p32768-g128-b1-c4-cxl_direct.json": "e2fb165498e3c30bdf81ade82d45acaf1d8747fe1fed292f866a3d9af3fb7264",
+    "p32768-g128-b1-c4-cxl_bounce.json": "25e94223f4ff93535b1d163f0d0b473fd272064182bf84638235aac368d7474e"
+  },
+  "security": "CC OFF host inference; no FPGA crypto translation",
+  "vm_vcpu_measurement": false,
+  "generation_tokens": 128,
+  "batch": 1,
+  "statistic": "median of 3 measured repetitions; error bars are observed min/max, not confidence intervals",
+  "cpu_cost": "Inference process CPU, including worker waiting; not pure copy cost or total host CPU overhead. Active/passive waiting controls are separate experiments.",
+  "performance_figure": "Top: prompt 512, host cores 1/2/4/8/16. Bottom: 4-core host budget, prompt 512/2K/8K/32K. Both batch 1 and 128 generated tokens.",
+  "memory": "Process RSS/PSS sampled every 200 ms; exact CXL/staging/scratch allocations and GPU allocator peaks reported separately. Counters overlap and must not be summed. PSS is not a host-DRAM-only measurement.",
+  "footprint_figure": "4-core host budget, batch 1, 128 generated tokens; 4 complete prompt-length pairs. Overlapping curves mean identical allocation sizes.",
+  "footprint_csv": "Separate memory counters in MiB, medians over 3 measured repetitions, for all 8 qualified pairs in the two figure slices.",
+  "scope": "two complete slices from the larger matrix; does not claim the entire matrix completed"
+}

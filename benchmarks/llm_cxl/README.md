@@ -37,7 +37,9 @@ This is a controlled offload implementation, not a claim of optimal serving.
   cases whose output hashes match the GPU control.
 - `plot_results.py`: PDF/PNG CPU and request-length figures; requires complete
   paired slices and retains input hashes. Bars show observed min/max across
-  three repetitions, not confidence intervals.
+  three repetitions, not confidence intervals. Also exports a separate memory
+  footprint figure and CSV with RSS/PSS, CXL mapping, pinned staging, GPU
+  scratch and GPU allocated/reserved peaks, without summing overlapping counters.
 - `validate_results.py`: independently checks the full configuration inventory,
   output hashes, actual CPU affinity, copy-byte formulas and footprint sizes.
 
@@ -104,6 +106,7 @@ Do not add these overlapping counters into a single total: staging may already
 appear in RSS, and scratch/model/KV are already included in GPU allocation.
 Linux locked-memory accounting may omit driver-pinned pages; explicit buffer
 sizes supply the application allocation count independently.
+Process PSS may include the DAX mapping; it is not a host-DRAM-only measurement.
 Allocations and registration occur before timing; footprints include those
 resident allocations. Capacity is not equivalent to the amount of valid KV at
 every decode step. Raw repetitions remain available; summaries report medians

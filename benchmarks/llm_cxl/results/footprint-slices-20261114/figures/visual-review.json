@@ -1,0 +1,8 @@
+{
+  "reviewed": true,
+  "review": "Both PNG exports inspected; labels fit, units and paired modes match raw data; overlapping CXL/GPU curves preserved, and all y axes start at zero.",
+  "figure_hashes": {
+    "qwen-bounce-cpu-memory.png": "1cfdca5368203c8e9d89904aa87c3f9c370f2c86bb46a98432b7b896bb8b01ae",
+    "qwen-memory-footprint.png": "7100ec80ca861c2814882fe4967d3a2a9b62e7ded4bbf4560ad4f69783a3a5d8"
+  }
+}
