@@ -41,6 +41,13 @@ def validate(root, allow_partial=False):
         assert data['cpu_configuration']['affinity'] == state['cpu_plan']['affinities'][str(budget)]
         assert data['cpu_configuration']['intraop_threads'] == budget
         assert len(data['cpu_configuration']['affinity']) == budget
+        if 'cpu_wait_policy' in state:
+            conf=data['cpu_configuration']
+            assert conf['wait_policy_profile'] == state['cpu_wait_policy']
+            if state['cpu_wait_policy'] == 'passive':
+                assert conf['thread_environment']['OMP_WAIT_POLICY'] == 'PASSIVE'
+                assert conf['thread_environment']['KMP_BLOCKTIME'] == '0'
+                assert conf['thread_environment']['GOMP_SPINCOUNT'] == '0'
         count = 1 if state['phase'] == 'qualification' else 3
         assert [s['repeat'] for s in data['samples']] == list(range(-1, count))
         assert [s['warmup'] for s in data['samples']] == [True]+[False]*count
@@ -82,7 +89,8 @@ def validate(root, allow_partial=False):
         assert len(set(modes.values())) == 1, 'Paired output tokens differ'
     if not allow_partial:
         if state['phase'] == 'matrix':
-            expected=set(itertools.product((512,2048,8192,32768),(128,512),(1,4,8),
+            dimensions=((512,),(128,),(1,)) if state.get('experiment_plan') == 'cpu-wait' else ((512,2048,8192,32768),(128,512),(1,4,8))
+            expected=set(itertools.product(*dimensions,
                           state['cpu_budgets'],('gpu','dram_direct','cxl_bounce','cxl_direct')))
             assert seen == expected, 'Missing or extra matrix configurations'
         else:

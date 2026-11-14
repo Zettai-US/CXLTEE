@@ -21,6 +21,8 @@ def summarize(root):
         if {s["token_sha256"] for s in samples} != {case["token_sha256"]}:
             raise ValueError("Qualified state disagrees with raw token hashes")
         budget = case.get("host_cpu_budget", -1)
+        if 'cpu_wait_policy' in state and data['cpu_configuration']['wait_policy_profile'] != state['cpu_wait_policy']:
+            raise ValueError('Mixed CPU waiting policies in one campaign')
         key = (case["prompt"], case["generate"], case["batch"], budget)
         if case["mode"] in groups.get(key, {}):
             raise ValueError("Duplicate qualified mode/configuration")
@@ -74,7 +76,8 @@ def summarize(root):
         if bounce["token_sha256"] != direct["token_sha256"]:
             raise ValueError("Bounce/direct output hashes disagree")
         row = dict(prompt=prompt, generate=generate, batch=batch,
-                   host_cpu_budget=budget if budget >= 0 else None, vm_vcpus=None)
+                   host_cpu_budget=budget if budget >= 0 else None, vm_vcpus=None,
+                   cpu_wait_policy=state.get('cpu_wait_policy','inherit'))
         for mode in ("cxl_bounce", "cxl_direct"):
             row.update({mode + "_" + key: value for key, value in modes[mode].items()})
         row["direct_throughput_gain_pct"] = 100 * (

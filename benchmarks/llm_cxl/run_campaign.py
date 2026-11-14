@@ -142,6 +142,8 @@ def main():
     p.add_argument("--stage", choices=["qualification", "matrix"], required=True)
     p.add_argument("--cpu-budgets", default="1,4,2,8,16",
                    help="Host physical-core counts, not VM vCPU counts")
+    p.add_argument("--plan", choices=["full", "cpu-wait"], default="full")
+    p.add_argument("--cpu-wait-policy", choices=["inherit", "active", "passive"], default="inherit")
     a = p.parse_args()
     budgets = list(dict.fromkeys(int(v) for v in a.cpu_budgets.split(",")))
     if not budgets or min(budgets) < 1 or 4 not in budgets:
@@ -156,6 +158,8 @@ def main():
         "cases": [],
         "schema_version": 2,
         "cpu_budgets": budgets,
+        "experiment_plan": a.plan,
+        "cpu_wait_policy": a.cpu_wait_policy,
         "source_hashes": {
             f.name: hashlib.sha256(f.read_bytes()).hexdigest()
             for f in HERE.glob("*.py")
@@ -239,7 +243,10 @@ def main():
             assert q["source_hashes"] == state["source_hashes"], "Source changed since qualification"
             assert q["cpu_plan"] == state["cpu_plan"], "CPU topology/budget changed"
             assert q["boot_id"] == state["boot_id"], "Host rebooted since qualification"
+            assert q["cpu_wait_policy"] == a.cpu_wait_policy and q["experiment_plan"] == a.plan
         configs = configurations(a.stage, budgets)
+        if a.stage == "matrix" and a.plan == "cpu-wait":
+            configs = [(512, 128, 1, n) for n in budgets]
         state["planned_configurations"] = len(configs)
         state["status"] = "RUNNING_CASES"
         save()
@@ -295,6 +302,7 @@ def main():
                             "--cpu-threads", str(cpu_budget),
                             "--cpu-set", ",".join(map(str, state["cpu_plan"]["affinities"][str(cpu_budget)])),
                             "--observer-cpu", str(state["cpu_plan"]["observer_cpu"]),
+                            "--cpu-wait-policy", a.cpu_wait_policy,
                         ],
                         log,
                         7200,
@@ -305,6 +313,7 @@ def main():
                 assert data["schema_version"] == 2
                 assert data["cpu_configuration"]["affinity"] == state["cpu_plan"]["affinities"][str(cpu_budget)]
                 assert data["cpu_configuration"]["intraop_threads"] == cpu_budget
+                assert data["cpu_configuration"]["wait_policy_profile"] == a.cpu_wait_policy
                 for sample in data["samples"]:
                     assert sample["memory_footprint"]["status"] == "COMPLETE"
                     assert sample["memory_footprint"]["samples"] >= 2

@@ -73,6 +73,20 @@ includes all process threads active during those intervals, not an attributed
 hardware cycle count. Memory sampling is outside the inference process and
 outside its CPU accounting, although sampling still has host overhead.
 
+CPU time also includes OpenMP worker waiting. The initial multi-core runs
+consume substantial CPU time outside explicit copy intervals, so their total
+CPU reduction cannot be attributed wholly to data movement. A separate bounded
+`--plan cpu-wait` comparison uses the 512/128/batch-1 case at all five budgets.
+Run it in separate directories with `--cpu-wait-policy active` and `passive`;
+qualify each profile first. Passive sets `OMP_WAIT_POLICY=PASSIVE`,
+`KMP_BLOCKTIME=0` and `GOMP_SPINCOUNT=0`; active sets `OMP_WAIT_POLICY=ACTIVE`
+and leaves the two runtime-specific spin controls unset. The default `inherit`
+does not change waiting policy. New case records include those environment
+values and PyTorch's parallel-runtime description. Keep policies separate in
+summaries, and compare against the tuned passive baseline before claiming
+savings over optimized software. These controls are additional experiments,
+not a retroactive change to the running full matrix.
+
 Memory footprint is reported in separate categories:
 
 | Metric | Meaning |

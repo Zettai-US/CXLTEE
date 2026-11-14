@@ -18,6 +18,7 @@ p.add_argument("--repeats", type=int, default=3)
 p.add_argument("--cpu-threads", type=int, default=4)
 p.add_argument("--cpu-set", help="Comma-separated host CPU IDs; this is not a VM vCPU setting")
 p.add_argument("--observer-cpu", type=int)
+p.add_argument("--cpu-wait-policy", choices=["inherit", "active", "passive"], default="inherit")
 a = p.parse_args()
 if a.cpu_threads < 1:
     p.error("--cpu-threads must be positive")
@@ -29,6 +30,14 @@ if a.cpu_set:
 os.environ["OMP_NUM_THREADS"] = str(a.cpu_threads)
 os.environ["MKL_NUM_THREADS"] = str(a.cpu_threads)
 os.environ["OPENBLAS_NUM_THREADS"] = str(a.cpu_threads)
+if a.cpu_wait_policy != "inherit":
+    os.environ["OMP_WAIT_POLICY"] = a.cpu_wait_policy.upper()
+    if a.cpu_wait_policy == "passive":
+        os.environ["KMP_BLOCKTIME"] = "0"
+        os.environ["GOMP_SPINCOUNT"] = "0"
+    else:
+        os.environ.pop("KMP_BLOCKTIME", None)
+        os.environ.pop("GOMP_SPINCOUNT", None)
 import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -81,7 +90,12 @@ result = {
     "cpu_configuration": {"kind": "host_cpu_budget", "vm_vcpus": None,
                           "affinity": sorted(os.sched_getaffinity(0)),
                           "intraop_threads": torch.get_num_threads(),
-                          "interop_threads": torch.get_num_interop_threads()},
+                          "interop_threads": torch.get_num_interop_threads(),
+                          "wait_policy_profile": a.cpu_wait_policy,
+                          "thread_environment": {key: os.environ.get(key) for key in
+                              ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+                               "OMP_WAIT_POLICY", "KMP_BLOCKTIME", "GOMP_SPINCOUNT")},
+                          "parallel_runtime": torch.__config__.parallel_info()},
     "model_gpu_allocated_bytes": torch.cuda.memory_allocated(),
     "prompt_style": "fixed public technical text repeated/truncated; identical batch requests",
     "cache_policy": "synchronous per-layer offload; no speculative decode or cross-layer prefetch",
