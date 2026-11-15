@@ -1,0 +1,13 @@
+{
+  "status": "INDEX_READY_NOT_GPU_TESTED",
+  "gpu_execution": false,
+  "updated_utc": "2026-11-15T01:02:21Z",
+  "index_sha256": "28ed87684b0a959b6f4de50117f7c8b2fc59f5ae1aa75bc9b33da27df05f035a",
+  "measurement_source_sha256": "8036157b88dacbfd69dda475426d72acb8b7f3570ce3c6ab4e4b9cb00c462fa8",
+  "cmake_sha256": "cfd905d39753c4f994891fe0009bd061dd0c1a0b2dfc27b0578b10d8c13b3880",
+  "cpu_correctness_preflight": "cpu-preflight/result.json; not a published performance case",
+  "binary_sha256": "3d18b55d561bb4ae1c4440ad640e99bd9369da34a0da92b60db9c85f50e2b6d6",
+  "original_binary_sha256": "50722c3b95419004695f54efe0a9eb8866257991575b6d8e74a5c858ad9813e6",
+  "original_measurement_source_sha256": "7a46b25dcc26828965a9c9d1ed81d011603a0f180b5e763f227674269d46dac3",
+  "rebuild_reason": "Replace invalid buffered pagemap reads with aligned pread; index/data and measurement algorithm unchanged"
+}

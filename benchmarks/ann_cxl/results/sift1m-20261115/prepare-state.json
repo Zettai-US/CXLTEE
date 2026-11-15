@@ -1,0 +1,31 @@
+{
+  "status": "ENVIRONMENT_READY",
+  "gpu_execution": false,
+  "stages": [
+    {
+      "name": "configure",
+      "exit_code": 0
+    },
+    {
+      "name": "build",
+      "exit_code": 0
+    },
+    {
+      "name": "venv",
+      "exit_code": 0
+    },
+    {
+      "name": "data-dependencies",
+      "exit_code": 0
+    },
+    {
+      "name": "download",
+      "exit_code": 0
+    }
+  ],
+  "faiss_commit": "6ccfd5f9be2283ebc037564bb45c6ba63b71e96a",
+  "updated_utc": "2026-11-15T00:08:02Z",
+  "stage": "download",
+  "dataset_url": "https://ann-benchmarks.com/sift-128-euclidean.hdf5",
+  "dataset_sha256": "dd6f0a6ed6b7ebb8934680f861a33ed01ff33991eaee4fd60914d854a0ca5984"
+}
