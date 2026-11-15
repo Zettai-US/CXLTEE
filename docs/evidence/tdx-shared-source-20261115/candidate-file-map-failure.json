@@ -1,0 +1,35 @@
+{
+  "status": "CANDIDATE_BOOT_FAILED_FILE_MAPPING_EINVAL",
+  "trace_path": "/root/cxltee-gpu-shared-source-live-20261115/dma-trace.log",
+  "trace_sha256": "e0f626e701de695803e40a19d114851904ca6051c8d71c2506a7cad0a3531428",
+  "trace_bytes": 167639,
+  "source_events": [
+    {
+      "line": 2,
+      "text": "iommufd_backend_alloc_ioas  iommufd=46 ioas=2"
+    },
+    {
+      "line": 4,
+      "text": "iommufd_backend_alloc_hwpt  iommufd=46 dev_id=1 pt_id=2 flags=0x2 hwpt_type=0 len=0 data_ptr=0x0 out_hwpt=3 (0)"
+    },
+    {
+      "line": 5,
+      "text": "iommufd_cdev_attach_ioas_hwpt  [iommufd=46] Successfully attached device 0000:8a:00.0 (47) to id=3"
+    },
+    {
+      "line": 1508,
+      "text": "iommufd_backend_map_file_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 fd=24 start=0 readonly=1 (-1)"
+    },
+    {
+      "line": 1509,
+      "text": "qemu-system-x86_64: vfio_container_dma_map(0x5fb1b25c6160, 0x6400000000, 0x400000000, 0x782c2d400000) = -22 (Invalid argument)"
+    },
+    {
+      "line": 1510,
+      "text": "qemu: hardware error: vfio: DMA mapping failed, unable to continue"
+    }
+  ],
+  "fpga_image_changed": false,
+  "gpu_authentication_proven": false,
+  "payload_access_requested": false
+}

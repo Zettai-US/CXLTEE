@@ -1,0 +1,12 @@
+ad8e8fba-a503-46d4-b609-6bafaf69df11
+tdx
+SecureBoot enabled
+
+==============NVSMI CONF-COMPUTE LOG==============
+
+    CC State                   : ON
+    Multi-GPU Mode             : None
+    CPU CC Capabilities        : INTEL TDX
+    GPU CC Capabilities        : CC Capable
+    CC GPUs Ready State        : Not Ready
+

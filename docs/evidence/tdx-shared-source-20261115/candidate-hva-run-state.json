@@ -1,0 +1,191 @@
+{
+  "status": "QUALIFIED_TD_GPU_WITH_SOURCE_MAPPING_CHECK_PENDING",
+  "gpu_authentication_of_fpga_records": false,
+  "fpga_image_changed": false,
+  "payload_access_requested": false,
+  "events": [
+    {
+      "argv": [
+        "fuser",
+        "/dev/vfio/devices/vfio0"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/inspect_fpga_gpu_source.py",
+        "--dax",
+        "dax6.0",
+        "--pci",
+        "0000:3b:00.0"
+      ],
+      "returncode": 0,
+      "stdout": "{\n  \"schema_version\": 1,\n  \"status\": \"HOST_FPGA_DAX_TOPOLOGY_OBSERVED_ONLY\",\n  \"gpu_authentication_proven\": false,\n  \"fpga_producer_proven\": false,\n  \"hardware_operations\": [],\n  \"trust\": \"operator-observed host metadata, not remote attestation\",\n  \"topology\": {\n    \"dax\": \"dax6.0\",\n    \"region\": \"region6\",\n    \"decoder\": \"decoder7.0\",\n    \"memdev\": \"mem0\",\n    \"pci_bdf\": \"0000:3b:00.0\",\n    \"pci_id\": \"8086:0ddb\",\n    \"hpa_base\": 13329431003136,\n    \"size_bytes\": 17179869184,\n    \"dpa_base\": 0,\n    \"alignment\": 2097152,\n    \"device_major\": 249,\n    \"device_minor\": 0\n  }\n}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/root/cxltee-qemu-shared-source-20261115/build/qemu-system-x86_64",
+        "-L",
+        "/usr/local/share/qemu",
+        "-name",
+        "cxltee-gpu-shared-source-hva-20261115",
+        "-accel",
+        "kvm",
+        "-cpu",
+        "host",
+        "-smp",
+        "8",
+        "-m",
+        "16G",
+        "-object",
+        "tdx-guest,id=tdx",
+        "-object",
+        "memory-backend-ram,id=mem0,size=16G",
+        "-machine",
+        "q35,kernel-irqchip=split,confidential-guest-support=tdx,memory-backend=mem0",
+        "-bios",
+        "/home/5iri/tdx-fpga-r5-20261026/OVMF.fpga-r5-signed.fd",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-vga",
+        "none",
+        "-monitor",
+        "none",
+        "-serial",
+        "file:/root/cxltee-gpu-shared-source-hva-20261115/td/serial.log",
+        "-D",
+        "/root/cxltee-gpu-shared-source-hva-20261115/td/qemu.log",
+        "-qmp",
+        "unix:/root/cxltee-gpu-shared-source-hva-20261115/td/qmp.sock,server=on,wait=off",
+        "-drive",
+        "file=/root/cxltee-gpu-shared-source-hva-20261115/td/guest.qcow2,format=qcow2,if=none,id=disk0",
+        "-device",
+        "virtio-blk-pci,drive=disk0",
+        "-drive",
+        "file=/home/5iri/tdx-fpga-r5-20261026/seed.img,format=raw,if=none,id=seed0,readonly=on",
+        "-device",
+        "virtio-blk-pci,drive=seed0",
+        "-netdev",
+        "user,id=nic0,hostfwd=tcp:127.0.0.1:10035-:22",
+        "-device",
+        "virtio-net-pci,netdev=nic0",
+        "-pidfile",
+        "/root/cxltee-gpu-shared-source-hva-20261115/td/qemu.pid",
+        "-daemonize",
+        "-object",
+        "iommufd,id=iommufd0",
+        "-device",
+        "pcie-root-port,id=gpuport,bus=pcie.0,addr=0x6,chassis=6,slot=6,hotplug=off",
+        "-device",
+        "vfio-pci,host=0000:8a:00.0,id=gpu-cc,bus=gpuport,addr=0x0,iommufd=iommufd0",
+        "-global",
+        "q35-pcihost.pci-hole64-size=256G",
+        "-fw_cfg",
+        "name=opt/ovmf/X-PciMmio64Mb,string=262144",
+        "-object",
+        "memory-backend-file,id=fpga-source,mem-path=/dev/dax6.0,size=16G,align=2M,share=on,readonly=on,prealloc=off,merge=off,dump=off,discard-data=off,x-cxltee-shared-source=on",
+        "-device",
+        "pcie-root-port,id=sourceport,bus=pcie.0,addr=0x7,chassis=7,slot=7,hotplug=off",
+        "-device",
+        "ivshmem-plain,id=fpga-source-view,memdev=fpga-source,bus=sourceport,addr=0",
+        "-trace",
+        "events=/root/cxltee-gpu-shared-source-hva-20261115/trace-events,file=/root/cxltee-gpu-shared-source-hva-20261115/dma-trace.log"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_0",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 255,
+      "stdout": "Guest command candidate_boot_0 returncode 255\n\nConnection timed out during banner exchange\nConnection to 127.0.0.1 port 10035 timed out\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_1",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 255,
+      "stdout": "Guest command candidate_boot_1 returncode 255\n\nConnection timed out during banner exchange\nConnection to 127.0.0.1 port 10035 timed out\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_2",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 255,
+      "stdout": "Guest command candidate_boot_2 returncode 255\n\nConnection timed out during banner exchange\nConnection to 127.0.0.1 port 10035 timed out\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_3",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 255,
+      "stdout": "Guest command candidate_boot_3 returncode 255\n\nConnection timed out during banner exchange\nConnection to 127.0.0.1 port 10035 timed out\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_4",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 255,
+      "stdout": "Guest command candidate_boot_4 returncode 255\n\nConnection timed out during banner exchange\nConnection to 127.0.0.1 port 10035 timed out\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/guest_exec.py",
+        "candidate_boot_5",
+        "20",
+        "cat /proc/sys/kernel/random/boot_id; systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi conf-compute -q"
+      ],
+      "returncode": 0,
+      "stdout": "Guest command candidate_boot_5 returncode 0\nad8e8fba-a503-46d4-b609-6bafaf69df11\ntdx\nSecureBoot enabled\n\n==============NVSMI CONF-COMPUTE LOG==============\n\n    CC State                   : ON\n    Multi-GPU Mode             : None\n    CPU CC Capabilities        : INTEL TDX\n    GPU CC Capabilities        : CC Capable\n    CC GPUs Ready State        : Not Ready\n\n\n\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "python3",
+        "/root/cxltee-gpu-shared-source-hva-20261115/qualify_gpu.py"
+      ],
+      "returncode": 0,
+      "stdout": "TD_GPU_CC_CONTROL_PASS_FPGA_EXPERIMENT_PENDING\n",
+      "stderr": ""
+    }
+  ],
+  "utc": "2026-11-15T22:47:52.462824+00:00",
+  "shared_source_override": true,
+  "guest_pid": 1514369,
+  "guest_start_ticks": "9750199",
+  "guest_boot_id": "ad8e8fba-a503-46d4-b609-6bafaf69df11",
+  "source_attached": true
+}

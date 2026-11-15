@@ -12,8 +12,9 @@ be identified separately from production CPU/FPGA remote attestation.
 The live host source observation finds a committed, single-target 16 GiB region:
 `dax6.0 -> region6 -> decoder7.0 -> mem0 -> 0000:3b:00.0` (`8086:0ddb`).
 The recovered experimental TD maps this DAX backing through a read-only PCI
-shared-memory frontend. GPU IOMMU mapping and record consumption still need
-separate qualification. See the latest
+shared-memory frontend. The revised QEMU test subsequently observed a
+successful read-only mapping of the complete source in the GPU IOMMU domain.
+Native record submission and consumption still need qualification. See the latest
 [recovery and shared-source record](evidence/tdx-shared-source-20261115/README.md).
 
 The historical 595.91.07 P1/P2 experiment encrypts with Linux AES-GCM and
@@ -26,7 +27,7 @@ Its historical success does not qualify the complete FPGA producer path.
 
 The runtime has authenticated RM-service bind/reserve/result APIs, but its
 production TD policy and trusted clock remain unconfigured. The TD NVIDIA RM
-provider, physical mapping and drain/activation composition are still missing
+provider, native source-submission integration and drain/activation composition are still missing
 (see `firmware/runtime/CONTROL.md`). `native_rm_binding.c` deliberately requires
 its C-derived H2D key to equal the actual RM keyOut. An unrelated GPU SPDM
 session or an arbitrary test key cannot satisfy that contract.
@@ -44,9 +45,9 @@ do not close the physical mapping, native provider, clock/provisioning or GPU
 execution gaps. Following the operator's explicit request to boot the TD and
 run this experiment, the scoped FEMU process was stopped and KVM was reloaded
 with TDX enabled. The 15 November TD/GPU control run passed three 30-second
-compute/copy checks after fresh GPU attestation. The TD still has no FPGA
-memory mapping or deployed native provider, so the physical experiment is
-blocked before record submission. The boot command line still disables TDX
+compute/copy checks after fresh GPU attestation. That initial TD had no FPGA
+memory mapping or deployed native provider, so record submission was not
+attempted. The boot command line still disables TDX
 for the next host boot; the current module is enabled. See the
 [live run record](evidence/tdx-gpu-auth-20261115/README.md) for evidence,
 workload state, and the unrun physical test cases.
@@ -64,8 +65,16 @@ and physical source attached. Fresh GPU attestation and three ordinary controls
 passed. Source mapping diagnosis found that QEMU gave the external window a
 private guest backing and discard manager. An explicit shared-source candidate
 has passed configuration checks and a separate TD boot while preserving private
-working RAM. The combined candidate test remains separate from these results;
-see the [QEMU patch and checks](../tools/qemu-shared-source/README.md).
+working RAM. The baseline later completed 31 load/idle cycles over 35 minutes 38 seconds,
+with 80,061 verified ordinary copy/compute rounds. The combined candidate then
+exposed a second failure: file-backed IOMMU mapping rejected the DAX descriptor
+with `EINVAL`. A GPU-compatible hardware-page-table preflight accepted the
+same source through its read-only VMA. The isolated QEMU option now selects
+that mapping method. See the [QEMU patch and checks](../tools/qemu-shared-source/README.md)
+and the recovery record for the subsequent live result. The revised combined
+candidate booted, mapped the complete source read-only into the GPU IOMMU,
+and passed fresh GPU attestation plus 7,665 ordinary compute/copy rounds.
+No FPGA-produced record was submitted to the GPU.
 
 ## Read-only source inspection
 

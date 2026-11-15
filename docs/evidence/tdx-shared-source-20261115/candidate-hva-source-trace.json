@@ -1,0 +1,83 @@
+{
+  "scope": "Host metadata and a bounded QEMU trace prefix; no FPGA payload access or GPU submission",
+  "utc": "2026-11-15T22:48:11.646069+00:00",
+  "pid": 1514369,
+  "start_ticks": "9750199",
+  "guest_boot_id": "ad8e8fba-a503-46d4-b609-6bafaf69df11",
+  "trace_path": "/root/cxltee-gpu-shared-source-hva-20261115/dma-trace.log",
+  "prefix_bytes": 39717867,
+  "prefix_sha256": "ae938e04b0a1dd2a4d7b2903079bd7be4f88c86be7f012cb62731632eb2db757",
+  "complete_lines": 374912,
+  "source_fd": 24,
+  "source_hva": 125666496348160,
+  "source_size_bytes": 17179869184,
+  "expected_guest_bar_base": 429496729600,
+  "selected_events": [
+    {
+      "line": 1,
+      "text": "iommufd_cdev_connect_and_bind  [iommufd=46] Successfully bound device 0000:8a:00.0 (fd=47): output devid=1"
+    },
+    {
+      "line": 2,
+      "text": "iommufd_backend_alloc_ioas  iommufd=46 ioas=2"
+    },
+    {
+      "line": 3,
+      "text": "iommufd_cdev_alloc_ioas  [iommufd=46] new IOMMUFD container with ioasid=2"
+    },
+    {
+      "line": 4,
+      "text": "iommufd_backend_alloc_hwpt  iommufd=46 dev_id=1 pt_id=2 flags=0x2 hwpt_type=0 len=0 data_ptr=0x0 out_hwpt=3 (0)"
+    },
+    {
+      "line": 5,
+      "text": "iommufd_cdev_attach_ioas_hwpt  [iommufd=46] Successfully attached device 0000:8a:00.0 (47) to id=3"
+    },
+    {
+      "line": 1508,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    },
+    {
+      "line": 1539,
+      "text": "iommufd_backend_unmap_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 (0)"
+    },
+    {
+      "line": 1574,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    },
+    {
+      "line": 267493,
+      "text": "iommufd_backend_unmap_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 (0)"
+    },
+    {
+      "line": 267498,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    },
+    {
+      "line": 267500,
+      "text": "iommufd_backend_unmap_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 (0)"
+    },
+    {
+      "line": 267502,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    },
+    {
+      "line": 267529,
+      "text": "iommufd_backend_unmap_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 (0)"
+    },
+    {
+      "line": 267532,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    },
+    {
+      "line": 267556,
+      "text": "iommufd_backend_unmap_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 (0)"
+    },
+    {
+      "line": 267558,
+      "text": "iommufd_backend_map_dma  iommufd=46 ioas=2 iova=0x6400000000 size=0x400000000 addr=0x724b02e00000 readonly=1 (0)"
+    }
+  ],
+  "gpu_authentication_proven": false,
+  "fpga_producer_proven": false
+}

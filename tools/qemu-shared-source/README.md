@@ -19,8 +19,17 @@ tracks private/shared conversion; the source had not been made available to
 VFIO through that path. `share=on` specifies a shared host mapping and does
 not, by itself, remove this private guest backing.
 
-This external source holds FPGA-produced ciphertext, so the intended mapping
-is shared and read-only from the start. Private TD working RAM remains separate.
+The intended contents of this external source are FPGA-produced ciphertext,
+so its mapping is shared and read-only from the start. Private TD working RAM
+remains separate.
+
+The first combined GPU boot then reached a second failure: QEMU selected
+`IOMMU_IOAS_MAP_FILE` for the DAX character-device descriptor. That interface
+expects a memfd. With a hardware page table present, the DAX map returned
+`EINVAL` and QEMU exited during boot. A separate 2 MiB preflight reproduced
+that error and successfully mapped the same read-only DAX VMA with
+`IOMMU_IOAS_MAP`. No device was attached to that preflight page table and no
+DMA or payload access was requested.
 
 ## Changes
 
@@ -36,13 +45,19 @@ selected backend. The property cannot change after allocation. Selecting
 this backend as system RAM is explicitly rejected, including through NUMA's
 `machine_consume_memdev` path. Ordinary backends retain their defaults.
 
-The patch touches four QEMU files:
+The selected source also uses its retained VMA for VFIO mapping instead of
+the memfd mapping interface. VFIO rechecks read-only/shared state and absence
+of private backing before taking this path. This is selected before mapping;
+an error is still reported and cannot silently substitute another source.
+
+The patch touches five QEMU files:
 
 | File | Purpose |
 |---|---|
 | `backends/hostmem-file.c` | Validate the opt-in and create the read-only shared source |
 | `include/system/hostmem.h` | Retain the source designation |
 | `hw/core/machine.c` | Reject this source as system RAM |
+| `hw/vfio/container-base.c` | Map this read-only source through its retained VMA |
 | `qapi/qom.json` | Accept the option in the typed object interface |
 
 ## Build and checks
@@ -61,6 +76,12 @@ Management metadata confirmed that its FPGA source had `guest_memfd=-1`
 and no attribute/discard manager, while its 4 GiB `mem0` retained private
 guest backing and the conversion manager. This is a mapping prerequisite;
 GPU DMA and FPGA-produced-record authentication require separate live checks.
+
+The subsequent combined TD/GPU retry observed a successful read-only mapping
+of the complete physical 16 GiB source in the GPU's IOMMU domain. Fresh GPU
+attestation and three ordinary copy/compute controls also passed. See the
+[live evidence](../../docs/evidence/tdx-shared-source-20261115/README.md).
+These controls did not submit source DMA or FPGA-produced records to the GPU.
 
 Use this option only with the qualified, retained physical source mapping.
 An ordinary file can exercise the configuration tests but cannot serve as

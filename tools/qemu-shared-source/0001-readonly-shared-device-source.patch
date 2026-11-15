@@ -1,30 +1,8 @@
---- a/include/system/hostmem.h
-+++ b/include/system/hostmem.h
-@@ -77,6 +77,8 @@
-     bool merge, dump, use_canonical_path;
-     bool prealloc, is_mapped, share, reserve;
-     bool guest_memfd, aligned;
-+    /* Experimental, explicitly shared read-only PCI source; never system RAM. */
-+    bool cxltee_shared_source;
-     uint32_t prealloc_threads;
-     ThreadContext *prealloc_context;
-     DECLARE_BITMAP(host_nodes, MAX_NODES + 1);
---- a/hw/core/machine.c
-+++ b/hw/core/machine.c
-@@ -1531,6 +1531,10 @@
- {
-     MemoryRegion *ret = host_memory_backend_get_memory(backend);
- 
-+    if (backend->cxltee_shared_source) {
-+        error_report("CXLTEE shared device source cannot be used as system RAM");
-+        exit(EXIT_FAILURE);
-+    }
-     if (host_memory_backend_is_mapped(backend)) {
-         error_report("memory backend %s can't be used multiple times.",
-                      object_get_canonical_path_component(OBJECT(backend)));
+diff --git a/backends/hostmem-file.c b/backends/hostmem-file.c
+index 8e3219c..7170aa9 100644
 --- a/backends/hostmem-file.c
 +++ b/backends/hostmem-file.c
-@@ -80,6 +80,24 @@
+@@ -80,6 +80,24 @@ file_backend_memory_alloc(HostMemoryBackend *backend, Error **errp)
          g_assert_not_reached();
      }
  
@@ -49,7 +27,7 @@
      backend->aligned = true;
      name = host_memory_backend_get_name(backend);
      ram_flags = backend->share ? RAM_SHARED : RAM_PRIVATE;
-@@ -256,6 +274,23 @@
+@@ -256,6 +274,23 @@ static void file_memory_backend_set_rom(Object *obj, Visitor *v,
      visit_type_OnOffAuto(v, name, &fb->rom, errp);
  }
  
@@ -73,19 +51,82 @@
  static void file_backend_unparent(Object *obj)
  {
      HostMemoryBackend *backend = MEMORY_BACKEND(obj);
-@@ -273,6 +308,12 @@
- file_backend_class_init(ObjectClass *oc, const void *data)
+@@ -274,6 +309,12 @@ file_backend_class_init(ObjectClass *oc, const void *data)
  {
      HostMemoryBackendClass *bc = MEMORY_BACKEND_CLASS(oc);
-+
+ 
 +    object_class_property_add_bool(oc, "x-cxltee-shared-source",
 +        file_memory_backend_get_shared_source,
 +        file_memory_backend_set_shared_source);
 +    object_class_property_set_description(oc, "x-cxltee-shared-source",
 +        "Experimental read-only shared PCI source, never private system RAM");
- 
++
      bc->alloc = file_backend_memory_alloc;
      oc->unparent = file_backend_unparent;
+ 
+diff --git a/hw/core/machine.c b/hw/core/machine.c
+index bd47527..82d7bbf 100644
+--- a/hw/core/machine.c
++++ b/hw/core/machine.c
+@@ -1531,6 +1531,10 @@ MemoryRegion *machine_consume_memdev(MachineState *machine,
+ {
+     MemoryRegion *ret = host_memory_backend_get_memory(backend);
+ 
++    if (backend->cxltee_shared_source) {
++        error_report("CXLTEE shared device source cannot be used as system RAM");
++        exit(EXIT_FAILURE);
++    }
+     if (host_memory_backend_is_mapped(backend)) {
+         error_report("memory backend %s can't be used multiple times.",
+                      object_get_canonical_path_component(OBJECT(backend)));
+diff --git a/hw/vfio/container-base.c b/hw/vfio/container-base.c
+index 5630497..2d51f2a 100644
+--- a/hw/vfio/container-base.c
++++ b/hw/vfio/container-base.c
+@@ -16,6 +16,7 @@
+ #include "qemu/osdep.h"
+ #include "system/tcg.h"
+ #include "system/ram_addr.h"
++#include "system/hostmem.h"
+ #include "qapi/error.h"
+ #include "qemu/error-report.h"
+ #include "hw/vfio/vfio-container-base.h"
+@@ -80,6 +81,20 @@ int vfio_container_dma_map(VFIOContainerBase *bcontainer,
+     VFIOIOMMUClass *vioc = VFIO_IOMMU_GET_CLASS(bcontainer);
+     RAMBlock *rb = mr->ram_block;
+     int mfd = rb ? qemu_ram_get_fd(rb) : -1;
++    HostMemoryBackend *backend = (HostMemoryBackend *)object_dynamic_cast(
++        memory_region_owner(mr), TYPE_MEMORY_BACKEND);
++
++    if (backend && backend->cxltee_shared_source) {
++        /* Device DAX cannot use the memfd-backed pinning path. Retain the
++         * explicitly shared, read-only VMA and map that same source address.
++         * This is not a fallback from a failed file map; other backends keep
++         * their existing behavior and every mapping error remains fatal. */
++        if (!readonly || !mr->readonly || !backend->share ||
++            backend->guest_memfd) {
++            return -EINVAL;
++        }
++        mfd = -1;
++    }
+ 
+     if (mfd >= 0 && vioc->dma_map_file) {
+         unsigned long start = vaddr - qemu_ram_get_host_addr(rb);
+diff --git a/include/system/hostmem.h b/include/system/hostmem.h
+index 88fa791..4da2cbd 100644
+--- a/include/system/hostmem.h
++++ b/include/system/hostmem.h
+@@ -77,6 +77,8 @@ struct HostMemoryBackend {
+     bool merge, dump, use_canonical_path;
+     bool prealloc, is_mapped, share, reserve;
+     bool guest_memfd, aligned;
++    /* Experimental, explicitly shared read-only PCI source; never system RAM. */
++    bool cxltee_shared_source;
+     uint32_t prealloc_threads;
+     ThreadContext *prealloc_context;
+     DECLARE_BITMAP(host_nodes, MAX_NODES + 1);
+diff --git a/qapi/qom.json b/qapi/qom.json
+index 830cb2f..b8255eb 100644
 --- a/qapi/qom.json
 +++ b/qapi/qom.json
 @@ -736,6 +736,11 @@

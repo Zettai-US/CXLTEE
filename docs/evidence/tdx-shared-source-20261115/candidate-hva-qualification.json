@@ -1,0 +1,42 @@
+{
+  "status": "TD_GPU_CC_CONTROL_PASS_FPGA_EXPERIMENT_PENDING",
+  "gpu_authentication_of_fpga_records": false,
+  "intel_td_attestation": false,
+  "trust_profile": "OPERATOR_APPROVED_LAB",
+  "utc": "2026-11-15T22:47:52.452964+00:00",
+  "guest_boot": "ad8e8fba-a503-46d4-b609-6bafaf69df11",
+  "nonce": "35d74e82649bc2c84d019fd06583906f9a54cff5bfb0ae8a984f0f0542e11cb8",
+  "gpu_policy": {
+    "result": "ATTESTATION_POLICY_PASS",
+    "gpu_uuid": "GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174",
+    "guest_boot_id": "ad8e8fba-a503-46d4-b609-6bafaf69df11",
+    "nonce": "35d74e82649bc2c84d019fd06583906f9a54cff5bfb0ae8a984f0f0542e11cb8",
+    "attestation_leaf_serial_decimal": "532360464974280878827823703988801335224077231296",
+    "required_true_checks": 14,
+    "certificate_chains": 3,
+    "boundary": "Development GPU admission; TD quote/workload policy not established"
+  },
+  "ready_set": true,
+  "compute": [
+    {
+      "result": "COMPUTE_AND_COPY_PASS",
+      "rounds": 2550,
+      "bytes_each_direction_per_round": 16777216,
+      "seconds": 30.01
+    },
+    {
+      "result": "COMPUTE_AND_COPY_PASS",
+      "rounds": 2542,
+      "bytes_each_direction_per_round": 16777216,
+      "seconds": 30.003
+    },
+    {
+      "result": "COMPUTE_AND_COPY_PASS",
+      "rounds": 2573,
+      "bytes_each_direction_per_round": 16777216,
+      "seconds": 30.009
+    }
+  ],
+  "controls_scope": "Ordinary NVIDIA encrypted host-to-GPU copies and GPU compute in a TDX VM; no FPGA producer or CXL source",
+  "compute_binary_sha256": "44b653850fb1b72153ef65322fabc15da47460b9d1b7b321e9a39eaeaa83edab"
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "GPU-compatible hardware page table; no attached device or DMA submission",
+  "size_bytes": 2097152,
+  "map_file_return": -1,
+  "map_file_errno": 22,
+  "map_hva_return": 0,
+  "map_hva_errno": 0,
+  "payload_access_requested": false,
+  "gpu_dma_proven": false,
+  "utc": "2026-11-15T22:43:31.286023+00:00"
+}

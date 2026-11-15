@@ -20,9 +20,11 @@ This control does not use FPGA-produced ciphertext.
 An initial long-test preflight stopped because the host GPU power policy was
 `auto`, although it had been set to `on` before VFIO binding. The driver,
 override, FLR-only reset method and VM identity remained correct. Power was
-set to `on` after binding without resetting the device, and a new bounded
-35-minute load/idle test was started. Its final result will be recorded
-separately; the initial three controls do not establish long-term stability.
+set to `on` after binding without resetting the device. The subsequent bounded
+load/idle test passed **31 cycles, 80,061 checked rounds, and 2,137.753 seconds**
+(35 minutes 38 seconds). Every cycle checked VM identity, VFIO ownership,
+FLR-only reset policy, power policy, guest CC state and guest kernel faults.
+This is a bounded control result, not an indefinite stability guarantee.
 
 The earlier RCU stall and unexpected ownership change remain historical
 failures. This recovery does not establish their root cause.
@@ -80,6 +82,57 @@ An isolated IOAS accepted both file-backed and virtual-address read-only
 2-MiB mappings of the DAX device. That IOAS had no attached device, so this
 is an API preflight and does not prove GPU DMA reachability.
 
+## Combined GPU mapping failure and correction
+
+The first combined candidate exited during boot. It attempted a read-only
+16 GiB `IOMMU_IOAS_MAP_FILE` at `0x6400000000`, but the kernel returned
+`EINVAL`. QEMU's file mapping path expects a memfd; this backing is a DAX
+character device. The earlier IOAS-only preflight did not exercise pinning
+into a hardware page table.
+
+With the GPU idle and the operation locks held, a new preflight allocated a
+GPU-compatible hardware page table without attaching a device or submitting
+DMA. Mapping 2 MiB through the DAX descriptor again returned `EINVAL`;
+mapping the same read-only DAX VMA succeeded. The retained C source and result
+are `hardware-page-table-preflight.c` and `.json`. This case-specific program
+was run only after host/GPU identity and exclusive ownership checks.
+
+The revised QEMU option maps its explicitly selected source through that
+VMA. It rechecks shared/read-only state and absence of private backing.
+Other backends keep their mapping behavior, and mapping errors remain errors.
+The first binary and failed boot logs are retained. The retry worker also
+handles a QEMU exit after daemon startup, which the first worker's automatic
+fallback did not cover.
+
+## Combined candidate result
+
+The revised candidate booted an 8-vCPU, 16-GiB Secure Boot TD, boot ID
+`ad8e8fba-a503-46d4-b609-6bafaf69df11`. Fresh GPU attestation again passed
+14 required checks and three certificate chains before Ready was enabled.
+Three 30-second controls passed **2,550 + 2,542 + 2,573 = 7,665 rounds**.
+
+The bounded metadata/trace observation at 22:48:11 UTC matched:
+
+| Layer | Observed mapping |
+|---|---|
+| Physical backing | `dax6.0`, 16 GiB, HPA `0xc1f80000000`, FPGA `0000:3b:00.0` |
+| QEMU source VMA | `0x724b02e00000`, complete read-only/shared extent |
+| Guest PCI source BAR 2 | `0x6400000000–0x67ffffffff` |
+| GPU IOMMU mapping | Same guest range, same host VMA, read-only, return 0 |
+| GPU attachment | `0000:8a:00.0`, IOAS 2 through HWPT 3 on iommufd 46 |
+| TD working RAM | Separate private `guest_memfd` and attribute/discard manager retained |
+
+The trace includes six successful source maps and five unmaps during
+boot/initialization; the source is mapped at the captured prefix's end.
+That observation does not prove mapping retention through a future native
+operation. `mapping-result.json` binds the topology, QMP, QEMU metadata,
+attestation/control summary and exact trace-prefix hash. Full logs remain
+on the host. The candidate's 90-second controls are separate from the
+35-minute stability run on the preceding QEMU configuration.
+
+**No GPU source DMA or authentication of FPGA-produced records was submitted.**
+The result establishes the observed physical-source IOMMU mapping prerequisite.
+
 A guest PCI configuration re-registration probe was denied by Secure Boot
 lockdown. `setpci` printed EPERM while returning zero; command-register
 readback remained `0003`. The result is recorded as blocked, and no region
@@ -87,10 +140,8 @@ re-registration occurred. Lockdown was not disabled.
 
 ## Remaining qualification and retained state
 
-The combined candidate TD/GPU test is queued after a successful baseline
-stability run. It must confirm the actual GPU IOMMU mapping and repeat fresh
-GPU attestation and controls. A launch failure retains its logs and falls
-back to the prior QEMU configuration, subject to unchanged device ownership.
+The revised candidate TD remains running with the GPU and read-only physical
+source attached. The operation worker retains both locks while it owns the VM.
 
 FPGA firmware deployment, laboratory authorization, native RM integration,
 key/IV ownership and drain still gate the complete experiment. Valid,
@@ -109,6 +160,9 @@ Remote artifacts:
 - `/root/cxltee-gpu-source-recovery-20261115`
 - `/root/cxltee-qemu-shared-source-20261115`
 - `/root/cxltee-gpu-shared-source-live-20261115`
+- `/root/cxltee-gpu-shared-source-hva-20261115`
 
-`capture-manifest.json` records the remote path and SHA-256 of each copied
-evidence file. Full operation and trace logs remain in those remote directories.
+`capture-manifest.json` and `continuation-manifest.json` record remote paths
+and SHA-256 hashes of copied evidence. `SHA256SUMS` covers this local bundle,
+including the replay subdirectory. Full operation and trace logs remain in
+those remote directories.

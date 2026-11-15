@@ -1,0 +1,81 @@
+{
+  "utc": "2026-11-15T22:51:27.751108+00:00",
+  "files": {
+    "baseline-stability.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/stability-v2.json",
+      "sha256": "bcc5535686e055b1f632e05b4ddec154ff44f765e4de5814f0dd565353a6796d"
+    },
+    "baseline-final-health.stdout": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/soak2_health_31.stdout",
+      "sha256": "97b797ac486f99ed38ddd2785a68f1ad07cb932c2445dfef9077a93f42142195"
+    },
+    "candidate-file-map-failure.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-live-20261115/failure-summary.json",
+      "sha256": "cb87beb33f0e7ae953999ee0177a3c8b4672e5d370a89ca55d50efa9f6fcd795"
+    },
+    "hardware-page-table-preflight.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/hwpt-preflight.json",
+      "sha256": "e0fc9dc57d3f10b828ad07348632d20b51582f02ebfa0d2a10f435d033cee010"
+    },
+    "hardware-page-table-preflight.c": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/check_hwpt.c",
+      "sha256": "50915f14f01c1be6aa0f83ac3248d94af2e18da05d3834cf154a7943bdf04960"
+    },
+    "candidate-hva-config-checks.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/config-checks-hva.json",
+      "sha256": "ade2cb31b24799a47b2c2027ef4d550b641a1121da7347dd0de35fbcb320b525"
+    },
+    "candidate-hva-binary.sha256": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/binary-v2.sha256",
+      "sha256": "e9e3b67c33ecc12cf4059933651d203477fa70fb56121db65883ecd9bbad9187"
+    },
+    "candidate-hva-qualification.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/qualification.json",
+      "sha256": "6ac5fe6a034eb65e67f47f5a1d660bb13149392273a80accca09d16dda56f16e"
+    },
+    "candidate-hva-qemu-metadata.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/live-qemu-metadata.json",
+      "sha256": "403ca4513dac1adb7437afe049151546252bebc134bc4f1bb8ae18d3e9e63607"
+    },
+    "candidate-hva-source-preflight.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/live-source-preflight.json",
+      "sha256": "28da83346303410ec3df96412ed11939941324cb045c9e50e1332c0fa60ad261"
+    },
+    "candidate-hva-qmp.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/live-qmp.json",
+      "sha256": "e5ab4da7e454d17187b08c17261342a9768088f0669f314db54c37973d4d3f4e"
+    },
+    "candidate-hva-source-trace.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/live-source-trace.json",
+      "sha256": "db6a1b882abdb32b8d66d0dbd20565b5d0faf54cfd19b5add3de6d2e7d682b7e"
+    },
+    "candidate-hva-final-health.stdout": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/final_health.stdout",
+      "sha256": "c17e558fd59f5eee60311ac9e8baccd87d3662ea45b615ce1f9bc22e2c4c3cc2"
+    },
+    "candidate-hva-attestation-policy.stdout": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/attestation_policy.stdout",
+      "sha256": "d6964eb71bfcbe35a13f60f04abdbbc6a0f16f9d721456505fe7631d25c4e66a"
+    },
+    "candidate-hva-boot.stdout": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/fresh_boot.stdout",
+      "sha256": "fdf30149ba8201c8f11b47606c8f258bb5529cf608e55546dba5a7998e25b18e"
+    },
+    "candidate-hva-capture.py": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/capture_live.py",
+      "sha256": "6bb3ec25319a3ccf97df980f8fb78e431554fe83591ac3578d10d3edaef129ea"
+    },
+    "qemu-metadata-inspector.py": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/inspect_metadata.py",
+      "sha256": "2ce841ae7d0a7088b5e1fa1282b18adb7814d5287ccaf4956b87c9b8ff8182f5"
+    },
+    "candidate-hva-boot-observation.stdout": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/candidate_boot_5.stdout",
+      "sha256": "9e78b65706d744f1d88ff6dd2759d35220fd40f71308cb9df5fc0a6a0cbd90ac"
+    },
+    "candidate-hva-run-state.json": {
+      "source_path": "/root/cxltee-gpu-shared-source-hva-20261115/state.json",
+      "sha256": "47fb67aa73ff40742d200db8151ff0a0a44316725ea70b49c3ddfa90c303df6f"
+    }
+  }
+}

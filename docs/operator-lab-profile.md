@@ -157,6 +157,14 @@ device source. Its separate TD boot preserves private working RAM. The latest
 [recovery record](evidence/tdx-shared-source-20261115/README.md) distinguishes
 those prerequisites from the still-unrun physical authentication experiment.
 
+The corrected combined candidate subsequently booted and mapped the complete
+16 GiB physical source read-only into the GPU's IOMMU domain. It passed fresh
+GPU attestation and three ordinary controls totaling 7,665 rounds. This closes
+the observed IOMMU mapping gap for that configuration; native submission,
+mapping retention during an operation and FPGA-produced-record authentication
+remain unqualified. The existing FPGA image and deployment policy were not
+changed by this QEMU work.
+
 The physical experiment and its pass conditions are in
 [fpga-gpu-physical-proof.md](fpga-gpu-physical-proof.md). No physical GPU
 authentication, complete provisioning, or full experiment pass is claimed.

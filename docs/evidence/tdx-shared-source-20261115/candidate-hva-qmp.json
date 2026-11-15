@@ -1,0 +1,396 @@
+{
+  "qmp_capabilities": {},
+  "query-pci": [
+    {
+      "bus": 0,
+      "devices": [
+        {
+          "irq_pin": 0,
+          "bus": 0,
+          "qdev_id": "",
+          "slot": 0,
+          "class_info": {
+            "class": 1536,
+            "desc": "Host bridge"
+          },
+          "id": {
+            "device": 10688,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": []
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 1,
+          "class_info": {
+            "class": 256,
+            "desc": "SCSI controller"
+          },
+          "id": {
+            "device": 4162,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148552704,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 446676598784,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 11,
+          "slot": 2,
+          "class_info": {
+            "class": 256,
+            "desc": "SCSI controller"
+          },
+          "id": {
+            "device": 4162,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148548608,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 446676615168,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 11,
+          "slot": 3,
+          "class_info": {
+            "class": 512,
+            "desc": "Ethernet controller"
+          },
+          "id": {
+            "device": 4161,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148544512,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 446676631552,
+              "type": "memory"
+            },
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 6,
+              "size": 262144,
+              "address": -1,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "pci_bridge": {
+            "bus": {
+              "prefetchable_range": {
+                "limit": 412417523711,
+                "base": 274877906944
+              },
+              "memory_range": {
+                "limit": 1048575,
+                "base": 4293918720
+              },
+              "secondary": 1,
+              "io_range": {
+                "limit": 4095,
+                "base": 61440
+              },
+              "number": 0,
+              "subordinate": 1
+            },
+            "devices": [
+              {
+                "irq_pin": 1,
+                "bus": 1,
+                "qdev_id": "gpu-cc",
+                "irq": 11,
+                "slot": 0,
+                "class_info": {
+                  "class": 770,
+                  "desc": "3D controller"
+                },
+                "id": {
+                  "device": 11189,
+                  "subsystem-vendor": 4318,
+                  "vendor": 4318,
+                  "subsystem": 8270
+                },
+                "function": 0,
+                "regions": [
+                  {
+                    "prefetch": true,
+                    "mem_type_64": true,
+                    "bar": 0,
+                    "size": 67108864,
+                    "address": 412316860416,
+                    "type": "memory"
+                  },
+                  {
+                    "prefetch": true,
+                    "mem_type_64": true,
+                    "bar": 2,
+                    "size": 137438953472,
+                    "address": 274877906944,
+                    "type": "memory"
+                  },
+                  {
+                    "prefetch": true,
+                    "mem_type_64": true,
+                    "bar": 4,
+                    "size": 33554432,
+                    "address": 412383969280,
+                    "type": "memory"
+                  }
+                ]
+              }
+            ]
+          },
+          "qdev_id": "gpuport",
+          "irq": 11,
+          "slot": 6,
+          "class_info": {
+            "class": 1540,
+            "desc": "PCI bridge"
+          },
+          "id": {
+            "device": 12,
+            "vendor": 6966
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 0,
+              "size": 4096,
+              "address": 2148540416,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "pci_bridge": {
+            "bus": {
+              "prefetchable_range": {
+                "limit": 446676598783,
+                "base": 429496729600
+              },
+              "memory_range": {
+                "limit": 2148532223,
+                "base": 2147483648
+              },
+              "secondary": 2,
+              "io_range": {
+                "limit": 4095,
+                "base": 61440
+              },
+              "number": 0,
+              "subordinate": 2
+            },
+            "devices": [
+              {
+                "irq_pin": 0,
+                "bus": 2,
+                "qdev_id": "fpga-source-view",
+                "slot": 0,
+                "class_info": {
+                  "class": 1280,
+                  "desc": "RAM controller"
+                },
+                "id": {
+                  "device": 4368,
+                  "subsystem-vendor": 6900,
+                  "vendor": 6900,
+                  "subsystem": 4352
+                },
+                "function": 0,
+                "regions": [
+                  {
+                    "prefetch": false,
+                    "mem_type_64": false,
+                    "bar": 0,
+                    "size": 256,
+                    "address": 2147483648,
+                    "type": "memory"
+                  },
+                  {
+                    "prefetch": true,
+                    "mem_type_64": true,
+                    "bar": 2,
+                    "size": 17179869184,
+                    "address": 429496729600,
+                    "type": "memory"
+                  }
+                ]
+              }
+            ]
+          },
+          "qdev_id": "sourceport",
+          "irq": 11,
+          "slot": 7,
+          "class_info": {
+            "class": 1540,
+            "desc": "PCI bridge"
+          },
+          "id": {
+            "device": 12,
+            "vendor": 6966
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 0,
+              "size": 4096,
+              "address": 2148536320,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 0,
+          "bus": 0,
+          "qdev_id": "",
+          "slot": 31,
+          "class_info": {
+            "class": 1537,
+            "desc": "ISA bridge"
+          },
+          "id": {
+            "device": 10520,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": []
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 31,
+          "class_info": {
+            "class": 262,
+            "desc": "SATA controller"
+          },
+          "id": {
+            "device": 10530,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 2,
+          "regions": [
+            {
+              "bar": 4,
+              "size": 32,
+              "address": 24640,
+              "type": "io"
+            },
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 5,
+              "size": 4096,
+              "address": 2148532224,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 31,
+          "class_info": {
+            "class": 3077,
+            "desc": "SMBus"
+          },
+          "id": {
+            "device": 10544,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 3,
+          "regions": [
+            {
+              "bar": 4,
+              "size": 64,
+              "address": 24576,
+              "type": "io"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "human-monitor-command": "FlatView #0\r\n AS \"memory\", root: system\r\n AS \"cpu-memory-0\", root: system\r\n AS \"cpu-memory-1\", root: system\r\n AS \"cpu-memory-2\", root: system\r\n AS \"cpu-memory-3\", root: system\r\n AS \"cpu-memory-4\", root: system\r\n AS \"cpu-memory-5\", root: system\r\n AS \"cpu-memory-6\", root: system\r\n AS \"cpu-memory-7\", root: system\r\n AS \"mch\", root: bus master container\r\n AS \"ICH9-LPC\", root: bus master container\r\n AS \"ich9-ahci\", root: bus master container\r\n AS \"ICH9-SMB\", root: bus master container\r\n AS \"virtio-blk-pci\", root: bus master container\r\n AS \"virtio-blk-pci\", root: bus master container\r\n AS \"virtio-net-pci\", root: bus master container\r\n AS \"pcie-root-port\", root: bus master container\r\n AS \"vfio-pci\", root: bus master container\r\n AS \"pcie-root-port\", root: bus master container\r\n Root memory region: system\r\n  0000000000000000-000000007fffffff (prio 0, ram): mem0 KVM\r\n  0000000080000000-00000000800000ff (prio 1, i/o): ivshmem-mmio\r\n  0000000080100000-0000000080100fff (prio 1, i/o): ahci\r\n  0000000080101000-000000008010100f (prio 0, i/o): msix-table\r\n  0000000080101800-0000000080101807 (prio 0, i/o): msix-pba\r\n  0000000080102000-000000008010200f (prio 0, i/o): msix-table\r\n  0000000080102800-0000000080102807 (prio 0, i/o): msix-pba\r\n  0000000080103000-000000008010303f (prio 0, i/o): msix-table\r\n  0000000080103800-0000000080103807 (prio 0, i/o): msix-pba\r\n  0000000080104000-000000008010408f (prio 0, i/o): msix-table\r\n  0000000080104800-0000000080104807 (prio 0, i/o): msix-pba\r\n  0000000080105000-000000008010508f (prio 0, i/o): msix-table\r\n  0000000080105800-0000000080105807 (prio 0, i/o): msix-pba\r\n  00000000e0000000-00000000efffffff (prio 0, i/o): pcie-mmcfg-mmio\r\n  00000000fec00000-00000000fec00fff (prio 0, i/o): ioapic\r\n  00000000fed00000-00000000fed003ff (prio 0, i/o): hpet\r\n  00000000fed1c000-00000000fed1ffff (prio 1, i/o): lpc-rcrb-mmio\r\n  00000000fee00000-00000000feefffff (prio 4096, i/o): kvm-apic-msi\r\n  00000000ffc00000-00000000ffffffff (prio 0, ram): pc.bios KVM\r\n  0000000100000000-000000047fffffff (prio 0, ram): mem0 @0000000080000000 KVM\r\n  0000004000000000-0000005fffffffff (prio 0, ramd): 0000:8a:00.0 BAR 2 mmaps[0] KVM\r\n  0000006000000000-0000006000b8ffff (prio 0, ramd): 0000:8a:00.0 BAR 0 mmaps[0] KVM\r\n  0000006000b90000-0000006000b9008f (prio 0, i/o): msix-table\r\n  0000006000b90090-0000006003ffffff (prio 0, ramd): 0000:8a:00.0 BAR 0 mmaps[0] @0000000000b90090\r\n  0000006004000000-0000006005ffffff (prio 0, ramd): 0000:8a:00.0 BAR 4 mmaps[0] KVM\r\n  0000006400000000-00000067ffffffff (prio 1, rom): fpga-source KVM\r\n  0000006800000000-0000006800000fff (prio 0, i/o): virtio-pci-common-virtio-blk\r\n  0000006800001000-0000006800001fff (prio 0, i/o): virtio-pci-isr-virtio-blk\r\n  0000006800002000-0000006800002fff (prio 0, i/o): virtio-pci-device-virtio-blk\r\n  0000006800003000-0000006800003fff (prio 0, i/o): virtio-pci-notify-virtio-blk\r\n  0000006800004000-0000006800004fff (prio 0, i/o): virtio-pci-common-virtio-blk\r\n  0000006800005000-0000006800005fff (prio 0, i/o): virtio-pci-isr-virtio-blk\r\n  0000006800006000-0000006800006fff (prio 0, i/o): virtio-pci-device-virtio-blk\r\n  0000006800007000-0000006800007fff (prio 0, i/o): virtio-pci-notify-virtio-blk\r\n  0000006800008000-0000006800008fff (prio 0, i/o): virtio-pci-common-virtio-net\r\n  0000006800009000-0000006800009fff (prio 0, i/o): virtio-pci-isr-virtio-net\r\n  000000680000a000-000000680000afff (prio 0, i/o): virtio-pci-device-virtio-net\r\n  000000680000b000-000000680000bfff (prio 0, i/o): virtio-pci-notify-virtio-net\r\n\r\nFlatView #1\r\n AS \"I/O\", root: io\r\n Root memory region: io\r\n  0000000000000000-0000000000000007 (prio 0, i/o): dma-chan\r\n  0000000000000008-000000000000000f (prio 0, i/o): dma-cont\r\n  0000000000000010-000000000000003f (prio 0, i/o): io @0000000000000010\r\n  0000000000000040-0000000000000043 (prio 0, i/o): pit\r\n  0000000000000044-000000000000005f (prio 0, i/o): io @0000000000000044\r\n  0000000000000060-0000000000000060 (prio 0, i/o): i8042-data\r\n  0000000000000061-0000000000000061 (prio 0, i/o): pcspk\r\n  0000000000000062-0000000000000063 (prio 0, i/o): io @0000000000000062\r\n  0000000000000064-0000000000000064 (prio 0, i/o): i8042-cmd\r\n  0000000000000065-000000000000006f (prio 0, i/o): io @0000000000000065\r\n  0000000000000070-0000000000000070 (prio 0, i/o): rtc-index\r\n  0000000000000071-0000000000000071 (prio 0, i/o): rtc @0000000000000001\r\n  0000000000000072-000000000000007d (prio 0, i/o): io @0000000000000072\r\n  000000000000007e-000000000000007f (prio 0, i/o): kvmvapic\r\n  0000000000000080-0000000000000080 (prio 0, i/o): ioport80\r\n  0000000000000081-0000000000000083 (prio 0, i/o): dma-page\r\n  0000000000000084-0000000000000086 (prio 0, i/o): io @0000000000000084\r\n  0000000000000087-0000000000000087 (prio 0, i/o): dma-page\r\n  0000000000000088-0000000000000088 (prio 0, i/o): io @0000000000000088\r\n  0000000000000089-000000000000008b (prio 0, i/o): dma-page\r\n  000000000000008c-000000000000008e (prio 0, i/o): io @000000000000008c\r\n  000000000000008f-000000000000008f (prio 0, i/o): dma-page\r\n  0000000000000090-0000000000000091 (prio 0, i/o): io @0000000000000090\r\n  0000000000000092-0000000000000092 (prio 0, i/o): port92\r\n  0000000000000093-00000000000000b1 (prio 0, i/o): io @0000000000000093\r\n  00000000000000b2-00000000000000b3 (prio 0, i/o): apm-io\r\n  00000000000000b4-00000000000000bf (prio 0, i/o): io @00000000000000b4\r\n  00000000000000c0-00000000000000cf (prio 0, i/o): dma-chan\r\n  00000000000000d0-00000000000000df (prio 0, i/o): dma-cont\r\n  00000000000000e0-00000000000000ef (prio 0, i/o): io @00000000000000e0\r\n  00000000000000f0-00000000000000f0 (prio 0, i/o): ioportF0\r\n  00000000000000f1-00000000000003f7 (prio 0, i/o): io @00000000000000f1\r\n  00000000000003f8-00000000000003ff (prio 0, i/o): serial\r\n  0000000000000400-000000000000050f (prio 0, i/o): io @0000000000000400\r\n  0000000000000510-0000000000000511 (prio 0, i/o): fwcfg\r\n  0000000000000512-0000000000000513 (prio 0, i/o): io @0000000000000512\r\n  0000000000000514-000000000000051b (prio 0, i/o): fwcfg.dma\r\n  000000000000051c-00000000000005ff (prio 0, i/o): io @000000000000051c\r\n  0000000000000600-0000000000000603 (prio 0, i/o): acpi-evt\r\n  0000000000000604-0000000000000605 (prio 0, i/o): acpi-cnt\r\n  0000000000000606-0000000000000607 (prio 0, i/o): io @0000000000000606\r\n  0000000000000608-000000000000060b (prio 0, i/o): acpi-tmr\r\n  000000000000060c-000000000000061f (prio 0, i/o): io @000000000000060c\r\n  0000000000000620-000000000000062f (prio 0, i/o): acpi-gpe0\r\n  0000000000000630-0000000000000637 (prio 0, i/o): acpi-smi\r\n  0000000000000638-000000000000065f (prio 0, i/o): io @0000000000000638\r\n  0000000000000660-000000000000067f (prio 0, i/o): sm-tco\r\n  0000000000000680-0000000000000cbf (prio 0, i/o): io @0000000000000680\r\n  0000000000000cc0-0000000000000cd7 (prio 0, i/o): acpi-pci-hotplug\r\n  0000000000000cd8-0000000000000ce3 (prio 0, i/o): acpi-cpu-hotplug\r\n  0000000000000ce4-0000000000000cf7 (prio 0, i/o): io @0000000000000ce4\r\n  0000000000000cf8-0000000000000cf8 (prio 0, i/o): pci-conf-idx\r\n  0000000000000cf9-0000000000000cf9 (prio 1, i/o): lpc-reset-control\r\n  0000000000000cfa-0000000000000cfb (prio 0, i/o): pci-conf-idx @0000000000000002\r\n  0000000000000cfc-0000000000000cff (prio 0, i/o): pci-conf-data\r\n  0000000000000d00-0000000000005657 (prio 0, i/o): io @0000000000000d00\r\n  0000000000005658-0000000000005658 (prio 0, i/o): vmport\r\n  0000000000005659-0000000000005fff (prio 0, i/o): io @0000000000005659\r\n  0000000000006000-000000000000603f (prio 1, i/o): pm-smbus\r\n  0000000000006040-000000000000605f (prio 1, i/o): ahci-idp\r\n  0000000000006060-000000000000ffff (prio 0, i/o): io @0000000000006060\r\n\r\nFlatView #2\r\n AS \"pci_bridge_pci_io\", root: pci_bridge_io\r\n AS \"pci_bridge_pci_io\", root: pci_bridge_io\r\n AS \"ivshmem-plain\", root: bus master container\r\n Root memory region: (none)\r\n  No rendered FlatView\r\n\r\nFlatView #3\r\n AS \"pci_bridge_pci_mem\", root: pci_bridge_pci\r\n Root memory region: pci_bridge_pci\r\n  0000004000000000-0000005fffffffff (prio 0, ramd): 0000:8a:00.0 BAR 2 mmaps[0]\r\n  0000006000000000-0000006000b8ffff (prio 0, ramd): 0000:8a:00.0 BAR 0 mmaps[0]\r\n  0000006000b90000-0000006000b9008f (prio 0, i/o): msix-table\r\n  0000006000b90090-0000006003ffffff (prio 0, ramd): 0000:8a:00.0 BAR 0 mmaps[0] @0000000000b90090\r\n  0000006004000000-0000006005ffffff (prio 0, ramd): 0000:8a:00.0 BAR 4 mmaps[0]\r\n\r\nFlatView #4\r\n AS \"pci_bridge_pci_mem\", root: pci_bridge_pci\r\n Root memory region: pci_bridge_pci\r\n  0000000080000000-00000000800000ff (prio 1, i/o): ivshmem-mmio\r\n  0000006400000000-00000067ffffffff (prio 1, rom): fpga-source\r\n\r\nFlatView #5\r\n AS \"virtio-pci-cfg-mem-as\", root: virtio-pci\r\n Root memory region: virtio-pci\r\n  0000006800008000-0000006800008fff (prio 0, i/o): virtio-pci-common-virtio-net\r\n  0000006800009000-0000006800009fff (prio 0, i/o): virtio-pci-isr-virtio-net\r\n  000000680000a000-000000680000afff (prio 0, i/o): virtio-pci-device-virtio-net\r\n  000000680000b000-000000680000bfff (prio 0, i/o): virtio-pci-notify-virtio-net\r\n\r\nFlatView #6\r\n AS \"virtio-pci-cfg-mem-as\", root: virtio-pci\r\n Root memory region: virtio-pci\r\n  0000006800004000-0000006800004fff (prio 0, i/o): virtio-pci-common-virtio-blk\r\n  0000006800005000-0000006800005fff (prio 0, i/o): virtio-pci-isr-virtio-blk\r\n  0000006800006000-0000006800006fff (prio 0, i/o): virtio-pci-device-virtio-blk\r\n  0000006800007000-0000006800007fff (prio 0, i/o): virtio-pci-notify-virtio-blk\r\n\r\nFlatView #7\r\n AS \"virtio-pci-cfg-mem-as\", root: virtio-pci\r\n Root memory region: virtio-pci\r\n  0000006800000000-0000006800000fff (prio 0, i/o): virtio-pci-common-virtio-blk\r\n  0000006800001000-0000006800001fff (prio 0, i/o): virtio-pci-isr-virtio-blk\r\n  0000006800002000-0000006800002fff (prio 0, i/o): virtio-pci-device-virtio-blk\r\n  0000006800003000-0000006800003fff (prio 0, i/o): virtio-pci-notify-virtio-blk\r\n\r\n"
+}

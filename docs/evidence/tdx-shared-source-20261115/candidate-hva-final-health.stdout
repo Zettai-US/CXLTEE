@@ -1,0 +1,110 @@
+tdx
+
+==============NVSMI CONF-COMPUTE LOG==============
+
+    CC State                   : ON
+    Multi-GPU Mode             : None
+    CPU CC Capabilities        : INTEL TDX
+    GPU CC Capabilities        : CC Capable
+    CC GPUs Ready State        : Ready
+
+[   11.584336] EXT4-fs (vda1): mounted filesystem e9e564d2-b0d5-4dfb-ad4b-c67dd03e8226 ro with ordered data mode. Quota mode: none.
+[   11.709601] systemd[1]: Inserted module 'autofs4'
+[   11.745710] systemd[1]: systemd 255.4-1ubuntu8.18 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 -PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD -BPF_FRAMEWORK -XKBCOMMON +UTMP +SYSVINIT default-hierarchy=unified)
+[   11.754184] systemd[1]: Detected virtualization kvm.
+[   11.755644] systemd[1]: Detected confidential virtualization tdx.
+[   11.757352] systemd[1]: Detected architecture x86-64.
+[   11.760830] systemd[1]: Hostname set to <tdx-fpga-r5-20261026>.
+[   11.933024] systemd[1]: Queued start job for default target graphical.target.
+[   11.950288] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[   11.955600] systemd[1]: Created slice system-serial\x2dgetty.slice - Slice /system/serial-getty.
+[   11.961332] systemd[1]: Created slice system-systemd\x2dfsck.slice - Slice /system/systemd-fsck.
+[   11.966921] systemd[1]: Created slice user.slice - User and Session Slice.
+[   11.971357] systemd[1]: Started ntpsec-systemd-netif.path.
+[   11.974926] systemd[1]: Started systemd-ask-password-wall.path - Forward Password Requests to Wall Directory Watch.
+[   11.980953] systemd[1]: Set up automount proc-sys-fs-binfmt_misc.automount - Arbitrary Executable File Formats File System Automount Point.
+[   11.987327] systemd[1]: Expecting device dev-disk-by\x2dlabel-BOOT.device - /dev/disk/by-label/BOOT...
+[   11.992662] systemd[1]: Expecting device dev-disk-by\x2dlabel-UEFI.device - /dev/disk/by-label/UEFI...
+[   11.997926] systemd[1]: Expecting device dev-ttyS0.device - /dev/ttyS0...
+[   12.001895] systemd[1]: Reached target integritysetup.target - Local Integrity Protected Volumes.
+[   12.007346] systemd[1]: Reached target slices.target - Slice Units.
+[   12.011328] systemd[1]: Reached target snapd.mounts-pre.target - Mounting snaps.
+[   12.015905] systemd[1]: Reached target snapd.mounts.target - Mounted snaps.
+[   12.020319] systemd[1]: Reached target swap.target - Swaps.
+[   12.023855] systemd[1]: Reached target time-set.target - System Time Set.
+[   12.028168] systemd[1]: Reached target veritysetup.target - Local Verity Protected Volumes.
+[   12.033443] systemd[1]: Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+[   12.038607] systemd[1]: Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+[   12.043501] systemd[1]: Listening on multipathd.socket - multipathd control socket.
+[   12.048392] systemd[1]: Listening on syslog.socket - Syslog Socket.
+[   12.052429] systemd[1]: Listening on systemd-fsckd.socket - fsck to fsckd communication Socket.
+[   12.057845] systemd[1]: Listening on systemd-initctl.socket - initctl Compatibility Named Pipe.
+[   12.063406] systemd[1]: Listening on systemd-journald-dev-log.socket - Journal Socket (/dev/log).
+[   12.068925] systemd[1]: Listening on systemd-journald.socket - Journal Socket.
+[   12.073607] systemd[1]: Listening on systemd-networkd.socket - Network Service Netlink Socket.
+[   12.078955] systemd[1]: systemd-pcrextend.socket - TPM2 PCR Extension (Varlink) was skipped because of an unmet condition check (ConditionSecurity=measured-uki).
+[   12.082963] systemd[1]: Listening on systemd-udevd-control.socket - udev Control Socket.
+[   12.088134] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[   12.104347] systemd[1]: Mounting dev-hugepages.mount - Huge Pages File System...
+[   12.109746] systemd[1]: Mounting dev-mqueue.mount - POSIX Message Queue File System...
+[   12.115197] systemd[1]: Mounting sys-kernel-debug.mount - Kernel Debug File System...
+[   12.121097] systemd[1]: Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+[   12.128001] systemd[1]: Starting systemd-journald.service - Journal Service...
+[   12.133607] systemd[1]: Starting keyboard-setup.service - Set the console keyboard layout...
+[   12.139779] systemd[1]: Starting kmod-static-nodes.service - Create List of Static Device Nodes...
+[   12.145323] systemd-journald[378]: Collecting audit messages is disabled.
+[   12.146197] systemd[1]: Starting lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+[   12.155321] systemd[1]: Starting modprobe@configfs.service - Load Kernel Module configfs...
+[   12.161860] systemd[1]: Starting modprobe@dm_mod.service - Load Kernel Module dm_mod...
+[   12.168356] systemd[1]: Starting modprobe@drm.service - Load Kernel Module drm...
+[   12.174302] systemd[1]: Starting modprobe@efi_pstore.service - Load Kernel Module efi_pstore...
+[   12.180852] systemd[1]: Starting modprobe@fuse.service - Load Kernel Module fuse...
+[   12.186063] pstore: Using crash dump compression: deflate
+[   12.186775] systemd[1]: Starting modprobe@loop.service - Load Kernel Module loop...
+[   12.190815] systemd[1]: netplan-ovs-cleanup.service - OpenVSwitch configuration for cleanup was skipped because of an unmet condition check (ConditionFileIsExecutable=/usr/bin/ovs-vsctl).
+[   12.195695] systemd[1]: systemd-fsck-root.service - File System Check on Root Device was skipped because of an unmet condition check (ConditionPathExists=!/run/initramfs/fsck-root).
+[   12.200884] pstore: Registered efi_pstore as persistent store backend
+[   12.201271] systemd[1]: Starting systemd-modules-load.service - Load Kernel Modules...
+[   12.207452] systemd[1]: systemd-pcrmachine.service - TPM2 PCR Machine ID Measurement was skipped because of an unmet condition check (ConditionSecurity=measured-uki).
+[   12.212778] systemd[1]: Starting systemd-remount-fs.service - Remount Root and Kernel File Systems...
+[   12.218376] systemd[1]: systemd-tpm2-setup-early.service - TPM2 SRK Setup (Early) was skipped because of an unmet condition check (ConditionSecurity=measured-uki).
+[   12.223041] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[   12.229303] systemd[1]: Started systemd-journald.service - Journal Service.
+[   12.236822] EXT4-fs (vda1): re-mounted e9e564d2-b0d5-4dfb-ad4b-c67dd03e8226 r/w.
+[   12.329376] systemd-journald[378]: Received client request to flush runtime journal.
+[   12.335498] systemd-journald[378]: File /var/log/journal/7143135d533d85ba9cf62c22a4eace60/system.journal corrupted or uncleanly shut down, renaming and replacing.
+[   12.604996] lpc_ich 0000:00:1f.0: I/O space for GPIO uninitialized
+[   12.616468] i801_smbus 0000:00:1f.3: Enabling SMBus device
+[   12.617117] i801_smbus 0000:00:1f.3: SMBus using PCI interrupt
+[   12.621852] i2c i2c-0: 1/1 memory slots populated (from DMI)
+[   12.621858] i2c i2c-0: Memory type 0x07 not supported yet, not instantiating SPD
+[   12.648491] EXT4-fs (vda16): mounted filesystem 852b64df-6af1-4c2b-ac0f-87066e2095d2 r/w with ordered data mode. Quota mode: none.
+[   12.737792] audit: type=1400 audit(1794782763.042:4): apparmor="STATUS" operation="profile_load" profile="unconfined" name="buildah" pid=562 comm="apparmor_parser"
+[   12.737800] audit: type=1400 audit(1794782763.042:5): apparmor="STATUS" operation="profile_load" profile="unconfined" name="1password" pid=555 comm="apparmor_parser"
+[   12.737803] audit: type=1400 audit(1794782763.042:6): apparmor="STATUS" operation="profile_load" profile="unconfined" name="busybox" pid=563 comm="apparmor_parser"
+[   12.737806] audit: type=1400 audit(1794782763.042:7): apparmor="STATUS" operation="profile_load" profile="unconfined" name="balena-etcher" pid=560 comm="apparmor_parser"
+[   12.737808] audit: type=1400 audit(1794782763.042:8): apparmor="STATUS" operation="profile_load" profile="unconfined" name="QtWebEngineProcess" pid=559 comm="apparmor_parser"
+[   12.737810] audit: type=1400 audit(1794782763.042:9): apparmor="STATUS" operation="profile_load" profile="unconfined" name=4D6F6E676F444220436F6D70617373 pid=558 comm="apparmor_parser"
+[   12.737812] audit: type=1400 audit(1794782763.042:10): apparmor="STATUS" operation="profile_load" profile="unconfined" name="brave" pid=561 comm="apparmor_parser"
+[   12.737841] audit: type=1400 audit(1794782763.042:11): apparmor="STATUS" operation="profile_load" profile="unconfined" name="Discord" pid=556 comm="apparmor_parser"
+[   12.739096] audit: type=1400 audit(1794782763.044:12): apparmor="STATUS" operation="profile_load" profile="unconfined" name="cam" pid=567 comm="apparmor_parser"
+[   12.739580] audit: type=1400 audit(1794782763.045:13): apparmor="STATUS" operation="profile_load" profile="unconfined" name="ch-checkns" pid=568 comm="apparmor_parser"
+[   12.759131] nvidia: loading out-of-tree module taints kernel.
+[   12.834386] nvidia-nvlink: Nvlink Core is being initialized, major device number 239
+
+[   13.347882] ISO 9660 Extensions: Microsoft Joliet Level 3
+[   13.348622] ISO 9660 Extensions: RRIP_1991A
+[   13.582938] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+[   13.583154] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[   13.583351] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[   15.453557] NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  590.48.01  Release Build  (dvs-builder@U22-I3-AE18-23-3)  Mon Dec  8 13:05:00 UTC 2025
+[   15.477170] nvidia-modeset: Loading NVIDIA UNIX Open Kernel Mode Setting Driver for x86_64  590.48.01  Release Build  (dvs-builder@U22-I3-AE18-23-3)  Mon Dec  8 12:51:03 UTC 2025
+[   15.480889] [drm] [nvidia-drm] [GPU ID 0x00000100] Loading driver
+[   16.046232] workqueue: wait_rcu_exp_gp hogged CPU for >10000us 4 times, consider switching to WQ_UNBOUND
+[   16.288101] loop0: detected capacity change from 0 to 8
+[   16.351747] NET: Registered PF_QIPCRTR protocol family
+[   17.283843] NVRM: GPU0 kbifInitLtr_GB202: LTR is disabled in the hierarchy
+[   17.961862] systemd-journald[378]: /var/log/journal/7143135d533d85ba9cf62c22a4eace60/user-1001.journal: Journal file uses a different sequence number ID, rotating.
+[   18.309983] [drm] Initialized nvidia-drm 0.0.0 20160202 for 0000:01:00.0 on minor 0
+[   18.310001] nvidia 0000:01:00.0: [drm] No compatible format found
+[   18.310007] nvidia 0000:01:00.0: [drm] Cannot find any crtc or sizes

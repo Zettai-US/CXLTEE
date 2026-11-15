@@ -1,2 +1,2 @@
-# Keep captured stdout byte-for-byte, including its trailing blank lines.
-*.stdout whitespace=-blank-at-eof
+# Keep raw captured stdout byte-for-byte, including trailing spaces/blank lines.
+*.stdout whitespace=-blank-at-eof,-blank-at-eol

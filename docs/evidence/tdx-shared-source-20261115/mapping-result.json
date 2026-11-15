@@ -1,0 +1,52 @@
+{
+  "status": "GPU_IOMMU_SOURCE_MAPPING_OBSERVED_ONLY",
+  "utc": "2026-11-15T22:48:11.646069+00:00",
+  "guest_boot_id": "ad8e8fba-a503-46d4-b609-6bafaf69df11",
+  "guest_pid": 1514369,
+  "source_topology": {
+    "dax": "dax6.0",
+    "region": "region6",
+    "decoder": "decoder7.0",
+    "memdev": "mem0",
+    "pci_bdf": "0000:3b:00.0",
+    "pci_id": "8086:0ddb",
+    "hpa_base": 13329431003136,
+    "size_bytes": 17179869184,
+    "dpa_base": 0,
+    "alignment": 2097152,
+    "device_major": 249,
+    "device_minor": 0
+  },
+  "source_guest_bar": "0x6400000000",
+  "source_gpu_iova": "0x6400000000",
+  "source_host_vma": "0x724b02e00000",
+  "readonly": true,
+  "iommufd": 46,
+  "ioas": 2,
+  "hwpt": 3,
+  "gpu_pci_bdf": "0000:8a:00.0",
+  "source_maps_in_trace_prefix": 6,
+  "source_unmaps_in_trace_prefix": 5,
+  "source_mapped_at_prefix_end": true,
+  "td_working_ram_private_backing_retained": true,
+  "fresh_gpu_attestation_passed": true,
+  "ordinary_compute_rounds": 7665,
+  "gpu_source_dma_submitted": false,
+  "gpu_authentication_of_fpga_records": false,
+  "fpga_producer_proven": false,
+  "intel_td_attestation": false,
+  "limits": [
+    "Operator-observed metadata and trace, not remote attestation",
+    "Mapping changed during boot/initialization; this does not prove retention through a future operation",
+    "Ordinary GPU controls do not consume FPGA records",
+    "FPGA image and payload unchanged"
+  ],
+  "input_sha256": {
+    "candidate-hva-source-trace.json": "db6a1b882abdb32b8d66d0dbd20565b5d0faf54cfd19b5add3de6d2e7d682b7e",
+    "candidate-hva-qmp.json": "e5ab4da7e454d17187b08c17261342a9768088f0669f314db54c37973d4d3f4e",
+    "candidate-hva-qemu-metadata.json": "403ca4513dac1adb7437afe049151546252bebc134bc4f1bb8ae18d3e9e63607",
+    "candidate-hva-source-preflight.json": "28da83346303410ec3df96412ed11939941324cb045c9e50e1332c0fa60ad261",
+    "candidate-hva-qualification.json": "6ac5fe6a034eb65e67f47f5a1d660bb13149392273a80accca09d16dda56f16e",
+    "candidate-hva-final-health.stdout": "c17e558fd59f5eee60311ac9e8baccd87d3662ea45b615ce1f9bc22e2c4c3cc2"
+  }
+}
