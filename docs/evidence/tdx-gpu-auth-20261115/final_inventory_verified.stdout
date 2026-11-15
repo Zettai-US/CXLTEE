@@ -1,0 +1,22 @@
+tdx
+SecureBoot enabled
+590.48.01, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, NVIDIA RTX PRO 6000 Blackwell Server Edition
+
+==============NVSMI CONF-COMPUTE LOG==============
+
+    CC State                   : ON
+    Multi-GPU Mode             : None
+    CPU CC Capabilities        : INTEL TDX
+    GPU CC Capabilities        : CC Capable
+    CC GPUs Ready State        : Ready
+
+0000:00:00.0 0600: 8086:29c0
+0000:00:01.0 0100: 1af4:1042 (rev 01)
+0000:00:02.0 0100: 1af4:1042 (rev 01)
+0000:00:03.0 0200: 1af4:1041 (rev 01)
+0000:00:06.0 0604: 1b36:000c
+0000:00:1f.0 0601: 8086:2918 (rev 02)
+0000:00:1f.2 0106: 8086:2922 (rev 02)
+0000:00:1f.3 0c05: 8086:2930 (rev 02)
+0000:01:00.0 0302: 10de:2bb5 (rev a1)
+/lib/modules/6.8.0-106-generic/updates/dkms/nvidia.ko.zst

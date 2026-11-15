@@ -1,0 +1,27 @@
+{
+  "utc": "2026-11-15T20:22:14.304621+00:00",
+  "boot_id": "0ad71807-bff1-497b-bfc3-ec2b2373dbd0",
+  "kernel": "7.0.0-38-generic",
+  "tdx_module_enabled": "Y",
+  "persistent_cmdline_tdx_disabled": true,
+  "td_pid": 1329237,
+  "td_start_ticks": "8839974",
+  "guest_ssh_port_loopback": 10035,
+  "guest_vcpus": 8,
+  "guest_ram_gib": 16,
+  "gpu_bdf": "0000:8a:00.0",
+  "gpu_driver": "vfio-pci",
+  "fpga_bdf": "0000:3b:00.0",
+  "fpga_driver": "cxl_type2_accel",
+  "fpga_image_changed": false,
+  "permanent_security_fuses_changed": false,
+  "paused_services": [
+    "nvclc-eval.timer",
+    "nvclc-eval.service"
+  ],
+  "previous_femu_pid": 609931,
+  "previous_femu_stopped": true,
+  "kernel_error_search_since": "2026-11-15 20:10:00 UTC",
+  "kernel_error_search_output": "-- No entries --\n",
+  "trust": "Operator-observed metadata; not a verified Intel TD quote"
+}

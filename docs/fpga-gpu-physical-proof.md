@@ -39,9 +39,15 @@ for this CPU. Its encrypted enrollment verifier and signing tools are now
 implemented separately from production Intel admission; see
 [operator-lab-profile.md](operator-lab-profile.md). Hosted and RV64 checks
 do not close the physical mapping, native provider, clock/provisioning or GPU
-execution gaps. The live host additionally has TDX disabled in its boot command
-line and an unrelated running FEMU VM; those observations are not a reason to
-stop that workload without authorization.
+execution gaps. Following the operator's explicit request to boot the TD and
+run this experiment, the scoped FEMU process was stopped and KVM was reloaded
+with TDX enabled. The 15 November TD/GPU control run passed three 30-second
+compute/copy checks after fresh GPU attestation. The TD still has no FPGA
+memory mapping or deployed native provider, so the physical experiment is
+blocked before record submission. The boot command line still disables TDX
+for the next host boot; the current module is enabled. See the
+[live run record](evidence/tdx-gpu-auth-20261115/README.md) for evidence,
+workload state, and the unrun physical test cases.
 
 ## Read-only source inspection
 

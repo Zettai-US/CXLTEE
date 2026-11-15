@@ -1,0 +1,4 @@
+{
+  "returncode": 0,
+  "command": "test \"$(cat /proc/sys/kernel/random/boot_id)\" = f8775593-737d-4da6-b373-7d4e32ea7b46 && { systemd-detect-virt --cvm; mokutil --sb-state; nvidia-smi --query-gpu=driver_version,uuid,name --format=csv,noheader; nvidia-smi conf-compute -q; lspci -Dn; ls /sys/bus/cxl/devices; sudo -n dmesg | grep -Ei \"Xid|GPU has fallen|Machine check|Kernel panic|AER:.*(error|fatal)\"; modinfo -F filename nvidia; sudo -n grep -i cxltee /proc/kallsyms; true; }"
+}

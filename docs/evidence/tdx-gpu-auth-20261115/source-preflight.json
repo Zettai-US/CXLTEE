@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "status": "HOST_FPGA_DAX_TOPOLOGY_OBSERVED_ONLY",
+  "gpu_authentication_proven": false,
+  "fpga_producer_proven": false,
+  "hardware_operations": [],
+  "trust": "operator-observed host metadata, not remote attestation",
+  "topology": {
+    "dax": "dax6.0",
+    "region": "region6",
+    "decoder": "decoder7.0",
+    "memdev": "mem0",
+    "pci_bdf": "0000:3b:00.0",
+    "pci_id": "8086:0ddb",
+    "hpa_base": 13329431003136,
+    "size_bytes": 17179869184,
+    "dpa_base": 0,
+    "alignment": 2097152,
+    "device_major": 249,
+    "device_minor": 0
+  },
+  "vm": {
+    "pid": 1329237,
+    "memory_backends": [
+      {
+        "kind": "memory-backend-ram",
+        "id": "mem0",
+        "size": "16G"
+      }
+    ],
+    "matching_live_dax_backends": [],
+    "qemu_mapping_observed": false,
+    "guest_dma_mapping_proven": false,
+    "gpu_source_address_proven": false
+  }
+}

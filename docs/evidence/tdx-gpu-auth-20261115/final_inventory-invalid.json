@@ -1,0 +1,4 @@
+{
+  "valid_guest_evidence": false,
+  "reason": "Caller shell split command; only first command reached guest, remaining reads ran on host. Superseded by final_inventory_verified."
+}

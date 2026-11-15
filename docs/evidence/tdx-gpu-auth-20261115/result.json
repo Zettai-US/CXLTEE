@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "as_of_utc": "2026-11-15T20:22:14.304621+00:00",
+  "status": "BLOCKED_BEFORE_FPGA_RECORD_SUBMISSION",
+  "td_boot": "PASS",
+  "gpu_attestation": "PASS",
+  "gpu_cc_compute_copy_controls": "PASS",
+  "control_rounds": 7709,
+  "physical_fpga_gpu_experiment": "NOT_RUN",
+  "intel_td_quote_verified": false,
+  "lab_application_enrollment_on_fpga": "NOT_DEPLOYED",
+  "fpga_image_changed": false,
+  "trust_profile": "OPERATOR_APPROVED_LAB",
+  "cases": [
+    {
+      "name": "valid_record",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "ciphertext_tamper",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "tag_tamper",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "wrong_rm_key_binding",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "old_ciphertext_new_iv",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "stale_session_generation",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    },
+    {
+      "name": "fresh_record_after_recovery",
+      "result": "NOT_RUN",
+      "reason": "Physical FPGA producer/provider/mapping prerequisites not deployed; no record submitted."
+    }
+  ],
+  "blockers": [
+    "VM has no physical FPGA memory backing or FPGA control endpoint.",
+    "Guest vendor NVIDIA 590.48.01 does not deploy the recovered CXLTEE provider; production bootstrap, IV allocation, source mapping and drain integration remain incomplete.",
+    "Complete lab application runtime, approved policy/root, trusted clock and real identity deployment are not installed."
+  ],
+  "continued_state": {
+    "td_running": true,
+    "gpu_owned_by_td": true,
+    "host_rebooted": false,
+    "persistent_tdx_disabled_unchanged": true,
+    "femu_stopped": true,
+    "nvclc_jobs_paused": true
+  }
+}

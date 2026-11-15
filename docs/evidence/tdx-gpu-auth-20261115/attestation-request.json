@@ -1,0 +1,28 @@
+{
+  "nonce": "ba497f96a91c5b733deff596a408366420575a09a52c86e00f640516312e5655",
+  "guest_boot_id": "f8775593-737d-4da6-b373-7d4e32ea7b46",
+  "argv": [
+    "sudo",
+    "-n",
+    "nvattest",
+    "--format",
+    "json",
+    "--log-level",
+    "info",
+    "attest",
+    "--device",
+    "gpu",
+    "--verifier",
+    "local",
+    "--gpu-evidence-source",
+    "nvml",
+    "--nonce",
+    "ba497f96a91c5b733deff596a408366420575a09a52c86e00f640516312e5655",
+    "--rim-url",
+    "https://rim.attestation.nvidia.com",
+    "--ocsp-url",
+    "https://ocsp.ndis.nvidia.com",
+    "--verify-rim-signatures",
+    "--verify-rim-cert-chain"
+  ]
+}

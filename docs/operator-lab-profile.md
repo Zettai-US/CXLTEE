@@ -102,13 +102,20 @@ FPGA identity. The test fixtures must never supply deployment credentials.
 The recovered NVIDIA 590.48.01 provider has authenticated key binding and
 reservation APIs and passing hosted tests. It still lacks a deployed TD
 bootstrap adapter, the native IV allocator call site, and the complete
-mapping/drain path. It is also a different release from the currently loaded
-595.99.02 host driver. No driver was replaced by this work.
+mapping/drain path. The 15 November test TD uses NVIDIA 590.48.01, matching the
+recovered provider source release. Its installed vendor driver does not yet
+deploy that provider. The host's 595.99.02 driver is a separate installation.
 
 On 15 November, the host had GPU CC OFF, `kvm_intel.tdx=0`, a 16 GiB FPGA
 devdax region, and a separate running FEMU VM. The new lab profile alone
 does not enable TDX or make the currently loaded FPGA image an application
-runtime. Hardware transitions require preserving the relevant workloads.
+runtime. Following the explicit request to boot the TD and run experiment 5,
+the existing FEMU process was stopped, KVM TDX was enabled at runtime, and a
+new Secure Boot TD was launched with the GPU in CC ON mode. Fresh GPU
+attestation and three compute/copy controls passed. The lab application
+authorization is not yet provisioned on the FPGA; these controls do not prove
+the FPGA producer path. See the
+[live run record](evidence/tdx-gpu-auth-20261115/README.md).
 
 The physical experiment and its pass conditions are in
 [fpga-gpu-physical-proof.md](fpga-gpu-physical-proof.md). No physical GPU
