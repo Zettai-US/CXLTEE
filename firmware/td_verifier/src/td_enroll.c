@@ -162,6 +162,17 @@ static td_enroll_status_t application(td_der_t root,int test_root,td_enroll_t *e
     } else {
         if (!generation || generation!=e->generation) return TD_ENROLL_ERR_ORDER;
         switch(op) {
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+        case TD_ENROLL_LAB_COMMIT: {
+            if(e->phase!=TD_ENROLL_CHALLENGED)return TD_ENROLL_ERR_ORDER;
+            if(n!=HEADER+TD_LAB_COMMIT_BYTES)return TD_ENROLL_ERR_SIZE;
+            td_admission_status_t s=td_control_finish_lab(&e->admission,
+                                                        e->responder,p+HEADER);
+            erase_proof(e);
+            if(s!=TD_ADMISSION_OK)return TD_ENROLL_ERR_ADMISSION;
+            e->phase=TD_ENROLL_ADMITTED;break;
+        }
+#endif
         case TD_ENROLL_PREPARE: {
             if (e->phase!=TD_ENROLL_CHALLENGED) return TD_ENROLL_ERR_ORDER;
             if (n!=HEADER+28+96) return TD_ENROLL_ERR_SIZE;

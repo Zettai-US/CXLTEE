@@ -56,6 +56,21 @@ td_admission_status_t td_control_finish(td_admission_t *a,const cc_responder_t *
     const td_proof_input_t *proof,td_proof_workspace_t *work,const uint8_t signature[96])
 { return finish((td_der_t){0},0,a,r,proof,work,signature); }
 
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+td_admission_status_t td_control_finish_lab(td_admission_t *a,const cc_responder_t *r,
+    const uint8_t commit[TD_LAB_COMMIT_BYTES])
+{
+    if (!a) return TD_ADMISSION_ERR_NULL;
+    if (responder_alias(r,a,sizeof(*a))) return TD_ADMISSION_ERR_ALIAS;
+    uint8_t binding[CC_TD_BINDING_LEN];
+    cc_status_t transport=cc_responder_td_binding(r,binding);
+    td_admission_status_t s=td_admission_finish_lab(a,transport==CC_OK?binding:NULL,commit);
+    wipe(binding,sizeof binding);
+    if (s==TD_ADMISSION_ERR_ALIAS) return s;
+    return transport==CC_OK?s:TD_ADMISSION_ERR_TRANSPORT;
+}
+#endif
+
 static td_admission_status_t check(td_admission_t *a,const cc_responder_t *r,int pending)
 {
     if (!a) return TD_ADMISSION_ERR_NULL;

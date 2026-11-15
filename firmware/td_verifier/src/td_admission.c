@@ -1,5 +1,6 @@
 #include "td_admission.h"
 #include "td_der.h"
+#include "td_lab_admission.h"
 #include "bearssl.h"
 #include <string.h>
 #ifdef TD_ADMISSION_TEST_ROOT
@@ -26,7 +27,14 @@ static int policy_valid(const td_admission_policy_t *p)
     /* Only known non-debug/non-migration, non-profiling feature bits are supported.
      * LASS27, SEPT_VE_DISABLE28, PKS30, KL31 still require exact policy equality. */
     const uint64_t supported=UINT64_C(0xd8000000);
-    return p && p->version==1 && p->minimum_evaluation && p->quote_versions &&
+    if (!p || p->reserved || !p->epoch || !p->challenge_ticks ||
+        !p->lease_ticks || (le64(p->tdinfo)&~supported) ||
+        !nonzero(p->tdinfo+16,48)) return 0;
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+    if (p->version==TD_LAB_POLICY_VERSION)
+        return !p->minimum_evaluation && !p->quote_versions;
+#endif
+    return p->version==1 && p->minimum_evaluation && p->quote_versions &&
         !(p->quote_versions&~UINT32_C(0x30)) && !p->reserved && p->epoch &&
         p->challenge_ticks && p->lease_ticks && !(le64(p->tdinfo)&~supported) &&
         nonzero(p->tdinfo+16,48);
@@ -45,7 +53,14 @@ td_admission_status_t td_admission_policy_digest(const td_admission_policy_t *p,
     put(header+8,p->quote_versions,4);put(header+12,0,4);
     put(header+16,p->epoch,8);put(header+24,p->challenge_ticks,8);put(header+32,p->lease_ticks,8);
     br_sha384_context h;br_sha384_init(&h);
-    br_sha384_update(&h,label,sizeof(label));br_sha384_update(&h,header,sizeof(header));
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+    static const char lab_label[]="CXLTEE operator lab policy v1";
+    if (p->version==TD_LAB_POLICY_VERSION)
+        br_sha384_update(&h,lab_label,sizeof(lab_label));
+    else
+#endif
+        br_sha384_update(&h,label,sizeof(label));
+    br_sha384_update(&h,header,sizeof(header));
     br_sha384_update(&h,p->tdinfo,sizeof(p->tdinfo));br_sha384_out(&h,out);
     return TD_ADMISSION_OK;
 }
@@ -185,6 +200,7 @@ static td_admission_status_t finish(td_admission_t *a,const uint8_t channel[48],
     if (!initialized(a)) { td_admission_close(a);goto failed; }
     if (a->state!=PENDING) goto failed;
     a->state=VERIFYING; /* Consume even a malformed non-alias attempt. */
+    s=TD_ADMISSION_ERR_POLICY;if (a->policy.version!=1) goto failed;
     s=TD_ADMISSION_ERR_NULL;if (!channel || !in || !work || !signature) goto failed;
     s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
     s=TD_ADMISSION_ERR_BINDING;if (memcmp(channel,a->channel,48)) goto failed;
@@ -226,6 +242,63 @@ td_admission_status_t td_admission_finish(td_admission_t *a,const uint8_t channe
     return finish(a,channel,in,work,signature,
         (td_der_t){td_intel_root_der,td_intel_root_der_len},0);
 }
+
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+td_admission_status_t td_admission_finish_lab(td_admission_t *a,
+    const uint8_t channel[48],const uint8_t commit[TD_LAB_COMMIT_BYTES])
+{
+    static const char authorization_domain[]="CXLTEE operator lab authorization v1";
+    static const char possession_domain[]="CXLTEE operator lab endpoint v1";
+    if (!a) return TD_ADMISSION_ERR_NULL;
+    if (overlaps(channel,48,a,sizeof(*a)) ||
+        overlaps(commit,TD_LAB_COMMIT_BYTES,a,sizeof(*a)) ||
+        overlaps(td_lab_operator_public_key,97,a,sizeof(*a)))
+        return TD_ADMISSION_ERR_ALIAS;
+    td_admission_status_t s=TD_ADMISSION_ERR_STATE;
+    uint64_t wall,ticks;
+    uint8_t digest[48]={0};
+    if (!initialized(a)) { td_admission_close(a);return s; }
+    if (a->state!=PENDING) goto failed;
+    a->state=VERIFYING;
+    s=TD_ADMISSION_ERR_POLICY;
+    if (a->policy.version!=TD_LAB_POLICY_VERSION ||
+        !valid_point(td_lab_operator_public_key)) goto failed;
+    s=TD_ADMISSION_ERR_NULL;if (!channel || !commit) goto failed;
+    s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
+    s=TD_ADMISSION_ERR_TIMEOUT;if (ticks>=a->deadline_ticks) goto failed;
+    s=TD_ADMISSION_ERR_BINDING;
+    if (memcmp(channel,a->channel,48) || memcmp(commit,"CTLAB001",8) ||
+        le64(commit+8)!=a->generation || memcmp(commit+16,a->reportdata,64) ||
+        le64(commit+96)!=a->policy.epoch || nonzero(commit+104,8)) goto failed;
+    uint64_t before=le64(commit+80),after=le64(commit+88);
+    s=TD_ADMISSION_ERR_TIMEOUT;
+    if (!before || after<=before || after-before>TD_LAB_MAX_VALIDITY_SECONDS ||
+        wall<before || wall>=after) goto failed;
+    br_sha384_context h;br_sha384_init(&h);
+    br_sha384_update(&h,authorization_domain,sizeof authorization_domain);
+    br_sha384_update(&h,commit,TD_LAB_BODY_BYTES);br_sha384_out(&h,digest);
+    br_ec_public_key root={BR_EC_secp384r1,(unsigned char *)td_lab_operator_public_key,97};
+    s=TD_ADMISSION_ERR_PROOF;
+    if (!br_ecdsa_i31_vrfy_raw(&br_ec_prime_i31,digest,48,&root,
+                              commit+TD_LAB_BODY_BYTES,96)) goto failed;
+    br_sha384_init(&h);br_sha384_update(&h,possession_domain,sizeof possession_domain);
+    br_sha384_update(&h,commit,TD_LAB_AUTHORIZATION_BYTES);br_sha384_out(&h,digest);
+    br_ec_public_key endpoint={BR_EC_secp384r1,a->endpoint,sizeof a->endpoint};
+    s=TD_ADMISSION_ERR_POSSESSION;
+    if (!br_ecdsa_i31_vrfy_raw(&br_ec_prime_i31,digest,48,&endpoint,
+                              commit+TD_LAB_AUTHORIZATION_BYTES,96)) goto failed;
+    s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
+    s=TD_ADMISSION_ERR_TIMEOUT;
+    if (ticks>=a->deadline_ticks || wall<before || wall>=after) goto failed;
+    s=TD_ADMISSION_ERR_OVERFLOW;if (ticks>UINT64_MAX-a->policy.lease_ticks) goto failed;
+    a->valid_until=after;a->deadline_ticks=ticks+a->policy.lease_ticks;
+    a->state=AUTHORIZED;
+    wipe(a->nonce,sizeof a->nonce);wipe(a->reportdata,sizeof a->reportdata);
+    wipe(digest,sizeof digest);return TD_ADMISSION_OK;
+failed:
+    wipe(digest,sizeof digest);td_admission_revoke(a);return s;
+}
+#endif
 
 static td_admission_status_t check_state(td_admission_t *a,const uint8_t channel[48],unsigned expected)
 {

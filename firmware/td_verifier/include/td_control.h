@@ -2,6 +2,7 @@
 #define CXLTEE_TD_CONTROL_H
 #include "td_admission.h"
 #include "cc_responder.h"
+#include "td_lab_admission.h"
 
 /* FPGA-side adapters: derive the current binding from PRIVATE responder state
  * on every operation; callers cannot supply a channel hash or success verdict.
@@ -26,4 +27,8 @@ td_admission_status_t td_control_finish(td_admission_t *admission,const cc_respo
 td_admission_status_t td_control_check(td_admission_t *admission,const cc_responder_t *responder);
 /* Pending challenge liveness only; never an authorization check. */
 td_admission_status_t td_control_check_pending(td_admission_t *admission,const cc_responder_t *responder);
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+td_admission_status_t td_control_finish_lab(td_admission_t *,const cc_responder_t *,
+    const uint8_t commit[TD_LAB_COMMIT_BYTES]);
+#endif
 #endif

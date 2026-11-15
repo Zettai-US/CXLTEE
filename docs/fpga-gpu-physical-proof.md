@@ -33,6 +33,16 @@ The managed Stage1 enrollment image under construction exercises SDOS identity;
 it does not deploy the complete application runtime or supply the TD provider.
 Its successful completion must not automatically be labeled an e2e pass.
 
+On 15 November, experiment 5 selected the physical authentication path. The
+operator explicitly approved an alternative laboratory authorization profile
+for this CPU. Its encrypted enrollment verifier and signing tools are now
+implemented separately from production Intel admission; see
+[operator-lab-profile.md](operator-lab-profile.md). Hosted and RV64 checks
+do not close the physical mapping, native provider, clock/provisioning or GPU
+execution gaps. The live host additionally has TDX disabled in its boot command
+line and an unrelated running FEMU VM; those observations are not a reason to
+stop that workload without authorization.
+
 ## Read-only source inspection
 
 Run on the hardware host, with the exact test VM PID when available:
@@ -84,3 +94,21 @@ python3 -m unittest discover -s scripts/tests -p test_fpga_gpu_source.py -v
 Do not enable the data path by replacing admission checks with constant true,
 force a successful GPU result, or treat copy-engine submission as completion.
 Performance timing begins only after this byte-path and failure qualification.
+
+## Experiment 5 case interpretation
+
+Each destructive negative uses a fresh lease and retained mappings. Never
+reuse a nonce after uncertain submission or treat timeout as successful denial.
+
+| Case | Required observation | Meaning |
+|---|---|---|
+| Valid 4096-byte record | FPGA publication, native GPU completion, authenticated D2H readback equal to the private expected bytes | Bounded positive physical path |
+| Published ciphertext changed | Mutation in the exact FPGA extent, then a native GPU authentication failure attributable to this operation | GPU rejected damaged source bytes |
+| Published tag changed | Same source and failure evidence as the ciphertext case | GPU rejected damaged authentication tag |
+| Wrong RM key at binding | Firmware refuses binding before publication/submission | Key-binding rejection, not a GPU authentication result |
+| Old ciphertext under a newly reserved IV | Verified new lease and native authentication failure | GPU replay negative for this distinct lease |
+| Stale generation/session | Firmware/provider rejection before GPU submission | Control-plane freshness enforcement |
+| Fresh valid record after recovery | New admitted session, qualified drain/recovery, full authenticated readback | Recovery qualification |
+
+The laboratory profile must be recorded in every result. Native GPU
+authentication alone does not establish production CPU attestation.

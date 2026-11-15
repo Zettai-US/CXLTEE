@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "updated_utc": "2026-11-15T18:36:38.043940+00:00",
+  "status": "LAB_ENROLLMENT_IMPLEMENTED_PHYSICAL_EXPERIMENT_NOT_RUN",
+  "trust_profile": "OPERATOR_APPROVED_LAB",
+  "intel_td_attestation": false,
+  "fpga_producer_proven": false,
+  "gpu_authentication_proven": false,
+  "validation": {
+    "lab_hosted_checks": 28,
+    "lab_rv64": "RV64_LAB_ENROLLMENT_PASS",
+    "signing_tool_tests": 6,
+    "production_admission_assertions": 6390,
+    "production_enrollment_assertions": 3090,
+    "recovered_provider_assertions_per_quote_profile": [
+      350,
+      350,
+      350
+    ],
+    "recovered_provider_hardware_execution": false
+  },
+  "lab_enabled_in_deployed_runtime": false,
+  "hardware_mutations_this_iteration": [],
+  "remaining": [
+    "Signed runtime deployment policy, real FPGA identity, GPU measurement policy and trusted clock/entropy integration",
+    "TD bootstrap adapter and actual RM IV allocation/mapping/drain integration",
+    "Enable TDX without interrupting unapproved FEMU workload",
+    "Physical FPGA publication, native GPU authentication/readback, source tampering and recovery qualification"
+  ],
+  "source_sha256": {
+    "firmware/tools/lab_authorization.py": "f4b6c43ec3113452af8110497728549e9886f6ffe019b82a4535e658601c46ef",
+    "firmware/tests/test_lab_authorization.py": "44a0bbeee10b84c102952226f10ebaa14c3f2e47526c677cc1debba367a73576"
+  },
+  "log_sha256": {
+    "lab-final.log": "27ef52bf5e9d691104674561d4ae60e23b370953c7ead2ab426dc884a960607f",
+    "production-regression.log": "08beddfc78c047fe1a436719f96c532f7b3be00adb8fe14c2abd23b55397508e",
+    "lab-signing-tools-final.log": "318812f11d87bed9ed3fce7f929458f6f24c42fcdebf808c9cf49b0336c1bae6",
+    "driver-authenticated-retry.log": "e97a6025751db80710e48494e60b82f07c30e9d3dffae22c31cb89f33afb7fcd"
+  }
+}
