@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+faiss/
+faiss-build/
+bench-build/
+data-venv/
+data/
+*.ivf
+*.log
+*-state.json
+!CMakeLists.txt
+!test_validation.py
