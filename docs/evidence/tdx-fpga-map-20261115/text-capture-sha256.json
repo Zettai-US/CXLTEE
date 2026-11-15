@@ -1,0 +1,7 @@
+{
+  "normalization": "CRLF to LF and trailing horizontal whitespace removed in the readable text excerpts; original captures remain on 6787p.",
+  "before_normalization_sha256": {
+    "gpu-td-rcu-excerpt.txt": "ad14f9c1e3b225997403a112610eda4b75587d1b5051d18dae3ecc56923012b1",
+    "source-smaps.txt": "a1b613391c98648aa763fe48bffc3e4e3ac059c038b5d21e6f1ae20178b2d3c1"
+  }
+}
