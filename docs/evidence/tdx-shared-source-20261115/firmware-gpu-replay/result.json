@@ -1,0 +1,1 @@
+{"scope":"offline firmware C verification of captured real GPU evidence","result":"GPU_POLICY_REPLAY_PASS","policy_goldens":44,"driver":"590.48.01","report_blocks":64,"indices_not_selected_by_policy":[15,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39],"wrong_nonce_rejected":true,"corrupt_report_rejected":true,"wrong_golden_rejected":true,"physical_fpga_execution":false}

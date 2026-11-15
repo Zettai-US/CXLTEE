@@ -27,6 +27,29 @@ separately; the initial three controls do not establish long-term stability.
 The earlier RCU stall and unexpected ownership change remain historical
 failures. This recovery does not establish their root cause.
 
+## Firmware GPU-policy replay
+
+The existing firmware C verifier also accepted this captured GPU report using
+the checked-in NVIDIA root and 44-entry measurement policy, the independently
+recorded request nonce, and the capture's validation time. The driver claim
+was `590.48.01`. Wrong-nonce, corrupted-report and altered-golden controls
+rejected at their respective nonce, signature and RIM stages.
+
+This is an offline CPU replay under ASan/UBSan, with an uninstrumented BearSSL
+archive. It does not execute FPGA firmware or establish a new live session.
+The report has 64 measurement blocks; the policy selects 44 of them. The
+result explicitly lists the unselected indices. This acceptance does not add
+a per-device identity allowlist or replace the separate NVIDIA revocation
+and attestation checks.
+
+`firmware-gpu-replay/evidence.h` contains only the public captured report,
+certificate chain and expected nonce. `verify.c` is the replay harness;
+`manifest.json` records the input and verifier-source hashes. Reproduce with:
+
+```sh
+sh docs/evidence/tdx-shared-source-20261115/firmware-gpu-replay/replay.sh
+```
+
 ## Mapping diagnosis and candidate
 
 The original QEMU maps the complete DAX VMA into the expected guest BAR, but

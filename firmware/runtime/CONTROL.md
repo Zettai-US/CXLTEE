@@ -130,7 +130,13 @@ stack allocation remain unchanged.
 loader and trusted-clock provider return failure. Approved measurements and a
 verified clock provider must replace it through audited provisioning. A fixed
 fixture date, host timestamp, or resettable timer alone cannot authorize a TD.
-The existing unprovisioned GPU and SDM identity profiles also continue to deny.
+The GPU and SDM identity profiles must also be qualified against the selected
+runtime and live device state. The checked-in GPU profile accepted the
+15 November 2026 captured real GPU evidence in an offline C replay, including
+nonce/signature/golden negative controls; see the
+[replay record](../../docs/evidence/tdx-shared-source-20261115/README.md).
+This does not establish FPGA execution or successful reopening of an SDOS
+identity after its volatile wrapping root has been cleared.
 
 The current machine's production CPU attestation blocker is unchanged. Software
 tests do not turn its sandbox identity into an Intel production identity.

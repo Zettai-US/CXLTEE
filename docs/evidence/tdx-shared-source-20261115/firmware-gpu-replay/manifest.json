@@ -1,0 +1,31 @@
+{
+  "scope": "Offline replay of authenticated GPU evidence; host C with ASan/UBSan, BearSSL archive uninstrumented",
+  "evidence_remote_path": "/root/cxltee-gpu-source-recovery-20261115/public_evidence.stdout",
+  "evidence_sha256": "9078f269e60a21361f2c1cd8c8df9a9cf2a8b76bd421629683956074cc19b61e",
+  "expected_nonce": "6fa0e08b468edb39a11f3e40e087478e0524af12671a43e6d0b4d9e0841856bd",
+  "validation_utc": "2026-11-15T22:00:49.219726+00:00",
+  "source_sha256": {
+    "firmware/runtime/generated/cxltee_gpu_profile.c": "d13a6218ec5db39bfa3eb50c5a43cd08ba04c0469e40bf5e55872b48bc685813",
+    "firmware/runtime/gpu_profile.c": "121d991071d5fb4a315a918345ae3ffb3358431811586737213063f6f4ecbc89",
+    "firmware/runtime/gpu_profile.h": "e1a40a7cc1305a89a74734f50d017deb80bf103c7eff85224f3ccf00785cf7e3",
+    "firmware/gpu_verifier/third_party/BearSSL/build/libbearssl.a": "424715f218cd25c05c61a48acc90face20e2bce907cc636385b0654e6e928291",
+    "firmware/gpu_verifier/src/gv_report.c": "4a7e20b71ac11c15a8e04243369f24266da90693ae3a8d5d1aaba491629b55a5",
+    "firmware/gpu_verifier/src/gv_settings.c": "34c121a2b493e12d18f927edb9953ad5a96e699457d2ac2ee2a9aaa725462a19",
+    "firmware/gpu_verifier/src/gv_opaque.c": "8d672dc64a861d717a4b5f1792b15b0b204f537957b0617d60667a27db537ae2",
+    "firmware/gpu_verifier/src/gv_reader.c": "285a83a392efa9a75d03a6a2d248e1409b9f4a03f7f0858238bbd9b1f8d00dd2",
+    "firmware/gpu_verifier/src/gv_rim.c": "fa1ea230e8b5ba3043677629e7c1a6929582bdb01c8c98fea4f882031ea52b8e",
+    "firmware/gpu_verifier/src/gv_status.c": "bb482d8322042e33499e0bcc36f610c88390a1da05226499d244d7e2c6f589cf",
+    "firmware/gpu_verifier/src/gv_crypto.c": "486d3368bb91c7c9518701dce08f441f5577c32732dcc90b16ce8986ca4c11e1",
+    "firmware/gpu_verifier/src/gv_x509.c": "b3db224ccb64a838d78f18f8814d67cfb531ad409d9c448f3b40ae3cc78fc59b",
+    "firmware/gpu_verifier/src/gv_verify.c": "5bdf0e82506cc6ff8885c74f1013706cc8a6d38a4148dcf13a3dd50bdc7c75bb",
+    "firmware/gpu_verifier/include/gv_crypto.h": "2c1f78ca444a4aa22d217d31600abad3a7924e7fa9ae1b52c5a97ae930aa6e8b",
+    "firmware/gpu_verifier/include/gv_report.h": "b1bc4edd70e8a7d9e8591e0cf1b92cae542491a2134e2d3e88339f282a326667",
+    "firmware/gpu_verifier/include/gv_settings.h": "3a78300c7582c239da08e91e94b3852375fd5c6d22a217afd2ec05342fb6dc95",
+    "firmware/gpu_verifier/include/gv_status.h": "ff161e1550cb67b69b88c411720d49a5e4a79ae4b01c23ecd5d54c34919bd311",
+    "firmware/gpu_verifier/include/gv_rim.h": "e149e6f3cadd4f226bbb87ebd3df0670a5be2415679140a697971160cced7856",
+    "firmware/gpu_verifier/include/gv_reader.h": "bcb34f95f5c20c2c4ad3aed1216e420c7a4fa1a1c37c13a59338668128a95bd8",
+    "firmware/gpu_verifier/include/gv_x509.h": "ee213eaf87adfc276c772a6917b10f5eeb79bbac7ca4fd68b2fd9ea2ce319372",
+    "firmware/gpu_verifier/include/gv_verify.h": "01219097b8014c2213224fbe6dd08042f757f269bb458f9662b5de04f15b2830",
+    "firmware/gpu_verifier/include/gv_opaque.h": "6f93e358c90150094cd3adcefa44a18bcc0cd2cb8496ce0959fcd33c3783bdf0"
+  }
+}
