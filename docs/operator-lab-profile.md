@@ -149,6 +149,14 @@ Recovery could not reopen the GPU's missing VFIO device interface. The latest
 state and the pending coordination check are in the
 [mapping continuation record](evidence/tdx-fpga-map-20261115/README.md).
 
+The later recovery successfully booted a TD with the GPU and physical FPGA
+window together and repeated fresh GPU attestation and ordinary controls. A
+QEMU private-memory alias on the source window prevented an observed DMA
+mapping; an isolated candidate removes that alias only for the read-only
+device source. Its separate TD boot preserves private working RAM. The latest
+[recovery record](evidence/tdx-shared-source-20261115/README.md) distinguishes
+those prerequisites from the still-unrun physical authentication experiment.
+
 The physical experiment and its pass conditions are in
 [fpga-gpu-physical-proof.md](fpga-gpu-physical-proof.md). No physical GPU
 authentication, complete provisioning, or full experiment pass is claimed.

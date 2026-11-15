@@ -1,0 +1,68 @@
+# Explicitly shared FPGA source window for the laboratory TD
+
+This is a downstream QEMU experiment, pinned to `v10.1.0-rc4`, commit
+`88f72048d2f5835a1b9eaba690c7861393aef283`. It does not modify FPGA RTL,
+the NVIDIA driver, or the host's installed QEMU.
+
+## Observed problem
+
+On 15 November 2026, the GPU TD booted with a read-only 16 GiB
+`/dev/dax6.0` backend exposed through `ivshmem-plain`. The complete physical
+source mapping and guest BAR existed, but the IOMMU trace contained no map
+for that source. QEMU's management metadata showed that this backend also
+had a private `guest_memfd` and a RAM discard manager.
+
+QEMU's [backend initialization](https://github.com/qemu/qemu/blob/88f72048d2f5835a1b9eaba690c7861393aef283/backends/hostmem.c)
+inherits the machine's `guest_memfd` requirement for every memory backend.
+The [RAM attribute manager](https://github.com/qemu/qemu/blob/88f72048d2f5835a1b9eaba690c7861393aef283/system/ram-block-attributes.c)
+tracks private/shared conversion; the source had not been made available to
+VFIO through that path. `share=on` specifies a shared host mapping and does
+not, by itself, remove this private guest backing.
+
+This external source holds FPGA-produced ciphertext, so the intended mapping
+is shared and read-only from the start. Private TD working RAM remains separate.
+
+## Changes
+
+`0001-readonly-shared-device-source.patch` adds an opt-in file-backend property:
+
+```text
+x-cxltee-shared-source=on
+```
+
+It requires `share=on,readonly=on`, rejects preallocation, discard-on-exit
+and persistent-memory mode, and omits the private `guest_memfd` only for the
+selected backend. The property cannot change after allocation. Selecting
+this backend as system RAM is explicitly rejected, including through NUMA's
+`machine_consume_memdev` path. Ordinary backends retain their defaults.
+
+The patch touches four QEMU files:
+
+| File | Purpose |
+|---|---|
+| `backends/hostmem-file.c` | Validate the opt-in and create the read-only shared source |
+| `include/system/hostmem.h` | Retain the source designation |
+| `hw/core/machine.c` | Reject this source as system RAM |
+| `qapi/qom.json` | Accept the option in the typed object interface |
+
+## Build and checks
+
+```sh
+sh tools/qemu-shared-source/build.sh /absolute/new/build-directory
+```
+
+The script uses a new directory and does not install the binary. Its seven
+configuration checks use TCG and temporary ordinary files. They exercise
+valid/default behavior, immutability, four invalid configurations, and
+rejection as system RAM. They do not access FPGA/GPU hardware.
+
+A separate Secure Boot TD subsequently booted with the patched binary.
+Management metadata confirmed that its FPGA source had `guest_memfd=-1`
+and no attribute/discard manager, while its 4 GiB `mem0` retained private
+guest backing and the conversion manager. This is a mapping prerequisite;
+GPU DMA and FPGA-produced-record authentication require separate live checks.
+
+Use this option only with the qualified, retained physical source mapping.
+An ordinary file can exercise the configuration tests but cannot serve as
+evidence of physical FPGA backing. Keep GPU attestation, laboratory TD
+authorization, FPGA identity, native key/IV ownership, and drain checks.

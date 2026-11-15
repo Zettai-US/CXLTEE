@@ -1,0 +1,9 @@
+{
+  "status": "TD_SHARED_SOURCE_METADATA_PASS",
+  "guest_boot_id": "68b23f53-425a-4ec4-b1cd-76c9e4655d39",
+  "main_ram_private_backend_retained": true,
+  "source_private_alias_removed": true,
+  "gpu_assigned": false,
+  "gpu_dma_proven": false,
+  "payload_access_requested": false
+}

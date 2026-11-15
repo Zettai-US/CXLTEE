@@ -1,0 +1,9 @@
+{
+  "status": "SOURCE_TD_EXITED",
+  "gpu_assigned": false,
+  "payload_access_requested": false,
+  "utc": "2026-11-15T22:17:31.489264+00:00",
+  "pid": 1502714,
+  "start_ticks": "9567540",
+  "guest_boot_id": "68b23f53-425a-4ec4-b1cd-76c9e4655d39"
+}

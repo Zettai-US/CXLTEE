@@ -1,0 +1,24 @@
+{
+  "scope": "QEMU management metadata only; no guest private memory or FPGA payload read",
+  "binary_sha256": "5d7ca2bf22606123fd1d7caf8a0e2bcc8df89294860716c67e9b2b9b1af2cb74",
+  "blocks": [
+    {
+      "name": "0000:00:07.0:00.0/fpga-source",
+      "host_virtual_base": 130819114926080,
+      "size": 17179869184,
+      "ram_flags": "0x1e12",
+      "fd": 22,
+      "fd_offset": 0,
+      "guest_memfd": 23,
+      "has_attributes": true,
+      "region": {
+        "ram": true,
+        "readonly": true,
+        "rom_device": false,
+        "enabled": true,
+        "ram_device": false,
+        "has_discard_manager": true
+      }
+    }
+  ]
+}

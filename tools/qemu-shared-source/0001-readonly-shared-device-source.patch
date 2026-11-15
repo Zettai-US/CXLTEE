@@ -1,0 +1,112 @@
+--- a/include/system/hostmem.h
++++ b/include/system/hostmem.h
+@@ -77,6 +77,8 @@
+     bool merge, dump, use_canonical_path;
+     bool prealloc, is_mapped, share, reserve;
+     bool guest_memfd, aligned;
++    /* Experimental, explicitly shared read-only PCI source; never system RAM. */
++    bool cxltee_shared_source;
+     uint32_t prealloc_threads;
+     ThreadContext *prealloc_context;
+     DECLARE_BITMAP(host_nodes, MAX_NODES + 1);
+--- a/hw/core/machine.c
++++ b/hw/core/machine.c
+@@ -1531,6 +1531,10 @@
+ {
+     MemoryRegion *ret = host_memory_backend_get_memory(backend);
+ 
++    if (backend->cxltee_shared_source) {
++        error_report("CXLTEE shared device source cannot be used as system RAM");
++        exit(EXIT_FAILURE);
++    }
+     if (host_memory_backend_is_mapped(backend)) {
+         error_report("memory backend %s can't be used multiple times.",
+                      object_get_canonical_path_component(OBJECT(backend)));
+--- a/backends/hostmem-file.c
++++ b/backends/hostmem-file.c
+@@ -80,6 +80,24 @@
+         g_assert_not_reached();
+     }
+ 
++    if (backend->cxltee_shared_source) {
++        /*
++         * This external ciphertext source is already host-visible. Giving it
++         * a private guest_memfd creates a second backing and leaves the VFIO
++         * discard manager waiting for a guest private-to-shared conversion.
++         * Opt in only for a retained, shared, read-only device window. System
++         * RAM and all ordinary backends keep the machine's private-memory
++         * requirement; machine_consume_memdev rejects this source as RAM.
++         */
++        if (!backend->share || !fb->readonly || backend->prealloc ||
++            fb->discard_data || fb->is_pmem) {
++            error_setg(errp, "x-cxltee-shared-source requires share=on, "
++                       "readonly=on, prealloc=off, discard-data=off, pmem=off");
++            return false;
++        }
++        backend->guest_memfd = false;
++    }
++
+     backend->aligned = true;
+     name = host_memory_backend_get_name(backend);
+     ram_flags = backend->share ? RAM_SHARED : RAM_PRIVATE;
+@@ -256,6 +274,23 @@
+     visit_type_OnOffAuto(v, name, &fb->rom, errp);
+ }
+ 
++static bool file_memory_backend_get_shared_source(Object *obj, Error **errp)
++{
++    return MEMORY_BACKEND(obj)->cxltee_shared_source;
++}
++
++static void file_memory_backend_set_shared_source(Object *obj, bool value,
++                                                 Error **errp)
++{
++    HostMemoryBackend *backend = MEMORY_BACKEND(obj);
++
++    if (host_memory_backend_mr_inited(backend)) {
++        error_setg(errp, "cannot change x-cxltee-shared-source after allocation");
++        return;
++    }
++    backend->cxltee_shared_source = value;
++}
++
+ static void file_backend_unparent(Object *obj)
+ {
+     HostMemoryBackend *backend = MEMORY_BACKEND(obj);
+@@ -273,6 +308,12 @@
+ file_backend_class_init(ObjectClass *oc, const void *data)
+ {
+     HostMemoryBackendClass *bc = MEMORY_BACKEND_CLASS(oc);
++
++    object_class_property_add_bool(oc, "x-cxltee-shared-source",
++        file_memory_backend_get_shared_source,
++        file_memory_backend_set_shared_source);
++    object_class_property_set_description(oc, "x-cxltee-shared-source",
++        "Experimental read-only shared PCI source, never private system RAM");
+ 
+     bc->alloc = file_backend_memory_alloc;
+     oc->unparent = file_backend_unparent;
+--- a/qapi/qom.json
++++ b/qapi/qom.json
+@@ -736,6 +736,11 @@
+ #     ROM, and want to set this property to 'off'.  (default: auto,
+ #     since 8.2)
+ #
++# @x-cxltee-shared-source: downstream experimental read-only shared PCI
++#     source without private guest_memfd backing. Cannot supply system RAM.
++#     Requires share and readonly; forbids prealloc, discard-data and pmem.
++#     (default: false)
++#
+ # Since: 2.1
+ ##
+ { 'struct': 'MemoryBackendFileProperties',
+@@ -746,7 +751,8 @@
+             'mem-path': 'str',
+             '*pmem': { 'type': 'bool', 'if': 'CONFIG_LIBPMEM' },
+             '*readonly': 'bool',
+-            '*rom': 'OnOffAuto' } }
++            '*rom': 'OnOffAuto',
++            '*x-cxltee-shared-source': 'bool' } }
+ 
+ ##
+ # @MemoryBackendMemfdProperties:

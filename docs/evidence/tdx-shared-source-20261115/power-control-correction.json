@@ -1,0 +1,6 @@
+{
+  "utc": "2026-11-15T22:05:53.575058+00:00",
+  "before": "auto",
+  "after": "on",
+  "reason": "Initial power policy was set before VFIO binding; reassert active-power policy after binding. No reset or ownership change."
+}

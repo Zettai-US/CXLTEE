@@ -1,0 +1,6 @@
+{
+  "status": "BLOCKED_PCI_CONFIG_WRITE",
+  "memory_decode_changed": false,
+  "payload_accessed": false,
+  "reason": "setpci printed EPERM while returning exit code 0; readback stayed 0003. No region re-registration was performed."
+}

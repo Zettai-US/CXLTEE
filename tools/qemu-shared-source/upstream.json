@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/qemu/qemu.git",
+  "tag": "v10.1.0-rc4",
+  "commit": "88f72048d2f5835a1b9eaba690c7861393aef283"
+}

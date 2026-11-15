@@ -1,0 +1,2 @@
+# Keep captured stdout byte-for-byte, including its trailing blank lines.
+*.stdout whitespace=-blank-at-eof

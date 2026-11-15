@@ -1,0 +1,13 @@
+none [integrity] confidentiality
+[   15.286001] NVRM: loading NVIDIA UNIX Open Kernel Module for x86_64  590.48.01  Release Build  (dvs-builder@U22-I3-AE18-23-3)  Mon Dec  8 13:05:00 UTC 2025
+[   15.309715] nvidia-modeset: Loading NVIDIA UNIX Open Kernel Mode Setting Driver for x86_64  590.48.01  Release Build  (dvs-builder@U22-I3-AE18-23-3)  Mon Dec  8 12:51:03 UTC 2025
+[   15.313405] [drm] [nvidia-drm] [GPU ID 0x00000100] Loading driver
+[   16.425471] loop0: detected capacity change from 0 to 8
+[   16.516829] NET: Registered PF_QIPCRTR protocol family
+[   17.101848] NVRM: GPU0 kbifInitLtr_GB202: LTR is disabled in the hierarchy
+[   18.125495] [drm] Initialized nvidia-drm 0.0.0 20160202 for 0000:01:00.0 on minor 0
+[   18.125516] nvidia 0000:01:00.0: [drm] No compatible format found
+[   18.125521] nvidia 0000:01:00.0: [drm] Cannot find any crtc or sizes
+[   22.913241] systemd-journald[379]: /var/log/journal/7143135d533d85ba9cf62c22a4eace60/user-1001.journal: Journal file uses a different sequence number ID, rotating.
+[  603.314920] Lockdown: setpci: direct PCI access is restricted; see man kernel_lockdown.7
+[  603.317783] Lockdown: setpci: direct PCI access is restricted; see man kernel_lockdown.7

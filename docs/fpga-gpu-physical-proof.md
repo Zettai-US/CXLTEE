@@ -7,12 +7,14 @@ GPU-native ciphertext in physical FPGA memory, and GPU authentication followed
 by authenticated readback into the TD. A trusted experimental deployment must
 be identified separately from production CPU/FPGA remote attestation.
 
-## Current concrete gaps (14 November 2026)
+## Current concrete gaps (15 November 2026)
 
 The live host source observation finds a committed, single-target 16 GiB region:
 `dax6.0 -> region6 -> decoder7.0 -> mem0 -> 0000:3b:00.0` (`8086:0ddb`).
-The running CIO VM does not map this DAX backing. This is host topology
-observation, not a TD DMA mapping or proof of record consumption.
+The recovered experimental TD maps this DAX backing through a read-only PCI
+shared-memory frontend. GPU IOMMU mapping and record consumption still need
+separate qualification. See the latest
+[recovery and shared-source record](evidence/tdx-shared-source-20261115/README.md).
 
 The historical 595.91.07 P1/P2 experiment encrypts with Linux AES-GCM and
 copies the ciphertext into a selected source backend. The newer retained DAX
@@ -56,6 +58,14 @@ not PCI passthrough of the FPGA or a guest CXL protocol qualification. Combining
 it with the GPU stopped before DMA mapping because the GPU VFIO interface was
 missing. The previous GPU TD had also developed RCU stalls and is now stopped;
 the earlier successful controls are historical evidence, not current health.
+
+The subsequent recovery restored VFIO ownership and booted a TD with both GPU
+and physical source attached. Fresh GPU attestation and three ordinary controls
+passed. Source mapping diagnosis found that QEMU gave the external window a
+private guest backing and discard manager. An explicit shared-source candidate
+has passed configuration checks and a separate TD boot while preserving private
+working RAM. The combined candidate test remains separate from these results;
+see the [QEMU patch and checks](../tools/qemu-shared-source/README.md).
 
 ## Read-only source inspection
 

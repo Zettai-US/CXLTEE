@@ -1,0 +1,12 @@
+{
+  "status": "STABILITY_FAILED",
+  "gpu_authentication_of_fpga_records": false,
+  "cycles": [],
+  "guest_boot_id": "60f0d3be-9e06-4365-a0ca-c9858b26f889",
+  "guest_pid": 1484963,
+  "minimum_duration_seconds": 2100,
+  "control_binary_sha256": "44b653850fb1b72153ef65322fabc15da47460b9d1b7b321e9a39eaeaa83edab",
+  "scope": "Ordinary encrypted CUDA copies and compute; physical FPGA window remains mapped but no payload access requested",
+  "utc": "2026-11-15T22:03:32.408855+00:00",
+  "error": "AssertionError()"
+}

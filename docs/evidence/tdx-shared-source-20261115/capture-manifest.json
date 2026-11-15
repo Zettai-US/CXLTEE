@@ -1,0 +1,69 @@
+{
+  "utc": "2026-11-15T22:21:28.618264+00:00",
+  "files": {
+    "recovery-qualification.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/qualification.json",
+      "sha256": "c16d0fab2ed3c37d209d0827ff523a9e6ad9c717da4b1915e4fd7c2cf36f3292"
+    },
+    "recovery-source-preflight.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/source-preflight.json",
+      "sha256": "8c78df6d5ef2b99096d464e01506f43699b6ccd5d104e31d1d03cf3c7145df5b"
+    },
+    "recovery-source-qemu-metadata.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/source-qemu-metadata.json",
+      "sha256": "940e6594ff7d0b0ac4efe31abb6473ccb25766e196ce4bbcc0119e2e4867ca8a"
+    },
+    "recovery-boot.stdout": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/boot_4.stdout",
+      "sha256": "dfe07118f228dd749216b360e7d7b114bfb07afd48f64f4c8d6fba02f2994993"
+    },
+    "initial-soak-preflight-failure.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/stability.json",
+      "sha256": "311cf01159cfc821ef9d6fd7e9dba75333263cdc56316bf3e69a93ee8e84155d"
+    },
+    "power-control-correction.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/power-control-correction.json",
+      "sha256": "0e6fcf478a4ec87e6da6e4b960f645e908cc4efc66b448e04daa1c33920a4dba"
+    },
+    "source-config-denial.stdout": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/source_config_denial.stdout",
+      "sha256": "27e1042672df912dc3abfcab4aab2abd5ffb4f8e06b5e4c3e293fa1c2c88bd01"
+    },
+    "source-reregister-result.json": {
+      "source_path": "/root/cxltee-gpu-source-recovery-20261115/source-reregister-result.json",
+      "sha256": "c2a5cf6ea1076669045e4748e07f679a462d6cd2596ef9a21feb63f4566a7f51"
+    },
+    "candidate-config-checks.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/config-checks.json",
+      "sha256": "ade2cb31b24799a47b2c2027ef4d550b641a1121da7347dd0de35fbcb320b525"
+    },
+    "candidate-binary.sha256": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/binary.sha256",
+      "sha256": "a3aeab13a6c73edd2ecf0d15e12982276d7eeb27a6862e85dc3cd2eb705fa048"
+    },
+    "isolated-ioas-preflight.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/ioas-preflight.json",
+      "sha256": "d758a87d8611ca30de67aafb019dfac787167a4c014ecd06544c042b0afc5444"
+    },
+    "candidate-source-td-result.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/source-td/result.json",
+      "sha256": "84b0b8cfcb9643d3ad48b21ae9d427221b2519e5f12c3c2288fa56c77122bebc"
+    },
+    "candidate-source-td-metadata.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/source-td/qemu-metadata.json",
+      "sha256": "83e257f5ce9872010e3c015f1cc6e2bf448029ecbc6a982f67c25cf42f25fff3"
+    },
+    "candidate-source-td-preflight.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/source-td/source-preflight.json",
+      "sha256": "26ef0144b040968d0fe964d4ef8964970b4311b4543e2dfb547d9189a8116c55"
+    },
+    "candidate-source-td-pci.stdout": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/source-td/source_metadata.stdout",
+      "sha256": "7a169f6d0ca1a35ab941fd2f122dadb2273dc21cb344f7dab5ccdd98b939bffb"
+    },
+    "candidate-source-td-state.json": {
+      "source_path": "/root/cxltee-qemu-shared-source-20261115/source-td/state.json",
+      "sha256": "6791a356a1010df8443e58c40127b653dde7884abaa2a4baca471f67e74edebf"
+    }
+  }
+}

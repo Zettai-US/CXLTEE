@@ -1,0 +1,14 @@
+{
+  "status": "QEMU_CONFIGURATION_CHECKS_PASS",
+  "checks": [
+    "explicit_shared_source_immutable",
+    "ordinary_shared_file_immutable",
+    "writable_rejected",
+    "private_file_rejected",
+    "preallocation_rejected",
+    "discard_rejected",
+    "source_as_system_ram_rejected"
+  ],
+  "scope": "TCG and temporary ordinary files; no FPGA or GPU",
+  "gpu_authentication_proven": false
+}
