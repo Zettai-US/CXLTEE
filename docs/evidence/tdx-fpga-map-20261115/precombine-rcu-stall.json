@@ -1,0 +1,128 @@
+{
+  "utc": "2026-11-15T20:49:13.252421+00:00",
+  "host_boot_id": "0ad71807-bff1-497b-bfc3-ec2b2373dbd0",
+  "main_td_before_fpga_source": true,
+  "reason": "SSH banner timeout and guest RCU stalls; first combine attempt stopped before changes",
+  "cpus": [
+    {
+      "thread-id": 1329241,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 0,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[0]",
+      "cpu-index": 0,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "[<0>] kvm_vcpu_block+0x4a/0xc0 [kvm]\n[<0>] kvm_vcpu_halt+0xfc/0x4f0 [kvm]\n[<0>] vcpu_run+0x1ed/0x2b0 [kvm]\n[<0>] kvm_arch_vcpu_ioctl_run+0x351/0x500 [kvm]\n[<0>] kvm_vcpu_ioctl+0x309/0x930 [kvm]\n[<0>] __x64_sys_ioctl+0xa3/0x100\n[<0>] x64_sys_call+0x103b/0x2390\n[<0>] do_syscall_64+0x105/0x5a0\n[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e\n",
+      "host_stat": "1329241 (qemu-system-x86) S 1 1329235 1329235 0 -1 138412480 5138 0 0 0 5913 2750 0 0 20 0 12 0 8839975 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 1 0 0 -1 20 0 0 0 6203 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329242,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 1,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[2]",
+      "cpu-index": 1,
+      "target": "x86_64",
+      "host_wchan": "kvm_vcpu_block",
+      "host_stack": "[<0>] kvm_vcpu_block+0x4a/0xc0 [kvm]\n[<0>] kvm_vcpu_halt+0xfc/0x4f0 [kvm]\n[<0>] vcpu_run+0x1ed/0x2b0 [kvm]\n[<0>] kvm_arch_vcpu_ioctl_run+0x351/0x500 [kvm]\n[<0>] kvm_vcpu_ioctl+0x309/0x930 [kvm]\n[<0>] __x64_sys_ioctl+0xa3/0x100\n[<0>] x64_sys_call+0x103b/0x2390\n[<0>] do_syscall_64+0x105/0x5a0\n[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e\n",
+      "host_stat": "1329242 (qemu-system-x86) S 1 1329235 1329235 0 -1 138412480 1011 0 0 0 5498 1869 0 0 20 0 12 0 8839975 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 1 0 0 -1 23 0 0 0 6030 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329243,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 2,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[3]",
+      "cpu-index": 2,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "",
+      "host_stat": "1329243 (qemu-system-x86) R 1 1329235 1329235 0 -1 138412481 10 0 0 0 43601 295 0 0 20 0 12 0 8839975 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 0 0 0 -1 4 0 0 0 43571 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329244,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 3,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[4]",
+      "cpu-index": 3,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "",
+      "host_stat": "1329244 (qemu-system-x86) R 1 1329235 1329235 0 -1 138412481 908 0 0 0 47079 234 0 0 20 0 12 0 8839975 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 0 0 0 -1 56 0 0 0 47071 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329245,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 4,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[5]",
+      "cpu-index": 4,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "",
+      "host_stat": "1329245 (qemu-system-x86) R 1 1329235 1329235 0 -1 138412481 10 0 0 0 42531 451 0 0 20 0 12 0 8839975 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 0 0 0 -1 8 0 0 0 42451 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329246,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 5,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[6]",
+      "cpu-index": 5,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "",
+      "host_stat": "1329246 (qemu-system-x86) R 1 1329235 1329235 0 -1 138412481 758 0 0 0 45179 514 0 0 20 0 12 0 8839976 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 0 0 0 -1 40 0 0 0 45001 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329247,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 6,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[7]",
+      "cpu-index": 6,
+      "target": "x86_64",
+      "host_wchan": "0",
+      "host_stack": "",
+      "host_stat": "1329247 (qemu-system-x86) R 1 1329235 1329235 0 -1 138412481 330 0 0 0 46602 489 0 0 20 0 12 0 8839976 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 0 0 0 -1 12 0 0 0 46571 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    },
+    {
+      "thread-id": 1329248,
+      "qom-type": "host-x86_64-cpu",
+      "props": {
+        "core-id": 7,
+        "thread-id": 0,
+        "socket-id": 0
+      },
+      "qom-path": "/machine/unattached/device[8]",
+      "cpu-index": 7,
+      "target": "x86_64",
+      "host_wchan": "kvm_vcpu_block",
+      "host_stack": "[<0>] kvm_vcpu_block+0x4a/0xc0 [kvm]\n[<0>] kvm_vcpu_halt+0xfc/0x4f0 [kvm]\n[<0>] vcpu_run+0x1ed/0x2b0 [kvm]\n[<0>] kvm_arch_vcpu_ioctl_run+0x351/0x500 [kvm]\n[<0>] kvm_vcpu_ioctl+0x309/0x930 [kvm]\n[<0>] __x64_sys_ioctl+0xa3/0x100\n[<0>] x64_sys_call+0x103b/0x2390\n[<0>] do_syscall_64+0x105/0x5a0\n[<0>] entry_SYSCALL_64_after_hwframe+0x76/0x7e\n",
+      "host_stat": "1329248 (qemu-system-x86) S 1 1329235 1329235 0 -1 138412480 37 0 0 0 7458 1783 0 0 20 0 12 0 8839976 159600201728 302315 18446744073709551615 99752007876608 99752015066205 140726023969632 0 0 0 2147219511 3674112 16963 1 0 0 -1 33 0 0 0 7735 0 99752018774544 99752034545600 99752753795072 140726023973289 140726023974517 140726023974517 140726023974870 0\n"
+    }
+  ]
+}

@@ -49,6 +49,14 @@ for the next host boot; the current module is enabled. See the
 [live run record](evidence/tdx-gpu-auth-20261115/README.md) for evidence,
 workload state, and the unrun physical test cases.
 
+The later [mapping continuation](evidence/tdx-fpga-map-20261115/README.md)
+established a complete read-only host DAX mapping and matching guest PCI BAR in
+a separate TD. This is a PCI shared-memory frontend over physical FPGA memory,
+not PCI passthrough of the FPGA or a guest CXL protocol qualification. Combining
+it with the GPU stopped before DMA mapping because the GPU VFIO interface was
+missing. The previous GPU TD had also developed RCU stalls and is now stopped;
+the earlier successful controls are historical evidence, not current health.
+
 ## Read-only source inspection
 
 Run on the hardware host, with the exact test VM PID when available:
@@ -65,6 +73,12 @@ regions and incomplete topology cannot count as this physical source.
 The output always leaves `gpu_authentication_proven` and `fpga_producer_proven`
 false. Host metadata is not protected against a malicious host and does not
 prove the GPU's submitted DMA address or the complete guest translation.
+
+The checker now requires a complete shared VMA matching the backing inode,
+device, zero offset, access permissions and exact configured extent. A partial
+mapping or merely seeing the DAX pathname cannot qualify. Read-only mappings
+are recorded separately as `qemu_readonly_mapping_observed`; they never satisfy
+the existing writable mapping field or promote any GPU proof field.
 
 The focused fixture tests run without opening a device:
 

@@ -1,0 +1,9 @@
+{
+  "status": "FAILED",
+  "events": [],
+  "fpga_image_changed": false,
+  "fpga_payload_access_requested": false,
+  "gpu_authentication_proven": false,
+  "error": "New guest GPU workload; do not stop it",
+  "utc": "2026-11-15T20:47:30.212774+00:00"
+}

@@ -75,6 +75,7 @@ Run:
 
 ```sh
 make -C firmware/td_verifier test-lab-admission LAB_TEST_OUTPUT=/absolute/new/output
+make -C firmware/td_verifier test-lab-client LAB_CLIENT_OUTPUT=/absolute/new/client-output
 python3 -m unittest discover -s firmware/tests -p test_lab_authorization.py -v
 make -C firmware/td_verifier test-admission test-enrollment
 ```
@@ -89,6 +90,30 @@ no lab verifier or lab root. ASan/UBSan instrument project C; the linked
 BearSSL archive is not instrumented. A freestanding RV64 binary replays a
 positive encrypted enrollment, handoff, expiry and fresh-session replay
 rejection under QEMU. These are software tests, not board or GPU results.
+
+## TD enrollment client
+
+[td_lab_client.h](../firmware/td_verifier/include/td_lab_client.h) and
+[td_lab_client.c](../firmware/td_verifier/src/td_lab_client.c) provide the TD
+side of encrypted laboratory enrollment. The client starts with an already
+authenticated FPGA SPDM session, independently approved policy/identity,
+endpoint public key, and trusted local clock. It checks the returned challenge
+against its own channel binding before exporting it for operator approval.
+
+The signing tool creates the full operator-plus-endpoint token. The C client
+checks both signatures, the exact saved challenge, epoch, clock monotonicity
+and deadlines before sending COMMIT. It requires the authenticated, correctly
+framed acknowledgment and checks time again before handing the existing session
+to the next protocol owner. A lost reply is terminal and cannot be retried.
+The client has no signing private key and does not export GPU keys.
+
+The hosted client suite passed 31 checks using the actual client, SPDM records
+and firmware enrollment server, with independently generated TEST signatures.
+Project C runs under ASan/UBSan; BearSSL is linked without sanitizer instrumentation.
+Ordinary builds contain no client implementation. The authenticated session's
+counters survive a successful handoff. The deployed TD transport, GPU bootstrap
+completion protocol and NVIDIA provider registration still need integration;
+this client alone does not close those gaps.
 
 ## Deployment still required
 
@@ -116,6 +141,13 @@ attestation and three compute/copy controls passed. The lab application
 authorization is not yet provisioned on the FPGA; these controls do not prove
 the FPGA producer path. See the
 [live run record](evidence/tdx-gpu-auth-20261115/README.md).
+
+Later that evening, a separate TD successfully exposed the physical 16 GiB
+FPGA DAX through a read-only PCI shared-memory BAR. Before adding it to the GPU
+TD, the existing GPU TD developed RCU stalls and GPU VFIO ownership changed.
+Recovery could not reopen the GPU's missing VFIO device interface. The latest
+state and the pending coordination check are in the
+[mapping continuation record](evidence/tdx-fpga-map-20261115/README.md).
 
 The physical experiment and its pass conditions are in
 [fpga-gpu-physical-proof.md](fpga-gpu-physical-proof.md). No physical GPU

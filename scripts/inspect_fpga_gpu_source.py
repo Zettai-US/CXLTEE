@@ -81,14 +81,53 @@ def backing_objects(argv):
             objects.append({'kind': kind, **{k:obj[k] for k in ['id','mem-path','size','share','offset','readonly'] if k in obj}})
     return objects
 
-def physical_backing(obj, topology, st):
+def byte_size(value):
+    """Exact integer bytes or QEMU's integral binary size suffixes."""
+    if type(value) is int:
+        return value if value > 0 else None
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(r'([0-9]+)([kKMGT]?)', value)
+    if not match:
+        return None
+    number, suffix = match.groups()
+    size = int(number) * (1 << (10 * ('KMGT'.index(suffix.upper()) + 1)) if suffix else 1)
+    return size if size > 0 else None
+
+def physical_backing(obj, topology, st, *, allow_readonly=False):
     return (obj['kind']=='memory-backend-file' and
             stat.S_ISCHR(st.st_mode) and
             (os.major(st.st_rdev),os.minor(st.st_rdev)) ==
             (topology['device_major'],topology['device_minor']) and
             obj.get('share') in ('on', True) and
-            obj.get('readonly','off') in ('off',False) and
+            obj.get('readonly','off') in (('off',False,'on',True) if allow_readonly else ('off',False)) and
+            byte_size(obj.get('size')) == topology['size_bytes'] and
             obj.get('offset',0) in (0,'0'))
+
+def matching_mappings(rows, topology, st, *, readonly):
+    """Match complete shared VMAs, never merely a pathname in /proc/maps.
+
+    Device/inode are the backing filesystem identity, distinct from st_rdev.
+    Requiring the whole source in one VMA is deliberately conservative: split
+    mappings need a separate coverage/lifetime proof and do not qualify here.
+    """
+    matches = []
+    for row in rows:
+        fields = row.split(None,5)
+        if len(fields) != 6 or fields[1] != ('r--s' if readonly else 'rw-s'):
+            continue
+        try:
+            start,end = (int(x,16) for x in fields[0].split('-'))
+            major,minor = (int(x,16) for x in fields[3].split(':'))
+            if (end-start != topology['size_bytes'] or int(fields[2],16) != 0 or
+                (major,minor) != (os.major(st.st_dev),os.minor(st.st_dev)) or
+                int(fields[4]) != st.st_ino):
+                continue
+        except ValueError:
+            continue
+        matches.append({'host_virtual_base':start, 'size_bytes':end-start,
+                        'file_offset':0, 'permissions':fields[1]})
+    return matches
 
 def inspect_vm(procroot, pid, topology):
     proc = procroot/str(pid)
@@ -98,16 +137,7 @@ def inspect_vm(procroot, pid, topology):
         raise ValueError('selected process is not a QEMU system VM')
     objects = backing_objects(argv)
     mappings = read(proc/'maps').splitlines()
-    devices = set()
-    for row in mappings:
-        fields = row.split(None,5)
-        if len(fields)==6 and fields[5].startswith('/dev/'):
-            try:
-                st = Path(fields[5]).stat()
-                if stat.S_ISCHR(st.st_mode): devices.add(st.st_rdev)
-            except OSError:
-                pass
-    matches = []
+    matches, readonly_matches = [], []
     for obj in objects:
         path = obj.get('mem-path')
         if not isinstance(path,str) or not path.startswith('/'):
@@ -116,13 +146,19 @@ def inspect_vm(procroot, pid, topology):
             st=Path(path).stat()
         except OSError:
             continue
-        if physical_backing(obj,topology,st) and st.st_rdev in devices:
-            matches.append(obj)
+        if not physical_backing(obj,topology,st,allow_readonly=True):
+            continue
+        readonly = obj.get('readonly','off') in ('on',True)
+        vmas = matching_mappings(mappings,topology,st,readonly=readonly)
+        if len(vmas) == 1:
+            (readonly_matches if readonly else matches).append({**obj,'mapping':vmas[0]})
     after = read(proc/'stat').rsplit(')',1)[1].split()[19]
     if before != after:
         raise ValueError('VM process changed during observation')
     return {'pid':pid, 'memory_backends':objects, 'matching_live_dax_backends':matches,
+            'matching_readonly_dax_backends':readonly_matches,
             'qemu_mapping_observed':len(matches)==1,
+            'qemu_readonly_mapping_observed':len(readonly_matches)==1,
             'guest_dma_mapping_proven':False, 'gpu_source_address_proven':False}
 
 def main():
@@ -140,6 +176,8 @@ def main():
             report['vm']=inspect_vm(Path('/proc'),a.vm_pid,report['topology'])
             if report['vm']['qemu_mapping_observed']:
                 report['status']='HOST_AND_QEMU_SOURCE_OBSERVED_ONLY'
+            elif report['vm']['qemu_readonly_mapping_observed']:
+                report['status']='HOST_AND_QEMU_READONLY_SOURCE_OBSERVED_ONLY'
     except (OSError,ValueError,IndexError,KeyError) as error:
         report['error']=str(error)
     print(json.dumps(report,indent=2))

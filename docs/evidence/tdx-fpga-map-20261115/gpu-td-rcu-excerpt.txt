@@ -1,0 +1,22 @@
+[ 1751.471646] rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:
+[ 1751.482957] rcu: 	3-...0: (1 GPs behind) idle=f924/1/0x4000000000000000 softirq=4853/4854 fqs=12000
+[ 1751.497031] rcu: 	         hardirqs   softirqs   csw/system
+[ 1751.506335] rcu: 	 number:        0          0            0
+[ 1751.514624] rcu: 	cputime:        0          0            0   ==> 30043(ms)
+[ 1751.525427] rcu: 	(detected by 1, t=60056 jiffies, g=12357, q=1120 ncpus=8)
+[ 1763.939827] nmi_backtrace_stall_check: CPU 3: NMIs are not reaching exc_nmi() handler, last activity: 4296424324 jiffies ago.
+[ 1763.956354] rcu: rcu_preempt kthread starved for 12417 jiffies! g12357 f0x0 RCU_GP_DOING_FQS(6) ->state=0x0 ->cpu=0
+[ 1763.972621] rcu: 	Unless rcu_preempt kthread gets sufficient CPU time, OOM is now expected behavior.
+[ 1763.988080] rcu: RCU grace-period kthread stack dump:
+[ 1763.998329] rcu: Stack dump where RCU GP kthread last ran:
+[ 1944.015615] rcu: INFO: rcu_preempt detected stalls on CPUs/tasks:
+[ 1944.025614] rcu: 	3-...0: (1 GPs behind) idle=f924/1/0x4000000000000000 softirq=4853/4854 fqs=48001
+[ 1944.040193] rcu: 	         hardirqs   softirqs   csw/system
+[ 1944.049297] rcu: 	 number:        0          0            0
+[ 1944.058713] rcu: 	cputime:        0          0            0   ==> 222588(ms)
+[ 1944.071201] rcu: 	(detected by 7, t=252606 jiffies, g=12357, q=1152 ncpus=8)
+[ 1956.620619] nmi_backtrace_stall_check: CPU 3: NMIs are not reaching exc_nmi() handler, last activity: 4296617003 jiffies ago.
+[ 1956.640617] rcu: rcu_preempt kthread starved for 12551 jiffies! g12357 f0x0 RCU_GP_DOING_FQS(6) ->state=0x0 ->cpu=0
+[ 1956.658559] rcu: 	Unless rcu_preempt kthread gets sufficient CPU time, OOM is now expected behavior.
+[ 1956.675319] rcu: RCU grace-period kthread stack dump:
+[ 1956.684709] rcu: Stack dump where RCU GP kthread last ran:

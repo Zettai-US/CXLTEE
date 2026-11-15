@@ -1,0 +1,1 @@
+qemu-system-x86_64: -device vfio-pci,host=0000:8a:00.0,id=gpu-cc,bus=gpuport,addr=0x0,iommufd=iommufd0: vfio 0000:8a:00.0: vfio /sys/bus/pci/devices/0000:8a:00.0/vfio-dev: couldn't open directory /sys/bus/pci/devices/0000:8a:00.0/vfio-dev: No such file or directory

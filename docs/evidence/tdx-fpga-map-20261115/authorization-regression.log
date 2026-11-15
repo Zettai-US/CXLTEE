@@ -1,0 +1,16 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware/td_verifier'
+cc -Iinclude -I../cc_host/include -I../gpu_verifier/third_party/BearSSL/inc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer src/td_quote.c src/td_quote_crypto.c src/td_der.c src/td_cert.c src/td_pck_extension.c src/td_crl.c src/td_x509.c src/td_intel_root.c src/td_json.c src/td_collateral.c src/td_pem.c src/td_proof.c src/td_admission.c test/kat_admission.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_admission
+./kat_admission
+Private TD policy/default-denial/production-anchor alias KAT: PASS
+CC_HOST='cc' python3 test/check_admission.py --sanitize
+TD admission independent synthetic lifecycle/alias assertions: 6390 PASS
+cc -Iinclude -I../cc_host/include -I../gpu_verifier/third_party/BearSSL/inc -I../cc_host/test -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer src/td_quote.c src/td_quote_crypto.c src/td_der.c src/td_cert.c src/td_pck_extension.c src/td_crl.c src/td_x509.c src/td_intel_root.c src/td_json.c src/td_collateral.c src/td_pem.c src/td_proof.c src/td_admission.c src/td_control.c src/td_enroll.c ../cc_host/src/cc_aead.c ../cc_host/src/cc_attest.c ../cc_host/src/cc_ccsl.c ../cc_host/src/cc_channel_binding.c ../cc_host/src/cc_ecdhe.c ../cc_host/src/cc_gsp_msgq.c ../cc_host/src/cc_gsp_rpc.c ../cc_host/src/cc_hkdf.c ../cc_host/src/cc_kdf.c ../cc_host/src/cc_nv_spdm_transport.c ../cc_host/src/cc_responder.c ../cc_host/src/cc_rm_kdf.c ../cc_host/src/cc_session.c ../cc_host/src/cc_session_rm.c ../cc_host/src/cc_spdm_kdf.c ../cc_host/src/cc_spdm_msg.c ../cc_host/src/cc_spdm_record.c ../cc_host/src/cc_spdm_transcript.c ../cc_host/src/cc_status.c ../cc_host/test/td_spdm_fixture.c test/kat_enroll.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_enroll
+./kat_enroll
+Encrypted enrollment production KAT: challenge, pending check, malformed lengths, terminal wipe and implicit-root aliases PASS
+CC_HOST='cc' python3 test/check_enroll.py --sanitize
+Encrypted enrollment: 3090 assertions, 342 delivered records, 20 complete-proof commit attempts PASS
+Hosted TEST identities/services; no actual TD/FPGA, runtime dispatcher integration or GPU key release.
+python3 test/check_lab_admission.py --output '/home/5iri/ia780i_type2_vortex/build/gpu-auth-experiment-20261115/lab-client-regression'
+{"status": "HOSTED_OPERATOR_LAB_ENROLLMENT_PASS", "checks": 28, "physical_execution": false}
+RV64_LAB_ENROLLMENT_PASS (QEMU user-mode; no physical FPGA/GPU)
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware/td_verifier'

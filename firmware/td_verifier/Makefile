@@ -78,6 +78,11 @@ LAB_TEST_OUTPUT ?= build-lab-admission
 test-lab-admission: $(BEARSSL_LIB) ../cc_host/build-rv64/libbearssl.a
 	python3 test/check_lab_admission.py --output '$(LAB_TEST_OUTPUT)'
 
+.PHONY: test-lab-client
+LAB_CLIENT_OUTPUT ?= build-lab-client
+test-lab-client: $(BEARSSL_LIB)
+	python3 test/check_lab_client.py --output '$(LAB_CLIENT_OUTPUT)'
+
 kat_handoff: $(CORE) $(X509) $(COLLATERAL) $(PROOF) $(ADMISSION) $(CONTROL) $(ENROLL) $(CC_ENGINE) $(HEADERS) $(wildcard src/*.h) test/kat_handoff.c $(BEARSSL_LIB)
 	$(CC_HOST) $(INC) $(HOST_FLAGS) $(CORE) $(X509) $(COLLATERAL) $(PROOF) $(ADMISSION) $(CONTROL) $(ENROLL) $(CC_ENGINE) test/kat_handoff.c $(BEARSSL_LIB) -o $@
 

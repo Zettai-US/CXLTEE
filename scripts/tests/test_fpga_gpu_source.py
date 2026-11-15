@@ -43,7 +43,7 @@ class SourceTests(unittest.TestCase):
         (self.region/'commit').write_text('0')
         with self.assertRaises(ValueError):self.topology()
     def test_file_backing_cannot_claim_dax(self):
-        topo=self.topology();obj={'kind':'memory-backend-file','share':'on'}
+        topo=self.topology();obj={'kind':'memory-backend-file','share':'on','size':'16G'}
         st=types.SimpleNamespace(st_mode=stat.S_IFREG,st_rdev=os.makedev(249,0))
         self.assertFalse(m.physical_backing(obj,topo,st))
         st.st_mode=stat.S_IFCHR
@@ -52,6 +52,23 @@ class SourceTests(unittest.TestCase):
             self.assertFalse(m.physical_backing(dict(obj,**{key:val}),topo,st))
         st.st_rdev=os.makedev(249,1)
         self.assertFalse(m.physical_backing(obj,topo,st))
+    def test_readonly_is_separate_from_writable_source(self):
+        topo=self.topology();obj={'kind':'memory-backend-file','share':'on','size':16<<30,'readonly':'on'}
+        st=types.SimpleNamespace(st_mode=stat.S_IFCHR,st_rdev=os.makedev(249,0))
+        self.assertFalse(m.physical_backing(obj,topo,st))
+        self.assertTrue(m.physical_backing(obj,topo,st,allow_readonly=True))
+        for size in [None,True,0,'15G','17G','0x400000000','16.0G','16garbage']:
+            self.assertFalse(m.physical_backing(dict(obj,size=size),topo,st,allow_readonly=True))
+    def test_complete_shared_mapping_only(self):
+        topo=self.topology();st=types.SimpleNamespace(st_dev=os.makedev(0,7),st_ino=1820)
+        row='1000000000-1400000000 r--s 00000000 00:07 1820 /dev/dax6.0'
+        good=m.matching_mappings([row],topo,st,readonly=True)
+        self.assertEqual(good[0]['size_bytes'],16<<30)
+        self.assertFalse(m.matching_mappings([row],topo,st,readonly=False))
+        for old,new in [('r--s','r--p'),('r--s','r-xs'),('1400000000','1300000000'),
+                        ('00000000 00:07','00200000 00:07'),('00:07','00:08'),('1820','1821')]:
+            self.assertFalse(m.matching_mappings([row.replace(old,new)],topo,st,readonly=True))
+        self.assertTrue(m.matching_mappings([row.replace('r--s','rw-s')],topo,st,readonly=False))
     def test_only_memory_object_arguments(self):
         args=['qemu-system-x86_64','-object','secret,id=key,file=/private/key','-object','memory-backend-file,id=cxl,mem-path=/dev/dax6.0,share=on','-object','{"qom-type":"memory-backend-ram","id":"private","size":4096}']
         result=m.backing_objects(args)

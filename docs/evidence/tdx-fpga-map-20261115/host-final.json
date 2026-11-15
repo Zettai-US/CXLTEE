@@ -1,0 +1,27 @@
+{
+  "utc": "2026-11-15T21:04:07.281062+00:00",
+  "status": "GPU_RECOVERY_WAITING_FOR_OWNER_COORDINATION",
+  "boot_id": "0ad71807-bff1-497b-bfc3-ec2b2373dbd0",
+  "tdx_module": "Y",
+  "qemu_pids": [],
+  "gpu_driver": null,
+  "gpu_driver_override": "(null)",
+  "gpu_reset_methods": "flr bus cxl_bus",
+  "gpu_cc_state": "NOT_REQUERIED_AFTER_OWNERSHIP_CHANGE",
+  "temporary_host_autoload_guard_present": true,
+  "gpu_authentication_of_fpga_records": false,
+  "fpga_payload_access_requested": false,
+  "fpga_image_changed": false,
+  "permanent_security_roots_changed": false,
+  "recovery_not_completed": true,
+  "source_dma_test": "NOT_REACHED_MISSING_GPU_VFIO_DEVICE",
+  "owner_change_attribution": "undetermined; changes differ from this task activation settings",
+  "pending_question": "Whether another terminal or agent is changing GPU ownership",
+  "user_service_states": {
+    "nvclc-eval.timer": "inactive",
+    "nvclc-eval.service": "failed",
+    "nvclc-gpu-owner-log.service": "inactive"
+  },
+  "fpga_driver": "cxl_type2_accel",
+  "dax_size_bytes": 17179869184
+}

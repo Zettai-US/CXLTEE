@@ -1,0 +1,10 @@
+{
+  "status": "FAILED",
+  "events": [],
+  "fpga_image_changed": false,
+  "fpga_payload_access_requested": false,
+  "gpu_authentication_proven": false,
+  "recovering_stalled_owned_td": true,
+  "utc": "2026-11-15T20:49:53.356616+00:00",
+  "error": ""
+}

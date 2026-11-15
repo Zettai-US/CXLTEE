@@ -1,0 +1,8 @@
+{
+  "firmware/td_verifier/include/td_lab_client.h": "9324bfc2f39367db4490eed396bd45e869af284993180f675f8bee9383919ad4",
+  "firmware/td_verifier/src/td_lab_client.c": "edac05d1a6454707c8936c16964561f578e648add3cbc57b76647cc3aa7fcc04",
+  "firmware/td_verifier/test/lab_client_fixture.c": "105e57b78eb110aed11c70e144a47511e9efaf42dbd69c8e3cafd11fdbb708bd",
+  "firmware/td_verifier/test/check_lab_client.py": "97cb68c6713466bf8a4a447aa9c4884fec9c98d41c99ce204830b5cc6fd79875",
+  "scripts/inspect_fpga_gpu_source.py": "17fe33ba49ec7c114b49cf4ecf628eaaee3cd15bd5cce8fa9c6c966b5a5ff359",
+  "scripts/tests/test_fpga_gpu_source.py": "14ce7f21023a79cb2b69df6f22ec4b8b5b0a7aa8a1001ca917855ba1feade49c"
+}

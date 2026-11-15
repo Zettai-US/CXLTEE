@@ -1,0 +1,303 @@
+{
+  "return": [
+    {
+      "bus": 0,
+      "devices": [
+        {
+          "irq_pin": 0,
+          "bus": 0,
+          "qdev_id": "",
+          "slot": 0,
+          "class_info": {
+            "class": 1536,
+            "desc": "Host bridge"
+          },
+          "id": {
+            "device": 10688,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": []
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 1,
+          "class_info": {
+            "class": 256,
+            "desc": "SCSI controller"
+          },
+          "id": {
+            "device": 4162,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148548608,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 292057776128,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 11,
+          "slot": 2,
+          "class_info": {
+            "class": 256,
+            "desc": "SCSI controller"
+          },
+          "id": {
+            "device": 4162,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148544512,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 292057792512,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 11,
+          "slot": 3,
+          "class_info": {
+            "class": 512,
+            "desc": "Ethernet controller"
+          },
+          "id": {
+            "device": 4161,
+            "subsystem-vendor": 6900,
+            "vendor": 6900,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 1,
+              "size": 4096,
+              "address": 2148540416,
+              "type": "memory"
+            },
+            {
+              "prefetch": true,
+              "mem_type_64": true,
+              "bar": 4,
+              "size": 16384,
+              "address": 292057808896,
+              "type": "memory"
+            },
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 6,
+              "size": 262144,
+              "address": -1,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "pci_bridge": {
+            "bus": {
+              "prefetchable_range": {
+                "limit": 292057776127,
+                "base": 274877906944
+              },
+              "memory_range": {
+                "limit": 2148532223,
+                "base": 2147483648
+              },
+              "secondary": 1,
+              "io_range": {
+                "limit": 4095,
+                "base": 61440
+              },
+              "number": 0,
+              "subordinate": 1
+            },
+            "devices": [
+              {
+                "irq_pin": 0,
+                "bus": 1,
+                "qdev_id": "fpga-source-view",
+                "slot": 0,
+                "class_info": {
+                  "class": 1280,
+                  "desc": "RAM controller"
+                },
+                "id": {
+                  "device": 4368,
+                  "subsystem-vendor": 6900,
+                  "vendor": 6900,
+                  "subsystem": 4352
+                },
+                "function": 0,
+                "regions": [
+                  {
+                    "prefetch": false,
+                    "mem_type_64": false,
+                    "bar": 0,
+                    "size": 256,
+                    "address": 2147483648,
+                    "type": "memory"
+                  },
+                  {
+                    "prefetch": true,
+                    "mem_type_64": true,
+                    "bar": 2,
+                    "size": 17179869184,
+                    "address": 274877906944,
+                    "type": "memory"
+                  }
+                ]
+              }
+            ]
+          },
+          "qdev_id": "sourceport",
+          "irq": 11,
+          "slot": 7,
+          "class_info": {
+            "class": 1540,
+            "desc": "PCI bridge"
+          },
+          "id": {
+            "device": 12,
+            "vendor": 6966
+          },
+          "function": 0,
+          "regions": [
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 0,
+              "size": 4096,
+              "address": 2148536320,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 0,
+          "bus": 0,
+          "qdev_id": "",
+          "slot": 31,
+          "class_info": {
+            "class": 1537,
+            "desc": "ISA bridge"
+          },
+          "id": {
+            "device": 10520,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 0,
+          "regions": []
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 31,
+          "class_info": {
+            "class": 262,
+            "desc": "SATA controller"
+          },
+          "id": {
+            "device": 10530,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 2,
+          "regions": [
+            {
+              "bar": 4,
+              "size": 32,
+              "address": 24640,
+              "type": "io"
+            },
+            {
+              "prefetch": false,
+              "mem_type_64": false,
+              "bar": 5,
+              "size": 4096,
+              "address": 2148532224,
+              "type": "memory"
+            }
+          ]
+        },
+        {
+          "irq_pin": 1,
+          "bus": 0,
+          "qdev_id": "",
+          "irq": 10,
+          "slot": 31,
+          "class_info": {
+            "class": 3077,
+            "desc": "SMBus"
+          },
+          "id": {
+            "device": 10544,
+            "subsystem-vendor": 6900,
+            "vendor": 32902,
+            "subsystem": 4352
+          },
+          "function": 3,
+          "regions": [
+            {
+              "bar": 4,
+              "size": 64,
+              "address": 24576,
+              "type": "io"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
