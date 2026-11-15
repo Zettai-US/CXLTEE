@@ -1,8 +1,10 @@
 # ANN CPU/GPU offload on physical CXL
 
-**Implementation and preparation only until the result receipts pass.** The
-first campaign is queued after the Qwen matrix and its active/passive waiting
-controls. Do not describe a compiled binary or queued job as GPU validation.
+**The November 15 physical campaign passed all 60 cases.** See the
+[results and reproduction instructions](results/sift1m-20261115/README.md)
+and [six-panel figure](results/sift1m-20261115/figures/ann-cpu-gpu-summary.pdf).
+The user requested wrapping up the partial Qwen matrix to run ANN first;
+Qwen's full matrix and wait-policy controls remain incomplete.
 
 The public SIFT1M dataset has one million 128-dimensional vectors. A fixed
 random subset of 100,000 base vectors trains one Faiss IVF1024-Flat index;
@@ -41,7 +43,7 @@ The ten planned configurations are complete slices, not a Cartesian product:
 Six modes yield 60 cases. One warmup plus three measured passes each use all
 1,024 fixed queries. Throughput includes coarse search, candidate transfers,
 GPU distance/top-k, result return and ID remapping. Build, data loading,
-registration, allocation and result validation are outside timing. Report
+registration, initial allocation and result validation are outside timing. Report
 batch latency as batch latency, not per-request latency under an arrival model.
 Compare recall alongside throughput; do not select the fastest low-recall run
 and call it a matched-quality acceleration.
@@ -79,12 +81,16 @@ the external memory observer and independent distance checks.
 `run_campaign.py` quiesces only the authorized GPU service and restores it.
 `queue_campaign.py` honors both local board and remote DAX/GPU locks; failed
 prior experiments stop the queue for review. It never flashes or reboots.
+The explicit `--reviewed-handoff` option accepts a verified user-requested
+Qwen wrap-up receipt; it checks the original termination record, restored
+workload, unchanged boot and released DAX before proceeding.
 
 The remote root is `/root/cxltee-ann-cxl-20261114` on 6787p. Local receipts,
 frozen sources and mirrored results are in `build/ann-cxl-20261114`.
 `summarize.py` refuses incomplete campaigns, verifies all 60 case receipts and
-raw output hashes, then generates CSV and a six-panel PDF/PNG. Actual paper
-insertion and visual review remain pending until the experiment completes.
+raw output hashes, then generates CSV and a six-panel PDF/PNG. The published
+result bundle contains the reviewed figure, exact frozen measurement sources,
+independent analysis source and compressed raw neighbor outputs.
 The generated `paper-section.tex` contains measured numbers only after all
 sixty cases pass; it is a draft fragment, not an automatic manuscript update.
 Use `--paper-tools PATH/TO/PAPER/tools` to adopt the manuscript's font helper.

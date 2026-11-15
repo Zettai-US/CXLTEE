@@ -1,0 +1,12 @@
+{
+  "status": "VISUALLY_REVIEWED",
+  "figure": "ann-cpu-gpu-summary.pdf",
+  "checks": [
+    "Six panels and legend visible without clipping",
+    "Axes and units match measured metrics",
+    "All top-row vertical axes explicitly logarithmic",
+    "Zero staging and GPU allocation values shown as zero",
+    "Representative values and min/max whiskers checked against raw repeats"
+  ],
+  "figure_sha256": "7985bb1e1fc28d908dd248b21cbe71720c579808f40969deb47a3b8fd28d646c"
+}

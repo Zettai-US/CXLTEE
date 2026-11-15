@@ -1,0 +1,20 @@
+{
+  "start_utc": "2026-11-14T23:37:01Z",
+  "units": [
+    "cxltee-ann-prepare-20261114",
+    "cxltee-ann-index-20261114"
+  ],
+  "cpu_affinity": [
+    32,
+    33
+  ],
+  "nice": 10,
+  "io_scheduling": "idle",
+  "gpu_execution": false,
+  "dax_access": false,
+  "scope": "CPU-only Faiss build, dataset conversion and index preparation while later Qwen cases run. Host is not exclusively isolated; possible shared-cache/memory/I/O interference must be retained in full-campaign interpretation. Published 16-config paper snapshot predates these preparation units. CPU-only correctness preflight is excluded from ANN performance results.",
+  "cpu_correctness_observer_affinity": [
+    34
+  ],
+  "end_utc": "2026-11-15T00:10:19Z"
+}

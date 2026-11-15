@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE_AND_WORKLOAD_RESTORED",
+  "qualified_cases": 60,
+  "warmups_per_case": 1,
+  "measured_repetitions_per_case": 3,
+  "new_hardware_errors_during_campaign": false,
+  "worker_exit_code": 0,
+  "dax_after": [
+    {
+      "chardev": "dax6.0",
+      "size": 17179869184,
+      "target_node": 1,
+      "align": 2097152,
+      "mode": "devdax"
+    }
+  ],
+  "timer_restored": true,
+  "first_failed_attempt_excluded": true,
+  "first_failure": "Buffered pagemap read returned EINVAL; fixed with aligned pread before repeating all cases",
+  "confidential_gpu": false,
+  "updated_utc": "2026-11-15T01:17:34Z"
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Queue ANN after the existing LLM and wait-policy runs; never overlap hardware use."""
-import fcntl,json,shlex,subprocess,sys,time
+import argparse,fcntl,hashlib,json,shlex,subprocess,sys,time
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -19,11 +19,31 @@ def sync():
         '--include=*.stderr','--include=*.ids','--include=*.distances','--exclude=*',
         '6787p:'+REMOTE+'/results/',str(HERE/'results')+'/'],check=True,timeout=90)
     return json.loads((HERE/'results/state.json').read_text())
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--reviewed-handoff',type=Path,
+    help='Explicit receipt for a user-requested Qwen wrap-up, with restored workload and retained partial results')
+args=parser.parse_args()
 HERE.mkdir(exist_ok=True);save();lock=None
 try:
     dependencies=[ROOT/'build/llm-bifrost-footprint-20261114/state.json',
                   ROOT/'build/llm-bifrost-footprint-20261114/wait-policy/state.json']
-    while True:
+    if args.reviewed_handoff:
+        review=json.loads(args.reviewed_handoff.read_text())
+        assert review['status']=='USER_REQUESTED_WRAPUP_VERIFIED_FOR_ANN'
+        previous=ROOT/'build/llm-bifrost-footprint-20261114/matrix/state.json'
+        assert hashlib.sha256(previous.read_bytes()).hexdigest()==review['qwen_state_sha256']
+        state=json.loads(previous.read_text())
+        assert state['status']=='FAILED' and state['error']=='RuntimeError: Campaign interrupted by signal 15'
+        assert 'restoration_error' not in state and review['timer_restored'] and review['dax_unused']
+        assert review['no_new_hardware_errors'] and not review['qwen_full_matrix_complete']
+        remote_previous=ssh(['cat','/root/cxltee-llm-bifrost-footprint-20261114/matrix/state.json'])
+        assert hashlib.sha256(remote_previous.encode()).hexdigest()==review['qwen_state_sha256']
+        assert ssh(['cat','/proc/sys/kernel/random/boot_id']).strip()==review['boot_id']
+        assert ssh(['systemctl','show','cxltee-llm-footprint-matrix-20261114',
+                    '-p','ActiveState','--value']).strip() not in ['active','activating','deactivating']
+        save(scheduling='User requested Qwen wrap-up and ANN priority',
+             handoff_sha256=hashlib.sha256(args.reviewed_handoff.read_bytes()).hexdigest())
+    while not args.reviewed_handoff:
         states=[json.loads(p.read_text())['status'] for p in dependencies]
         if all(s=='COMPLETE_AND_WORKLOAD_RESTORED' for s in states):break
         if any(s in ['STOPPED_CHECK_REQUIRED','RECOVERY_REQUIRED_LOCK_RETAINED','FAILED','RECOVERY_REQUIRED'] for s in states):

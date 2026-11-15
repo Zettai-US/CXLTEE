@@ -1,0 +1,34 @@
+{
+  "status": "USER_REQUESTED_WRAPUP_VERIFIED_FOR_ANN",
+  "boot_id": "0ad71807-bff1-497b-bfc3-ec2b2373dbd0",
+  "no_new_hardware_errors": true,
+  "dax_unused": true,
+  "topology": {
+    "dax": "dax6.0",
+    "region": "region6",
+    "decoder": "decoder7.0",
+    "memdev": "mem0",
+    "pci_bdf": "0000:3b:00.0",
+    "pci_id": "8086:0ddb",
+    "hpa_base": 13329431003136,
+    "size_bytes": 17179869184,
+    "dpa_base": 0,
+    "alignment": 2097152,
+    "device_major": 249,
+    "device_minor": 0
+  },
+  "timer_restored": true,
+  "timer": {
+    "Triggers": "nvclc-eval.service",
+    "ActiveState": "active"
+  },
+  "previous_unit_active_state": "failed",
+  "qwen_full_matrix_complete": false,
+  "qwen_state_sha256": "81159a78905b08754e18264c5d9b7124950937646e7368dfbd1b910b896f239d",
+  "qualified_qwen_cases": 107,
+  "complete_cxl_pairs": 25,
+  "capacity_skips": 4,
+  "incomplete_cases_excluded": 1,
+  "wait_policy_controls": "DEFERRED_NOT_RUN",
+  "updated_utc": "2026-11-15T01:00:29Z"
+}

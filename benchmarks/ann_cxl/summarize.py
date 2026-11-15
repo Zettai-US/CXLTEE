@@ -16,12 +16,18 @@ HATCHES=['','////','','....','xxxx','']
 def summarize(root):
     state=json.loads((root/'state.json').read_text())
     if state['status']!='COMPLETE_AND_WORKLOAD_RESTORED':raise ValueError('ANN sweep not complete/restored')
+    planned={(p,32,4) for p in (1,4,16,64,256)}|{(16,b,4) for b in (1,8,32,128)}|{(16,32,c) for c in (1,4,16)}
+    assert {tuple(c) for c in state['planned_configurations']}==planned
+    assert state['dataset']['files']['base.f32']['shape']==[1000000,128]
+    assert state['dataset']['files']['queries.f32']['shape']==[1024,128]
     expected={(p,b,c,m) for p,b,c in state['planned_configurations'] for m in MODES}
     seen=set();rows=[];raw={};hashes={}
     for case in state['cases']:
         key=(case['nprobe'],case['batch'],case['host_cpu_budget'],case['mode'])
         assert key not in seen and case['status']=='CORRECTNESS_VERIFIED';seen.add(key)
         path=root/case['result'];d=json.loads(path.read_text());assert d['status']=='CORRECTNESS_VERIFIED'
+        assert d['binary_sha256']==state['preparation']['binary_sha256']
+        assert all(state['source_hashes'][name]==digest for name,digest in d['source_hashes'].items())
         assert d['affinity']==state['cpu_plan']['affinities'][str(key[2])]
         assert [s['repeat'] for s in d['samples']]==[-1,0,1,2]
         config=d['configuration'];assert (config['nprobe'],config['batch'],config['cores'],config['mode'])==key
@@ -30,11 +36,17 @@ def summarize(root):
         for s in d['samples']:
             assert s['validation']['source_vector_distances_verified']
             assert s['memory']['status']=='COMPLETE' and s['memory']['samples']>=2
+            assert s['memory']['observer_affinity']==[state['cpu_plan']['observer_cpu']]
             assert math.isclose(s['queries_per_s'],1024/s['wall_s'])
             assert math.isclose(s['cpu_ms_per_query'],1000*(s['cpu_user_s']+s['cpu_system_s'])/1024)
             assert 0<=s['validation']['recall_at_10']<=1
             assert s['validation']['recall_at_10']==s['validation']['hits']/10240
             if key[3]!='cpu_dram':assert s['validation']['cpu_reference_distance_equivalent']
+            if key[3] in ['dram_offload','cxl_bounce','cxl_direct']:
+                assert s['index_payload_h2d_bytes']==s['candidates_scanned']*128*4
+                assert s['explicit_cpu_index_copy_bytes']==(s['index_payload_h2d_bytes'] if key[3]=='cxl_bounce' else 0)
+                assert s['explicit_query_h2d_bytes']==1024*128*4
+                assert s['explicit_result_d2h_bytes']==1024*10*12
             for suffix,field in [('ids','ids_sha256'),('distances','distances_sha256')]:
                 binary=root/(path.stem+'-'+str(s['repeat'])+'.'+suffix)
                 assert hashlib.sha256(binary.read_bytes()).hexdigest()==s[field]
@@ -68,7 +80,7 @@ def main():
         sys.path.insert(0,str(a.paper_tools.resolve()))
         import figstyle
         figstyle.style()
-    fig,axes=plt.subplots(2,3,figsize=(7,4.3),layout='constrained')
+    fig,axes=plt.subplots(2,3,figsize=(7,3.7),layout='constrained')
     specs=[('(a) Search quality',list((v,32,4) for v in [1,4,16,64,256]),'Recall@10','Queries/s','queries_per_s'),
            ('(b) Query batch',list((16,v,4) for v in [1,8,32,128]),'Query batch','Queries/s','queries_per_s'),
            ('(c) CPU budget',list((16,32,v) for v in [1,4,16]),'Host physical cores','CPU ms/query','cpu_ms_per_query')]
@@ -83,8 +95,7 @@ def main():
                         linestyle=linestyle,markersize=3,linewidth=1,capsize=1.5,label=label)
         if col==0:ax.set_xlim(0,1.02)
         else:ax.set_xticks(range(len(configs)),[str(cfg[col]) for cfg in configs])
-        if col<2:ax.set_yscale('log')
-        else:ax.set_ylim(bottom=0)
+        ax.set_yscale('log')
         ax.set(title=title,xlabel=xlabel,ylabel=ylabel)
     for col,(title,metric,ylabel) in enumerate([
         ('(d) Process memory','sampled_peak_pss_mib','Peak process PSS (MiB)'),
@@ -94,6 +105,11 @@ def main():
         bars=ax.bar(range(6),[lookup[16,32,4,m][metric] for m in MODES],color=COLORS,width=.65,
                     edgecolor='#262626',linewidth=.4)
         for bar,hatch in zip(bars,HATCHES):bar.set_hatch(hatch)
+        top=max(bar.get_height() for bar in bars)
+        for bar in bars:
+            value=bar.get_height()
+            label=f'{value:.1f}' if col==2 and value else f'{value:.0f}'
+            ax.text(bar.get_x()+bar.get_width()/2,value+top*.018,label,ha='center',va='bottom',fontsize=6)
         ax.set_xticks(range(6),['CPU\nDRAM','CPU\nCXL','GPU\nIVF','DRAM\nGPU','CXL\nbounce','CXL\ndirect'],fontsize=6)
         ax.set_title(title,loc='left');ax.set_ylabel(ylabel);ax.set_ylim(bottom=0)
     for ax in axes.flat:ax.grid(axis='y',alpha=.18);ax.spines[['top','right']].set_visible(False)
@@ -101,12 +117,36 @@ def main():
     for ext in ['pdf','png']:fig.savefig(a.output/('ann-cpu-gpu-summary.'+ext),dpi=250)
     plt.close(fig)
     (a.output/'evidence.json').write_text(json.dumps(dict(status='COMPLETE_RESULTS_VALIDATED',qualified_cases=60,source_results_sha256=hashes,
+        source_state_sha256=hashlib.sha256((a.results/'state.json').read_bytes()).hexdigest(),
+        analysis_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        measurement_binary_sha256=state['preparation']['binary_sha256'],
         security=state['security'],vm_vcpus=False,visual_review=False,manuscript_updated=False,
         description='Medians of three repetitions. Top-row whiskers are observed min/max. Memory is median sampled peak PSS, tracked live GPU allocations after search, and exact index staging separately; never summed.',
         scope='SIFT1M IVF1024 Flat; 1024 fixed queries; CPU coarse quantizer in all paths. GPU offload uses serial per-query candidate upload and Faiss bfKnn. GPU-resident control uses native IVF scanning. Index build and allocation excluded.',
         cpu_policy='OpenMP passive, OpenBLAS one thread, CUDA blocking synchronization.',rows=rows),indent=2)+'\n')
     cpu=lookup[16,32,4,'cpu_dram'];gpu=lookup[16,32,4,'gpu_native']
     bounce=lookup[16,32,4,'cxl_bounce'];direct=lookup[16,32,4,'cxl_direct']
+    ratios=[lookup[*cfg,'cxl_direct']['queries_per_s']/lookup[*cfg,'cxl_bounce']['queries_per_s']
+            for cfg in {key[:3] for key in lookup}]
+    macros={
+        'AnnCpuQps':f'{cpu["queries_per_s"]:,.0f}',
+        'AnnGpuQps':f'{gpu["queries_per_s"]:,.0f}',
+        'AnnBounceQps':f'{bounce["queries_per_s"]:,.0f}',
+        'AnnDirectQps':f'{direct["queries_per_s"]:,.0f}',
+        'AnnSpeedup':f'{direct["queries_per_s"]/bounce["queries_per_s"]:.2f}',
+        'AnnMinSpeedup':f'{min(ratios):.2f}',
+        'AnnMaxSpeedup':f'{max(ratios):.2f}',
+        'AnnCpuReduction':f'{100*(1-direct["cpu_ms_per_query"]/bounce["cpu_ms_per_query"]):.1f}',
+        'AnnBounceCpu':f'{bounce["cpu_ms_per_query"]:.3f}',
+        'AnnDirectCpu':f'{direct["cpu_ms_per_query"]:.3f}',
+        'AnnStagingMiB':f'{bounce["pinned_staging_mib"]:.2f}',
+        'AnnOffloadGpuMiB':f'{direct["gpu_tracked_allocations_after_search_mib"]:.2f}',
+        'AnnResidentGpuMiB':f'{gpu["gpu_tracked_allocations_after_search_mib"]:.2f}',
+        'AnnCpuRecall':f'{cpu["recall_at_10"]:.4f}',
+        'AnnOffloadRecall':f'{direct["recall_at_10"]:.4f}',
+    }
+    (a.output/'metrics.tex').write_text('% Generated only from the validated 60-case ANN sweep.\n'+
+        ''.join('\\newcommand{\\'+name+'}{'+value+'}\n' for name,value in macros.items()))
     # Generate prose only after every measured case and raw hash has passed.
     text=r'''\subsection{Vector search with CPU and GPU offload}\label{sec:ann}
 We use public SIFT1M (one million 128-dimensional vectors), one shared
@@ -136,7 +176,7 @@ observed min/max. (a) Batch 32, four cores; nprobe changes recall and work.
 (b) nprobe 16, four cores. (c) nprobe 16, batch 32.
 (d--f) nprobe 16, batch 32, four cores. GPU memory is tracked live allocation
 after search, not whole-device peak. PSS may include DAX; these memory
-counters overlap and must not be summed. Throughput axes in (a,b) are logarithmic.}
+counters overlap and must not be summed. All top-row vertical axes are logarithmic.}
 \label{fig:ann}
 \Description{Six panels compare native CPU and GPU vector search with
 DRAM and physical CXL candidate offload, showing recall, throughput,

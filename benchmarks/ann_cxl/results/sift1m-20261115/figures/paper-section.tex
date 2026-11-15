@@ -1,0 +1,36 @@
+\subsection{Vector search with CPU and GPU offload}\label{sec:ann}
+We use public SIFT1M (one million 128-dimensional vectors), one shared
+Faiss 1.16.0 IVF1024-Flat index and 1,024 fixed held-out queries.
+Ten configurations sweep nprobe 1/4/16/64/256, batch 1/8/32/128, and
+one/four/sixteen host cores in complete slices, yielding sixty cases.
+Each has one warmup and three measured repetitions. Recall@10 is set
+intersection with published ground truth; all returned distances are
+independently recomputed from source vectors. GPU/CXL top-k distances must
+match the CPU IVF reference, allowing tied IDs. Exact full-database search
+checks the published truth for sixteen queries.
+
+CPU DRAM/CXL scans, native GPU-resident IVF, and DRAM/CXL offload share the
+CPU coarse assignment. The controlled offload implementation uploads
+candidate lists and invokes Faiss GPU fine search serially per query;
+the resident GPU uses its optimized IVF scan. This implementation difference
+must not be attributed to staging. Timing includes coarse search, transfers,
+GPU work and result return, excluding index construction and allocation.
+OpenMP waits passively; CUDA uses blocking synchronization. GPU CC is off,
+cores are not VM vCPUs, and the index vectors are plaintext.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/ann-cpu-gpu-summary.pdf}
+\caption{SIFT1M IVF-Flat: medians of three measurements; top-row whiskers are
+observed min/max. (a) Batch 32, four cores; nprobe changes recall and work.
+(b) nprobe 16, four cores. (c) nprobe 16, batch 32.
+(d--f) nprobe 16, batch 32, four cores. GPU memory is tracked live allocation
+after search, not whole-device peak. PSS may include DAX; these memory
+counters overlap and must not be summed. All top-row vertical axes are logarithmic.}
+\label{fig:ann}
+\Description{Six panels compare native CPU and GPU vector search with
+DRAM and physical CXL candidate offload, showing recall, throughput,
+CPU cost, process memory, GPU allocations and explicit host staging.}
+\end{figure*}
+
+At nprobe 16, batch 32 and four cores, CPU DRAM and resident GPU recall are 0.9355 and 0.9355; their measured throughputs are 3507.0 and 29534.1 queries/s. The direct/bounce CXL throughput ratio is 4.69$\times$; process CPU costs are 0.147 and 2.948 ms/query, respectively. Candidate staging is 19.30 MiB for bounce and zero for direct. This dataset fits GPU memory; these measurements do not establish an out-of-core capacity advantage, an optimized streaming ANN limit or a confidential gateway speedup.

@@ -1,6 +1,7 @@
 // Matched IVF-Flat candidate sets; native Faiss controls and explicit CXL
 // offload.
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -93,20 +94,32 @@ struct Pool {
     if (!dax)
       return;
     uint64_t hpa = number("/sys/bus/dax/devices/dax6.0/resource");
-    std::ifstream f("/proc/self/pagemap", std::ios::binary);
+    // pagemap only accepts reads aligned to eight bytes. A buffered ifstream
+    // can request 8191 bytes and get EINVAL before returning any PFN.
+    int pagemap_fd = open("/proc/self/pagemap", O_RDONLY | O_CLOEXEC);
+    require(pagemap_fd >= 0, "Cannot open pagemap for physical-source check");
+    const auto page_size = static_cast<uint64_t>(sysconf(_SC_PAGESIZE));
     for (size_t off = 0; off < mapped; off += (2 << 20)) {
       // The payload copy prefaulted every populated page. Padding is
       // prefaulted explicitly so every mapping sample is meaningful.
       volatile char x = ((volatile char *)ptr)[off];
       (void)x;
       uint64_t entry = 0;
-      f.seekg(((uintptr_t(ptr) + off) / 4096) * 8);
-      f.read((char *)&entry, 8);
-      require(f.good() && (entry >> 63) &&
-                  ((entry & ((1ULL << 55) - 1)) * 4096 == hpa + off),
-              "DAX PFN mismatch");
+      const auto position = ((uintptr_t(ptr) + off) / page_size) * 8;
+      if (pread(pagemap_fd, &entry, sizeof(entry), position) != sizeof(entry)) {
+        const auto why = std::string("Cannot read aligned pagemap entry: ") +
+                         std::strerror(errno);
+        close(pagemap_fd);
+        throw std::runtime_error(why);
+      }
+      if (!(entry >> 63) ||
+          (entry & ((1ULL << 55) - 1)) * page_size != hpa + off) {
+        close(pagemap_fd);
+        throw std::runtime_error("DAX PFN mismatch");
+      }
       ++pfn_samples;
     }
+    close(pagemap_fd);
   }
   ~Pool() {
     if (registered)
