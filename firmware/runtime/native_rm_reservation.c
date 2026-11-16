@@ -40,8 +40,15 @@ cc_status_t cxltee_native_result_rm(const cxltee_native_io_t *io,
 {
     if(!io || !ready || !success || !error)return CC_ERR_NULL;
     *ready=0;*success=0;*error=0;
+    if(!io->mmio.max_polls)return CC_ERR_STATE;
+    /* RESULT is a nonblocking service query. A long MMIO wait would keep the
+     * single runtime owner away from TD expiry checks and the one-second
+     * hardware lease refresh. Return PENDING after one status observation;
+     * the outer authenticated service loop owns deadlines and renewals. */
+    cxltee_native_io_t query=*io;
+    query.mmio.max_polls=1;
     cxltee_native_result_t result={0};
-    cxltee_native_status_t status=cxltee_native_wait_result(io,reservation,&result);
+    cxltee_native_status_t status=cxltee_native_wait_result(&query,reservation,&result);
     if(status==CXLTEE_NATIVE_TIMEOUT)return CC_OK;
     if(status!=CXLTEE_NATIVE_OK)return CC_ERR_INTERNAL;
     *ready=1;*success=result.success;*error=result.error;

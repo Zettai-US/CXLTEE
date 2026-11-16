@@ -1,0 +1,21 @@
+{
+  "kind": "physical_lab_correctness_attempt_not_performance",
+  "driver_repair_commit": "0240696",
+  "host_boot": "bc11f439-aefa-426a-a348-f3c89ee192a2",
+  "guest_boot": "443f9834-80df-446c-86f4-27c7672e08af",
+  "signed_rbf_sha256": "d610d4e3bffcfd7ca3aff5734ec4153215cd60393c8505c678aebd5536e46b46",
+  "bootstrap_passed": true,
+  "cuda_context_created": true,
+  "native_bind_completed": true,
+  "reservation_and_input_publication_completed": true,
+  "first_failure": "RESULT query after publication, driver NV_ERR_INVALID_STATE 0x40",
+  "no_null_pointer_oops_observed": true,
+  "gpu_submissions": 0,
+  "authenticated_records": 0,
+  "full_journal_sha256": "d3be0ee0ef177adb5e78c4d4c10dcfa853d3e8b5e8012b910f95a61d9760c31c",
+  "hardware_root_cause_proven": false,
+  "candidate_repair": "RESULT performs one status observation then returns PENDING, allowing outer loop authority checks and one-second lease refresh; lease and admission rules unchanged",
+  "new_native_diagnostic_phase_codes": "0x30..0x38; diagnostic observations only",
+  "rq_performance_runs_completed": 0,
+  "rq4_physical_faults_completed": 0
+}

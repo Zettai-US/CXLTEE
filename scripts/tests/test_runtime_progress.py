@@ -50,6 +50,18 @@ class Decode(unittest.TestCase):
                 failed = progress.decode(samples(fw=0xbf000000 | phase, flags=0x03a5))
                 self.assertTrue(failed["failure_observed"])
 
+    def test_native_phase_is_diagnostic_not_delivery_proof(self):
+        for phase, name in progress.NATIVE_PHASES.items():
+            for flags in (0x73, 0x7c):
+                data = progress.decode(samples(fw=0xb0000000 | phase, flags=flags))
+                self.assertEqual(data["last"]["phase"], name)
+                self.assertFalse(data["physical_e2e_passed"])
+                self.assertFalse(data["provisioning_complete"])
+            with self.assertRaises(ValueError):
+                progress.decode(samples(fw=0xb0000000 | phase, flags=0x33))
+            failed = progress.decode(samples(fw=0xbf000000 | phase, flags=0x05))
+            self.assertTrue(failed["failure_observed"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,13 @@
+[   68.732960] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=61 polling=0 public_opcode=0x0
+[   68.735773] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=4139
+[   81.146350] tdx-fpga-r5-20261026 kernel: NVRM: Persistence mode is deprecated and will be removed in a future release. Please use nvidia-persistenced instead.
+[  126.199771] tdx-fpga-r5-20261026 kernel: nvidia-uvm: CXLTEE native probe: stage=4 op=3 status=0x40 fpga=0 iv_reserved=1 gpu_submissions=0
+[  126.202729] tdx-fpga-r5-20261026 kernel: NVRM: nvGpuOpsReportFatalError: uvm encountered global fatal error 0x40, requiring os reboot to recover.
+[  126.203112] tdx-fpga-r5-20261026 kernel: NVRM: GspMsgQueueSendCommand: Encryption failed with status = 0x55.
+[  126.203130] tdx-fpga-r5-20261026 kernel: NVRM: _kgspRpcSendMessage: GspMsgQueueSendCommand failed on GPU0: 0x55
+[  126.203139] tdx-fpga-r5-20261026 kernel: NVRM: _issueRpcAndWait: rpcSendMessage failed with status 0x00000055 for fn 76 sequence 1258!
+[  126.203151] tdx-fpga-r5-20261026 kernel: NVRM: nvCheckOkFailedNoLog: Check failed: Generic Error: Not ready [NV_ERR_NOT_READY] (0x00000055) returned from pRmApi->Control(pRmApi, pGpu->hInternalClient, pGpu->hInternalSubdevice, NV2080_CTRL_CMD_INTERNAL_LOG_OOB_XID, &params, sizeof(params)) @ gpu.c:7268
+[  126.203167] tdx-fpga-r5-20261026 kernel: NVRM: GPU at PCI:0000:01:00: GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174
+[  126.203175] tdx-fpga-r5-20261026 kernel: NVRM: GPU Board Serial Number: 1792725022643
+[  126.203179] tdx-fpga-r5-20261026 kernel: NVRM: Xid (PCI:0000:01:00): 154, GPU recovery action changed from 0x0 (None) to 0x2 (Node Reboot Required)
+[  126.215450] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 GspMsgQueueSendCommand: Encryption failed with status = 0x55.

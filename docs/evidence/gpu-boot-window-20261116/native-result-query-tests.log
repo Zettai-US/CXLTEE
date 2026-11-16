@@ -1,0 +1,10 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware'
+cc -std=c11 -O1 -g -Wall -Wextra -Werror \
+	-fsanitize=address,undefined -fno-omit-frame-pointer \
+	-Iruntime -Itd_verifier/include -Icc_host/include -Icc_host/test -Igpu_verifier/third_party/BearSSL/inc \
+	runtime/native_rm_reservation.c runtime/native_control.c \
+	runtime/producer_key.c runtime/test_native_rm_reservation.c \
+	cc_host/test/td_spdm_fixture.c \
+	cc_host/src/cc_aead.c cc_host/src/cc_attest.c cc_host/src/cc_ccsl.c cc_host/src/cc_channel_binding.c cc_host/src/cc_ecdhe.c cc_host/src/cc_gsp_msgq.c cc_host/src/cc_gsp_rpc.c cc_host/src/cc_hkdf.c cc_host/src/cc_ingress.c cc_host/src/cc_kdf.c cc_host/src/cc_nv_spdm_transport.c cc_host/src/cc_responder.c cc_host/src/cc_rm_kdf.c cc_host/src/cc_session.c cc_host/src/cc_session_rm.c cc_host/src/cc_spdm_kdf.c cc_host/src/cc_spdm_msg.c cc_host/src/cc_spdm_record.c cc_host/src/cc_spdm_transcript.c cc_host/src/cc_status.c gpu_verifier/third_party/BearSSL/build/libbearssl.a -o runtime/build/test_native_rm_reservation
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware'
+PASS native RM reservation per-record K1, bounded nonblocking RESULT, pending/result/ACK, range and session negatives

@@ -150,3 +150,22 @@ All `CXLTEE SPDM receive` byte counts in these driver logs include the
 
 These logs supply neither RQ performance data nor the eight physical fault
 outcomes.
+
+The reserved-channel repair was then run on the card. CUDA initialization,
+native BIND, the authenticated reservation and ciphertext publication all
+completed. RESULT failed with `NV_ERR_INVALID_STATE` after publication; no
+GPU decrypt was submitted and no null-pointer oops was observed. The host
+kernel had no fresh hardware errors, and BMC had no new SERR/MCERR in this
+reload cycle. See `reserved-channel-physical-result.json` and the exact failed
+receipt. This narrows the blocker to FPGA-result delivery; it does not prove
+K1 authentication, DDR publication or GPU consumption.
+
+The RESULT helper was found to reuse the million-poll synchronous command
+bound, although its protocol already supports PENDING responses. That can
+starve the outer runtime's authority checks and one-second hardware lease
+refresh. The candidate repair samples status once and returns PENDING while
+retaining cancellation, identity and result checks. The hardware lease is
+unchanged. A regression with a million-poll configuration verifies one status
+read and no mutation of the caller's configuration. Additional public phase
+markers identify the next physical failure without publishing payload or key
+material. The hypothesis still needs the paired image's physical test.

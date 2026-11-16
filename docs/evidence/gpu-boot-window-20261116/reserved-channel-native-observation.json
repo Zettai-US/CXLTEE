@@ -1,0 +1,49 @@
+{
+  "kind": "single_physical_record_qualification",
+  "status": "FAILED",
+  "request_id": 261928503298022,
+  "application_benchmark": false,
+  "persistent_kv_qualified": false,
+  "fpga_internal_stage_timings": false,
+  "script_sha256": "8ef9681a14af54ff1ad2394f232db7382e2258a4650b548dd52be2cd1f826af1",
+  "platform": {
+    "confidential_vm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "gpu_versions": [
+      "590.48.01"
+    ],
+    "cc_state": "ON",
+    "cc_ready": "Ready",
+    "guest_boot_id": "443f9834-80df-446c-86f4-27c7672e08af",
+    "modules": {
+      "nvidia": true,
+      "nvidia_uvm": true,
+      "cxltee_ingress": true,
+      "cxltee_source": true,
+      "cxltee_mailbox": true
+    },
+    "enabled": {
+      "uvm_cxltee_native_probe": "Y"
+    }
+  },
+  "observation": {
+    "request_id": 261928503298022,
+    "stage": 9,
+    "verified": 0,
+    "iv_reserved": 1,
+    "gpu_submissions": 0,
+    "rmStatus": 64,
+    "caller_thread_cpu_ns": 18564267593,
+    "cpu_scope": "caller user+system CPU around ioctl; excludes other tasks and host",
+    "observed_ns": [
+      95138124345,
+      95155710445,
+      95155746823,
+      0,
+      0,
+      0,
+      0
+    ],
+    "gpu_uuid_hex": "f07ea2df1b6f9a02b5345090abf3c174"
+  }
+}

@@ -154,11 +154,13 @@ static cc_status_t runtime_native_bind(void *ctx, cc_session_t *gpu,
         generation > UINT32_MAX || !runtime_handle_teardown() ||
         !cxltee_runtime_waiting_for_native_rm(&admission_io))
         return CC_ERR_STATE;
+    runtime_progress(CXLTEE_RUNTIME_NATIVE_BIND);
     cc_status_t status = cxltee_native_bind_rm_h2d(
         gpu, &native_io, cookie, generation, td_session, rm_keyout);
     if (status == CC_OK &&
         cxltee_runtime_activate_native(&admission_io, generation)) {
         native_data_active = 1;
+        runtime_progress(CXLTEE_RUNTIME_NATIVE_BOUND);
         return CC_OK;
     }
     /* A failed bind has not yet set rm_service.native_bound, so its ordinary
@@ -192,8 +194,11 @@ static cc_status_t runtime_native_reserve(void *ctx,
     if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
        !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
-    return cxltee_native_reserve_rm(&td_responder,&native_io,descriptor,
-                                    generation,session);
+    runtime_progress(CXLTEE_RUNTIME_NATIVE_RESERVE);
+    cc_status_t status=cxltee_native_reserve_rm(&td_responder,&native_io,descriptor,
+                                               generation,session);
+    if(status==CC_OK)runtime_progress(CXLTEE_RUNTIME_NATIVE_QUEUED);
+    return status;
 }
 
 static cc_status_t runtime_native_result(void *ctx,uint64_t reservation,
@@ -202,7 +207,11 @@ static cc_status_t runtime_native_result(void *ctx,uint64_t reservation,
     if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
        !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
-    return cxltee_native_result_rm(&native_io,reservation,ready,success,error);
+    runtime_progress(CXLTEE_RUNTIME_NATIVE_QUERY);
+    cc_status_t status=cxltee_native_result_rm(&native_io,reservation,ready,success,error);
+    if(status==CC_OK)runtime_progress(*ready?CXLTEE_RUNTIME_NATIVE_RESULT:
+                                           CXLTEE_RUNTIME_NATIVE_PENDING);
+    return status;
 }
 
 static cc_status_t runtime_native_ack(void *ctx,uint64_t reservation)
@@ -210,7 +219,10 @@ static cc_status_t runtime_native_ack(void *ctx,uint64_t reservation)
     if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
        !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
-    return cxltee_native_ack_rm(&native_io,reservation);
+    runtime_progress(CXLTEE_RUNTIME_NATIVE_ACK);
+    cc_status_t status=cxltee_native_ack_rm(&native_io,reservation);
+    if(status==CC_OK)runtime_progress(CXLTEE_RUNTIME_NATIVE_ACKED);
+    return status;
 }
 
 static int runtime_handle_teardown(void)

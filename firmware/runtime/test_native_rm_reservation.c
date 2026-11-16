@@ -10,13 +10,13 @@
 typedef struct {
     uint32_t words[128],status;
     uint64_t result_id;
-    unsigned writes,reserves,acks;
+    unsigned writes,reserves,acks,status_reads;
 } model_t;
 static uint32_t rd(void *ctx,uintptr_t address)
 {
     model_t *m=ctx;assert(address>=CXLTEE_NATIVE_BASE && address<CXLTEE_NATIVE_BASE+512);
     unsigned w=(unsigned)((address-CXLTEE_NATIVE_BASE)/4);
-    if(w==1)return m->status;
+    if(w==1){++m->status_reads;return m->status;}
     if(w==68)return (uint32_t)m->result_id;
     if(w==69)return (uint32_t)(m->result_id>>32);
     return m->words[w];
@@ -53,8 +53,15 @@ int main(void)
         assert(model.words[20+i]==w);
     }
     uint8_t ready=9,success=9,error=9;
+    io.mmio.max_polls=1000000u;
+    unsigned reads=model.status_reads;
     assert(cxltee_native_result_rm(&io,d.reservation,&ready,&success,&error)==CC_OK);
-    assert(!ready && !success && !error);
+    assert(!ready && !success && !error && model.status_reads==reads+1);
+    assert(io.mmio.max_polls==1000000u); /* Other commands retain their bound. */
+    io.mmio.max_polls=0;
+    assert(cxltee_native_result_rm(&io,d.reservation,&ready,&success,&error)==CC_ERR_STATE);
+    assert(model.status_reads==reads+1);
+    io.mmio.max_polls=4;
     model.result_id=d.reservation;
     model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_RESULT_VALID|
                  CXLTEE_NATIVE_RESULT_SUCCESS;
@@ -71,6 +78,6 @@ int main(void)
            model.writes==writes);
     memset(expected,0,sizeof expected);
     td_test_close();
-    puts("PASS native RM reservation per-record K1, one CSR command, pending/result/ACK, range and session negatives");
+    puts("PASS native RM reservation per-record K1, bounded nonblocking RESULT, pending/result/ACK, range and session negatives");
     return 0;
 }

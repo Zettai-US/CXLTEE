@@ -1,0 +1,36 @@
+Info: *******************************************************************
+Info: Running Quartus Prime Signal Tap
+    Info: Version 25.1.0 Build 129 03/26/2025 Patches 0.36 SC Pro Edition
+    Info: Copyright (C) 2025  Altera Corporation. All rights reserved.
+    Info: Your use of Altera Corporation's design tools, logic functions
+    Info: and other software and tools, and any partner logic
+    Info: functions, and any output files from any of the foregoing
+    Info: (including device programming or simulation files), and any
+    Info: associated documentation or information are expressly subject
+    Info: to the terms and conditions of the Altera Program License
+    Info: Subscription Agreement, the Altera Quartus Prime License Agreement,
+    Info: the Altera IP License Agreement, or other applicable license
+    Info: agreement, including, without limitation, that your use is for
+    Info: the sole purpose of programming logic devices manufactured by
+    Info: Altera and sold by Altera or its authorized distributors.  Please
+    Info: refer to the Altera Software License Subscription Agreements
+    Info: on the Quartus Prime software download page.
+    Info: Processing started: Mon Nov 16 19:27:29 2026
+    Info: System process ID: 1398110
+Info: Command: quartus_stp -t /home/5iri/ia780i_type2_vortex/build/board-native-activation-resumed-20261116/capture_runtime_quick.tcl
+SNAPSHOT 5 3251FBDE3AA2C37AB000000C53310073
+SNAPSHOT 20 3251FBDE3AB9E102B000000C53310073
+SNAPSHOT 35 3251FBDE3AD0E800B000000C53310073
+SNAPSHOT 50 3251FBDE3AE86826B000000C53310073
+SNAPSHOT 65 3251FBDE3AFF77F6B000000C53310073
+SNAPSHOT 80 3251FBDE3B164C2FB000000C53310073
+SNAPSHOT 96 3251FBDE3B2DBCEEB000000C53310073
+SNAPSHOT 111 3251FBDE3B44BBE1B000000C53310073
+SNAPSHOT 126 3251FBDE3B5C13A1B000000C53310073
+SNAPSHOT 142 3251FBDE3B73A632B000000C53310073
+Info (23030): Evaluation of Tcl script /home/5iri/ia780i_type2_vortex/build/board-native-activation-resumed-20261116/capture_runtime_quick.tcl was successful
+Info: Quartus Prime Signal Tap was successful. 0 errors, 0 warnings
+    Info: Peak virtual memory: 791 megabytes
+    Info: Processing ended: Mon Nov 16 19:27:30 2026
+    Info: Elapsed time: 00:00:01
+    Info: System process ID: 1398110
