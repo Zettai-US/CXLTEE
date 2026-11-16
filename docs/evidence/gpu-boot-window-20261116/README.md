@@ -46,6 +46,23 @@ Handshake/session/RM KATs, seven generator tests, nine profile checks and the
 ASan/UBSan real-certificate test passed. Reproduce the latter with
 `python3 firmware/tests/test_gpu_boot_identity.py`; its fixtures contain
 only public certificates, with hashes in `public-certificates/SHA256.json`.
-Physical qualification of the new
-signed runtime is pending. These logs supply neither RQ performance data nor
-the eight physical fault outcomes.
+The physical prevalidated-identity image (`0cfbe385...449b1`) subsequently
+entered USER_MODE, enumerated both functions after two warm resets, restored
+32 GiB of CXL memory and reached signed runtime admission. KEY_EXCHANGE
+returned in 3.904 ms; the certificate-to-request interval fell to 525.325 ms.
+However, FINISH was sent 1.506957 s after the KEY_EXCHANGE reply and timed out.
+The public FPGA status reports failure with both control and bulk disabled.
+The exact trace and image/runtime hashes are in
+`prevalidated-runtime-result.json` and `prevalidated-runtime-public.log`.
+
+The next candidate keeps pre-GSP certificate validation but uses the existing
+deferred-authentication session API: FINISH first, then pin matching and
+verification of the retained signed KEY_EXCHANGE transcript. Application
+exchanges and RM keystore creation remain refused until peer authentication;
+the SHA384 RM KAT explicitly exercises that refusal. Full current-chain and
+fresh measurement authorization remain subsequent requirements. This avoids
+the signature-verification pause before FINISH without releasing any key to
+an unauthenticated peer. Its physical result is pending.
+
+These logs supply neither RQ performance data nor the eight physical fault
+outcomes.

@@ -1,0 +1,39 @@
+{
+  "kind": "physical_boot_diagnostic_not_performance",
+  "status": "FAILED_AT_FINISH_AFTER_SUCCESSFUL_KEY_EXCHANGE",
+  "signed_rbf_sha256": "0cfbe385e1b9a83d5f5f64515becb815d0f6540cd4532fb5e510e6d62df449b1",
+  "runtime_sha384": "d7dfdf41566d97563030b0d1fcb42d332deeea1eeaa64fb7a62d6a1961c23810306f4fe24c88530a72ba6508c5c49277",
+  "guest_boot_id": "f4b47f49-2615-4229-a1d7-8f5bdedd8856",
+  "stage1_runtime_admission_observed": true,
+  "host_pci_functions": [
+    "0000:3b:00.0",
+    "0000:3b:00.1"
+  ],
+  "physical_cxl_bytes": 34359738368,
+  "td_source_view_bytes": 17179869184,
+  "spdm_key_exchange_response_bytes": 310,
+  "certificate_response_to_key_exchange_request_seconds": 0.5253250000000023,
+  "key_exchange_reply_to_finish_request_seconds": 1.5069569999999999,
+  "finish_return_status": "0x65",
+  "final_public_progress": {
+    "time_ms": 138,
+    "firmware": "bf000023",
+    "boot_flags": "03a5",
+    "readiness": "fbde",
+    "heartbeat": 2277046485,
+    "boot_state": 5,
+    "boot_error": 3,
+    "bulk_enabled": false,
+    "control_enabled": false,
+    "root_live": true,
+    "runtime_admitted": false,
+    "zeroizing": true,
+    "phase": "gpu_peer_auth",
+    "failed": true
+  },
+  "provisioning_complete": false,
+  "native_record_delivered": false,
+  "full_path_performance_runs": 0,
+  "rq4_physical_fault_cases": 0,
+  "public_trace_sha256": "8005294dc97d80758e35e46103ac17a90f888d31f666302edee5b9ce97a55ae4"
+}

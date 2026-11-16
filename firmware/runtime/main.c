@@ -628,11 +628,21 @@ void __attribute__((noreturn)) runtime_main(
 
     runtime_safe_point();
     runtime_progress(CXLTEE_RUNTIME_GPU_SESSION);
-    if (cc_session_open_verified_p384(&cc_session, RUNTIME_SPDM_VERSION,
-            CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT,
-            runtime_verify_gpu_chain, NULL) != CC_OK)
+    /* Complete the ephemeral handshake inside the responder's boot window.
+     * FINISH alone grants no application traffic or RM key release. Bind its
+     * retained signed transcript to the prevalidated deployment key below,
+     * before deriving or delivering even boot-control keys. */
+    if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
+                         CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
         runtime_fail();
     runtime_progress(CXLTEE_RUNTIME_GPU_KEYED);
+    uint8_t session_leaf[97];
+    if (runtime_verify_gpu_chain(NULL, cc_session.cert_chain,
+            cc_session.cert_chain_len, session_leaf) != CC_OK ||
+        cc_session_authenticate_peer_p384(&cc_session, session_leaf,
+                                          sizeof session_leaf) != CC_OK)
+        runtime_fail();
+    secure_zero(session_leaf, sizeof session_leaf);
     /* GSP needs its control keys to finish booting before its RPC transport
      * can serve measurements. Keep every data gate closed during this phase. */
     runtime_progress(CXLTEE_RUNTIME_RM_KEYS);

@@ -25,5 +25,5 @@
   "session_established": false,
   "record_delivered": false,
   "fault_campaign": false,
-  "new_runtime_physical_result": "pending"
+  "new_runtime_physical_result": "FAILED_AT_FINISH_AFTER_SUCCESSFUL_KEY_EXCHANGE"
 }
