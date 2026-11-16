@@ -6,3 +6,4 @@
 Module.symvers
 modules.order
 test_transport
+!test_transport.c
