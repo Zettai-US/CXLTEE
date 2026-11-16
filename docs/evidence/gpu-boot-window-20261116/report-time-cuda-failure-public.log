@@ -1,0 +1,11 @@
+[   65.920724] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 kbifInitLtr_GB202: LTR is disabled in the hierarchy
+[   66.044639] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=61 polling=0 public_opcode=0x0
+[   66.047475] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=4139
+[   78.461304] tdx-fpga-r5-20261026 kernel: NVRM: Persistence mode is deprecated and will be removed in a future release. Please use nvidia-persistenced instead.
+[   91.756944] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 nvAssertOkFailedNoLog: Assertion failed: Ran out of a critical resource, other than memory [NV_ERR_INSUFFICIENT_RESOURCES] (0x0000001A) returned from cxlteeProviderPrepareChannel(pGpu, pKernelChannel) @ kernel_channel.c:949
+[   91.756965] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 confComputeSetErrorState_KERNEL: ConfCompute: Fatal error hit!
+[   91.758261] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 GspMsgQueueSendCommand: Encryption failed with status = 0x55.
+[   91.758267] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _kgspRpcSendMessage: GspMsgQueueSendCommand failed on GPU0: 0x55
+[   91.758269] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _issueRpcAndWait: rpcSendMessage failed with status 0x00000055 for fn 10 sequence 1169!
+[   91.758272] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 rpcRmApiFree_GSP: GspRmFree failed: hClient=0xc1d00017; hObject=0x5c0000ac; paramsStatus=0x00000000; status=0x00000055
+[   91.758275] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 nvAssertFailedNoLog: Assertion failed: (status == NV_OK) || (status == NV_ERR_GPU_IN_FULLCHIP_RESET) @ rs_client.c:844

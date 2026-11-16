@@ -1,0 +1,30 @@
+{
+  "kind": "single_physical_record_qualification",
+  "status": "UNQUALIFIED_ERROR",
+  "request_id": 259142849174197,
+  "application_benchmark": false,
+  "persistent_kv_qualified": false,
+  "fpga_internal_stage_timings": false,
+  "script_sha256": "8ef9681a14af54ff1ad2394f232db7382e2258a4650b548dd52be2cd1f826af1",
+  "platform": {
+    "confidential_vm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "gpu_versions": [
+      "590.48.01"
+    ],
+    "cc_state": "ON",
+    "cc_ready": "Ready",
+    "guest_boot_id": "c8d2b8fc-9734-44a8-be9d-e23668f28d68",
+    "modules": {
+      "nvidia": true,
+      "nvidia_uvm": true,
+      "cxltee_ingress": true,
+      "cxltee_source": true,
+      "cxltee_mailbox": true
+    },
+    "enabled": {
+      "uvm_cxltee_native_probe": "Y"
+    }
+  },
+  "error": "cuDevicePrimaryCtxRetain: CUDA status 2"
+}

@@ -1,0 +1,20 @@
+[   43.453172] cxltee_mailbox 0000:03:00.0: exclusive CXLTEE mailbox: BAR2 + 0x2000, 4096 bytes
+[   52.048819] CXLTEE: OPERATOR-APPROVED LAB profile; operator trusts VM clock configuration; not Intel TD attestation or production trusted time
+[   62.773805] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84
+[   62.775505] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=22
+[   62.790197] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=12 polling=1 public_opcode=0xe1
+[   62.790245] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=24
+[   62.804976] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=44 polling=1 public_opcode=0xe3
+[   62.805041] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=60
+[   62.819985] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=8 polling=1 public_opcode=0x82
+[   62.820058] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=1619
+[   63.342182] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=158 polling=1 public_opcode=0xe4
+[   63.345643] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=310
+[   63.862429] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=76 polling=1 public_opcode=0x0
+[   63.862812] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=40
+[   64.900617] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: SESSION_RETURNED
+[   65.044884] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: CONTROL_KEYS_READY
+[   65.044968] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: ASYNC_RPCS_QUEUED
+[   65.044971] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: BOOT_TOKEN_WRITTEN
+[   66.044639] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=61 polling=0 public_opcode=0x0
+[   66.047475] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=4139

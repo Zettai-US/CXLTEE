@@ -1,0 +1,20 @@
+{
+  "status": "GPU_READY_AFTER_REVIEWED_PHYSICAL_BOOTSTRAP",
+  "guest_boot_id": "c8d2b8fc-9734-44a8-be9d-e23668f28d68",
+  "changed": true,
+  "before": {
+    "CC State": "ON",
+    "Multi-GPU Mode": "None",
+    "CPU CC Capabilities": "INTEL TDX",
+    "GPU CC Capabilities": "CC Capable",
+    "CC GPUs Ready State": "Not Ready"
+  },
+  "after": {
+    "CC State": "ON",
+    "Multi-GPU Mode": "None",
+    "CPU CC Capabilities": "INTEL TDX",
+    "GPU CC Capabilities": "CC Capable",
+    "CC GPUs Ready State": "Ready"
+  },
+  "attestation_evidence_source": "reviewed FPGA runtime bootstrap; not ReadyState"
+}

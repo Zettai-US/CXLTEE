@@ -106,6 +106,23 @@ int main(void) {
             CHECK(cxlteeProviderCommitChannel(&gpu_owner, &channel_owner, h2d, d2h) == NV_OK);
             CHECK(memcmp(h2d, old, 32));
             CHECK(cxlteeProviderRetireChannel(&gpu_owner, &channel_owner) == NV_OK);
+            /* Exercise the actual registry and encrypted firmware service
+             * across the old 32-entry boundary, then retire and reuse a slot.
+             * No live channel key may be evicted to admit a new one. */
+            int channels[CC_RM_MAX_CHANNELS];
+            for(unsigned i=0;i<CC_RM_MAX_CHANNELS;++i) {
+                CHECK(cxlteeProviderPrepareChannel(&gpu_owner,&channels[i])==NV_OK);
+                CHECK(cxlteeProviderCommitChannel(&gpu_owner,&channels[i],h2d,d2h)==NV_OK);
+                CHECK(!zero(h2d,32) && !zero(d2h,32) && memcmp(h2d,d2h,32));
+                CHECK(cc_session_rm_channel_capacity(&server.storage.gpu.requester)==CC_RM_MAX_CHANNELS-i-1);
+            }
+            CHECK(cxlteeProviderCheck(&gpu_owner)==NV_OK);
+            CHECK(cxlteeProviderRetireChannel(&gpu_owner,&channels[0])==NV_OK);
+            CHECK(cxlteeProviderPrepareChannel(&gpu_owner,&channels[0])==NV_OK);
+            CHECK(cxlteeProviderCommitChannel(&gpu_owner,&channels[0],h2d,d2h)==NV_OK);
+            for(unsigned i=0;i<CC_RM_MAX_CHANNELS;++i)
+                CHECK(cxlteeProviderRetireChannel(&gpu_owner,&channels[i])==NV_OK);
+            CHECK(cxlteeProviderCheck(&gpu_owner)==NV_OK);
             NvU32 n = 0;
             revoke_gpu = mode == 13;
             nested_updates = !revoke_gpu;

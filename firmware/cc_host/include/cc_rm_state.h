@@ -1,9 +1,9 @@
 #ifndef CC_RM_STATE_H
 #define CC_RM_STATE_H
 #include "cc_kdf.h"
+#include "cc_rm_capacity.h"
 
 #define CC_RM_GLOBAL_KEYS 13u
-#define CC_RM_MAX_CHANNELS 32u
 
 /* Private firmware buffers; never host-readable wire structures. */
 typedef struct {

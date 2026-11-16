@@ -1,0 +1,15 @@
+{
+  "old_limit": 32,
+  "new_limit": 64,
+  "runtime_private_workspace_bytes": 65536,
+  "runtime_reserved_stack_bytes": 16384,
+  "runtime_text_bytes": 125792,
+  "runtime_data_bytes": 768,
+  "runtime_bss_bytes": 45512,
+  "workspace_bss_end": "0x8008b5c8",
+  "stack_bottom": "0x8008c000",
+  "static_gap_bytes": 2616,
+  "runtime_elf_sha256": "48d36a6af4befa4b36fc25d971a6fe1290de6208eddd33434525fc8440863229",
+  "physical_gpu_channel_capacity_qualified": false,
+  "hosted_adapter_checks": 2082
+}

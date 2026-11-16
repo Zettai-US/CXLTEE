@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 #include "gpu/conf_compute/cxltee_provider.h"
+#include "cc_rm_capacity.h"
 #include <stddef.h>
 #define MAX_OWNERS 32u
-#define MAX_CHANNELS 32u
+#define MAX_CHANNELS CC_RM_MAX_CHANNELS
 #define MAX_NESTED_RPC_UPDATES 2u
 #define RPC_GLOBAL_H2D 0u
 #define RPC_GLOBAL_D2H 1u

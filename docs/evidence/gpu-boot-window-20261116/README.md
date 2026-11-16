@@ -105,8 +105,31 @@ The mailbox retains its five-second default but permits an explicit finite
 30-second receive bound for the two complete firmware verification passes.
 This is a host wait budget, not a change to signed-time freshness or the TD
 lease. Tests verify a delayed response, one deadline across all fragments,
-terminal timeout, zeroization and out-of-range timeout rejection. Full report
-verification and physical data delivery remain unqualified.
+terminal timeout, zeroization and out-of-range timeout rejection. On image
+`03899def...fbec274`, physical verification passed both the current-time and
+lease-end checks, installed K1 and reached `RM_READY`. Matched signed TD
+modules loaded with CC on and DevTools off. After review of the firmware,
+authority and live TD evidence, the operator set NVIDIA's GPU ReadyState.
+The temporary cache-root and laboratory TD/clock trust limits still apply.
+
+The first native-record attempt stopped at `cuDevicePrimaryCtxRetain`, before
+the qualification ioctl or any native record. CUDA returned status 2, but
+the first kernel error was `NV_ERR_INSUFFICIENT_RESOURCES` from
+`cxlteeProviderPrepareChannel`: the paired driver/firmware registry permitted
+only 32 live channels. Later encryption errors followed provider teardown;
+the public FPGA probe still showed `RM_READY`. Thus this is a successful
+physical bootstrap followed by a CUDA initialization failure, not completed
+GPU delivery or an established GPU-memory OOM. See
+`report-time-runtime-result.json` and its public traces.
+
+The capacity repair uses one shared 64-channel constant for both ends. The
+actual registry/adapter test fills all 64 entries, retires and reuses one,
+and drains them through the authenticated modeled firmware service. Its
+2,082 ASan/UBSan checks pass; the firmware KAT also checks bounded exhaustion,
+non-advancement on refusal, retired-key erasure and session teardown. The
+complete linked runtime still reserves its 16-KiB stack and has 2,616 bytes
+between static data and that stack. ROM and matching driver are being built;
+physical CUDA initialization and native delivery remain unqualified.
 
 All `CXLTEE SPDM receive` byte counts in these driver logs include the
 12-byte NVIDIA descriptor, unlike the send log's SPDM payload count.
