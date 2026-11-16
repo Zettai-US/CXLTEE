@@ -25,6 +25,9 @@ watchdog is disabled, and the FPGA image is unchanged.
 
 ASan/UBSan protocol tests cover both combined and prepared flows: 306 FPGA
 identity checks, 637 bootstrap checks, 996 clock checks and 726 driver-adapter
-checks passed. The driver core and guest modules compiled. Physical testing of
-the repaired order remains pending; result.json preserves the two diagnostic
-observations separately from that qualification.
+checks passed. The repaired driver physically receives successful responses
+through version, capabilities, algorithms, certificates, key exchange and
+encrypted FINISH. The first-request timeout is resolved. The FPGA then fails
+closed during GPU verification; the subsequently confirmed partial-certificate
+format mismatch is recorded in `../gpu-spdm-chain-20261116/`. Complete GPU
+authentication and native-record qualification remain pending.

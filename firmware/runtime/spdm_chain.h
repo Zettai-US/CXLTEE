@@ -28,4 +28,16 @@ int cxltee_spdm_chain_parse_sha384(const uint8_t *chain, size_t chain_len,
                                    size_t root_der_len,
                                    cxltee_spdm_chain_t *parsed);
 
+/* Complete a leaf-first chain using provisioned, leaf-first intermediates.
+ * Any overlapping suffix must match exactly. This does NOT verify signatures:
+ * the entire completed chain must still validate against the original root. */
+int cxltee_spdm_chain_add_issuers(cxltee_spdm_chain_t *parsed,
+    const uint8_t *const *issuers, const size_t *issuer_lens, size_t count);
+
+/* NVIDIA partial chain: RootHash binds the first wire certificate (IK).
+ * All returned certificates remain untrusted, including IK. The caller MUST
+ * complete and verify them through provisioned issuers to the NVIDIA L1 CA. */
+int cxltee_spdm_chain_parse_nvidia_sha384(const uint8_t *chain, size_t chain_len,
+                                         cxltee_spdm_chain_t *parsed);
+
 #endif

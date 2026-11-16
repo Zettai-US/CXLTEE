@@ -39,6 +39,17 @@ class Decode(unittest.TestCase):
             with self.assertRaises(ValueError):
                 progress.decode(text)
 
+    def test_gpu_verification_phases_never_open_data_plane(self):
+        for phase, name in progress.GPU_PHASES.items():
+            with self.subTest(phase=phase):
+                data = progress.decode(samples(fw=0xb0000000 | phase))
+                self.assertEqual(data["last"]["phase"], name)
+                self.assertFalse(data["provisioning_complete"])
+                with self.assertRaises(ValueError):
+                    progress.decode(samples(fw=0xb0000000 | phase, flags=0x7b))
+                failed = progress.decode(samples(fw=0xbf000000 | phase, flags=0x03a5))
+                self.assertTrue(failed["failure_observed"])
+
 
 if __name__ == "__main__":
     unittest.main()

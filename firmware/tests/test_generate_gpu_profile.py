@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import importlib.util
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -15,6 +16,9 @@ from cryptography.x509.oid import NameOID
 
 
 SCRIPT = pathlib.Path(__file__).parents[1] / "tools" / "generate_gpu_profile.py"
+spec = importlib.util.spec_from_file_location("gpu_profile_generator", SCRIPT)
+generator = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(generator)
 
 
 def make_root(path: pathlib.Path, curve: ec.EllipticCurve = ec.SECP384R1(),
@@ -48,6 +52,34 @@ def fixture() -> dict:
 
 
 class GenerateGpuProfileTest(unittest.TestCase):
+    def test_missing_issuers_are_verified_to_original_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            keys = [ec.generate_private_key(ec.SECP384R1()) for _ in range(3)]
+            names = [x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, n)])
+                     for n in ("root", "L2", "L3")]
+            now = datetime.datetime.now(datetime.timezone.utc)
+            for i in range(3):
+                parent = max(i-1, 0)
+                cert = (x509.CertificateBuilder().subject_name(names[i])
+                        .issuer_name(names[parent]).public_key(keys[i].public_key())
+                        .serial_number(i+1).not_valid_before(now-datetime.timedelta(days=1))
+                        .not_valid_after(now+datetime.timedelta(days=30))
+                        .add_extension(x509.BasicConstraints(ca=True, path_length=None), True)
+                        .sign(keys[parent], hashes.SHA384()))
+                (path/f"{i}.der").write_bytes(cert.public_bytes(serialization.Encoding.DER))
+            raw = fixture();raw["root_der"] = "0.der";raw["issuer_der"] = ["2.der", "1.der"]
+            self.assertEqual(len(generator.normalize(path/"gpu.json", raw)["issuers"]), 2)
+            for issuers in (["1.der", "2.der"], ["2.der"], ["0.der"], ["1.der", "1.der"]):
+                raw["issuer_der"] = issuers
+                with self.subTest(issuers=issuers), self.assertRaises(ValueError):
+                    generator.normalize(path/"gpu.json", raw)
+            raw["issuer_der"] = ["2.der", "1.der"]
+            damaged = bytearray((path/"1.der").read_bytes());damaged[-1] ^= 1
+            (path/"1.der").write_bytes(damaged)
+            with self.assertRaisesRegex(ValueError, "invalid CA signature"):
+                generator.normalize(path/"gpu.json", raw)
+
     def run_tool(self, config: dict, *, curve=ec.SECP384R1(), ca=True):
         directory = tempfile.TemporaryDirectory()
         root = pathlib.Path(directory.name)

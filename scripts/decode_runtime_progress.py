@@ -17,6 +17,8 @@ PHASES = (
 )
 CLOCK_PHASES = (None, "policy_digest", "sdm_entropy", "counter_read",
                 "challenge_construction", "mailbox_exchange", "signature_verification")
+GPU_PHASES = dict(enumerate(("gpu_keyed", "gpu_cert_parse", "gpu_cert_verify",
+                             "gpu_peer_auth", "gpu_attest", "gpu_report_verify"), 0x20))
 
 
 def decode(text):
@@ -41,15 +43,16 @@ def decode(text):
                 "root_live": bool(flags & 32), "runtime_admitted": bool(flags & 64),
                 "zeroizing": bool(flags & 128)}
         if marker in (0xb0, 0xbf):
-            if not 1 <= phase < len(PHASES):
+            if not 1 <= phase < len(PHASES) and phase not in GPU_PHASES:
                 raise ValueError("Unknown runtime milestone")
-            item.update(phase=PHASES[phase], failed=marker == 0xbf)
+            item.update(phase=GPU_PHASES[phase] if phase in GPU_PHASES else PHASES[phase],
+                        failed=marker == 0xbf)
             if marker == 0xb0:
                 if (item["boot_error"] or item["zeroizing"] or
                     not item["runtime_admitted"] or not item["root_live"] or
                     not item["control_enabled"] or item["boot_state"] not in (3, 4)):
                     raise ValueError("Runtime milestone without live Stage1 admission")
-                if phase < 12 and (item["bulk_enabled"] or item["boot_state"] != 3):
+                if phase != 12 and (item["bulk_enabled"] or item["boot_state"] != 3):
                     raise ValueError("Data plane enabled before runtime service ready")
         elif marker == 0xb1:
             if not 1 <= phase < len(CLOCK_PHASES):

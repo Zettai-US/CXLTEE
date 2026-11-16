@@ -9,8 +9,15 @@ int cxltee_gpu_profile_validate(const cxltee_gpu_profile_t *profile)
         profile->golden_count == 0u ||
         profile->golden_count > CXLTEE_GPU_PROFILE_MAX_GOLDENS ||
         profile->validation_days == 0u ||
-        profile->validation_seconds > 86400u)
+        profile->validation_seconds > 86400u ||
+        profile->issuer_count > CXLTEE_GPU_PROFILE_MAX_ISSUERS ||
+        (profile->issuer_count &&
+         (profile->issuers == NULL || profile->issuer_lens == NULL)))
         return 0;
+
+    for (size_t i = 0u; i < profile->issuer_count; ++i)
+        if (profile->issuers[i] == NULL || profile->issuer_lens[i] == 0u)
+            return 0;
 
     for (size_t i = 0u; i < profile->golden_count; ++i) {
         const gv_golden_t *golden = &profile->goldens[i];

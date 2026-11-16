@@ -6,7 +6,7 @@
   "delayed_pre_request_gpu_mailbox": "0x40000003",
   "immediate_pre_request_gpu_mailbox": "0x59d3b007",
   "firmware_error_code_decoded": false,
-  "interpretation": "The same public request succeeds immediately after GSP boot; after a seven-second wait GSP has left its ready state and the request times out. Moving FPGA identity verification before GSP boot is under physical validation.",
+  "interpretation": "The public request succeeds immediately after GSP boot and times out after a seven-second delay. Moving FPGA identity verification before GSP boot is physically confirmed to restore negotiation through encrypted FINISH; the subsequent GPU certificate-chain validation still fails closed.",
   "variants": [
     {
       "variant": "gpu-early-query-20261116",
@@ -41,5 +41,18 @@
   ],
   "provisioning_complete": false,
   "physical_cxltee_record_passed": false,
-  "rq_performance_runs_completed": 0
+  "rq_performance_runs_completed": 0,
+  "repair_physical_trace": {
+    "guest_boot_id": "e341f17d-1e0a-4b29-8a27-f8580aa59f6f",
+    "source_log_sha256": "156a68f81948d87a8e1aca358decf67f11d95913e5bc5147a9e327c58698c017",
+    "successful_response_opcodes": [
+      "GET_VERSION",
+      "GET_CAPABILITIES",
+      "NEGOTIATE_ALGORITHMS",
+      "GET_CERTIFICATE",
+      "KEY_EXCHANGE",
+      "encrypted FINISH"
+    ],
+    "complete_gpu_authentication_verified": false
+  }
 }

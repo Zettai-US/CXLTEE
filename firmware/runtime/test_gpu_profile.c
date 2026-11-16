@@ -26,7 +26,7 @@ int main(void)
     golden.n_alts = 1u;
     golden.alt[0][0] = 1u;
     profile = (cxltee_gpu_profile_t){
-        root, sizeof root, &golden, 1u, 739768u, 0u
+        root, sizeof root, &golden, 1u, 739768u, 0u, NULL, NULL, 0u
     };
     expect(cxltee_gpu_profile_validate(&profile),
            "complete provisioned GPU policy validates");

@@ -12,8 +12,13 @@ exporter, admission boolean or GPU-authentication verdict.
 590.48.01 checkout. `rm-hooks.patch` contains the matching changes to the
 vendor's RM/SPDM/CCSL call sites; `driver-inputs.json` pins their source hashes
 and upstream commit. `prepare.py` accepts an isolated source tree, verifies
-those hashes, copies the protocol sources and BearSSL, and registers the
-adapter immediately before `_spdmFirmwareStart` opens its real GSP transport.
+those hashes, copies the protocol sources and BearSSL, and prepares signed
+time and authenticated FPGA identity before `kgspBootstrap_GH100` starts GPU
+firmware. `_spdmFirmwareStart` then opens the registered provider, completing
+TD admission and the real GPU handshake. GPU boot has a bounded initial SPDM
+window; spending that window on FPGA identity caused the first GPU request to
+time out. The prepared state grants no RM or native access. Open requires the
+same immutable policy and services, and cancellation erases the private state.
 It also adds the Linux module bridge. No installed driver is modified.
 
 The existing provider serializes callbacks under RM locks, permits only the

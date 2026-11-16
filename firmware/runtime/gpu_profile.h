@@ -7,6 +7,7 @@
 #include "gv_rim.h"
 
 #define CXLTEE_GPU_PROFILE_MAX_GOLDENS 64u
+#define CXLTEE_GPU_PROFILE_MAX_ISSUERS 6u
 
 typedef struct {
     const uint8_t *root_der;
@@ -15,6 +16,11 @@ typedef struct {
     size_t golden_count;
     uint32_t validation_days;
     uint32_t validation_seconds;
+    /* Missing NVIDIA issuers, nearest wire issuer first, excluding root.
+     * These are chain-building inputs, never additional trust anchors. */
+    const uint8_t *const *issuers;
+    const size_t *issuer_lens;
+    size_t issuer_count;
 } cxltee_gpu_profile_t;
 
 /* Strong generated implementation returns one only for audited provisioning. */

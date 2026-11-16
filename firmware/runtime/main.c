@@ -509,24 +509,34 @@ void __attribute__((noreturn)) runtime_main(
     if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
                         CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
         runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_GPU_KEYED);
     runtime_gpu_time(0);
+    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_PARSE);
     if (cc_session_cert_chain(&cc_session, &spdm_chain,
                               &spdm_chain_len) != CC_OK ||
-        !cxltee_spdm_chain_parse_sha384(spdm_chain, spdm_chain_len,
-                                        gpu_profile.root_der,
-                                        gpu_profile.root_der_len,
-                                        &parsed_chain) ||
-        gv_x509_verify_chain(parsed_chain.certs, parsed_chain.cert_lens,
+        !cxltee_spdm_chain_parse_nvidia_sha384(spdm_chain, spdm_chain_len,
+                                               &parsed_chain) ||
+        !cxltee_spdm_chain_add_issuers(&parsed_chain, gpu_profile.issuers,
+                                      gpu_profile.issuer_lens,
+                                      gpu_profile.issuer_count))
+        runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_VERIFY);
+    if (gv_x509_verify_chain(parsed_chain.certs, parsed_chain.cert_lens,
                              parsed_chain.n_certs, &gpu_trust_anchor,
                              gpu_profile.validation_days,
                              gpu_profile.validation_seconds,
-                             &session_leaf) != GV_OK ||
-        cc_session_authenticate_peer_p384(&cc_session, session_leaf.q,
-                                           session_leaf.qlen) != CC_OK ||
-        cc_session_attest(&cc_session, RUNTIME_GPU_SLOT, attestation_nonce,
+                             &session_leaf) != GV_OK)
+        runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_GPU_PEER_AUTH);
+    if (cc_session_authenticate_peer_p384(&cc_session, session_leaf.q,
+                                           session_leaf.qlen) != CC_OK)
+        runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_GPU_ATTEST);
+    if (cc_session_attest(&cc_session, RUNTIME_GPU_SLOT, attestation_nonce,
                           evidence, &evidence_len) != CC_OK)
         runtime_fail();
 
+    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_VERIFY);
     runtime_gpu_time(0);
     goldens.g = gpu_profile.goldens;
     goldens.n = gpu_profile.golden_count;
