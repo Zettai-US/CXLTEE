@@ -492,13 +492,36 @@ static cc_status_t runtime_authorize_gpu_report(const uint8_t *report,
     return CC_OK;
 }
 
+/* Match the vendor bootstrap order: expensive X.509 validation precedes
+ * KEY_EXCHANGE; the session engine verifies its signature before FINISH. */
+static cc_status_t runtime_verify_gpu_chain(void *unused,
+    const uint8_t *spdm_chain, size_t spdm_chain_len, uint8_t public_key[97])
+{
+    (void)unused;
+    gv_ec_pubkey_t session_leaf;
+    runtime_gpu_time(0);
+    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_PARSE);
+    if (!cxltee_spdm_chain_parse_nvidia_sha384(spdm_chain, spdm_chain_len,
+                                               &parsed_chain) ||
+        !cxltee_spdm_chain_add_issuers(&parsed_chain, gpu_profile.issuers,
+                                      gpu_profile.issuer_lens,
+                                      gpu_profile.issuer_count))
+        return CC_ERR_VERIFY;
+    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_VERIFY);
+    if (gv_x509_verify_chain(parsed_chain.certs, parsed_chain.cert_lens,
+                             parsed_chain.n_certs, &gpu_trust_anchor,
+                             gpu_profile.validation_days,
+                             gpu_profile.validation_seconds,
+                             &session_leaf) != GV_OK || session_leaf.qlen != 97)
+        return CC_ERR_VERIFY;
+    for (size_t i = 0; i < 97; ++i) public_key[i] = session_leaf.q[i];
+    runtime_progress(CXLTEE_RUNTIME_GPU_PEER_AUTH);
+    return CC_OK;
+}
+
 void __attribute__((noreturn)) runtime_main(
     const cxltee_runtime_handoff_t *handoff)
 {
-    gv_ec_pubkey_t session_leaf;
-    const uint8_t *spdm_chain;
-    size_t spdm_chain_len;
-
     runtime_progress(CXLTEE_RUNTIME_ENTER);
     if (!runtime_teardown_setup())
         runtime_fail();
@@ -569,31 +592,11 @@ void __attribute__((noreturn)) runtime_main(
 
     runtime_safe_point();
     runtime_progress(CXLTEE_RUNTIME_GPU_SESSION);
-    if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
-                        CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
+    if (cc_session_open_verified_p384(&cc_session, RUNTIME_SPDM_VERSION,
+            CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT,
+            runtime_verify_gpu_chain, NULL) != CC_OK)
         runtime_fail();
     runtime_progress(CXLTEE_RUNTIME_GPU_KEYED);
-    runtime_gpu_time(0);
-    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_PARSE);
-    if (cc_session_cert_chain(&cc_session, &spdm_chain,
-                              &spdm_chain_len) != CC_OK ||
-        !cxltee_spdm_chain_parse_nvidia_sha384(spdm_chain, spdm_chain_len,
-                                               &parsed_chain) ||
-        !cxltee_spdm_chain_add_issuers(&parsed_chain, gpu_profile.issuers,
-                                      gpu_profile.issuer_lens,
-                                      gpu_profile.issuer_count))
-        runtime_fail();
-    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_VERIFY);
-    if (gv_x509_verify_chain(parsed_chain.certs, parsed_chain.cert_lens,
-                             parsed_chain.n_certs, &gpu_trust_anchor,
-                             gpu_profile.validation_days,
-                             gpu_profile.validation_seconds,
-                             &session_leaf) != GV_OK)
-        runtime_fail();
-    runtime_progress(CXLTEE_RUNTIME_GPU_PEER_AUTH);
-    if (cc_session_authenticate_peer_p384(&cc_session, session_leaf.q,
-                                           session_leaf.qlen) != CC_OK)
-        runtime_fail();
     /* GSP needs its control keys to finish booting before its RPC transport
      * can serve measurements. Keep every data gate closed during this phase. */
     runtime_progress(CXLTEE_RUNTIME_RM_KEYS);

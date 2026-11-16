@@ -192,6 +192,17 @@ cc_status_t cc_session_rm_retire_channel(cc_session_t *s, uint64_t cookie, uint6
 cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
                             uint32_t base_hash_algo, uint8_t slot_id);
 
+/* Validate the certificate chain BEFORE KEY_EXCHANGE, then authenticate its
+ * signature BEFORE FINISH. This avoids spending certificate-validation time
+ * inside the responder's established-session heartbeat interval. The trusted
+ * callback must validate the chain against its configured trust policy and
+ * return its P-384 leaf point (97 bytes); it is never a host verdict hook. */
+typedef cc_status_t (*cc_session_verify_chain_fn)(void *context,
+    const uint8_t *chain, size_t chain_len, uint8_t public_key[97]);
+cc_status_t cc_session_open_verified_p384(cc_session_t *s, uint8_t spdm_version,
+    uint32_t base_hash_algo, uint8_t slot_id,
+    cc_session_verify_chain_fn verify_chain, void *context);
+
 /* Fetch a signed attestation report over the established session.
  * Generates a fresh nonce from platform entropy, issues GET_MEASUREMENTS as a
  * secured record, and assembles `request‖response` evidence for gv_verify().
@@ -222,7 +233,7 @@ cc_status_t cc_session_key_update(cc_session_t *s, int both_directions);
 cc_status_t cc_session_cert_chain(const cc_session_t *s,
                                   const uint8_t **chain, size_t *len);
 
-/* Bind the established SPDM 1.1 session to the already trust-validated
+/* Bind the handshaking or established SPDM 1.1 session to the trust-validated
  * responder certificate leaf. `public_key` is the SEC1 uncompressed P-384
  * point (0x04 || X || Y, 97 bytes). This verifies KEY_EXCHANGE_RSP.Signature;
  * no application traffic or CC data-path key release is permitted before it

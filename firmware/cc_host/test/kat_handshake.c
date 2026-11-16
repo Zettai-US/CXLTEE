@@ -26,6 +26,21 @@ static int fails = 0;
 /* A synthetic certificate chain for the loopback responder to serve. */
 static uint8_t fake_chain[512];
 
+static int reject_chain, chain_callbacks;
+static cc_status_t verify_test_chain(void *context, const uint8_t *chain,
+    size_t length, uint8_t public_key[97])
+{
+    lb_ctx_t *lb = context;
+    ++chain_callbacks;
+    CHECK(!lb->handshaking && !lb->established && lb->req_session_id == 0,
+          "chain validation occurs before KEY_EXCHANGE and FINISH");
+    CHECK(length == sizeof fake_chain && EQ(chain, fake_chain, length),
+          "validator receives the complete fetched certificate chain");
+    if (reject_chain) return CC_ERR_VERIFY;
+    memcpy(public_key, lb->identity_pub, 97);
+    return CC_OK;
+}
+
 static cc_status_t run_handshake(lb_fault_t fault, cc_session_t *s, lb_ctx_t *lb)
 {
     static cc_platform_t plat;
@@ -262,6 +277,41 @@ int main(void)
     static cc_session_t s4;
     CHECK(cc_session_init(&s4, &no_slots) == CC_ERR_NULL,
           "platform without fabric key slots rejected (no software-crypto fallback)");
+
+    /* Match a real responder's heartbeat lifecycle: authenticate the chain
+     * before creating a session; never send FINISH after a bad peer signature. */
+    for (unsigned mode = 0; mode < 4; ++mode) {
+        static cc_session_t vs;
+        static lb_ctx_t vlb;
+        static cc_platform_t vp;
+        memset(&vlb, 0, sizeof vlb);
+        lb_init(&vlb, &vp, fake_chain, sizeof fake_chain, NULL, 0);
+        vlb.hash = CC_HASH_SHA384; vlb.hash_len = 48;
+        vlb.fault = mode == 2 ? LB_FAULT_BAD_KEY_EX_SIGNATURE :
+                    mode == 3 ? LB_FAULT_BAD_FINISH_HMAC : LB_FAULT_NONE;
+        reject_chain = mode == 1; chain_callbacks = 0;
+        CHECK(cc_session_init_firmware(&vs, &vp) == CC_OK, "verified-open firmware init");
+        st = cc_session_open_verified_p384(&vs, 0x11, CC_SPDM_HASH_SHA_384,
+                                           0, verify_test_chain, &vlb);
+        CHECK(chain_callbacks == 1, "chain validator runs exactly once");
+        if (mode == 0) {
+            CHECK(st == CC_OK && vs.peer_authenticated && vlb.established &&
+                  vs.state == CC_SESSION_ESTABLISHED,
+                  "verified open establishes an authenticated SHA384 session");
+            CHECK(EQ(vs.secrets.export_master_secret, vlb.secrets.export_master_secret, 48),
+                  "early authentication preserves the shared exporter");
+        } else {
+            uint8_t zero[sizeof vs.secrets] = {0};
+            CHECK(st != CC_OK && vs.state == CC_SESSION_FAILED &&
+                  !vs.peer_authenticated && EQ(&vs.secrets, zero, sizeof zero),
+                  "chain, signature, and FINISH failures erase session secrets");
+            if (mode < 3) CHECK(!vlb.established,
+                  "bad chain or signature never reaches established responder state");
+            if (mode == 1) CHECK(!vlb.handshaking && vlb.req_session_id == 0,
+                  "bad certificate chain prevents KEY_EXCHANGE");
+        }
+        cc_session_close(&vs);
+    }
 
     printf(fails ? "\nHANDSHAKE KAT FAILED (%d)\n" : "\nHANDSHAKE KAT PASSED\n", fails);
     return fails ? 1 : 0;

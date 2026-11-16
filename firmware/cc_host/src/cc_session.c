@@ -506,8 +506,9 @@ static cc_status_t finish(cc_session_t *s, uint8_t slot_id)
 
 /* ---- the public entry points ------------------------------------------- */
 
-cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
-                            uint32_t base_hash_algo, uint8_t slot_id)
+static cc_status_t session_open(cc_session_t *s, uint8_t spdm_version,
+    uint32_t base_hash_algo, uint8_t slot_id,
+    cc_session_verify_chain_fn verify_chain, void *context)
 {
     if (s == NULL) return CC_ERR_NULL;
     if (s->plat == NULL) return CC_ERR_STATE;
@@ -526,15 +527,39 @@ cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
     st = fetch_cert_chain(s, slot_id);
     if (st != CC_OK) return fail(s, st);
 
+    uint8_t public_key[97] = {0};
+    if (verify_chain) {
+        st = verify_chain(context, s->cert_chain, s->cert_chain_len, public_key);
+        if (st != CC_OK) {
+            cc_memzero(public_key, sizeof public_key);
+            return fail(s, st);
+        }
+    }
     cc_ecdhe_keypair_t kp;
     st = key_exchange(s, slot_id, &kp);
     cc_ecdhe_wipe(&kp);                       /* ephemeral: gone either way */
+    if (st == CC_OK && verify_chain)
+        st = cc_session_authenticate_peer_p384(s, public_key, sizeof public_key);
+    cc_memzero(public_key, sizeof public_key);
     if (st != CC_OK) return fail(s, st);
 
     st = finish(s, slot_id);
     if (st != CC_OK) return fail(s, st);
 
     return CC_OK;
+}
+
+cc_status_t cc_session_open(cc_session_t *s, uint8_t version,
+    uint32_t hash, uint8_t slot)
+{
+    return session_open(s, version, hash, slot, NULL, NULL);
+}
+
+cc_status_t cc_session_open_verified_p384(cc_session_t *s, uint8_t version,
+    uint32_t hash, uint8_t slot, cc_session_verify_chain_fn verify, void *context)
+{
+    if (!s || !verify) return CC_ERR_NULL;
+    return session_open(s, version, hash, slot, verify, context);
 }
 
 static cc_status_t exchange_kind(cc_session_t *s,cc_spdm_transport_type_t kind,
@@ -707,7 +732,8 @@ cc_status_t cc_session_authenticate_peer_p384(cc_session_t *s,
                                               size_t public_key_len)
 {
     if (s == NULL || public_key == NULL) return CC_ERR_NULL;
-    if (s->state != CC_SESSION_ESTABLISHED || s->peer_authenticated)
+    if ((s->state != CC_SESSION_HANDSHAKING &&
+         s->state != CC_SESSION_ESTABLISHED) || s->peer_authenticated)
         return CC_ERR_STATE;
     if (s->conn.version != 0x11 ||
         s->key_exchange_sig_hash_len != s->hash_len ||

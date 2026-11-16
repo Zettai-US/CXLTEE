@@ -1,0 +1,15 @@
+[   45.034862] cxltee_mailbox 0000:03:00.0: exclusive CXLTEE mailbox: BAR2 + 0x2000, 4096 bytes
+[   51.764201] CXLTEE: OPERATOR-APPROVED LAB profile; operator trusts VM clock configuration; not Intel TD attestation or production trusted time
+[   58.571494] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84
+[   58.573182] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=22
+[   58.588865] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=12 polling=1 public_opcode=0xe1
+[   58.589073] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=24
+[   58.604685] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=44 polling=1 public_opcode=0xe3
+[   58.604792] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=60
+[   58.620245] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=8 polling=1 public_opcode=0x82
+[   58.620403] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=1621
+[   59.142002] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=158 polling=1 public_opcode=0xe4
+[   59.145899] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=310
+[   59.662506] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=76 polling=1 public_opcode=0x0
+[   59.663175] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=40
+[  111.759872] NVRM: GPU0 _threadNodeCheckTimeout: _threadNodeCheckTimeout: Timeout was set to: 4000 msecs!
