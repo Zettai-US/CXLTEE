@@ -7,3 +7,5 @@ Module.symvers
 modules.order
 test_bounds
 !test_bounds.c
+test_source_bounds
+!test_source_bounds.c
