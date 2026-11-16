@@ -23,4 +23,7 @@ cases verify chain validation before KEY_EXCHANGE, refusal before FINISH on
 bad chain/peer signature, FINISH failure secret erasure, and matching responder
 exporter secrets. The signed RV64 runtime passes executable/private-workspace
 layout checks (124,384-byte ELF image, 16-KiB stack reservation). These are not
-physical performance or RQ4 outcomes. Physical qualification is pending.
+physical performance or RQ4 outcomes. The subsequent physical attempt failed
+at KEY_EXCHANGE after 4.498765 seconds of certificate validation. Public
+delay controls and the next prevalidated-identity repair are retained in
+`../gpu-boot-window-20261116/`; this revision did not complete provisioning.

@@ -44,6 +44,7 @@ static cxltee_control_state_t control;
 #define evidence control.storage.gpu.evidence
 static cxltee_device_identity_t device_identity;
 static cxltee_spdm_chain_t parsed_chain;
+static gv_ec_pubkey_t boot_gpu_leaf;
 static int control_initialized;
 static int signer_open;
 static cxltee_teardown_t runtime_teardown;
@@ -248,6 +249,7 @@ static int runtime_teardown_setup(void)
            REGISTER_TEARDOWN_BUFFER(native_io) &&
            REGISTER_TEARDOWN_BUFFER(device_identity) &&
            REGISTER_TEARDOWN_BUFFER(parsed_chain) &&
+           REGISTER_TEARDOWN_BUFFER(boot_gpu_leaf) &&
            REGISTER_TEARDOWN_BUFFER(control_initialized) &&
            REGISTER_TEARDOWN_BUFFER(signer_open);
 #undef REGISTER_TEARDOWN_BUFFER
@@ -265,6 +267,7 @@ static void __attribute__((noreturn)) runtime_fail(void)
     if (signer_open)
         (void)sb_cc_platform_close_device_signer(&platform_context);
     secure_zero(&parsed_chain, sizeof parsed_chain);
+    secure_zero(&boot_gpu_leaf, sizeof boot_gpu_leaf);
     cxltee_scrub_retired_stack(__stack_bottom);
     cxltee_runtime_force_fail();
     for (;;)
@@ -355,6 +358,34 @@ static void runtime_wait_td_ready(const uint8_t identity[48],
     runtime_progress(CXLTEE_RUNTIME_TD_READY);
 }
 
+/* Only public certificate-backed identity is cached. This runs during the
+ * pre-GSP signed-time/FPGA-identity exchange. Actual current GPU evidence is
+ * still fully validated before K1/native/channel authorization. */
+static void runtime_verify_boot_gpu_identity(uint64_t unix_seconds)
+{
+    const uint8_t *certs[2 + CXLTEE_GPU_PROFILE_MAX_ISSUERS];
+    size_t lengths[2 + CXLTEE_GPU_PROFILE_MAX_ISSUERS];
+    uint64_t days = unix_seconds / UINT64_C(86400) + UINT64_C(719528);
+    if (!unix_seconds || days > UINT32_MAX || gpu_profile.boot_cert_count != 2)
+        runtime_fail();
+    size_t count = 0;
+    for (size_t i = 0; i < gpu_profile.boot_cert_count; ++i) {
+        certs[count] = gpu_profile.boot_certs[i];
+        lengths[count++] = gpu_profile.boot_cert_lens[i];
+    }
+    for (size_t i = 0; i < gpu_profile.issuer_count; ++i) {
+        certs[count] = gpu_profile.issuers[i];
+        lengths[count++] = gpu_profile.issuer_lens[i];
+    }
+    runtime_progress(CXLTEE_RUNTIME_GPU_BOOT_CERT_VERIFY);
+    if (gv_x509_verify_chain(certs, lengths, count, &gpu_trust_anchor,
+            (uint32_t)days, (uint32_t)(unix_seconds % UINT64_C(86400)),
+            &boot_gpu_leaf) != GV_OK || boot_gpu_leaf.qlen != 97)
+        runtime_fail();
+    runtime_safe_point();
+    cxltee_scrub_retired_stack(__stack_bottom);
+}
+
 static void runtime_td_enroll(const uint8_t identity[48])
 {
     td_admission_policy_t td_policy;
@@ -373,6 +404,7 @@ static void runtime_td_enroll(const uint8_t identity[48])
         !cxltee_runtime_clock_window(&wall,&upper,&ticks))
         runtime_fail();
     runtime_progress(CXLTEE_RUNTIME_CLOCK_READY);
+    runtime_verify_boot_gpu_identity(wall);
     for (uint32_t exchange = 0; exchange < RUNTIME_TD_MAX_EXCHANGES &&
          td_responder.state != CC_RSP_ESTABLISHED; ++exchange) {
         uint32_t input_len = sizeof control.storage.enroll.input;
@@ -492,8 +524,8 @@ static cc_status_t runtime_authorize_gpu_report(const uint8_t *report,
     return CC_OK;
 }
 
-/* Match the vendor bootstrap order: expensive X.509 validation precedes
- * KEY_EXCHANGE; the session engine verifies its signature before FINISH. */
+/* Bind the live handshake to the certificate-backed deployment pin without
+ * repeating expensive X.509 work inside GSP's bounded boot window. */
 static cc_status_t runtime_verify_gpu_chain(void *unused,
     const uint8_t *spdm_chain, size_t spdm_chain_len, uint8_t public_key[97])
 {
@@ -507,13 +539,17 @@ static cc_status_t runtime_verify_gpu_chain(void *unused,
                                       gpu_profile.issuer_lens,
                                       gpu_profile.issuer_count))
         return CC_ERR_VERIFY;
-    runtime_progress(CXLTEE_RUNTIME_GPU_CERT_VERIFY);
-    if (gv_x509_verify_chain(parsed_chain.certs, parsed_chain.cert_lens,
-                             parsed_chain.n_certs, &gpu_trust_anchor,
-                             gpu_profile.validation_days,
-                             gpu_profile.validation_seconds,
-                             &session_leaf) != GV_OK || session_leaf.qlen != 97)
+    /* The peer must use the previously root/time-validated deployment key.
+     * The fresh chain is retained for the complete report verification after
+     * GSP RPC starts; no data permission is granted by this comparison. */
+    if (gv_x509_leaf_pubkey(parsed_chain.certs[0], parsed_chain.cert_lens[0],
+                           &session_leaf) != GV_OK || session_leaf.qlen != 97 ||
+        boot_gpu_leaf.qlen != 97)
         return CC_ERR_VERIFY;
+    uint8_t difference = 0;
+    for (size_t i = 0; i < 97; ++i)
+        difference |= session_leaf.q[i] ^ boot_gpu_leaf.q[i];
+    if (difference) return CC_ERR_VERIFY;
     for (size_t i = 0; i < 97; ++i) public_key[i] = session_leaf.q[i];
     runtime_progress(CXLTEE_RUNTIME_GPU_PEER_AUTH);
     return CC_OK;

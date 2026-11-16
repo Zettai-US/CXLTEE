@@ -52,6 +52,36 @@ def fixture() -> dict:
 
 
 class GenerateGpuProfileTest(unittest.TestCase):
+    def test_boot_identity_is_an_ordered_root_signed_public_chain(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory)
+            keys = [ec.generate_private_key(ec.SECP384R1()) for _ in range(3)]
+            names = [x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, n)])
+                     for n in ("root", "IK", "AK")]
+            now = datetime.datetime.now(datetime.timezone.utc)
+            for i in range(3):
+                parent = max(i - 1, 0)
+                cert = (x509.CertificateBuilder().subject_name(names[i])
+                        .issuer_name(names[parent]).public_key(keys[i].public_key())
+                        .serial_number(i + 1).not_valid_before(now - datetime.timedelta(days=1))
+                        .not_valid_after(now + datetime.timedelta(days=30))
+                        .add_extension(x509.BasicConstraints(ca=i != 2, path_length=None), True)
+                        .sign(keys[parent], hashes.SHA384()))
+                (path / f"{i}.der").write_bytes(cert.public_bytes(serialization.Encoding.DER))
+            raw = fixture(); raw["root_der"] = "0.der"
+            raw["boot_identity_der"] = ["2.der", "1.der"]
+            self.assertEqual(len(generator.normalize(path / "gpu.json", raw)["boot_certs"]), 2)
+            for chain in (["2.der"], ["1.der", "2.der"], ["2.der", "2.der"],
+                          ["2.der", "0.der"], ["2.der", "1.der", "0.der"]):
+                raw["boot_identity_der"] = chain
+                with self.subTest(chain=chain), self.assertRaises(ValueError):
+                    generator.normalize(path / "gpu.json", raw)
+            raw["boot_identity_der"] = ["2.der", "1.der"]
+            damaged = bytearray((path / "2.der").read_bytes()); damaged[-1] ^= 1
+            (path / "2.der").write_bytes(damaged)
+            with self.assertRaisesRegex(ValueError, "invalid signature"):
+                generator.normalize(path / "gpu.json", raw)
+
     def test_missing_issuers_are_verified_to_original_root(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory)

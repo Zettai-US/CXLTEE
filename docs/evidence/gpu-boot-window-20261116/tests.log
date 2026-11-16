@@ -1,0 +1,97 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware/cc_host'
+cc -Iinclude -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -I../gpu_verifier/third_party/BearSSL/inc -Itest src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c src/cc_ingress.c test/kat_handshake.c \
+    test/plat_loopback.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_handshake
+cc -Iinclude -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -I../gpu_verifier/third_party/BearSSL/inc -I../gpu_verifier/include -Itest \
+    src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c src/cc_ingress.c ../gpu_verifier/src/gv_crypto.c ../gpu_verifier/src/gv_opaque.c ../gpu_verifier/src/gv_reader.c ../gpu_verifier/src/gv_report.c ../gpu_verifier/src/gv_rim.c ../gpu_verifier/src/gv_settings.c ../gpu_verifier/src/gv_status.c ../gpu_verifier/src/gv_verify.c ../gpu_verifier/src/gv_x509.c test/kat_session.c test/plat_loopback.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_session
+cc -Iinclude -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -I../gpu_verifier/third_party/BearSSL/inc -Itest src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c src/cc_ingress.c test/kat_rm_session.c test/plat_loopback.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_rm_session
+./kat_rm_session
+./kat_handshake
+RM SESSION KAT PASSED (0 failures)
+  ok   GET_VERSION encoding matches the model
+  ok   GET_CAPABILITIES encoding matches the model
+  ok   NEGOTIATE_ALGORITHMS encoding matches the model (incl. AlgStructures)
+  ok   GET_CERTIFICATE encoding matches the model
+  ok   KEY_EXCHANGE encoding matches the model
+  ok   transcript VCA || H(cert_chain) || KEY_EXCHANGE matches the model
+  ok   snapshotting the transcript is non-destructive
+  ok   the transcript keeps extending after a snapshot
+  ok   raw (unhashed) cert chain gives a different TH
+  ok   ECDHE key generation
+  ok   ECDHE: both sides derive the same secret
+  ok   ECDHE shared secret is not degenerate
+  ok   ECDHE rejects a point that is not on the curve
+  ok   ECDHE wipe clears the private key
+  ok   full handshake GET_VERSION..FINISH succeeds
+  ok   session reaches ESTABLISHED
+  ok   requester and responder agree on the export master secret
+  ok   both sides agree on the data secrets (transcripts matched)
+  ok   certificate chain reassembled across CERTIFICATE chunks
+  ok   secured application exchange refused before peer-certificate binding
+  ok   CC key release refused before peer-certificate binding
+  ok   KEY_EXCHANGE_RSP signature binds the DHE session to the leaf key
+  ok   CC copy-engine keys derived and installed into fabric slots
+  ok   both slots written (H2D then D2H), 32-byte keys
+  ok   second channel advances the ratchet
+  ok   no seed material ever lands in firmware's ratchet struct
+  ok   REJECTED: responder offers only an unnegotiated version
+  ok   REJECTED: responder cannot do key exchange
+  ok   REJECTED: responder selects a hash we never offered
+  ok   REJECTED: responder selects an AEAD we never offered
+  ok   REJECTED: responder demands mutual auth
+  ok   REJECTED: KEY_EXCHANGE signature does not match the validated leaf key
+  ok   REJECTED: forged ResponderVerifyData (KEY_EXCHANGE)
+  ok   REJECTED: forged FINISH_RSP record (AEAD tag catches it)
+  ok   REJECTED: responder returns an SPDM ERROR
+  ok   REJECTED: responder never finishes the cert chain
+  ok   no failed handshake leaves key material behind
+  ok   attesting before the session exists is refused
+  ok   sending before the session exists is refused
+  ok   reopening an established session is refused
+  ok   close returns the session to RESET
+  ok   platform without fabric KDF is REJECTED (no weak path by omission)
+  ok   ...and cc_session_init refuses it too
+  ok   incomplete platform table rejected at init
+  ok   platform without fabric key slots rejected (no software-crypto fallback)
+  ok   verified-open firmware init
+  ok   chain validation occurs before KEY_EXCHANGE and FINISH
+  ok   validator receives the complete fetched certificate chain
+  ok   chain validator runs exactly once
+  ok   verified open establishes an authenticated SHA384 session
+  ok   early authentication preserves the shared exporter
+  ok   verified-open firmware init
+  ok   chain validation occurs before KEY_EXCHANGE and FINISH
+  ok   validator receives the complete fetched certificate chain
+  ok   chain validator runs exactly once
+  ok   chain, signature, and FINISH failures erase session secrets
+  ok   bad chain or signature never reaches established responder state
+  ok   bad certificate chain prevents KEY_EXCHANGE
+  ok   verified-open firmware init
+  ok   chain validation occurs before KEY_EXCHANGE and FINISH
+  ok   validator receives the complete fetched certificate chain
+  ok   chain validator runs exactly once
+  ok   chain, signature, and FINISH failures erase session secrets
+  ok   bad chain or signature never reaches established responder state
+  ok   verified-open firmware init
+  ok   chain validation occurs before KEY_EXCHANGE and FINISH
+  ok   validator receives the complete fetched certificate chain
+  ok   chain validator runs exactly once
+  ok   chain, signature, and FINISH failures erase session secrets
+
+HANDSHAKE KAT PASSED
+./kat_session
+  evidence 4121 B = request 37 B + response 4084 B
+  ok   session bound to the platform
+  ok   SPDM handshake completes -> keyed session
+  ok   loopback leaf key authenticates KEY_EXCHANGE_RSP
+  ok   attestation fetched inside the session
+  ok   evidence reassembled inside the session is bit-identical to the capture
+  ok   the nonce the verifier pins is the one the session issued
+  verdict: OK (stage=trusted)
+  ok   GPU_TRUSTED — attested through the session, end to end
+  ok   claims recovered (NVDEC0 disabled, driver version present)
+  ok   replayed report under a fresh nonce -> REJECTED@signature (nonce is signed)
+  ok   report not matching the issued nonce -> REJECTED@nonce
+  ok   a broken in-session response fails closed
+
+SESSION KAT PASSED
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware/cc_host'

@@ -11,12 +11,18 @@ int cxltee_gpu_profile_validate(const cxltee_gpu_profile_t *profile)
         profile->validation_days == 0u ||
         profile->validation_seconds > 86400u ||
         profile->issuer_count > CXLTEE_GPU_PROFILE_MAX_ISSUERS ||
+        profile->boot_cert_count > 2u ||
+        (profile->boot_cert_count &&
+         (profile->boot_certs == NULL || profile->boot_cert_lens == NULL)) ||
         (profile->issuer_count &&
          (profile->issuers == NULL || profile->issuer_lens == NULL)))
         return 0;
 
     for (size_t i = 0u; i < profile->issuer_count; ++i)
         if (profile->issuers[i] == NULL || profile->issuer_lens[i] == 0u)
+            return 0;
+    for (size_t i = 0u; i < profile->boot_cert_count; ++i)
+        if (profile->boot_certs[i] == NULL || profile->boot_cert_lens[i] == 0u)
             return 0;
 
     for (size_t i = 0u; i < profile->golden_count; ++i) {

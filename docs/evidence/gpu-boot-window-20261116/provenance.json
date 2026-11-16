@@ -1,0 +1,29 @@
+{
+  "kind": "physical_boot_diagnostic_not_performance",
+  "public_logs": {
+    "gpu-public-gap-ct0-delay0.log": {
+      "source_sha256": "cf186155e785f43671500d68a4a7587c2a1efe5a94ec63bb49bcd20ea4388b54",
+      "sha256": "99e5c05988c42aa6b28f7d77326fcfb52d0559ab4bdfd536d916f30fcfb2584b"
+    },
+    "gpu-public-gap-ct0-delay4500.log": {
+      "source_sha256": "6f57057885f90127b10628a597d592e22e9c6552eedfde8aad56d99c1b1e9f6f",
+      "sha256": "55bc657fcc11cb1db41c5cbe8007fcc67e79730799555febc7ac364d9b717169"
+    },
+    "gpu-public-gap-ct31-delay4500.log": {
+      "source_sha256": "2074407cc37b456fc6eafe4e60a13713cd123187ddd5c6d6ae398cc46bd604be",
+      "sha256": "67d00867289db8f0f436d60add99552e677f746ac6c68a8ed18ff942b7a02c07"
+    },
+    "gpu-public-keepalive-ct0-delay4500.log": {
+      "source_sha256": "7817f2068a3c224136be91c2111be6cfda5000ac33d189cc334bc58f8e17c827",
+      "sha256": "4019df080af4864facfbbb99ff3f7ba629ba507f24d64cc83d2a008019b65ae3"
+    },
+    "gpu-public-watchdog-ct0-delay4500.log": {
+      "source_sha256": "1fc5797969ce1a87861b25ecdfb9c33062186bd672624985761b800ca6153d6f",
+      "sha256": "5d0c68dc6d83a90159de40e5041911c08e1594521bb66d306ac47c0400dd6dbe"
+    }
+  },
+  "session_established": false,
+  "record_delivered": false,
+  "fault_campaign": false,
+  "new_runtime_physical_result": "pending"
+}

@@ -195,8 +195,11 @@ cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
 /* Validate the certificate chain BEFORE KEY_EXCHANGE, then authenticate its
  * signature BEFORE FINISH. This avoids spending certificate-validation time
  * inside the responder's established-session heartbeat interval. The trusted
- * callback must validate the chain against its configured trust policy and
- * return its P-384 leaf point (97 bytes); it is never a host verdict hook. */
+ * callback must authorize the chain's leaf against its configured trust
+ * policy and return its P-384 point (97 bytes); it is never a host verdict
+ * hook. A certificate-backed pin must have been root/time validated first.
+ * A pin does not validate a newly returned certificate chain or measurement:
+ * the caller must perform those checks before authorizing application data. */
 typedef cc_status_t (*cc_session_verify_chain_fn)(void *context,
     const uint8_t *chain, size_t chain_len, uint8_t public_key[97]);
 cc_status_t cc_session_open_verified_p384(cc_session_t *s, uint8_t spdm_version,

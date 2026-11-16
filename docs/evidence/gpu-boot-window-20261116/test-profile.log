@@ -1,0 +1,15 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware'
+cc -std=c11 -Wall -Wextra -Werror  \
+	-Iruntime -Igpu_verifier/include \
+	runtime/gpu_profile.c runtime/test_gpu_profile.c -o runtime/build/test_gpu_profile
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware'
+PASS: complete provisioned GPU policy validates
+PASS: missing boot pin certificates rejected
+PASS: bounded boot certificate storage accepted
+PASS: empty boot pin certificate rejected
+PASS: excess boot pin certificates rejected
+PASS: missing RIM policy fails closed
+PASS: missing certificate validation date fails closed
+PASS: inactive placeholder golden is rejected
+PASS: golden without alternatives is rejected
+ALL cxltee_gpu_profile TESTS PASSED (9 checks)

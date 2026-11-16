@@ -1,0 +1,22 @@
+[
+  {
+    "wire_index": 0,
+    "role": "IK",
+    "subject": "CN=GB20X A01 GSP BROM,O=NVIDIA Corporation,C=US,2.5.4.5=41591A868ADB248B46",
+    "same_certificate": true,
+    "same_public_key": true,
+    "public_key_sha256": "9246bd8e56e49874255e1aa1aac9e88fd1c70518c2f43fb946d95ffecf67f5b8",
+    "not_before": "2023-06-20 00:00:00+00:00",
+    "not_after": "9999-12-31 23:59:59+00:00"
+  },
+  {
+    "wire_index": 1,
+    "role": "AK",
+    "subject": "CN=GB20X A01 GSP FMC LF,O=NVIDIA Corporation,C=US,2.5.4.5=5D3FDE6DF22BFAB4A4459D6553DBF1C5EF71A4C0",
+    "same_certificate": false,
+    "same_public_key": true,
+    "public_key_sha256": "e4e6d2257d920b80e5e179d7e1ffb2b55a000b8344e463701e326031d018f1a5",
+    "not_before": "2023-06-20 00:00:00+00:00",
+    "not_after": "9999-12-31 23:59:59+00:00"
+  }
+]
