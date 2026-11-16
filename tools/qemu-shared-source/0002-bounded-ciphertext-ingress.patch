@@ -1,0 +1,144 @@
+diff --git a/backends/hostmem-file.c b/backends/hostmem-file.c
+--- a/backends/hostmem-file.c
++++ b/backends/hostmem-file.c
+@@ -80,6 +80,27 @@
+         g_assert_not_reached();
+     }
+ 
++    if (backend->cxltee_shared_source && backend->cxltee_ciphertext_ingress) {
++        error_setg(errp, "CXLTEE source and ingress designations are exclusive");
++        return false;
++    }
++    if (backend->cxltee_ciphertext_ingress) {
++        /* A separate 2-MiB ciphertext-only aperture, at DPA offset 2 MiB.
++         * Its TD writer must seal K1 records in private RAM before publication.
++         * This mapping grants no FPGA admission or ciphertext authenticity.
++         * Never substitute it for TD system RAM or enlarge it implicitly. */
++        if (!backend->share || fb->readonly || backend->prealloc ||
++            fb->discard_data || fb->is_pmem || fb->rom != ON_OFF_AUTO_OFF ||
++            backend->size != UINT64_C(2097152) ||
++            fb->offset != UINT64_C(2097152) || fb->align != UINT64_C(2097152)) {
++            error_setg(errp, "x-cxltee-ciphertext-ingress requires share=on, "
++                       "readonly=off, rom=off, size=2M, offset=2M, align=2M, "
++                       "prealloc=off, discard-data=off, pmem=off");
++            return false;
++        }
++        backend->guest_memfd = false;
++    }
++
+     if (backend->cxltee_shared_source) {
+         /*
+          * This external ciphertext source is already host-visible. Giving it
+@@ -291,6 +312,23 @@
+     backend->cxltee_shared_source = value;
+ }
+ 
++static bool file_memory_backend_get_ciphertext_ingress(Object *obj, Error **errp)
++{
++    return MEMORY_BACKEND(obj)->cxltee_ciphertext_ingress;
++}
++
++static void file_memory_backend_set_ciphertext_ingress(Object *obj, bool value,
++                                                      Error **errp)
++{
++    HostMemoryBackend *backend = MEMORY_BACKEND(obj);
++
++    if (host_memory_backend_mr_inited(backend)) {
++        error_setg(errp, "cannot change x-cxltee-ciphertext-ingress after allocation");
++        return;
++    }
++    backend->cxltee_ciphertext_ingress = value;
++}
++
+ static void file_backend_unparent(Object *obj)
+ {
+     HostMemoryBackend *backend = MEMORY_BACKEND(obj);
+@@ -314,6 +352,12 @@
+         file_memory_backend_set_shared_source);
+     object_class_property_set_description(oc, "x-cxltee-shared-source",
+         "Experimental read-only shared PCI source, never private system RAM");
++
++    object_class_property_add_bool(oc, "x-cxltee-ciphertext-ingress",
++        file_memory_backend_get_ciphertext_ingress,
++        file_memory_backend_set_ciphertext_ingress);
++    object_class_property_set_description(oc, "x-cxltee-ciphertext-ingress",
++        "Experimental bounded ciphertext ingress, never private system RAM");
+ 
+     bc->alloc = file_backend_memory_alloc;
+     oc->unparent = file_backend_unparent;
+diff --git a/hw/core/machine.c b/hw/core/machine.c
+--- a/hw/core/machine.c
++++ b/hw/core/machine.c
+@@ -1531,7 +1531,7 @@
+ {
+     MemoryRegion *ret = host_memory_backend_get_memory(backend);
+ 
+-    if (backend->cxltee_shared_source) {
++    if (backend->cxltee_shared_source || backend->cxltee_ciphertext_ingress) {
+         error_report("CXLTEE shared device source cannot be used as system RAM");
+         exit(EXIT_FAILURE);
+     }
+diff --git a/hw/vfio/container-base.c b/hw/vfio/container-base.c
+--- a/hw/vfio/container-base.c
++++ b/hw/vfio/container-base.c
+@@ -84,13 +84,14 @@
+     HostMemoryBackend *backend = (HostMemoryBackend *)object_dynamic_cast(
+         memory_region_owner(mr), TYPE_MEMORY_BACKEND);
+ 
+-    if (backend && backend->cxltee_shared_source) {
+-        /* Device DAX cannot use the memfd-backed pinning path. Retain the
+-         * explicitly shared, read-only VMA and map that same source address.
+-         * This is not a fallback from a failed file map; other backends keep
+-         * their existing behavior and every mapping error remains fatal. */
+-        if (!readonly || !mr->readonly || !backend->share ||
+-            backend->guest_memfd) {
++    if (backend && (backend->cxltee_shared_source ||
++                    backend->cxltee_ciphertext_ingress)) {
++        /* Retain the exact external VMA and its configured permissions. DAX
++         * cannot use memfd pinning. This is selected before mapping, never a
++         * fallback on error, and never applies to private working RAM. */
++        if (!backend->share || backend->guest_memfd ||
++            (backend->cxltee_shared_source && (!readonly || !mr->readonly)) ||
++            (backend->cxltee_ciphertext_ingress && (readonly || mr->readonly))) {
+             return -EINVAL;
+         }
+         mfd = -1;
+diff --git a/include/system/hostmem.h b/include/system/hostmem.h
+--- a/include/system/hostmem.h
++++ b/include/system/hostmem.h
+@@ -79,6 +79,8 @@
+     bool guest_memfd, aligned;
+     /* Experimental, explicitly shared read-only PCI source; never system RAM. */
+     bool cxltee_shared_source;
++    /* Separate bounded writable ciphertext aperture; never system RAM. */
++    bool cxltee_ciphertext_ingress;
+     uint32_t prealloc_threads;
+     ThreadContext *prealloc_context;
+     DECLARE_BITMAP(host_nodes, MAX_NODES + 1);
+diff --git a/qapi/qom.json b/qapi/qom.json
+--- a/qapi/qom.json
++++ b/qapi/qom.json
+@@ -741,6 +741,13 @@
+ #     Requires share and readonly; forbids prealloc, discard-data and pmem.
+ #     (default: false)
+ #
++# @x-cxltee-ciphertext-ingress: downstream experimental writable shared PCI
++#     ciphertext aperture, exactly 2 MiB at file offset 2 MiB with 2-MiB
++#     alignment. Requires share, forbids readonly, preallocation, discard and
++#     pmem. Cannot supply system RAM or combine with x-cxltee-shared-source.
++#     The TD must seal records before writing; this is not authentication.
++#     (default: false)
++#
+ # Since: 2.1
+ ##
+ { 'struct': 'MemoryBackendFileProperties',
+@@ -752,7 +759,8 @@
+             '*pmem': { 'type': 'bool', 'if': 'CONFIG_LIBPMEM' },
+             '*readonly': 'bool',
+             '*rom': 'OnOffAuto',
+-            '*x-cxltee-shared-source': 'bool' } }
++            '*x-cxltee-shared-source': 'bool',
++            '*x-cxltee-ciphertext-ingress': 'bool' } }
+ 
+ ##
+ # @MemoryBackendMemfdProperties:

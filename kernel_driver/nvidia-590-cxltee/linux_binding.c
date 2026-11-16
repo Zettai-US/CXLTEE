@@ -2,6 +2,7 @@
 #include "linux_binding.h"
 #include "td_adapter.h"
 #include "td_lab_time.h"
+#include "cc_record_scratch.h"
 #include "os_mailbox.h"
 #include "os-interface.h"
 #include <stdarg.h>
@@ -96,6 +97,10 @@ static void *allocate_zero(size_t n) {
     return p;
 }
 static void free_private(void *p) { os_free_mem(p); }
+/* RM executes on a 12-KiB alternate stack. The record layer scrubs this
+ * TD-private allocation before freeing it, including authentication failures. */
+void *cc_record_private_allocate(size_t n) { return allocate_zero(n); }
+void cc_record_private_release(void *p) { free_private(p); }
 static NV_STATUS acquire(void *ctx, const void *owner) {
     (void)ctx;
     if (transport.owner || transport.io) return NV_ERR_IN_USE;

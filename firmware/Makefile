@@ -215,7 +215,7 @@ $(HW_STAGE1_HEX): stage1.hex
 
 runtime-image: runtime.elf runtime.bin runtime.dump
 
-runtime.elf: $(RUNTIME_SOURCES) $(RUNTIME_CC_HEADERS) $(RUNTIME_TD_HEADERS) runtime/platform.h runtime/admission.h \
+runtime.elf: $(RUNTIME_SOURCES) $(RUNTIME_CC_HEADERS) $(RUNTIME_TD_HEADERS) runtime/platform.h runtime/admission.h runtime/boot_progress.h \
 		cc_host/include/cc_fcs_key_object.h \
 		runtime/teardown.h runtime/gpu_profile.h runtime/device_identity.h \
 		runtime/spdm_chain.h runtime/native_control.h runtime/native_rm_binding.h \

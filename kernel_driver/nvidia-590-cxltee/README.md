@@ -56,6 +56,17 @@ runtime. Then build the OS-independent core with `CXLTEE_FIRMWARE_KEYS=1` and
 the kernel modules for the exact guest kernel. Preparation/build success does
 not mark that candidate qualified or install it.
 
+The x86-64 RM alternate stack is 12 KiB. The TD build selects
+`CC_RECORD_PRIVATE_SCRATCH`: secured-message encode/decode allocate one
+TD-private buffer per call and wipe its entire capacity before release.
+Allocation failure rejects the operation without a stack fallback or IV
+advance. Bare-metal firmware keeps its separately budgeted stack buffers.
+`python3 kernel_driver/nvidia-590-cxltee/test_record_scratch.py` checks the
+independent record vectors, rejected tags, memory exhaustion and erasure.
+The actual core build reports 192/144-byte encode/decode frames after this
+change, versus 4240/4208 bytes before it. These individual frame measurements
+do not qualify the complete RM call chain or live driver.
+
 Still required before claiming full E2E: retain the physical SDOS root through
 enrollment and runtime reload; verify Stage1 and identity reopen; pass PF1 into
 the TD; validate actual GPU certificate/measurements; qualify kernel stack and

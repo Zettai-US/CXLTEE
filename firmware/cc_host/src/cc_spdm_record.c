@@ -1,10 +1,9 @@
 /* cc_spdm_record.c — SPDM secured-message records (see cc_spdm_record.h). */
 #include "cc_spdm_record.h"
+#include "cc_record_scratch.h"
 
-/* Scratch bound: the largest record we build or open in one call. Keeps the
- * module allocation-free, at the cost of a stack buffer this size in both
- * encode and decode — measure with `make rv64-stack` before raising it, and
- * lower it (-DCC_SPDM_REC_MAX_PLAIN=N) if the Rocket's stack is tight. */
+/* Bare metal uses bounded stack scratch; the TD kernel build selects private
+ * per-call storage because its RM alternate stack has only 12 KiB total. */
 #ifndef CC_SPDM_REC_MAX_PLAIN
 #define CC_SPDM_REC_MAX_PLAIN 4096
 #endif
@@ -109,7 +108,12 @@ cc_status_t cc_spdm_record_encode(cc_spdm_record_ctx_t *ctx,
                                   (uint16_t)(plain_len + CC_AEAD_TAG_LEN));
 
     /* Assemble the plaintext: app_data_length || app_data || padding. */
+#ifdef CC_RECORD_PRIVATE_SCRATCH
+    uint8_t *plain = cc_record_private_allocate(CC_SPDM_REC_MAX_PLAIN);
+    if (!plain) return CC_ERR_INTERNAL;
+#else
     uint8_t plain[CC_SPDM_REC_MAX_PLAIN];
+#endif
     put_le16(plain, (uint16_t)app_len);
     cc_memcpy(plain + 2, app, app_len);
     if (pad_len) cc_memcpy(plain + 2 + app_len, pad, pad_len);
@@ -128,7 +132,10 @@ cc_status_t cc_spdm_record_encode(cc_spdm_record_ctx_t *ctx,
         *out_len = total;
     }
 
-    cc_memzero(plain, sizeof(plain));
+    cc_memzero(plain, CC_SPDM_REC_MAX_PLAIN);
+#ifdef CC_RECORD_PRIVATE_SCRATCH
+    cc_record_private_release(plain);
+#endif
     cc_memzero(iv, sizeof(iv));
     return st;
 }
@@ -162,7 +169,15 @@ cc_status_t cc_spdm_record_decode(cc_spdm_record_ctx_t *ctx,
     uint8_t iv[CC_SPDM_SALT_LEN];
     build_iv(iv, ctx->rx.salt, ctx->rx.sequence_number);
 
+#ifdef CC_RECORD_PRIVATE_SCRATCH
+    uint8_t *plain = cc_record_private_allocate(CC_SPDM_REC_MAX_PLAIN);
+    if (!plain) {
+        cc_memzero(iv, sizeof(iv));
+        return CC_ERR_INTERNAL;
+    }
+#else
     uint8_t plain[CC_SPDM_REC_MAX_PLAIN];
+#endif
     cc_status_t st = cc_aes_gcm_open(ctx->rx.key, CC_AEAD_KEY_LEN,
                                      iv, CC_SPDM_SALT_LEN,
                                      rec, hdr_len,                 /* AAD */
@@ -182,7 +197,10 @@ cc_status_t cc_spdm_record_decode(cc_spdm_record_ctx_t *ctx,
     ctx->rx.sequence_number++;          /* only on success: forgeries cannot desync */
 
 out:
-    cc_memzero(plain, sizeof(plain));
+    cc_memzero(plain, CC_SPDM_REC_MAX_PLAIN);
+#ifdef CC_RECORD_PRIVATE_SCRATCH
+    cc_record_private_release(plain);
+#endif
     cc_memzero(iv, sizeof(iv));
     return st;
 }

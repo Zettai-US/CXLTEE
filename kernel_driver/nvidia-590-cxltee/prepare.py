@@ -118,7 +118,7 @@ def main():
     mk = 'ifeq ($(CXLTEE_FIRMWARE_KEYS),1)\n'
     mk += 'SRCS += ' + ' \\\n  '.join(sources) + '\n'
     mk += 'CFLAGS += ' + ' '.join('-I' + x for x in includes) + '\n'
-    mk += 'CFLAGS += -DCXLTEE_OPERATOR_LAB_PROFILE=1 -fstack-usage -DBR_AES_X86NI=0 -DBR_SSE2=0 -DBR_POWER8=0 -DBR_RDRAND=0 -DBR_USE_URANDOM=0 -DBR_USE_GETENTROPY=0 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -DBR_USE_UNIX_TIME=0 -DBR_USE_WIN32_TIME=0\n'
+    mk += 'CFLAGS += -DCXLTEE_OPERATOR_LAB_PROFILE=1 -DCC_RECORD_PRIVATE_SCRATCH=1 -fstack-usage -DBR_AES_X86NI=0 -DBR_SSE2=0 -DBR_POWER8=0 -DBR_RDRAND=0 -DBR_USE_URANDOM=0 -DBR_USE_GETENTROPY=0 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -DBR_USE_UNIX_TIME=0 -DBR_USE_WIN32_TIME=0\n'
     mk += 'endif\n'
     (core_dir / 'cxltee.mk').write_text(mk)
     makefile = core_dir / 'Makefile'

@@ -20,6 +20,10 @@ git -C "$task_build_dir/source" apply --check \
     "$task_script_dir/0001-readonly-shared-device-source.patch"
 git -C "$task_build_dir/source" apply \
     "$task_script_dir/0001-readonly-shared-device-source.patch"
+git -C "$task_build_dir/source" apply --check \
+    "$task_script_dir/0002-bounded-ciphertext-ingress.patch"
+git -C "$task_build_dir/source" apply \
+    "$task_script_dir/0002-bounded-ciphertext-ingress.patch"
 mkdir -- "$task_build_dir/build"
 cd -- "$task_build_dir/build"
 ../source/configure --target-list=x86_64-softmmu --without-default-features \
@@ -29,3 +33,5 @@ ninja -j 12 qemu-system-x86_64 > ../build.log 2>&1
 sha256sum qemu-system-x86_64 > ../binary.sha256
 python3 "$task_script_dir/check_config.py" \
     --qemu ./qemu-system-x86_64 --output ../config-checks.json
+python3 "$task_script_dir/check_ingress.py" \
+    --qemu ./qemu-system-x86_64 --output ../ingress-checks.json

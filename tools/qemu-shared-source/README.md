@@ -87,3 +87,28 @@ Use this option only with the qualified, retained physical source mapping.
 An ordinary file can exercise the configuration tests but cannot serve as
 evidence of physical FPGA backing. Keep GPU attestation, laboratory TD
 authorization, FPGA identity, native key/IV ownership, and drain checks.
+
+## Bounded ciphertext ingress candidate
+
+`0002-bounded-ciphertext-ingress.patch` adds a separate opt-in aperture for
+publishing sealed K1 records from the TD. It leaves the source's read-only
+contract in place. The new object requires exactly `size=2M,offset=2M,align=2M`,
+`share=on,readonly=off,rom=off`, with preallocation, discard and pmem disabled:
+
+```text
+x-cxltee-ciphertext-ingress=on
+```
+
+The two designations are mutually exclusive and immutable after allocation.
+Neither can supply system RAM. VFIO maps the retained external VMA with its
+configured permissions; ordinary TD working RAM keeps its private backing.
+The TD writer must encrypt in private memory before publishing ciphertext.
+This property provides no authentication or FPGA admission. The actual DAX
+identity, physical bounds, record reservation and visibility fence still need
+independent verification. The aperture is a transfer workspace, not a claim
+that a complete Qwen KV cache fits or has a persistent storage protocol.
+
+`check_ingress.py` tests the new binary with TCG and ordinary temporary files:
+valid bounds, immutability, invalid size/offset/alignment and sharing modes,
+and rejection as system RAM. A successful configuration test does not prove
+TD confidentiality, physical CXL writes, GPU DMA or authenticated consumption.

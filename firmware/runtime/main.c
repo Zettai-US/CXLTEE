@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "admission.h"
+#include "boot_progress.h"
 #include "cc_responder.h"
 #include "control_state.h"
 #include "cc_session.h"
@@ -50,6 +51,15 @@ static int runtime_teardown_initialized;
 static cxltee_native_io_t native_io;
 static int native_data_active;
 static int runtime_handle_teardown(void);
+static uint32_t runtime_public_phase;
+
+static void runtime_progress(uint32_t phase)
+{
+    runtime_public_phase = phase;
+    *(volatile uint32_t *)(uintptr_t)(CXLTEE_TRUST_BASE + UINT64_C(0x30)) =
+        UINT32_C(0xb0000000) | phase;
+    __asm__ volatile("fence iorw, iorw" ::: "memory");
+}
 
 static void io_fence(void *unused)
 {
@@ -244,6 +254,9 @@ static int runtime_teardown_setup(void)
 static void __attribute__((noreturn)) runtime_fail(void)
 {
     (void)runtime_handle_teardown();
+    *(volatile uint32_t *)(uintptr_t)(CXLTEE_TRUST_BASE + UINT64_C(0x30)) =
+        UINT32_C(0xbf000000) | runtime_public_phase;
+    __asm__ volatile("fence iorw, iorw" ::: "memory");
     cxltee_runtime_revoke(&admission_io);
     cxltee_runtime_clock_close();
     cxltee_control_close(&control);
@@ -322,6 +335,7 @@ static void runtime_wait_td_ready(const uint8_t identity[48],
     /* No data channel is admitted here. Wait for the VM/driver to exist before
      * starting any signed-time RTT. Teardown remains live during this idle
      * state. READY carries public bindings and grants no authority. */
+    runtime_progress(CXLTEE_RUNTIME_WAIT_TD);
     for (;;) {
         runtime_safe_point();
         uint64_t status = attestation_transport.read64(attestation_transport.ctx,
@@ -336,6 +350,7 @@ static void runtime_wait_td_ready(const uint8_t identity[48],
         runtime_fail();
     secure_zero(ready, sizeof ready);
     secure_zero(digest, sizeof digest);
+    runtime_progress(CXLTEE_RUNTIME_TD_READY);
 }
 
 static void runtime_td_enroll(const uint8_t identity[48])
@@ -355,6 +370,7 @@ static void runtime_td_enroll(const uint8_t identity[48])
     if (!cxltee_runtime_clock_start(&cc_platform,identity,runtime_counter,NULL) ||
         !cxltee_runtime_clock_window(&wall,&upper,&ticks))
         runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_CLOCK_READY);
     for (uint32_t exchange = 0; exchange < RUNTIME_TD_MAX_EXCHANGES &&
          td_responder.state != CC_RSP_ESTABLISHED; ++exchange) {
         uint32_t input_len = sizeof control.storage.enroll.input;
@@ -402,6 +418,7 @@ static void runtime_td_enroll(const uint8_t identity[48])
     if (cxltee_control_enter_gpu(&control, &cc_platform,
                                  cc_platform.send_recv, cc_platform.ctx) != CC_OK)
         runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_TD_ADMITTED);
     cxltee_scrub_retired_stack(__stack_bottom);
 }
 
@@ -419,6 +436,7 @@ void __attribute__((noreturn)) runtime_main(
     size_t spdm_chain_len;
     size_t evidence_len = sizeof evidence;
 
+    runtime_progress(CXLTEE_RUNTIME_ENTER);
     if (!runtime_teardown_setup())
         runtime_fail();
     runtime_safe_point();
@@ -440,6 +458,7 @@ void __attribute__((noreturn)) runtime_main(
 
     /* No deployment root or no independently audited RIM means no GPU trust.
      * The checked-in profile intentionally fails here before any session. */
+    runtime_progress(CXLTEE_RUNTIME_GPU_POLICY);
     runtime_safe_point();
     if (!cxltee_gpu_profile_load(&gpu_profile) ||
         !cxltee_gpu_profile_validate(&gpu_profile) ||
@@ -462,6 +481,7 @@ void __attribute__((noreturn)) runtime_main(
                                   (uintptr_t)CXLTEE_TRUST_BASE,
                                   RUNTIME_MAX_POLLS);
     runtime_safe_point();
+    runtime_progress(CXLTEE_RUNTIME_IDENTITY_OPEN);
     if (!cxltee_device_identity_load(&device_identity) ||
         !cxltee_device_identity_validate(&device_identity) ||
         sb_cc_platform_open_device_signer(
@@ -474,6 +494,7 @@ void __attribute__((noreturn)) runtime_main(
             device_identity.leaf_public_key_len) != CC_OK)
         runtime_fail();
     signer_open = 1;
+    runtime_progress(CXLTEE_RUNTIME_IDENTITY_OPENED);
     runtime_safe_point();
     if (sb_cc_platform_bind(&cc_platform, &platform_context) != CC_OK ||
         cxltee_control_init(&control, &cc_platform,
@@ -484,6 +505,7 @@ void __attribute__((noreturn)) runtime_main(
     runtime_td_enroll(handoff->runtime_measurement);
 
     runtime_safe_point();
+    runtime_progress(CXLTEE_RUNTIME_GPU_SESSION);
     if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
                         CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
         runtime_fail();
@@ -533,9 +555,11 @@ void __attribute__((noreturn)) runtime_main(
     /* This call is intentionally after GPU_TRUSTED and before key derivation:
      * it binds the policy FSM to the exact SPDM session that produced the
      * verified report. */
+    runtime_progress(CXLTEE_RUNTIME_GPU_VERIFIED);
     runtime_safe_point();
     if (!cxltee_runtime_authorize_gpu(&admission_io, cc_session.session_id))
         runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_RM_KEYS);
     cc_status_t derive_status = cc_session_rm_start(&cc_session);
     cxltee_scrub_retired_stack(__stack_bottom);
     if (derive_status != CC_OK)
@@ -576,6 +600,7 @@ void __attribute__((noreturn)) runtime_main(
             evidence, sizeof evidence) != CC_OK)
         runtime_fail();
     cxltee_scrub_retired_stack(__stack_bottom);
+    runtime_progress(CXLTEE_RUNTIME_RM_READY);
     for (;;) {
         runtime_safe_point();
         if (!runtime_native_state_valid())
