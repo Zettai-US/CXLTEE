@@ -8,7 +8,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RV64 = (ROOT / "hardware_test_design/common/rv64/rv64_cxl_top.sv").read_text()
 TOP = (ROOT / "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv").read_text()
-QSF = (ROOT / "hardware_test_design/cxltyp2_ed.qsf").read_text()
+BOUNDARY = (
+    ROOT
+    / "hardware_test_design/common/rv64/"
+    "cxltee_pf1_secure_teardown_boundary.sv"
+).read_text()
+QSF = (ROOT / "hardware_test_design/cxltyp2_ed_pf_split.qsf").read_text()
 
 required = {
     "rv64 session id output": "output logic [63:0]  secure_session_id",
@@ -17,19 +22,28 @@ required = {
     "rv64 session revoke output": "output logic         secure_session_revoke",
     "rv64 transport ready input": "input  logic         secure_session_transport_ready",
     "rv64 crypto ready input": "input  logic         secure_session_crypto_ready",
+    "rv64 committed context input": "input  logic         secure_session_context_live",
+    "rv64 native key profile": ".NATIVE_KEY_PROFILE(NATIVE_MMIO_ENABLE)",
     "session MMIO command register": "5'd27:",
     "session MMIO status register": "5'd28:",
-    "top-level session CDC": "secure_session_cdc u_secure_session_cdc",
-    "CDC destination session id": ".session_id_dst         (secure_session_id_cxl)",
+    "boundary session CDC": "secure_session_cdc u_task7_secure_session_cdc",
+    "boundary CDC destination session id":
+        ".session_id_dst(secure_session_id_cxl)",
     "live authenticated HDM writer": "cxltee_hdm_record_axi_writer #(",
     "live IOPMP policy CDC": "cxltee_iopmp_policy_cdc #(",
     "live write IOPMP": "u_hdm0_write_iopmp",
     "live read IOPMP": "u_hdm0_read_iopmp",
     "policy uses live crypto readiness":
         ".secure_session_crypto_ready(secure_session_crypto_ready_sys)",
-    "session update waits for writer idle":
-        "secure_session_cdc_ready &&\n                                            !secure_writer_busy_sys",
+    "runtime sees separate committed context":
+        ".secure_session_context_live(secure_session_context_live_sys)",
+    "session transport waits for source idle and writer idle":
+        "assign secure_session_transport_ready = "
+        "secure_session_source_idle_sys &&\n"
+        "                                            !secure_writer_busy_sys;",
     "QSF secure session source": "./common/rv64/secure_session_cdc.sv",
+    "QSF secure teardown boundary source":
+        "./common/rv64/cxltee_pf1_secure_teardown_boundary.sv",
     "QSF secure HDM writer source":
         "./common/rv64/cxltee_hdm_record_axi_writer.sv",
 }
@@ -37,17 +51,29 @@ required = {
 failures = []
 for name, needle in required.items():
     haystack = RV64 if name.startswith("rv64") or "MMIO" in name else TOP
+    if name.startswith("boundary"):
+        haystack = BOUNDARY
     if name.startswith("QSF"):
         haystack = QSF
     if needle not in haystack:
         failures.append(f"FAIL: missing {name}: {needle}")
 
-if re.search(r"5'd28:\s+rocket_mmio_r_data\s*=\s*mmio_pack32\("
-             r"\s*\{27'h0,\s*trust_producer_valid,"
+if re.search(r"5'd28:\s+mmio_read_source_data\s*=\s*mmio_pack32\("
+             r"\s*\{25'h0,\s*secure_session_context_live,"
+             r"\s*NATIVE_MMIO_ENABLE,\s*trust_producer_valid,"
              r"\s*trust_gpu_keys_ready,\s*secure_session_crypto_ready,"
              r"\s*trust_keys_ready,\s*secure_session_transport_ready\},"
              r"\s*mmio_reg_addr\[2\]\);", RV64, re.S) is None:
     failures.append("FAIL: session status does not report distinct key-domain readiness")
+
+if not re.search(r"if\s*\(mmio_write_data32\[1\]\)\s*"
+                 r"secure_session_revoke\s*<=\s*1'b1;", RV64):
+    failures.append("FAIL: session revoke must not depend on transport readiness")
+
+if not re.search(r"secure_session_context_live_meta_sys\s*<=\s*secure_session_valid_cxl\s*&&"
+                 r"\s*!secure_zeroize_cxl\s*&&\s*!cxl_local_close;", TOP) or not re.search(
+                 r"secure_session_context_live_sys\s*<=\s*secure_session_context_live_meta_sys;", TOP):
+    failures.append("FAIL: committed context receipt must cross from the live CXL session")
 
 if "assign k1_aes_key     = trust_producer_key" not in RV64 or \
    "assign k2_aes_key     = trust_tx_key" not in RV64:

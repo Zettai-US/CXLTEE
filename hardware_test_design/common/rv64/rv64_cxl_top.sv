@@ -104,6 +104,9 @@ module rv64_cxl_top #(
     // is the security-policy prerequisite for entering RUN.
     input  logic         secure_session_transport_ready,
     input  logic         secure_session_crypto_ready,
+    // Separate receipt from the destination domain: a key slot alone does not
+    // prove that the committed CXL session was accepted.
+    input  logic         secure_session_context_live,
 
     output logic         iopmp_mirror_cfg_write,
     output logic [1:0]   iopmp_mirror_cfg_index,
@@ -920,7 +923,8 @@ module rv64_cxl_top #(
     localparam bit CXLTEE_ALLOW_MANAGED_DEPLOYMENT = 1'b0;
 `endif
     cxltee_trust_control #(
-        .ALLOW_MANAGED_DEPLOYMENT(CXLTEE_ALLOW_MANAGED_DEPLOYMENT)
+        .ALLOW_MANAGED_DEPLOYMENT(CXLTEE_ALLOW_MANAGED_DEPLOYMENT),
+        .NATIVE_KEY_PROFILE(NATIVE_MMIO_ENABLE)
     ) u_cxltee_trust_control (
         .clk(sys_clk), .rst_n(sys_rst_n),
         .boot_wr_en(secure_boot_wr_en),
@@ -1173,7 +1177,7 @@ module rv64_cxl_top #(
                                     5'd27: begin
                                         // bit1 revoke has priority and is always
                                         // permitted; bit0 commit also requires keys.
-                                        if (secure_session_transport_ready && mmio_write_data32[1])
+                                        if (mmio_write_data32[1])
                                             secure_session_revoke <= 1'b1;
                                         else if (secure_session_transport_ready && trust_keys_ready &&
                                                  mmio_write_data32[0])
@@ -1609,7 +1613,8 @@ module rv64_cxl_top #(
                             secure_session_initial_sequence[63:32], mmio_reg_addr[2]);
                         5'd27: mmio_read_source_data = 64'h0;
                         5'd28: mmio_read_source_data = mmio_pack32(
-                            {27'h0, trust_producer_valid,
+                            {25'h0, secure_session_context_live,
+                             NATIVE_MMIO_ENABLE, trust_producer_valid,
                              trust_gpu_keys_ready, secure_session_crypto_ready,
                              trust_keys_ready, secure_session_transport_ready},
                             mmio_reg_addr[2]);

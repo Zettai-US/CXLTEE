@@ -25,6 +25,14 @@ int cxltee_runtime_waiting_for_rm(const cxltee_runtime_admission_io_t *io);
  * GPU-key or crypto-ready indication. Native K2 has its own protected slot. */
 int cxltee_runtime_waiting_for_native_rm(
     const cxltee_runtime_admission_io_t *io);
+/* Native K2 slot readiness permits RUN, but does not grant HDM access until
+ * the hardware accepts a separately committed CXL session. */
+int cxltee_runtime_activate_native(
+    const cxltee_runtime_admission_io_t *io, uint64_t generation);
+int cxltee_runtime_native_active(const cxltee_runtime_admission_io_t *io);
+/* Call only after successful control/TD expiry polling. A busy transport is
+ * retried by the caller; hardware retains its bounded lease deadline. */
+int cxltee_runtime_refresh_native(const cxltee_runtime_admission_io_t *io);
 int cxltee_runtime_activate_data_plane(
     const cxltee_runtime_admission_io_t *io, uint32_t generation,
     uint8_t direction, uint16_t stream_id, uint64_t initial_sequence);

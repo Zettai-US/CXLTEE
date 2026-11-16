@@ -1,0 +1,12 @@
+tool-verilator: PASS
+wiring: PASS
+reset-audit: PASS
+adapter-build: PASS
+adapter-run: PASS
+adapter-default-off-build: PASS
+adapter-default-off-run: PASS
+hook-build: PASS
+hook-run: PASS
+hook-disabled-mutation-build: PASS
+hook-disabled-mutation-run: PASS
+/home/5iri/ia780i_type2_vortex/build/native-activation-20261116/index-mmio-final/rtl-receipt.json

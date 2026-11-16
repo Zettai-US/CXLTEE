@@ -1,0 +1,138 @@
+PASS: reset holds keys and data path closed
+PASS: reset status reports no hidden authority
+PASS: Stage 1 locks IOPMP policy
+PASS: verified runtime opens control plane only
+PASS: key install before attestation is refused
+PASS: GPU pair alone cannot satisfy cross-domain key readiness
+PASS: producer/TD ingress key completes distinct key domains
+PASS: complete evidence enters RUN
+PASS: new request is denied while classification starts
+PASS: request capture edge does not grant early
+PASS: registered delta stage does not grant early
+PASS: registered end-address stage does not grant early
+PASS: boundary publishes grant only at N+3 decision
+PASS: boundary grant pulse clears after its decision cycle
+PASS: new request is denied while classification starts
+PASS: request capture edge does not grant early
+PASS: registered delta stage does not grant early
+PASS: registered end-address stage does not grant early
+PASS: boundary publishes grant only at N+3 decision
+PASS: revocation immediately removes an active grant pulse
+PASS: revocation immediately denies a live request
+PASS: revocation returns to policy lock and zeroizes keys
+PASS: revocation zeroizes explicit TX and RX vault outputs
+PASS: all three direct vault domains preload for scrub
+PASS: security-boundary epoch mismatch masks live keys before local scrub
+PASS: one withheld security client blocks aggregate ack
+PASS: security aggregate acknowledges only all matching clients
+PASS: security aggregate ack follows exact child erasure
+PASS: held security scrub request is idempotent
+ALL cxltee_security_boundary TESTS PASSED
+PASS: reset keeps a live trust-control request denied
+PASS: firmware mailbox read completes
+PASS: RESET_LOCKED suppresses attestation courier ownership
+PASS: Stage 1 verifies evidence with keys zeroized and admission closed
+PASS: Stage 1 SDM verification qualifies and binds the boot root
+PASS: Stage 1 locks a valid IOPMP policy
+PASS: verified boot reaches control-plane-only state
+PASS: policy retains measured runtime identity
+PASS: cold boot exports current Runtime evidence proof
+PASS: new generation stays closed while retained root boots Stage 1
+PASS: exact authorized refresh reopens only the current generation
+PASS: firmware mailbox read completes
+PASS: POLICY_LOCKED enables H2D control traffic
+PASS: firmware mailbox read completes
+PASS: Rocket receives host-couriered opaque response bytes
+PASS: host mailbox read completes
+PASS: Rocket publishes D2H opaque request
+PASS: host mailbox read completes
+PASS: host courier reads Rocket request bytes
+PASS: GPU authorization is bound to active session
+PASS: fabric KDF completes without a reported error
+PASS: seed handoff completion is identified
+PASS: fabric KDF completes without a reported error
+PASS: derive completion is identified
+PASS: first fabric-derived pair advances generation exactly once
+PASS: GPU H2D/D2H derivation does not impersonate producer domain
+PASS: separate producer/TD key completes data-path key domains
+PASS: both keys and session readiness enter RUN
+PASS: pending trust-control request is immediately denied
+PASS: trust-control capture edge does not grant early
+PASS: trust-control delta stage is registered
+PASS: trust-control end-address stage is registered
+PASS: trust-control decision arrives at fixed N+3 edge
+PASS: captured read grants despite live-input mutation
+PASS: trust-control decision pulse clears after one cycle
+PASS: pending trust-control request is immediately denied
+PASS: trust-control capture edge does not grant early
+PASS: trust-control delta stage is registered
+PASS: trust-control end-address stage is registered
+PASS: trust-control decision arrives at fixed N+3 edge
+PASS: RUN independently grants captured writes
+PASS: trust-control decision pulse clears after one cycle
+PASS: pending trust-control request is immediately denied
+PASS: trust-control capture edge does not grant early
+PASS: trust-control delta stage is registered
+PASS: trust-control end-address stage is registered
+PASS: trust-control decision arrives at fixed N+3 edge
+PASS: captured wrong source remains denied in RUN
+PASS: trust-control decision pulse clears after one cycle
+PASS: pending trust-control request is immediately denied
+PASS: trust-control capture edge does not grant early
+PASS: trust-control delta stage is registered
+PASS: trust-control end-address stage is registered
+PASS: trust-control decision arrives at fixed N+3 edge
+PASS: captured cross-boundary request remains denied
+PASS: trust-control decision pulse clears after one cycle
+PASS: TX key exactly matches the independent NVIDIA-schedule vector
+PASS: explicit TX vault output matches the selected TX key
+PASS: RX key exactly matches the independent NVIDIA-schedule vector
+PASS: explicit RX vault output matches the selected RX key
+PASS: firmware mailbox read completes
+PASS: RUN may carry control traffic alongside bulk data
+PASS: trust aggregate epoch mismatch masks live keys before ack
+PASS: withheld attestation mailbox blocks trust aggregate ack
+PASS: trust aggregate acknowledges only all matching clients
+PASS: trust aggregate ack follows exact session-state erasure
+PASS: trust scrub preserves measurements, root, and locked IOPMP
+PASS: retained Runtime evidence is not current after scrub
+PASS: held trust scrub request is idempotent
+PASS: revocation immediately denies a live trust-control request
+PASS: revoke removes admission, authorization, and keys
+PASS: firmware mailbox read completes
+PASS: revoke also removes attestation mailbox ownership
+PASS: firmware mailbox read completes
+PASS: revoke masks pending courier bytes immediately
+PASS: same-epoch teardown request cannot reset live policy
+PASS: new teardown epoch locally returns policy to RESET_LOCKED
+PASS: restart reaches verify with retained but stale evidence
+PASS: RUNTIME_VERIFIED cannot consume retained stale evidence
+PASS: a second root commit is sticky and fails the composed policy
+ALL cxltee_trust_control TESTS PASSED
+TRACE entered quarantine epoch=1 syscap=1/1
+TRACE runtime reload authorized qcap=1/1
+TRACE runtime RAM unlocked old_lock=0
+TRACE entered quarantine epoch=1 syscap=1/1
+TRACE runtime reload authorized qcap=1/1
+TRACE runtime RAM unlocked old_lock=0
+TRACE entered quarantine epoch=1 syscap=1/1
+TRACE runtime reload authorized qcap=1/1
+TRACE runtime RAM unlocked old_lock=0
+TRACE restart quarantine state=6 epoch=1 obligations=0 local_rst_n=1
+TRACE restart requiesce state=10 epoch=1 obligations=1 stop=1
+TRACE restart post-fault state=9 epoch=1 obligations=0 post=0
+TRACE starting simultaneous-decision protocol-fault test
+TRACE starting accepted-before-CDC-launch reset test
+TRACE starting inflight-before-ack reset test
+PASS: PF1 secure teardown three-domain integration
+RTL_TEST=tb_cxltee_security_boundary BUILD
+RTL_TEST=tb_cxltee_security_boundary RUN
+RTL_TEST=tb_cxltee_security_boundary PASS
+RTL_TEST=tb_cxltee_trust_control BUILD
+RTL_TEST=tb_cxltee_trust_control RUN
+RTL_TEST=tb_cxltee_trust_control PASS
+RTL_TEST=tb_cxltee_pf1_secure_teardown_integration BUILD
+RTL_TEST=tb_cxltee_pf1_secure_teardown_integration RUN
+RTL_TEST=tb_cxltee_pf1_secure_teardown_integration PASS
+RTL_LINT=cxltee_trust_control BUILD
+RTL_LINT=cxltee_trust_control PASS

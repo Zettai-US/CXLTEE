@@ -32,7 +32,7 @@ class ProfileResetAudit(unittest.TestCase):
     def test_native_bulk_gate_removal_and_duplicate_rejected(self):
         source = TOP.read_text()
         token = 'pf0_bulk_open_cxl[0]'
-        self.assertEqual(source.count(token), 2)
+        self.assertEqual(source.count(token), 1)
         with self.assertRaises(RuntimeError):
             SECURITY.audit_top_bulk_gate_fanout(source.replace(token, "1'b1", 1))
         with self.assertRaises(RuntimeError):
@@ -62,7 +62,7 @@ class ProfileResetAudit(unittest.TestCase):
     def test_native_second_bulk_gate_removal_rejected(self):
         source = TOP.read_text()
         token = 'pf0_bulk_open_cxl[2]'
-        self.assertEqual(source.count(token), 2)
+        self.assertEqual(source.count(token), 1)
         with self.assertRaises(RuntimeError):
             SECURITY.audit_top_bulk_gate_fanout(source.replace(token, "1'b1", 1))
         with self.assertRaises(RuntimeError):
@@ -73,6 +73,13 @@ class ProfileResetAudit(unittest.TestCase):
         source += '\n`ifdef CXLTEE_NATIVE_BOARD_SIM\nwire bad = secure_writer_rst_n_sync;\n`endif\n'
         with self.assertRaises(RuntimeError):
             SECURITY.audit_top_reset_structure(source)
+
+    def test_dedicated_native_lifecycle_gate_removal_rejected(self):
+        source = TOP.read_text()
+        token = 'native_admission_open_cxl && !iopmp_mirror_overflow_cxl'
+        self.assertEqual(source.count(token), 1)
+        with self.assertRaises(RuntimeError):
+            SECURITY.audit_top_bulk_gate_fanout(source.replace(token, "1'b1"))
 
 
 if __name__ == '__main__':

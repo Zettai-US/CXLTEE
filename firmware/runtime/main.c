@@ -47,6 +47,7 @@ static int signer_open;
 static cxltee_teardown_t runtime_teardown;
 static int runtime_teardown_initialized;
 static cxltee_native_io_t native_io;
+static int native_data_active;
 static int runtime_handle_teardown(void);
 
 static void io_fence(void *unused)
@@ -97,6 +98,7 @@ static void teardown_revoke(void *unused)
 static void teardown_close_control(void *unused)
 {
     (void)unused;
+    native_data_active = 0;
     cxltee_runtime_clock_close();
     cxltee_control_close(&control);
     control_initialized = 0;
@@ -136,24 +138,45 @@ static cc_status_t runtime_native_bind(void *ctx, cc_session_t *gpu,
     uint64_t cookie, uint64_t generation, uint64_t td_session,
     const uint8_t rm_keyout[32])
 {
-    if (ctx != &native_io || !runtime_handle_teardown())
+    if (ctx != &native_io || native_data_active || !generation ||
+        generation > UINT32_MAX || !runtime_handle_teardown() ||
+        !cxltee_runtime_waiting_for_native_rm(&admission_io))
         return CC_ERR_STATE;
-    return cxltee_native_bind_rm_h2d(gpu, &native_io, cookie, generation,
-                                    td_session, rm_keyout);
+    cc_status_t status = cxltee_native_bind_rm_h2d(
+        gpu, &native_io, cookie, generation, td_session, rm_keyout);
+    if (status == CC_OK &&
+        cxltee_runtime_activate_native(&admission_io, generation)) {
+        native_data_active = 1;
+        return CC_OK;
+    }
+    /* A failed bind has not yet set rm_service.native_bound, so its ordinary
+     * close callback cannot be relied on to revoke a partly installed slot. */
+    (void)cxltee_native_revoke(&native_io);
+    cxltee_runtime_revoke(&admission_io);
+    return status == CC_OK ? CC_ERR_STATE : status;
 }
 
 static void runtime_native_revoke(void *ctx)
 {
-    if (ctx == &native_io)
+    if (ctx == &native_io) {
+        native_data_active = 0;
         (void)cxltee_native_revoke(&native_io);
+        cxltee_runtime_revoke(&admission_io);
+    }
+}
+
+static int runtime_native_state_valid(void)
+{
+    return native_data_active ? cxltee_runtime_native_active(&admission_io) :
+        cxltee_runtime_waiting_for_native_rm(&admission_io);
 }
 
 static cc_status_t runtime_native_reserve(void *ctx,
     const td_rm_native_reservation_t *descriptor,uint64_t generation,
     uint64_t session)
 {
-    if(ctx!=&native_io || !runtime_handle_teardown() ||
-       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+    if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
+       !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
     return cxltee_native_reserve_rm(&td_responder,&native_io,descriptor,
                                     generation,session);
@@ -162,16 +185,16 @@ static cc_status_t runtime_native_reserve(void *ctx,
 static cc_status_t runtime_native_result(void *ctx,uint64_t reservation,
     uint8_t *ready,uint8_t *success,uint8_t *error)
 {
-    if(ctx!=&native_io || !runtime_handle_teardown() ||
-       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+    if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
+       !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
     return cxltee_native_result_rm(&native_io,reservation,ready,success,error);
 }
 
 static cc_status_t runtime_native_ack(void *ctx,uint64_t reservation)
 {
-    if(ctx!=&native_io || !runtime_handle_teardown() ||
-       !cxltee_runtime_waiting_for_native_rm(&admission_io))
+    if(ctx!=&native_io || !native_data_active || !runtime_handle_teardown() ||
+       !cxltee_runtime_native_active(&admission_io))
         return CC_ERR_STATE;
     return cxltee_native_ack_rm(&native_io,reservation);
 }
@@ -515,7 +538,11 @@ void __attribute__((noreturn)) runtime_main(
     cxltee_scrub_retired_stack(__stack_bottom);
     for (;;) {
         runtime_safe_point();
-        if (!cxltee_runtime_waiting_for_native_rm(&admission_io))
+        if (!runtime_native_state_valid())
+            runtime_fail();
+        /* safe_point checked the authenticated TD deadline before renewal.
+         * A stalled/busy control path cannot extend the hardware lease. */
+        if (native_data_active && !cxltee_runtime_refresh_native(&admission_io))
             runtime_fail();
         uint64_t mailbox = attestation_transport.read64(attestation_transport.ctx,
                                                         SB_ATTEST_STATUS);
@@ -537,7 +564,7 @@ void __attribute__((noreturn)) runtime_main(
         cxltee_scrub_retired_stack(__stack_bottom);
         runtime_safe_point();
         if (status != CC_OK || !output_len ||
-            !cxltee_runtime_waiting_for_native_rm(&admission_io) ||
+            !runtime_native_state_valid() ||
             sb_attestation_send(&attestation_transport, control.storage.gpu.tx,
                                 (uint32_t)output_len) != SB_ATTEST_OK)
             runtime_fail();

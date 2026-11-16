@@ -78,9 +78,94 @@ int cxltee_runtime_waiting_for_native_rm(
     const uint32_t key_mask = CXLTEE_SESSION_STATUS_KEYS_READY |
                               CXLTEE_SESSION_STATUS_GPU_KEYS_READY |
                               CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
-                              CXLTEE_SESSION_STATUS_CRYPTO_READY;
+                              CXLTEE_SESSION_STATUS_CRYPTO_READY |
+                              CXLTEE_SESSION_STATUS_NATIVE_PROFILE |
+                              CXLTEE_SESSION_STATUS_CONTEXT_LIVE;
     return (io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) & key_mask) ==
-           CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+           (CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+            CXLTEE_SESSION_STATUS_NATIVE_PROFILE);
+}
+
+static int native_authorized(const cxltee_runtime_admission_io_t *io)
+{
+    uint32_t status = io->read32(io->ctx, CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
+    return foundation_ready(status) &&
+           (status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) != 0u;
+}
+
+static int native_keys_ready(uint32_t status)
+{
+    const uint32_t required = CXLTEE_SESSION_STATUS_NATIVE_PROFILE |
+        CXLTEE_SESSION_STATUS_KEYS_READY | CXLTEE_SESSION_STATUS_CRYPTO_READY |
+        CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+    return (status & required) == required &&
+           (status & CXLTEE_SESSION_STATUS_GPU_KEYS_READY) == 0u;
+}
+
+int cxltee_runtime_native_active(const cxltee_runtime_admission_io_t *io)
+{
+    if (!valid_io(io) || !native_authorized(io))
+        return 0;
+    uint32_t status = io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR);
+    return native_keys_ready(status) &&
+           (status & CXLTEE_SESSION_STATUS_CONTEXT_LIVE) != 0u &&
+           io->read32(io->ctx, CXLTEE_BOOT_STATE_ADDR) == CXLTEE_BOOT_RUN;
+}
+
+int cxltee_runtime_activate_native(
+    const cxltee_runtime_admission_io_t *io, uint64_t generation)
+{
+    int ready = 0;
+    if (!valid_io(io) || !generation || generation > UINT32_MAX)
+        return 0;
+    for (uint32_t poll = 0u; poll < io->max_polls; ++poll) {
+        uint32_t status = io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR);
+        if (!native_authorized(io) ||
+            !(status & CXLTEE_SESSION_STATUS_NATIVE_PROFILE) ||
+            (status & (CXLTEE_SESSION_STATUS_GPU_KEYS_READY |
+                       CXLTEE_SESSION_STATUS_CONTEXT_LIVE)))
+            goto failed;
+        if (native_keys_ready(status) &&
+            (status & CXLTEE_SESSION_STATUS_TRANSPORT_READY) &&
+            io->read32(io->ctx, CXLTEE_BOOT_STATE_ADDR) == CXLTEE_BOOT_RUN) {
+            ready = 1;
+            break;
+        }
+    }
+    if (!ready)
+        goto failed;
+
+    /* The destination rejects candidates unless policy is already RUN.
+     * Raw K2 slot readiness is deliberately not a commit acknowledgement. */
+    io->write32(io->ctx, CXLTEE_SESSION_EPOCH_ADDR, (uint32_t)generation);
+    io->write32(io->ctx, CXLTEE_SESSION_ROUTE_ADDR, 0u);
+    io->write32(io->ctx, CXLTEE_SESSION_SEQUENCE_LO_ADDR, 0u);
+    io->write32(io->ctx, CXLTEE_SESSION_SEQUENCE_HI_ADDR, 0u);
+    io->fence(io->ctx);
+    io->write32(io->ctx, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT);
+    io->fence(io->ctx);
+    for (uint32_t poll = 0u; poll < io->max_polls; ++poll) {
+        if (!native_authorized(io))
+            break;
+        if (cxltee_runtime_native_active(io))
+            return 1;
+    }
+failed:
+    cxltee_runtime_revoke(io);
+    return 0;
+}
+
+int cxltee_runtime_refresh_native(const cxltee_runtime_admission_io_t *io)
+{
+    if (!cxltee_runtime_native_active(io))
+        return 0;
+    if (io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) &
+        CXLTEE_SESSION_STATUS_TRANSPORT_READY) {
+        io->write32(io->ctx, CXLTEE_SESSION_COMMAND_ADDR,
+                    CXLTEE_SESSION_CMD_REFRESH);
+        io->fence(io->ctx);
+    }
+    return 1;
 }
 
 int cxltee_runtime_activate_data_plane(

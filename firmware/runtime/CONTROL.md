@@ -22,43 +22,59 @@ Startup now follows this order:
 4. Initialize the GPU requester with the typed TD relay. Verify the GPU chain,
    handshake signature and measurement report using the current trusted time
    sampled by TD admission, then derive persistent NVIDIA RM key state in C.
-5. Bind the authenticated RM service to both private sessions. Accept encrypted
-   TD requests for global keys and CE channel allocation/read/rotation/retirement.
-   Check fresh TD authorization before processing and before publishing replies.
-   Deliver only the necessary C-derived key copies over that encrypted channel.
-   An encrypted terminal GPU-relay HANDOFF/ACK marks the transition to RM;
-   `td_gpu_bootstrap_run` releases TD relay ownership only after ACK delivery.
-   The TD SPDM session and its record counters survive the handoff.
-6. An authenticated TD RM request may report its live CE H2D keyOut. Firmware
-   compares it with its own C-derived channel key, pins that channel, and writes
-   only the C-derived key to the protected native K2 slot. Any mismatch or
-   ambiguous install result terminates the session and requests slot revocation.
-   The server's authenticated TD session ID supplies the hardware session field.
-7. Derive ingress producer K1 in RISC-V C from the established TD responder
-   exporter and install it in the producer vault. Require the separate native
-   RM wait predicate: POLICY_LOCKED, producer-key-ready, and no H2D, D2H, GPU
-   key or crypto-ready indication. The runtime registers reserve, result and
-   acknowledgment callbacks on the authenticated RM service.
+5. Derive the TD producer readiness key from the established responder and
+   install it in its write-only vault. Require the native bitstream profile,
+   POLICY_LOCKED, producer-key-ready and no installed native slot or committed
+   CXL context. Start the authenticated RM service bound to both sessions.
+   Its encrypted terminal GPU-relay HANDOFF/ACK transfers ownership to RM while
+   preserving the TD SPDM record counters.
+6. For NATIVE_BIND, compare the TD RM's reported live CE H2D keyOut with the
+   firmware's C-derived channel key, pin the channel and install that C-derived
+   K2 in the protected native slot. Its real authority plus the TD producer
+   domain allows hardware policy to enter RUN. Ordinary legacy H2D/D2H vault
+   keys cannot substitute for the native slot.
+7. Wait for native key readiness, RUN and an idle session transport, then
+   COMMIT the generation to the three-domain lifecycle owner. Require a fresh
+   destination-domain CONTEXT_LIVE receipt before returning bind success.
+   Generation must fit the hardware's nonzero 32-bit epoch. Slot readiness
+   alone cannot open HDM: the CXL admission gates also require the committed
+   session and their existing IOPMP/lifecycle checks. Failed or ambiguous
+   activation revokes the native slot and secure session.
 8. Accept an RM-owned effective IV and device-local CXL addresses only through
-   an encrypted NATIVE_RESERVE request. Derive a transient record-specific K1 in C, validate
-   the descriptor, issue one native CSR reservation and erase the transient
-   key. Publish a matching retained hardware result before GPU submission;
-   acknowledge it only after an authenticated result query. Neither an ACK nor
-   a successful software test proves GPU drain, address mapping or activation.
-9. Remain in hardware POLICY_LOCKED with no crypto-ready indication while
-   polling admission and hardware trust/teardown state. Installing K2 alone does
-   not activate the CXL data plane. The production TD NVIDIA RM provider, GPU
-   lifecycle coordination, physical mapping and drain/activation integration
-   remain outstanding on the physical deployment. `td_native_flow_run` now
-   composes encrypted RESERVE/RESULT with native submit, authenticated completion,
-   drain, ACK and mapping release. Missing or failed GPU/driver operations
-   quarantine the reservation and retain mappings; they cannot manufacture
-   success. The real RM backend must supply these private TD callbacks.
+   an encrypted NATIVE_RESERVE request while the native session is active.
+   Derive the record-specific K1, reserve hardware, then allow the TD to publish
+   ciphertext. `td_native_flow_run_page` composes authenticated RESULT, native
+   GPU submit/completion, bounded drain, ACK and mapping release. Failures
+   quarantine the reservation and retain mappings. A successful software or
+   RTL test does not prove physical GPU consumption or drain.
+9. Poll TD admission/time validity and hardware trust/teardown continuously.
+   Renew the one-second hardware lease only after a successful control poll
+   and while the native session remains active. Busy transport defers renewal;
+   stalled firmware cannot renew the lease. Expiry/revocation closes the slot,
+   committed context and software sessions. The actual NVIDIA provider,
+   writable encrypted-ingress mapping and deployed TD/time policy remain
+   necessary for physical CC-on E2E qualification.
 
 The previous automatic initial-key/producer-key/activation sequence is no
 longer reachable from `runtime_main`. A verified GPU alone cannot substitute
 for complete TD admission. Expiry or session replacement closes the software
 state; runtime failure/teardown separately requests hardware revocation.
+
+## Native hardware status contract
+
+Session status bits 0..4 retain transport-ready, profile-key-ready, raw crypto
+readiness, legacy GPU-pair readiness and producer readiness. Bit 5 identifies
+compiled native MMIO ownership; bit 6 reports the synchronized committed CXL
+context, qualified by zeroize and lifecycle closure. Both are read-only.
+Raw native K2 readiness and CONTEXT_LIVE must remain separate: the lifecycle
+owner requires RUN before accepting a candidate, so making RUN depend on the
+candidate's receipt would recreate the startup deadlock. Policy, IOPMP and
+actual session validity jointly gate data access. The firmware and new RTL must
+be deployed together; the native runtime refuses images without bit 5.
+
+The revoke command is issued even while the transport is busy. Policy zeroize
+closes local admission immediately; CXL slot/context cleanup still requires the
+existing CDC and teardown protocol. A revoke command is not a drain receipt.
 
 ## Authenticated RM service contract
 

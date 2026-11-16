@@ -75,6 +75,15 @@ TESTS = {
         "cxltee_sha256_compress.sv", "cxltee_hmac_sha256_label.sv",
         "cxltee_cc_fabric_kdf.sv", "cxltee_security_boundary.sv",
     ],
+    "tb_cxltee_native_activation": [
+        "secure_boot_policy.sv", "secure_boot_mmio.sv",
+        "secure_boot_control.sv", "cxltee_iopmp.sv",
+        "cxltee_key_vault.sv", "cxltee_ingress_key_vault.sv",
+        "cxltee_sha256_compress.sv", "cxltee_hmac_sha256_label.sv",
+        "cxltee_cc_fabric_kdf.sv", "cxltee_security_boundary.sv",
+        "reset_sync.sv", "secure_session_cdc.sv", "cxltee_teardown_status_cdc.sv",
+        "cxltee_pf1_secure_teardown_boundary.sv", "tb/tb_cxltee_security_boundary.sv",
+    ],
     "tb_cxltee_trust_control": [
         "secure_boot_policy.sv", "secure_boot_mmio.sv",
         "secure_boot_control.sv", "cxltee_sdm_root_gate.sv",

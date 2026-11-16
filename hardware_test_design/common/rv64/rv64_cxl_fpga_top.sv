@@ -2902,6 +2902,8 @@ module rv64_cxl_fpga_top #(
     logic         secure_session1_crypto_ready_cxl;
     logic         secure_session_crypto_ready_meta_sys;
     logic         secure_session_crypto_ready_sys;
+    logic         secure_session_context_live_meta_sys;
+    logic         secure_session_context_live_sys;
     logic         secure_session_accepted;
     logic         secure_session_valid_cxl;
     logic         secure_session_update_cxl;
@@ -3406,6 +3408,7 @@ module rv64_cxl_fpga_top #(
         .trusted_root_evidence_live(trusted_root_evidence_live),
         .secure_session_transport_ready(secure_session_transport_ready),
         .secure_session_crypto_ready(secure_session_crypto_ready_sys),
+        .secure_session_context_live(secure_session_context_live_sys),
         .iopmp_mirror_cfg_write(iopmp_mirror_cfg_write_sys),
         .iopmp_mirror_cfg_index(iopmp_mirror_cfg_index_sys),
         .iopmp_mirror_entry_enable(iopmp_mirror_entry_enable_sys),
@@ -3716,6 +3719,8 @@ module rv64_cxl_fpga_top #(
         if (!sys_rst_n_sync) begin
             secure_session_crypto_ready_meta_sys <= 1'b0;
             secure_session_crypto_ready_sys <= 1'b0;
+            secure_session_context_live_meta_sys <= 1'b0;
+            secure_session_context_live_sys <= 1'b0;
             secure_writer_busy_meta_sys <= 1'b1;
             secure_writer_busy_sys <= 1'b1;
         end else begin
@@ -3724,6 +3729,11 @@ module rv64_cxl_fpga_top #(
                 secure_session1_crypto_ready_cxl;
             secure_session_crypto_ready_sys <=
                 secure_session_crypto_ready_meta_sys;
+            // Keep this receipt separate from raw crypto readiness. Native
+            // K2 must make RUN possible before the session CDC accepts COMMIT.
+            secure_session_context_live_meta_sys <= secure_session_valid_cxl &&
+                !secure_zeroize_cxl && !cxl_local_close;
+            secure_session_context_live_sys <= secure_session_context_live_meta_sys;
             secure_writer_busy_meta_sys <= secure_writer_busy_cxl ||
                                            secure_writer1_busy_cxl;
             secure_writer_busy_sys <= secure_writer_busy_meta_sys;

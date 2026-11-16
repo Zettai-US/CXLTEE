@@ -3,7 +3,8 @@
 `timescale 1ns/1ps
 
 module cxltee_trust_control #(
-    parameter bit ALLOW_MANAGED_DEPLOYMENT = 1'b0
+    parameter bit ALLOW_MANAGED_DEPLOYMENT = 1'b0,
+    parameter bit NATIVE_KEY_PROFILE = 1'b0
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -404,7 +405,8 @@ module cxltee_trust_control #(
     );
 
     cxltee_security_boundary #(
-        .IOPMP_ENTRY_COUNT(4), .SOURCE_WIDTH(4)
+        .IOPMP_ENTRY_COUNT(4), .SOURCE_WIDTH(4),
+        .NATIVE_KEY_PROFILE(NATIVE_KEY_PROFILE)
     ) u_boundary (
         .clk(clk), .rst_n(rst_n),
         .boot_policy_rst_n(boot_policy_rst_n),

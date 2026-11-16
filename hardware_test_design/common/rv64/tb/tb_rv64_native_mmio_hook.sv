@@ -6,9 +6,12 @@ module tb_rv64_native_mmio_hook;
  logic [7:0] awlen=0,arlen=0;logic [2:0] awsize=2,arsize=2;logic [1:0] awburst=1,arburst=1;
  logic [63:0] wdata=0,rdata;logic [7:0] wstrb=0;logic wlast=1,rlast;logic [1:0] bresp,rresp;
  logic cfg_write,cfg_read,cfg_ready,claim_aw,claim_ar,busy;logic [11:0] cfg_address;logic [31:0] cfg_writedata,cfg_readdata;logic [3:0] cfg_byteenable;
- integer writes=0,reads=0;
+ integer writes=0,reads=0,revokes=0;
+ logic slot_ready=0,context_live=0;
  rv64_cxl_top #(.NATIVE_MMIO_ENABLE(1)) dut(
   .sys_clk(clk),.sys_rst_n(rst_n),.cxl_clk(clk),.cxl_rst_n(rst_n),
+  .secure_session_transport_ready(1'b0),
+  .secure_session_crypto_ready(slot_ready),.secure_session_context_live(context_live),
   .native_cfg_write(cfg_write),.native_cfg_read(cfg_read),.native_cfg_address(cfg_address),
   .native_cfg_writedata(cfg_writedata),.native_cfg_byteenable(cfg_byteenable),
   .native_cfg_ready(cfg_ready),.native_cfg_readdata(cfg_readdata));
@@ -24,6 +27,7 @@ module tb_rv64_native_mmio_hook;
  logic runtime_ok=1,evidence_ok=1,root_ok=1,gpu_ok=1,closing=0,restarting=0;
  always @(posedge clk)begin
   if(cfg_write)writes<=writes+1;if(cfg_read)reads<=reads+1;
+  if(dut.secure_session_revoke)revokes<=revokes+1;
   if((dut.trust_wr_en||dut.trust_rd_en)&&dut.mmio_reg_addr>=12'h800&&dut.mmio_reg_addr<12'ha00)$fatal(1,"native forwarded to trust controller");
  end
  always_comb begin
@@ -87,6 +91,14 @@ module tb_rv64_native_mmio_hook;
   write_address(35'h47fff0030);beat(64'hdeadbeef,15);response(0);rd(35'h47fff0030,32'hdeadbeef);
   // A high-nibble alias of the legacy CSR must error and leave it unchanged.
   write_address(35'h47fff1030);beat(64'hfeedbeef,15);response(2);rd(35'h47fff0030,32'hdeadbeef);
+  // Status distinguishes raw native slot readiness from destination receipt.
+  rd(35'h47fff0070,32'h20);
+  slot_ready=1;rd(35'h47fff0070,32'h24);
+  context_live=1;rd(35'h47fff0070,32'h64);
+  slot_ready=0;context_live=0;
+  // A busy transport must never prevent a security revoke command.
+  write_address(35'h47fff006c);beat(64'h0000000200000000,240);response(0);
+  if(revokes!=1)$fatal(1,"busy transport suppressed security revoke");
   closing=1;write_address(35'h47fff0800);beat(2,15);response(0);
   rd(35'h47fff0808,0);closing=0;
   $display("RV64_NATIVE_MMIO_HOOK_PASS actual wrapper decoder controller admission legacy alias secret_readback");$finish;

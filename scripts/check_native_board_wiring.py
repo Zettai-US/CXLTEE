@@ -149,8 +149,13 @@ def check(source: str) -> list[str]:
                 need(gate.get(direction+'_decision_valid') == policy_prefix+direction+'_decision_valid_cxl' and
                      gate.get(direction+'_decision_grant') == policy_prefix+direction+'_grant_cxl',
                      f'gate {c} {direction} admission must use its captured IOPMP decision')
-            need(gate.get('clk') == 'ip2hdm_clk' and gate.get('rst_n') == 'cxl_rst_n_sync',
+            guard_reset = f'hdm{c}_guard_rst_n_sync'
+            need(gate.get('clk') == 'ip2hdm_clk' and gate.get('rst_n') == guard_reset,
                  f'gate {c} clock/reset changed')
+            reset = _pins(selected, f'u_rst_sync_hdm{c}_guard')
+            need(reset == {'clk': 'ip2hdm_clk', 'rst_n_async': 'ip2hdm_reset_n',
+                           'rst_n_sync': guard_reset},
+                 f'gate {c} reset must derive from the physical HDM reset in its own clock domain')
             for name in read_names:
                 need(gate.get('m_'+name) == f'native_rd_{name}[{c}]',
                      f'gate {c} admitted read {name} bypasses arbiter')
@@ -161,6 +166,8 @@ def check(source: str) -> list[str]:
                 policy = _pins(selected, f'u_hdm{c}_{direction}_iopmp')
                 need(policy.get('keyed') == 'hdm0_profile_keyed',
                      f'HDM{c} {direction} IOPMP must use shared native authority')
+                need(policy.get('clk') == 'ip2hdm_clk' and policy.get('rst_n') == guard_reset,
+                     f'HDM{c} {direction} IOPMP and admission must share their guard reset')
         for name, expression in {
             'cfg_clk':'sys_clk','cfg_rst_n':'sys_rst_n_sync','hdm_clk':'ip2hdm_clk',
             'hdm_rst_n':'secure_writer_rst_n_sync','external_revoke':'native_board_revoke',
@@ -176,8 +183,12 @@ def check(source: str) -> list[str]:
         need('assignsecure_writer_busy_cxl=native_endpoint_busy||native_mc_busy||(|native_ingress_write_pending)||(|native_ingress_read_pending);' in compact and
              'assignsecure_writer1_busy_cxl=secure_writer_busy_cxl;' in compact,
              'two-channel transport obligations omitted from board busy')
-        need('assignnative_board_revoke=secure_session_revoke_cxl||secure_zeroize_cxl||cxl_local_close||native_mc_protocol_error;' in compact,
-             'native revoke must include idle authority closure and MC protocol fault')
+        need('assignnative_board_revoke=secure_session_revoke_cxl||secure_zeroize_cxl||native_lifecycle_close_cxl||native_mc_protocol_error;' in compact,
+             'native revoke must include lifecycle closure and MC protocol fault')
+        need('.native_lifecycle_close_cxl(native_lifecycle_close_cxl)' in compact and
+             '.native_admission_open_cxl(native_admission_open_cxl)' in compact and
+             'assignnative_board_admit=secure_bulk_enable_cxl&&secure_session_valid_cxl&&!secure_zeroize_cxl&&native_admission_open_cxl&&!iopmp_mirror_overflow_cxl;' in compact,
+             'native admission and lifecycle closure must come from the teardown boundary')
         need('assignsecure_writer_error_status={16\'b0,(native_board_error|(native_mc_protocol_error?8\'h20:8\'h00))};' in compact,
              'native error status must explicitly extend 8-bit error and MC fault')
         need('if(cxl_local_close&&native_board_cleanup&&!secure_writer_busy_cxl&&!native_board_authority)' in compact,
@@ -303,9 +314,20 @@ def self_test(source: str) -> int:
         'authority-oracle': ('assign hdm0_profile_keyed = native_board_authority;', "assign hdm0_profile_keyed = 1'b1;"),
         'pending-disconnected': ('.ingress_write_pending(native_ingress_write_pending)', ".ingress_write_pending(2'b0)"),
         'error-width-direct': ('.error_status(native_board_error)', '.error_status(secure_writer_error_status)'),
-        'idle-close-ignored': ('secure_zeroize_cxl || cxl_local_close || native_mc_protocol_error;', 'secure_zeroize_cxl || (cxl_local_close && secure_writer_busy_cxl) || native_mc_protocol_error;'),
+        'idle-close-ignored': ('secure_zeroize_cxl || native_lifecycle_close_cxl || native_mc_protocol_error;', 'secure_zeroize_cxl || (native_lifecycle_close_cxl && secure_writer_busy_cxl) || native_mc_protocol_error;'),
+        'lifecycle-output-disconnected': ('.native_lifecycle_close_cxl(native_lifecycle_close_cxl)', '.native_lifecycle_close_cxl()'),
+        'admission-close-bypassed': ('native_admission_open_cxl && !iopmp_mirror_overflow_cxl;', "1'b1 && !iopmp_mirror_overflow_cxl;"),
         'revoke-disconnected': ('.external_revoke(native_board_revoke)', ".external_revoke(1'b0)"),
     }
+    for c in range(2):
+        mutations[f'guard{c}-wrong-reset-source'] = (
+            f'reset_sync u_rst_sync_hdm{c}_guard (\n        .clk        (ip2hdm_clk),\n        .rst_n_async(ip2hdm_reset_n)',
+            f'reset_sync u_rst_sync_hdm{c}_guard (\n        .clk        (ip2hdm_clk),\n        .rst_n_async(sys_rst_n_sync)')
+        mutations[f'guard{c}-disconnected'] = (
+            f'.rst_n_sync (hdm{c}_guard_rst_n_sync)', '.rst_n_sync ()')
+        mutations[f'gate{c}-wrong-reset'] = (
+            f'.rst_n                  (hdm{c}_guard_rst_n_sync)',
+            '.rst_n                  (cxl_rst_n_sync)')
     for name,(before,after) in mutations.items():
         if before:
             if before not in source:

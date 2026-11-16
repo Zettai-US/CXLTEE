@@ -13,6 +13,8 @@ typedef struct {
     uintptr_t address[32];
     uint32_t value[32];
     unsigned writes;
+    unsigned receipt_after, receipt_reads;
+    int native_commit, drop_receipt, lose_root_on_commit;
 } fake_t;
 
 static uint32_t read32(void *opaque, uintptr_t address)
@@ -20,8 +22,12 @@ static uint32_t read32(void *opaque, uintptr_t address)
     fake_t *fake = opaque;
     if (address == CXLTEE_TRUST_BASE + SB_TRUST_STATUS)
         return fake->trust_status;
-    if (address == CXLTEE_SESSION_STATUS_ADDR)
+    if (address == CXLTEE_SESSION_STATUS_ADDR) {
+        if (fake->native_commit && !fake->drop_receipt &&
+            ++fake->receipt_reads >= fake->receipt_after)
+            fake->session_status |= CXLTEE_SESSION_STATUS_CONTEXT_LIVE;
         return fake->session_status;
+    }
     if (address == CXLTEE_BOOT_STATE_ADDR)
         return fake->boot_state;
     return 0u;
@@ -40,8 +46,18 @@ static void write32(void *opaque, uintptr_t address, uint32_t value)
         fake->trust_status |= SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
     if (address == CXLTEE_SESSION_COMMAND_ADDR &&
         value == CXLTEE_SESSION_CMD_COMMIT) {
-        fake->session_status |= CXLTEE_SESSION_STATUS_CRYPTO_READY;
-        fake->boot_state = CXLTEE_BOOT_RUN;
+        if (fake->session_status & CXLTEE_SESSION_STATUS_NATIVE_PROFILE) {
+            fake->native_commit = 1;
+            if (fake->lose_root_on_commit)
+                fake->trust_status |= SB_TRUST_STATUS_ROOT_LOST;
+        } else {
+            fake->session_status |= CXLTEE_SESSION_STATUS_CRYPTO_READY;
+            fake->boot_state = CXLTEE_BOOT_RUN;
+        }
+    }
+    if (address == CXLTEE_SESSION_COMMAND_ADDR && value == CXLTEE_SESSION_CMD_REVOKE) {
+        fake->native_commit = 0;
+        fake->session_status &= ~CXLTEE_SESSION_STATUS_CONTEXT_LIVE;
     }
 }
 
@@ -140,6 +156,9 @@ int main(void)
     fake.trust_status |= SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
 
     fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+    expect(!cxltee_runtime_waiting_for_native_rm(&io),
+           "native runtime rejects a legacy bitstream");
+    fake.session_status |= CXLTEE_SESSION_STATUS_NATIVE_PROFILE;
     expect(cxltee_runtime_waiting_for_native_rm(&io) && fake.writes == before,
            "native RM wait requires the installed producer K1 while policy stays locked");
     fake.session_status = 0;
@@ -147,15 +166,17 @@ int main(void)
            "native RM wait refuses a missing producer K1");
     const uint32_t forbidden_native[] = {
         CXLTEE_SESSION_STATUS_KEYS_READY, CXLTEE_SESSION_STATUS_GPU_KEYS_READY,
-        CXLTEE_SESSION_STATUS_CRYPTO_READY
+        CXLTEE_SESSION_STATUS_CRYPTO_READY, CXLTEE_SESSION_STATUS_CONTEXT_LIVE
     };
     for (unsigned i = 0; i < sizeof forbidden_native / sizeof forbidden_native[0]; ++i) {
         fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+                              CXLTEE_SESSION_STATUS_NATIVE_PROFILE |
                               forbidden_native[i];
         expect(!cxltee_runtime_waiting_for_native_rm(&io),
                "native RM wait refuses premature data-plane key or crypto readiness");
     }
-    fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
+    fake.session_status = CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+                          CXLTEE_SESSION_STATUS_NATIVE_PROFILE;
     fake.boot_state = CXLTEE_BOOT_RUN;
     expect(!cxltee_runtime_waiting_for_native_rm(&io),
            "native RM wait refuses RUN state");
@@ -242,6 +263,79 @@ int main(void)
     expect(find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR,
                       CXLTEE_SESSION_CMD_REVOKE) >= 0,
            "failure path emits session revoke");
+
+    /* Native: RUN follows the protected slot, but success must wait for the
+     * independent destination-domain COMMIT receipt. */
+    const uint32_t native_ready = CXLTEE_SESSION_STATUS_NATIVE_PROFILE |
+        CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY | CXLTEE_SESSION_STATUS_KEYS_READY |
+        CXLTEE_SESSION_STATUS_CRYPTO_READY | CXLTEE_SESSION_STATUS_TRANSPORT_READY;
+    fake_t native_fixture = { .trust_status = foundation | SB_TRUST_STATUS_ATTESTATION_AUTHORIZED,
+        .session_status = native_ready, .boot_state = CXLTEE_BOOT_RUN, .receipt_after = 3u };
+    fake = native_fixture;
+    expect(!cxltee_runtime_native_active(&io), "installed native slot is not a committed context");
+    expect(cxltee_runtime_activate_native(&io, 7u) && fake.receipt_reads == 3u &&
+           cxltee_runtime_native_active(&io), "native activation waits for delayed CXL receipt");
+    expect(find_write(&fake, CXLTEE_SESSION_EPOCH_ADDR, 7u) >= 0 &&
+           find_write(&fake, CXLTEE_SESSION_EPOCH_ADDR, 7u) <
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT),
+           "native generation is written before COMMIT");
+    expect(cxltee_runtime_refresh_native(&io) &&
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_REFRESH) >= 0,
+           "live authorized native session can renew hardware lease");
+    fake.session_status &= ~CXLTEE_SESSION_STATUS_TRANSPORT_READY;
+    before = fake.writes;
+    expect(cxltee_runtime_refresh_native(&io) && fake.writes == before,
+           "busy transport defers refresh without claiming an acknowledgement");
+    fake.trust_status |= SB_TRUST_STATUS_ROOT_LOST;
+    expect(!cxltee_runtime_refresh_native(&io) && fake.writes == before,
+           "lost authority never renews the hardware lease");
+
+    const uint32_t required_native_bits[] = { CXLTEE_SESSION_STATUS_NATIVE_PROFILE,
+        CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY, CXLTEE_SESSION_STATUS_KEYS_READY,
+        CXLTEE_SESSION_STATUS_CRYPTO_READY, CXLTEE_SESSION_STATUS_TRANSPORT_READY };
+    for (unsigned i = 0; i < sizeof required_native_bits / sizeof *required_native_bits; ++i) {
+        fake = native_fixture;
+        fake.session_status &= ~required_native_bits[i];
+        expect(!cxltee_runtime_activate_native(&io, 7u) &&
+               find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT) < 0,
+               "missing native prerequisite blocks COMMIT");
+    }
+    const uint32_t forbidden_native_bits[] = {
+        CXLTEE_SESSION_STATUS_CONTEXT_LIVE, CXLTEE_SESSION_STATUS_GPU_KEYS_READY };
+    for (unsigned i = 0; i < sizeof forbidden_native_bits / sizeof *forbidden_native_bits; ++i) {
+        fake = native_fixture;
+        fake.session_status |= forbidden_native_bits[i];
+        expect(!cxltee_runtime_activate_native(&io, 7u) &&
+               find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT) < 0,
+               "stale context or wrong key profile cannot be accepted as a new native bind");
+    }
+    for (unsigned i = 0; i < sizeof foundation_requirements / sizeof *foundation_requirements; ++i) {
+        fake = native_fixture;
+        fake.trust_status &= ~foundation_requirements[i].bit;
+        expect(!cxltee_runtime_activate_native(&io, 7u) &&
+               find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT) < 0,
+               "native activation retains every foundation prerequisite");
+    }
+    fake = native_fixture;
+    fake.boot_state = CXLTEE_BOOT_POLICY_LOCKED;
+    expect(!cxltee_runtime_activate_native(&io, 7u) &&
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT) < 0,
+           "candidate must not be sent before hardware policy RUN");
+    fake = native_fixture;
+    fake.drop_receipt = 1;
+    expect(!cxltee_runtime_activate_native(&io, 7u) &&
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_COMMIT) >= 0 &&
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_REVOKE) >= 0,
+           "lost CDC receipt times out and revokes despite raw slot readiness");
+    fake = native_fixture;
+    fake.lose_root_on_commit = 1;
+    expect(!cxltee_runtime_activate_native(&io, 7u) &&
+           find_write(&fake, CXLTEE_SESSION_COMMAND_ADDR, CXLTEE_SESSION_CMD_REVOKE) >= 0,
+           "authority lost during COMMIT cannot return success");
+    fake = native_fixture;
+    expect(!cxltee_runtime_activate_native(&io, UINT64_C(0x100000000)) &&
+           !cxltee_runtime_activate_native(&io, 0) && fake.writes == 0,
+           "native lifecycle generation cannot truncate or wrap to zero");
 
     if (failures != 0u) return 1;
     printf("ALL cxltee_runtime_admission TESTS PASSED (%u checks)\n", tests);

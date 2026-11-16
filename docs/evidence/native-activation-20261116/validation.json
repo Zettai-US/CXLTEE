@@ -1,0 +1,66 @@
+{
+  "schema": "CXLTEE_NATIVE_ACTIVATION_VALIDATION_V1",
+  "status": "SIMULATION_AND_BUILD_PASS",
+  "generated_utc": "2026-11-16T03:05:17Z",
+  "parent_commit": "c3f6b67090a89f5e5a28cee80f80fd4c794f6082",
+  "board_test": false,
+  "physical_gpu_consumption": false,
+  "cc_on_e2e_qualified": false,
+  "admission_sanitized_checks": 57,
+  "runtime_bytes": 110224,
+  "runtime_scope": "independent staged-source RV64 compilation and RX/RW/NX layout only",
+  "mmio_receipt_sha256": "c7d50fc0b5bd8e3137df3e404afa976cabf0bb7c7ab7645efa03f8ef7add3d5e",
+  "sources": {
+    "firmware/runtime/CONTROL.md": "f17f256167a90783e82570e7a81eef21acd0242d23d86101e5fe3301d1d95281",
+    "firmware/runtime/admission.c": "fcbb0909d383e438abbb0f4326d90ea4aa60cbff956c729e90a797cd611d5a34",
+    "firmware/runtime/admission.h": "e09e252cf2e73a3758353d88d19acf3e557c9a0bb6b3cbc9acc2c509c089b232",
+    "firmware/runtime/main.c": "a2c3ba59cf8e8590df98b0a67012253f4a6f00da9f9ae30b46246a4d4b096324",
+    "firmware/runtime/platform.h": "d531b31892ac70634388b508503f9d3b5ff02762dc8c279d722f85e0d3b87fac",
+    "firmware/runtime/test_admission.c": "2f923262b67762cfe3a79b4cacae4999cd4d6548a0f5a4ef9a132be4a43f3662",
+    "hardware_test_design/common/rv64/cxltee_security_boundary.sv": "1066445c2d38d451e0f94865eff1a1654596b85c47661d57ec78716f2e5c332d",
+    "hardware_test_design/common/rv64/cxltee_trust_control.sv": "efd854cb9170be36fe725a48c835f6b511148cdd5ac337f6852957cef6492787",
+    "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv": "fc2946395525de64c724f982a9a34a703fe77ae8041cb0a96bc61d834da4ebe7",
+    "hardware_test_design/common/rv64/rv64_cxl_top.sv": "7c81b480b45fd9b3546237e37b4546249bf765697a43a5f2fdfc2a15f172c2a7",
+    "hardware_test_design/common/rv64/tb/tb_cxltee_native_activation.sv": "4c58b3661fa7ae1dfe8c49c89f3692d93838bdece7c3c30c6673781c02c9cc45",
+    "hardware_test_design/common/rv64/tb/tb_cxltee_security_boundary.sv": "947b451528209e19082b048377cd73dd1fb47d9a4e11858ac5a648eb9aea39fd",
+    "hardware_test_design/common/rv64/tb/tb_rv64_native_mmio_hook.sv": "d8cdc3d67a90d5d251d433ab53d78b2f9643079f9b56859b6cf64d5994c7d545",
+    "scripts/check_native_board_wiring.py": "66e3588044ab4945987f245f84f80838aea3fe2f20ef4ac26f96365c3b2362f5",
+    "scripts/check_secure_session_control.py": "7be74ea9f9e9f3efa3a5ff5e328decbe1476c86c0586d01fd6c91fa8b70c481f",
+    "scripts/run_cxltee_security_rtl_tests.py": "60c8966d37569390f3cb0116f780b0fa9a7de36217d275ee1aa4a33741b15d52",
+    "scripts/run_native_riscv_mmio_tests.py": "4ce1f8dd56c55c3c6f7c0454b2d4b1aed0d9aa96249fd5be20d4b2a70f547fe9",
+    "tests/gpu_native_board_sim/test_reset_audit.py": "ef6d33625e5246c6f563f9f935e2a1625c2615d57910a520d41d4111e82003d9"
+  },
+  "logs": {
+    "admission-sanitized.log": {
+      "full_sha256": "727843253646489fdec13d244b1fd2e8b34a5b8e9d37d0fc13dd3b8ff6a32981",
+      "curated_sha256": "727843253646489fdec13d244b1fd2e8b34a5b8e9d37d0fc13dd3b8ff6a32981"
+    },
+    "index-runtime.log": {
+      "full_sha256": "f1115a336390a1bc4fe9edfba7e8c6867aafe88138a95e7314515a1c7c50b45a",
+      "curated_sha256": "29ac3dd8265b225288a97065f172d1efbadcdbf8fd4ec51014c6e24421f1382d"
+    },
+    "index-rtl.log": {
+      "full_sha256": "b00d11e3fd1eccd98d387b5b08e28aca67909a1569cbc0e625267b84c5199823",
+      "curated_sha256": "19f26c47694f74725b114c2b93e450959eb7d21ad395b6feb5a022f05d454ee5"
+    },
+    "index-mmio-final.log": {
+      "full_sha256": "1488c77b74e7f2dff92a7ee8fa5f198e4d8076d9b06b7ef2ac43585a1429d8b1",
+      "curated_sha256": "1488c77b74e7f2dff92a7ee8fa5f198e4d8076d9b06b7ef2ac43585a1429d8b1"
+    },
+    "security-suite.log": {
+      "full_sha256": "2fb96cced372c374624cef5ac02eb1a8fb31be0a1697cdcbfc9d980915e7af65",
+      "curated_sha256": "98170abe7573481a067216398be8902afc9df68e3d873988de874d77cce7b4c3"
+    }
+  },
+  "rtl_build": {
+    "host": "6787p",
+    "path": "/home/5iri/cxltee-native-activation-350-20261116",
+    "stage_at_receipt": "syn",
+    "target_mhz": 350,
+    "sdm_clock_mhz": 100,
+    "full_cc_on_runtime": false,
+    "auto_flash": false,
+    "input_manifest_sha256": "3fb5c5983e0c92bd1c765edbc9a37afd376da938edce83ae5e971c9efc80bd70",
+    "runner_sha256": "c5821a63ef3195b21c5041958fee514e3af025ed4c19481b2dfaafeee45d1385"
+  }
+}

@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-module tb_cxltee_security_boundary;
+module tb_cxltee_security_boundary #(
+    parameter bit NATIVE_KEY_PROFILE = 1'b0
+);
     logic clk = 0;
     logic rst_n = 0;
     logic boot_policy_rst_n = 0;
@@ -51,7 +53,59 @@ module tb_cxltee_security_boundary;
     logic security_zeroize, iopmp_locked, keys_ready;
     logic scrub_request, scrub_epoch, scrub_done, scrub_ack_epoch;
 
-    cxltee_security_boundary dut (.*);
+    cxltee_security_boundary #(.NATIVE_KEY_PROFILE(NATIVE_KEY_PROFILE)) dut (.*);
+
+    // Native admission composes the real policy with the production session
+    // CDC/lifecycle owner. Key-slot readiness is driven as a modeled hardware
+    // input; attestation cryptography and physical GPU/DDR are not in this test.
+    logic cxl_clk = 0, pf1_clk = 0, native_commit = 0;
+    always #3 cxl_clk = ~cxl_clk;
+    always #7 pf1_clk = ~pf1_clk;
+    logic native_context_live, native_open, native_close;
+    logic [63:0] native_sid;
+    logic [31:0] native_epoch;
+    if (NATIVE_KEY_PROFILE) begin : g_native_lifecycle
+        cxltee_pf1_teardown_integration #(
+            .CXL_CLOCK_HZ(64'd10000), .LEASE_CYCLES(64'd10000)
+        ) lifecycle (
+            .sys_clk(clk), .sys_reset_n(rst_n),
+            .cxl_clk(cxl_clk), .cxl_reset_n(rst_n),
+            .pf1_clk(pf1_clk), .pf1_reset_n(rst_n),
+            .session_reset_request_pf1(1'b0),
+            .pf1_memory_access_en(1'b1), .pf1_bus_master_en(1'b1),
+            .candidate_request_sys(native_commit),
+            .candidate_session_id_in_sys(64'h1234), .candidate_session_epoch_in_sys(32'd7),
+            .candidate_policy_run_in_sys(bulk_data_enable),
+            .candidate_attestation_authorized_in_sys(attestation_authorized),
+            .candidate_root_evidence_live_in_sys(root_of_trust_ready),
+            .candidate_direction_in_sys(1'b0), .candidate_stream_id_in_sys(16'b0),
+            .candidate_initial_sequence_in_sys(64'b0),
+            .candidate_k1_key_in_sys(active_producer_key), .candidate_k2_key_in_sys(256'b0),
+            .lease_request_sys(1'b0), .trusted_policy_run_sys(bulk_data_enable),
+            .trusted_authorized_session_id_sys(64'h1234),
+            .trusted_root_evidence_live_sys(root_of_trust_ready),
+            .session_revoke_sys(session_revoke),
+            .firmware_quiesced_ack_sys(1'b0), .firmware_quiesced_ack_epoch_sys(1'b0),
+            .rocket_initial_drain_done_sys(1'b0), .rocket_initial_drain_ack_epoch_sys(1'b0),
+            .rocket_local_reset_observed_sys(1'b0), .rocket_local_reset_ack_epoch_sys(1'b0),
+            .restart_locked_ready_sys(1'b0), .restart_locked_ready_epoch_sys(1'b0),
+            .restart_drain_done_sys(1'b0), .restart_drain_ack_epoch_sys(1'b0),
+            .runtime_reload_request_sys(1'b0), .runtime_reload_unlocked_sys(1'b0),
+            .runtime_reload_lock_rearmed_sys(1'b1),
+            .kim_scrub_done_pf1(1'b0), .kim_scrub_ack_epoch_pf1(1'b0),
+            .pull_scrub_done_pf1(1'b0), .pull_scrub_ack_epoch_pf1(1'b0),
+            .attest_m_flush_done_pf1(1'b0), .attest_m_flush_ack_epoch_pf1(1'b0),
+            .security_scrub_done_sys(1'b0), .security_scrub_ack_epoch_sys(1'b0),
+            .attest_s_flush_done_sys(1'b0), .attest_s_flush_ack_epoch_sys(1'b0),
+            // Modeled empty writers acknowledge only initial epoch zero.
+            // They intentionally cannot complete the later teardown epoch.
+            .writer0_lifecycle_done_cxl(1'b1), .writer0_lifecycle_ack_epoch_cxl(1'b0),
+            .writer1_lifecycle_done_cxl(1'b1), .writer1_lifecycle_ack_epoch_cxl(1'b0),
+            .secure_session_valid_cxl(native_context_live),
+            .secure_session_id_cxl(native_sid), .secure_session_epoch_cxl(native_epoch),
+            .native_admission_open_cxl(native_open), .cxl_local_close(native_close)
+        );
+    end
 
     task automatic check(input logic condition, input string name);
         if (!condition) begin $error("FAIL: %s", name); $fatal(1); end
@@ -174,22 +228,47 @@ module tb_cxltee_security_boundary;
               "key install before attestation is refused");
 
         attestation_authorized = 1;
-        install_key(0, 0, 256'haaaa);
-        install_key(0, 1, 256'hbbbb);
-        check(gpu_keys_ready && !keys_ready &&
+        if (NATIVE_KEY_PROFILE) begin
+            session_ready = 1;
+            repeat (2) @(negedge clk);
+            check(!keys_ready && policy_state == 3 && !bulk_data_enable,
+                  "native K2 alone cannot replace the TD producer domain");
+            session_ready = 0;
+            install_key(1, 0, 256'hcccc);
+            check(!keys_ready && !gpu_keys_ready && active_producer_valid &&
+                  policy_state == 3 && !bulk_data_enable,
+                  "TD producer alone waits for actual native K2 authority");
+        end else begin
+            install_key(0, 0, 256'haaaa);
+            install_key(0, 1, 256'hbbbb);
+            check(gpu_keys_ready && !keys_ready &&
               active_key_to_crypto == 256'haaaa &&
               active_tx_valid && active_rx_valid &&
               active_tx_key == 256'haaaa && active_rx_key == 256'hbbbb,
               "GPU pair alone cannot satisfy cross-domain key readiness");
-        install_key(1, 0, 256'hcccc);
-        check(keys_ready && active_producer_valid &&
+            install_key(1, 0, 256'hcccc);
+            check(keys_ready && active_producer_valid &&
               active_producer_key == 256'hcccc,
               "producer/TD ingress key completes distinct key domains");
+        end
         session_ready = 1;
         repeat (2) @(negedge clk);
         #1;
         check(policy_state == 4 && bulk_data_enable,
               "complete evidence enters RUN");
+        if (NATIVE_KEY_PROFILE) begin
+            check(!native_context_live,
+                  "native RUN alone does not publish a CXL context");
+            @(negedge clk); native_commit = 1;
+            @(negedge clk); native_commit = 0;
+            for (int i = 0; i < 100 && !native_context_live; i++)
+                @(negedge clk);
+            $display("NATIVE_COMMIT live=%b open=%b close=%b sid=%h epoch=%h", native_context_live,
+                     native_open, native_close, native_sid, native_epoch);
+            check(native_context_live && native_open && !native_close &&
+                  native_sid == 64'h1234 && native_epoch == 7,
+                  "native-only key profile commits through actual three-domain lifecycle");
+        end
         request_and_wait_for_grant(1'b1);
         check_request_decision_clears();
         request_and_wait_for_grant(1'b0);
@@ -213,11 +292,22 @@ module tb_cxltee_security_boundary;
               !active_producer_valid && active_producer_key == '0 &&
               active_tx_key == '0 && active_rx_key == '0,
               "revocation zeroizes explicit TX and RX vault outputs");
+        if (NATIVE_KEY_PROFILE) begin
+            repeat (15) @(negedge clk);
+            check(!native_context_live && !bulk_data_enable,
+                  "revocation closes the actual native CXL context");
+        end
 
         attestation_authorized = 1;
+        session_ready = 0;
         install_key(0, 0, 256'h1111);
         install_key(0, 1, 256'h2222);
         install_key(1, 0, 256'h3333);
+        if (NATIVE_KEY_PROFILE)
+            check(!keys_ready && !bulk_data_enable && policy_state == 3,
+                  "legacy GPU key pair cannot substitute for native slot authority");
+        session_ready = 1;
+        repeat (2) @(negedge clk);
         check(keys_ready, "all three direct vault domains preload for scrub");
 
         scrub_epoch = 1;

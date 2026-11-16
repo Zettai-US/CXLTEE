@@ -6,7 +6,8 @@
 module cxltee_security_boundary #(
     parameter integer IOPMP_ENTRY_COUNT = 4,
     parameter integer SOURCE_WIDTH = 4,
-    parameter integer IOPMP_INDEX_WIDTH = $clog2(IOPMP_ENTRY_COUNT)
+    parameter integer IOPMP_INDEX_WIDTH = $clog2(IOPMP_ENTRY_COUNT),
+    parameter bit NATIVE_KEY_PROFILE = 1'b0
 ) (
     input  logic clk,
     input  logic rst_n,
@@ -281,8 +282,12 @@ module cxltee_security_boundary #(
     assign active_producer_key = local_close ? '0 : producer_active_key;
     assign active_producer_valid = !local_close && producer_active_valid_raw;
     assign gpu_keys_ready = !local_close && gpu_pair_ready;
-    assign keys_ready = !local_close && gpu_pair_ready &&
-                        producer_active_valid_raw;
+    // Native profile: session_ready is the synchronized installed native K2
+    // authority, not a firmware/host verdict. Legacy vault keys are never a
+    // substitute for that slot. Bulk IOPMP access additionally requires the
+    // separately committed session in the board CXL domain.
+    assign keys_ready = !local_close && producer_active_valid_raw &&
+                        (NATIVE_KEY_PROFILE ? session_ready : gpu_pair_ready);
 
     always_comb begin
         // A fabric-ratchet operation owns the vault handoff until it completes;
@@ -377,7 +382,7 @@ module cxltee_security_boundary #(
 
     property complete_keys_have_distinct_domains;
         @(posedge clk) keys_ready |->
-            gpu_pair_ready && active_producer_valid;
+            (NATIVE_KEY_PROFILE ? session_ready : gpu_pair_ready) && active_producer_valid;
     endproperty
     assert property (complete_keys_have_distinct_domains);
 
