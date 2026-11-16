@@ -1,0 +1,47 @@
+  ok   independent large responder record constructed
+  ok   physical-sized 4105-byte plaintext fits secured-record scratch
+  ok   large record returns exact authenticated bytes
+  ok   larger scratch does not relax caller output capacity
+  ok   large record tag corruption exposes no plaintext and consumes no sequence
+  ok   independent large responder record constructed
+  ok   same wire size with padding returns only the declared payload
+  ok   independent large responder record constructed
+  ok   full 4-KiB application plus length and padding is accepted
+  ok   independent large responder record constructed
+  ok   exact bounded scratch capacity is accepted
+  ok   independent large responder record constructed
+  ok   one byte beyond bounded scratch is rejected
+  ok   encode seq=0 (no seq in header) matches vector
+  ok   record_size agrees with encoder
+  ok   TX sequence advanced after encode
+  ok   encode seq=1 matches vector (IV = salt XOR seq)
+  ok   encode with 2-byte seq in header matches vector
+  ok   encode with padding matches vector
+  ok   decode strips padding and returns the exact application message
+  ok   RX sequence advanced after successful decode
+  ok   record from the future (seq=1 when 0 expected) rejected
+  ok   failed decode does NOT advance RX (no desync from forgeries)
+  ok   replay of an accepted record rejected
+  ok   tampered ciphertext rejected
+  ok   tampered tag rejected
+  ok   wrong session id rejected (header is authenticated as AAD)
+  ok   truncated record rejected
+  ok   length field inconsistent with record size rejected
+  ok   short output buffer reports required size
+  ok   short encode buffer reports required size
+  ok   failed encode does not consume a sequence number
+  ok   empty application message rejected
+  ok   TX sequence exhaustion -> CC_ERR_IV_OVERFLOW (rekey required)
+  ok   8-message exchange round-trips with both counters in step
+  ok   record_wipe clears the keys
+
+SPDM-RECORD KAT PASSED
+  ok   every record call releases its private scratch
+  ok   entire private span erased after success and tag failure
+  ok   encode allocation failure rejects without stack fallback
+  ok   failed allocation consumes no IV and writes no output
+  ok   decode allocation failure rejects without stack fallback
+  ok   failed decode allocation exposes no plaintext or sequence change
+  ok   same valid record succeeds when memory is available
+  ok   recovery call also erases and releases the entire allocation
+private scratch: 34 allocations, 34 releases; failures=0

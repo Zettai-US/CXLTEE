@@ -1,0 +1,24 @@
+{
+  "hardware_used": false,
+  "live_kernel_stack_qualified": false,
+  "cases": [
+    {
+      "name": "stack",
+      "passed": true,
+      "log_sha256": "25a7f93ef63bed70979302817c5dbbfd5091ea826baef324d73a008ab0357703"
+    },
+    {
+      "name": "private",
+      "passed": true,
+      "log_sha256": "2ff203681c48f4cc59fab9da2a8a1ea0aba446f346c45af69533034c2fc2a09c"
+    }
+  ],
+  "inputs": {
+    "firmware/cc_host/src/cc_spdm_record.c": "d8098a63005659c34244e807ae99befd1ea540882da78cf386d2fa074de85f66",
+    "firmware/cc_host/src/cc_aead.c": "9271f513415858ddea884ff19b5dbf462e029fbed0ad6392055c55b23b5125ff",
+    "firmware/cc_host/src/cc_status.c": "fcb1156add8d3dbb736d2d2b4d14a7f1143f097cdf494cdbaa6fca4af389b060",
+    "kernel_driver/nvidia-590-cxltee/test_record_scratch.c": "f86444f0e6732698ebba07fd85710132df231636d41f32bcde51ed44c7e030ce",
+    "kernel_driver/nvidia-590-cxltee/test_record_scratch.py": "894f26a75228b710dcf9600af2815c1684440d5a6aacc522cd962b6b71d316ab",
+    "firmware/cc_host/include/cc_record_scratch.h": "9c2c3d0489ff85e1df835325adacf97194c1b0225b46dba2f8727e33b77798d9"
+  }
+}

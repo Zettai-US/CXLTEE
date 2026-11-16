@@ -72,10 +72,25 @@ immediately after `GSP_INIT_DONE`, before the driver fetches GSP static info
 and assigns its internal client/subdevice handles. The driver-only repair
 moves it after successful `INIT_RM_DATA` in `spdmStatePostLoad_KERNEL`; a
 transport error still aborts initialization and all data gates remain closed.
-The source and the actual module compile pass, as do 782 hosted adapter checks
-with ASan/UBSan. The same signed FPGA/runtime image is being reloaded to
-qualify this driver repair; no new FPGA implementation is required. The
-physical report result is pending.
+The source and actual module compile passed, as did 782 hosted adapter checks
+with ASan/UBSan. Reloading the same signed FPGA/runtime image with this repair
+produced a successful report RPC: 4,139 bytes including its 12-byte NVIDIA
+descriptor. The inferred 4,127-byte secured record contains 4,105 encrypted
+bytes under the negotiated zero-length sequence header. That exceeds the
+record decoder's old 4,096-byte scratch limit. Firmware failed in `gpu_attest`,
+before `gpu_report_verify`; the TD then reached its bounded mailbox deadline.
+See `report-client-runtime-result.json` and the matching public logs.
+
+The record repair bounds scratch at 4,160 bytes, matching the existing
+transport capacity. It does not enlarge the transport or the caller's output
+buffer and preserves tag validation and sequence handling. Independent
+responder records reproduce the old rejection. ASan/UBSan tests pass for both
+stack and TD-private scratch, with the observed wire size, two different
+application/padding splits, a full 4-KiB payload with padding, insufficient
+output capacity, corrupted tags, the exact scratch limit and one byte beyond.
+No application/padding split is inferred from the encrypted physical trace.
+The updated signed runtime and matching TD driver are under physical
+qualification; no successful report verification is claimed yet.
 
 These logs supply neither RQ performance data nor the eight physical fault
 outcomes.

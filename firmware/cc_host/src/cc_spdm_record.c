@@ -5,7 +5,12 @@
 /* Bare metal uses bounded stack scratch; the TD kernel build selects private
  * per-call storage because its RM alternate stack has only 12 KiB total. */
 #ifndef CC_SPDM_REC_MAX_PLAIN
-#define CC_SPDM_REC_MAX_PLAIN 4096
+/* Bound scratch by the existing secured-record transport capacity, not the
+ * nominal application-message size. The encrypted plaintext also contains
+ * its length and optional padding. A physical GPU response had 4105 encrypted
+ * bytes inside a 4127-byte record; the former 4096-byte guard rejected it
+ * before authentication. Transport and caller output bounds remain enforced. */
+#define CC_SPDM_REC_MAX_PLAIN 4160
 #endif
 
 static void cc_memcpy(uint8_t *d, const uint8_t *s, size_t n)

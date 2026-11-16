@@ -19,8 +19,65 @@ static void ctx_init(cc_spdm_record_ctx_t *c, uint8_t seq_hdr_len)
                         kat_rec_key, kat_rec_salt);
 }
 
+/* Construct a responder record directly, independently of record_encode.
+ * The observed physical transport length includes a 12-byte NVIDIA descriptor:
+ * 4139 - 12 - 6-byte SPDM header - 16-byte tag = 4105 encrypted bytes.
+ * Its application/padding split is deliberately not inferred from that length. */
+static size_t large_response(uint8_t *wire, size_t application, size_t padding)
+{
+    uint8_t plain[4161];
+    size_t encrypted = 2 + application + padding;
+    plain[0] = (uint8_t)application;
+    plain[1] = (uint8_t)(application >> 8);
+    for (size_t i = 2; i < encrypted; ++i) plain[i] = (uint8_t)(i * 7);
+    for (unsigned i = 0; i < 4; ++i) wire[i] = (uint8_t)(SID >> (8 * i));
+    wire[4] = (uint8_t)(encrypted + 16);
+    wire[5] = (uint8_t)((encrypted + 16) >> 8);
+    CHECK(cc_aes_gcm_seal(kat_rec_key, 32, kat_rec_salt, 12, wire, 6,
+                         plain, encrypted, wire + 6, wire + 6 + encrypted) == CC_OK,
+          "independent large responder record constructed");
+    return 6 + encrypted + 16;
+}
+
+static void large_records(void)
+{
+    cc_spdm_record_ctx_t ctx;
+    uint8_t wire[4200], decoded[4161];
+    size_t wire_len = large_response(wire, 4103, 0), n = sizeof decoded;
+    ctx_init(&ctx, 0);
+    CHECK(wire_len == 4127 &&
+          cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_OK && n == 4103,
+          "physical-sized 4105-byte plaintext fits secured-record scratch");
+    int same = n == 4103;
+    for (size_t i = 0; same && i < n; ++i) if (decoded[i] != (uint8_t)((i + 2) * 7)) same = 0;
+    CHECK(same && ctx.rx.sequence_number == 1, "large record returns exact authenticated bytes");
+
+    ctx_init(&ctx, 0); n = 4096; memset(decoded, 0xa5, sizeof decoded);
+    CHECK(cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_ERR_SIZE &&
+          n == 4103 && !ctx.rx.sequence_number && decoded[0] == 0xa5,
+          "larger scratch does not relax caller output capacity");
+    wire[wire_len - 1] ^= 1; ctx_init(&ctx, 0); n = sizeof decoded;
+    CHECK(cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_ERR_AUTH &&
+          !ctx.rx.sequence_number && decoded[0] == 0xa5,
+          "large record tag corruption exposes no plaintext and consumes no sequence");
+
+    wire_len = large_response(wire, 4084, 19); ctx_init(&ctx, 0); n = sizeof decoded;
+    CHECK(wire_len == 4127 && cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_OK && n == 4084,
+          "same wire size with padding returns only the declared payload");
+    wire_len = large_response(wire, 4096, 32); ctx_init(&ctx, 0); n = sizeof decoded;
+    CHECK(cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_OK && n == 4096,
+          "full 4-KiB application plus length and padding is accepted");
+    wire_len = large_response(wire, 4158, 0); ctx_init(&ctx, 0); n = sizeof decoded;
+    CHECK(cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_OK && n == 4158,
+          "exact bounded scratch capacity is accepted");
+    wire_len = large_response(wire, 4159, 0); ctx_init(&ctx, 0); n = sizeof decoded;
+    CHECK(cc_spdm_record_decode(&ctx, wire, wire_len, decoded, &n) == CC_ERR_SIZE && !ctx.rx.sequence_number,
+          "one byte beyond bounded scratch is rejected");
+}
+
 int main(void)
 {
+    large_records();
     cc_spdm_record_ctx_t ctx;
     uint8_t out[512], app[512];
     size_t out_len, app_len;

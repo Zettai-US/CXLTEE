@@ -1,0 +1,23 @@
+[   42.287262] cxltee_mailbox 0000:03:00.0: exclusive CXLTEE mailbox: BAR2 + 0x2000, 4096 bytes
+[   48.787357] CXLTEE: OPERATOR-APPROVED LAB profile; operator trusts VM clock configuration; not Intel TD attestation or production trusted time
+[   59.531193] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84
+[   59.532472] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=22
+[   59.547798] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=12 polling=1 public_opcode=0xe1
+[   59.547847] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=24
+[   59.563231] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=44 polling=1 public_opcode=0xe3
+[   59.563281] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=60
+[   59.578809] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=8 polling=1 public_opcode=0x82
+[   59.578886] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=1619
+[   60.100645] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=158 polling=1 public_opcode=0xe4
+[   60.104112] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=310
+[   60.620635] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=76 polling=1 public_opcode=0x0
+[   60.621009] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=40
+[   61.656796] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: SESSION_RETURNED
+[   61.804798] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: CONTROL_KEYS_READY
+[   61.804891] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: ASYNC_RPCS_QUEUED
+[   61.804894] NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: BOOT_TOKEN_WRITTEN
+[   62.757629] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=61 polling=0 public_opcode=0x0
+[   62.760422] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=4139
+[  121.830028] NVRM: GPU0 _threadNodeCheckTimeout: _threadNodeCheckTimeout: Timeout was set to: 4000 msecs!
+[  121.830052] NVRM: GPU0 _threadNodeCheckTimeout: _threadNodeCheckTimeout: Timeout was set to: 4000 msecs!
+[  121.830066] NVRM: GPU0 _threadNodeCheckTimeout: _threadNodeCheckTimeout: Timeout was set to: 4000 msecs!
