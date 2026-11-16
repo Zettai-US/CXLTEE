@@ -58,3 +58,46 @@ The updated paper is in `69b9d800c6776c7b3e614828/sections/evaluation.tex`.
 Its pending physical cases remain explicit. Historical component and CC-off
 measurements are retained with their original scope, and the earlier complete
 evaluation text remains in the paper's `experiments/legacy-evaluation/`.
+
+## Synthetic transfer collectors
+
+`vendor_transfer.py` and
+`kernel_driver/nvidia-590-cxltee/native/stream.py` prepare the two transfer
+controls. Neither has produced a qualified physical window. Both use 4-KiB
+logical records containing the same public input page, transfer sizes
+4 KiB/64 KiB/1 MiB/16 MiB, and at most 1/2/4/8 outstanding interface tasks.
+Use the same operation count per pair; a window shorter than 30 seconds is
+invalid. A task count is not GPU queue occupancy: raw start/end intervals
+must establish actual outstanding calls. The native backend currently has one
+physical slot and performs authenticated readback for each record.
+
+The vendor control calls the supported CUDA confidential H2D and D2H APIs,
+uses private pinned input/readback buffers and blocking synchronization, then
+compares the entire returned transfer. It includes actual driver encryption
+and transfer work in elapsed/CPU time. It does not identify driver encryption
+time from an API call duration, expose keys/nonces, or insert an output bounce
+copy. Its API observations are TD timestamps, not GPU hardware timestamps.
+The full native control includes K1 sealing, real FPGA result checking,
+GPU-authenticated readback, drain and ACK; re-reading the old one-record
+probe's cached receipt cannot serve as a new transfer.
+
+Both collectors preserve warmup and measured operations separately, use the
+same bounded scheduling code, stop new submissions after a failed/unknown
+outcome, and retain already-issued operation observations. A reviewed bootstrap
+from the current TD boot is required. The native collector additionally needs
+successful first-record qualification and the explicitly enabled bounded
+stream module. Do not run either in the existing failed TD or unload its
+pinned driver. Use a fresh reviewed lifetime. A CUDA Ready query alone is not
+attestation, and these scripts do not change CC state, flash or reboot.
+
+The collectors deliberately leave `matched_rq_result=false`: publication still
+requires the common host/vCPU quota and placement evidence, source/module
+hashes, equal payload, complete raw samples and physical-path review. Requested
+CUDA/record bytes are not physical bus traffic. Driver staging and whole-GPU
+peak memory remain unmeasured rather than reported as zero. These transfer
+controls do not implement Qwen KV persistence, an ANN application backend or
+the eight physical fault cases.
+
+`test_vendor_transfer.py` and the native collector's `test_stream.py` test
+observation retention, output mismatch, scheduling and stop behavior with
+modeled boundaries. They make no GPU or timing claim.

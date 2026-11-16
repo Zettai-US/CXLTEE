@@ -85,15 +85,17 @@ def run_one(fd, uuid, records, index, phase, stop):
                     start_ns=started, end_ns=time.monotonic_ns(), error=repr(error))
 
 
-def schedule(executor, fd, uuid, records, count, depth, phase, journal, stop):
+def schedule(executor, fd, uuid, records, count, depth, phase, journal, stop,
+             run=None, success_status='ALL_RECORDS_AUTHENTICATED_AND_ACKED'):
     """Bound interface requests; queued calls still finish after a peer fails."""
     pending, next_index, completed = {}, 0, 0
+    run = run or run_one
     start_ns, cpu_start_ns = time.monotonic_ns(), time.process_time_ns()
     max_pending = 0
     try:
         while pending or (next_index < count and not stop.is_set()):
             while len(pending) < depth and next_index < count and not stop.is_set():
-                future = executor.submit(run_one, fd, uuid, records, next_index, phase, stop)
+                future = executor.submit(run, fd, uuid, records, next_index, phase, stop)
                 pending[future] = next_index
                 next_index += 1
                 max_pending = max(max_pending, len(pending))
@@ -106,7 +108,7 @@ def schedule(executor, fd, uuid, records, count, depth, phase, journal, stop):
                 row['interface_requests_remaining_when_collected'] = len(pending)
                 journal.write(json.dumps(row, separators=(',', ':')) + '\n')
                 journal.flush()
-                completed += row['status'] == 'ALL_RECORDS_AUTHENTICATED_AND_ACKED'
+                completed += row['status'] == success_status
     except BaseException:
         stop.set()
         # Cancel only tasks not started. Already issued ioctls must finish;
