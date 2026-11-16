@@ -8,7 +8,7 @@ static void clear(void *p, size_t n) {
 }
 static int valid(const struct ctmb_transport *t) {
     return t && t->read64 && t->write64 && t->now_ns && t->relax && t->timeout_ns &&
-           t->timeout_ns <= 10000000000ULL;
+           t->timeout_ns <= CTMB_MAX_TIMEOUT_NS;
 }
 static int fail(struct ctmb_transport *t, int error) {
     t->poisoned = 1;

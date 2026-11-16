@@ -18,6 +18,8 @@ typedef uint8_t ctmb_u8;
 #define CTMB_MAX_MESSAGE 8192u
 #define CTMB_PAGE_SIZE 4096u
 #define CTMB_BAR_OFFSET 0x2000u
+#define CTMB_MAX_TIMEOUT_MS 30000u
+#define CTMB_MAX_TIMEOUT_NS (30000000000ULL)
 #define CTMB_REQ_LEN 0xf00u
 #define CTMB_REQ_SUBMIT 0xf08u
 #define CTMB_RESP_LEN 0xf10u

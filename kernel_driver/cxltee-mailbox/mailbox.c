@@ -18,7 +18,7 @@ module_param_string(target_bdf, target_bdf, sizeof(target_bdf), 0444);
 MODULE_PARM_DESC(target_bdf, "Required exact guest BDF of passed-through FPGA PF1; never PF0");
 static unsigned int timeout_ms = 5000;
 module_param(timeout_ms, uint, 0444);
-MODULE_PARM_DESC(timeout_ms, "Whole logical message deadline, 1..10000 ms");
+MODULE_PARM_DESC(timeout_ms, "Whole logical message deadline, 1..30000 ms; default 5000");
 
 /* The R-Tile Type2 ip2csr_avmm interface is PF1 BAR2. BAR0 is the separate
  * PIO interface; PF1_BAR01_SIZE does not describe this CSR aperture.
@@ -285,7 +285,7 @@ static struct pci_driver mailbox_driver = {.name = "cxltee_mailbox",
                                            .probe = mailbox_probe,
                                            .remove = mailbox_remove};
 static int __init mailbox_init(void) {
-    if (!target_bdf[0] || !timeout_ms || timeout_ms > 10000)
+    if (!target_bdf[0] || !timeout_ms || timeout_ms > CTMB_MAX_TIMEOUT_MS)
         return -EINVAL;
     return pci_register_driver(&mailbox_driver);
 }

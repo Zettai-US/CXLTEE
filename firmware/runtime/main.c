@@ -323,7 +323,12 @@ static void runtime_gpu_time(int upper)
         now+=remaining;
     }
     uint64_t days = now / UINT64_C(86400) + UINT64_C(719528);
-    if (control.phase != CXLTEE_CONTROL_GPU || !now || days > UINT32_MAX)
+    /* Deferred measurement verification runs after boot-control handoff.
+     * Polling above still validates the admitted TD lease in either phase;
+     * the boot-only service has not granted native/data authorization. */
+    if ((control.phase != CXLTEE_CONTROL_GPU &&
+         !(control.phase == CXLTEE_CONTROL_RM && control.storage.gpu.rm_service.boot_only)) ||
+        !now || days > UINT32_MAX)
         runtime_fail();
     gpu_profile.validation_days = (uint32_t)days;
     gpu_profile.validation_seconds = (uint32_t)(now % UINT64_C(86400));
@@ -469,6 +474,7 @@ static cc_status_t runtime_authorize_gpu_report(const uint8_t *report,
         runtime_fail();
     runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_VERIFY);
     runtime_gpu_time(0);
+    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_TIME_READY);
     goldens.g = gpu_profile.goldens;
     goldens.n = gpu_profile.golden_count;
     gpu_evidence.report = report;
@@ -487,7 +493,9 @@ static cc_status_t runtime_authorize_gpu_report(const uint8_t *report,
         runtime_fail();
 
     /* GPU certificates must cover the UTC window AND the admitted TD lease. */
+    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_CURRENT_VERIFIED);
     runtime_gpu_time(1);
+    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_LEASE_VERIFY);
     policy.val_days = gpu_profile.validation_days;
     policy.val_seconds = gpu_profile.validation_seconds;
     if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)

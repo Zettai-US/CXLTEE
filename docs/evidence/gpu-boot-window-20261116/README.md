@@ -89,8 +89,27 @@ stack and TD-private scratch, with the observed wire size, two different
 application/padding splits, a full 4-KiB payload with padding, insufficient
 output capacity, corrupted tags, the exact scratch limit and one byte beyond.
 No application/padding split is inferred from the encrypted physical trace.
-The updated signed runtime and matching TD driver are under physical
-qualification; no successful report verification is claimed yet.
+On image `5edaa307...8428a18`, the same response passed record authentication
+and reached `runtime_authorize_gpu_report`. The phase trace then failed at
+`gpu_report_verify`, before the first X.509 verification. The callback's
+`runtime_gpu_time` still required the original GPU-handshake control phase,
+although deferred authorization now executes after transition to boot-only
+RM service. The actual helper regression reproduces that rejection.
+
+The next repair accepts either GPU phase or explicitly boot-only RM phase
+after the existing safe-point/lease check; normal RM and all other phases
+remain rejected. New literal progress markers distinguish current-time,
+current-evidence and lease-end verification. Its hosted regression also
+checks cancellation, missing time, zero oscillator bounds and overflow.
+The mailbox retains its five-second default but permits an explicit finite
+30-second receive bound for the two complete firmware verification passes.
+This is a host wait budget, not a change to signed-time freshness or the TD
+lease. Tests verify a delayed response, one deadline across all fragments,
+terminal timeout, zeroization and out-of-range timeout rejection. Full report
+verification and physical data delivery remain unqualified.
+
+All `CXLTEE SPDM receive` byte counts in these driver logs include the
+12-byte NVIDIA descriptor, unlike the send log's SPDM payload count.
 
 These logs supply neither RQ performance data nor the eight physical fault
 outcomes.

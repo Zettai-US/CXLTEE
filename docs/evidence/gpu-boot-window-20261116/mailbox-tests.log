@@ -1,0 +1,10 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/kernel_driver/cxltee-mailbox'
+python3 check_contract.py
+PF1 BAR2 selected consistently; page 2, 12 host registers and frame/logical bounds match RTL; aperture size checked at probe
+cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer transport.c test_transport.c -o test_transport
+./test_transport
+Mailbox transport: 22236 checks PASS (MMIO model, no physical FPGA)
+cc -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer authority.c test_authority.c -o test_authority
+./test_authority
+public authority transport: 9189 checks PASS (no signature or physical claim)
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/kernel_driver/cxltee-mailbox'

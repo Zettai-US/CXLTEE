@@ -18,7 +18,7 @@ enum {
 };
 static struct {
     ctmb_u8 source[CTMB_MAX_MESSAGE], received[CTMB_MAX_MESSAGE], frame[CTMB_FRAME];
-    ctmb_u64 now, fields[4];
+    ctmb_u64 now, fields[4], ready_at, frame_delay, relax_step;
     size_t length, offset;
     unsigned reads, writes, consumes, submits, metadata_reads, pending;
     unsigned fail_read, fail_write_after;
@@ -37,7 +37,7 @@ static ctmb_u64 clock_ns(void *ctx) {
 }
 static void relax(void *ctx) {
     (void)ctx;
-    model.now += 1000;
+    model.now += model.relax_step ? model.relax_step : 1000;
 }
 static int cancel(void *ctx) {
     (void)ctx;
@@ -63,7 +63,7 @@ static int read64(void *ctx, ctmb_u32 address, ctmb_u64 *value) {
             return 0;
         }
         if (model.receiving) {
-            *value = model.offset < model.length ? 2 : 0;
+            *value = model.offset < model.length && model.now >= model.ready_at ? 2 : 0;
         } else {
             *value = model.pending ? 1 : 0;
             if (model.pending)
@@ -142,6 +142,7 @@ static int write64(void *ctx, ctmb_u32 address, ctmb_u64 value) {
         CHECK(value == 1 && model.receiving);
         model.offset += frame_size();
         ++model.consumes;
+        model.ready_at = model.now + model.frame_delay;
         break;
     default:
         CHECK(0);
@@ -220,6 +221,21 @@ int main(void) {
     t = reset(1, 0);
     CHECK(ctmb_send(&t, model.source, 0) == CTMB_ARGUMENT && !t.poisoned);
     CHECK(ctmb_send(&t, model.source, 8193) == CTMB_ARGUMENT && !t.poisoned && !model.writes);
+    /* Slow firmware verification is a finite receive wait, not a refreshed
+     * deadline per fragment or a change to any signed clock/lease policy. */
+    t = reset(1, 1); t.timeout_ns = CTMB_MAX_TIMEOUT_NS;
+    model.ready_at = 20000000000ULL; model.relax_step = 1000000000ULL;
+    capacity = sizeof output;
+    CHECK(ctmb_receive(&t, output, &capacity) == CTMB_OK && capacity == 1 && model.consumes == 1);
+    t = reset(8192, 1); t.timeout_ns = CTMB_MAX_TIMEOUT_NS;
+    model.ready_at = model.frame_delay = 20000000000ULL; model.relax_step = 1000000000ULL;
+    capacity = sizeof output;
+    CHECK(ctmb_receive(&t, output, &capacity) == CTMB_TIMEOUT && !capacity && t.poisoned);
+    CHECK(model.consumes == 1 && zero(output, sizeof output));
+    t = reset(1, 1); t.timeout_ns = CTMB_MAX_TIMEOUT_NS + 1; capacity = sizeof output;
+    CHECK(ctmb_receive(&t, output, &capacity) == CTMB_ARGUMENT && !model.reads && !model.writes);
+    t = reset(1, 0); t.timeout_ns = 0;
+    CHECK(ctmb_send(&t, model.source, 1) == CTMB_ARGUMENT && !model.reads && !model.writes);
     printf("Mailbox transport: %u checks PASS (MMIO model, no physical FPGA)\n", assertions);
     return 0;
 }

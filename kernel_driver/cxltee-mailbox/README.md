@@ -61,7 +61,11 @@ protocol engines verify their bindings and signatures.
 `poll` supports readiness. A single operator descriptor and a single kernel
 owner serialize exchanges. Delivery, reply and receipt are each once-only;
 replayed sequence numbers, malformed replies, disconnects, owner loss,
-cancellation and a 1–10000 ms exchange deadline fail closed. Re-probing the
+cancellation and a 1–30000 ms logical-message deadline fail closed (default
+5000 ms). The longer opt-in bound accommodates firmware certificate/report
+verification during bootstrap; it does not change signed-time freshness,
+the authenticated TD lease or GPU approval policy. Fragments share one
+deadline, and no timeout retries a submission. Re-probing the
 device is required after terminal failure; there is no automatic retry.
 Userspace copies occur outside the state lock, so a faulting operator buffer
 cannot hold the lock past the kernel wait deadline.
