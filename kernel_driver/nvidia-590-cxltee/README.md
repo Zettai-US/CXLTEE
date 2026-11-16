@@ -66,6 +66,11 @@ independent record vectors, rejected tags, memory exhaustion and erasure.
 The actual core build reports 192/144-byte encode/decode frames after this
 change, versus 4240/4208 bytes before it. These individual frame measurements
 do not qualify the complete RM call chain or live driver.
+The bootstrap also separates signed-time and TD-authorization workspaces into
+non-inlined phases. The measured outer frame drops from 1,584 to 272 bytes,
+so those temporary arrays no longer remain underneath certificate verification
+and real GSP calls. The separate phases use 880 and 1,344 bytes respectively;
+these are stack-frame measurements, not a complete stack bound.
 
 Still required before claiming full E2E: retain the physical SDOS root through
 enrollment and runtime reload; verify Stage1 and identity reopen; pass PF1 into
