@@ -35,6 +35,7 @@ def bind(path):
     lib.lab_begin.argtypes=[ct.c_uint,ct.c_void_p,ct.c_void_p,ct.c_void_p]
     lib.lab_commit.argtypes=[ct.c_void_p,ct.c_size_t,ct.c_int]
     lib.lab_clock.argtypes=[ct.c_uint64,ct.c_uint64,ct.c_int]
+    lib.lab_uncertainty.argtypes=[ct.c_uint64]
     return lib
 
 def run(out):
@@ -68,6 +69,9 @@ def run(out):
     assert lab.lab_move()==0 and lab.lab_moved_profile()==2
     checks.append('encrypted lab admission and marked-profile handoff')
     lab.lab_clock(NOW,60,1);assert lab.lab_moved_check()!=0
+    bounded=token(begin());lab.lab_uncertainty(100)
+    assert commit(lab,bounded)!=0 and lab.lab_failed_closed()
+    checks.append('lab token rejected when uncertainty reaches expiry')
     checks.append('monotonic lease exclusive deadline')
     assert commit(lab,token(begin()))==0
     lab.lab_clock(NOW+100,11,1);assert lab.lab_poll()!=0 and lab.lab_failed_closed()

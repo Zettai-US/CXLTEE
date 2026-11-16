@@ -7,7 +7,7 @@
 #define TD_GPU_PAYLOAD_MAX CC_SESSION_BUF_LEN
 #define TD_GPU_FRAGMENT_MAX 2048u
 #define TD_GPU_RECORD_CAPACITY (32u+TD_GPU_FRAGMENT_MAX+24u)
-enum { TD_GPU_READY=1,TD_GPU_BUSY,TD_GPU_UPLOADING,TD_GPU_RESPONDING,TD_GPU_FAILED };
+enum { TD_GPU_READY=1,TD_GPU_BUSY,TD_GPU_UPLOADING,TD_GPU_RESPONDING,TD_GPU_FAILED,TD_GPU_HANDED_OFF };
 
 /* PRIVATE, nonserialized state. API users must not mutate fields. No heap. */
 typedef struct {
@@ -62,6 +62,12 @@ cc_status_t td_gpu_relay_exchange(void *relay,cc_spdm_transport_type_t kind,
  * only after the complete request; rejects replay/order/type/length errors. */
 cc_status_t td_gpu_peer_handle(td_gpu_peer_t *peer,const uint8_t *record,size_t record_len,
     uint8_t *response,size_t *response_len);
+/* Firmware calls only after verifying GPU evidence and starting RM. Sends an
+ * authenticated terminal relay record; waits for its exact ACK, never retries.
+ * TD releases only after delivering that ACK. Release preserves the TD SPDM
+ * session and record counters for td_rm_client_init. No inferred last RPC. */
+cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *);
+cc_status_t td_gpu_peer_release(td_gpu_peer_t *);
 /* Software erasure only. Runtime must revoke slots/RM, drain pending work,
  * scrub retired crypto stack, and close BOTH endpoints after timeout/loss.
  * An unreachable endpoint cannot be erased by this protocol. */

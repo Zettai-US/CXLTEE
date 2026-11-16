@@ -1,7 +1,10 @@
 # Runtime control path and qualification
 
-The runtime establishes the FPGA responder and verifies a complete production
-TD proof before sending a GPU request through that TD. The host only carries
+The runtime establishes the FPGA responder and checks the selected TD trust
+profile before sending a GPU request through that TD. The default profile
+requires a complete Intel production proof; a separately compiled operator lab
+profile requires fresh signed operator approval and endpoint possession. It
+does not assert Intel attestation. The host only carries
 encrypted records. GPU certificate/session authentication and measurement
 verification precede persistent GPU key derivation in RISC-V C.
 
@@ -9,7 +12,9 @@ Startup now follows this order:
 
 1. Validate the Stage-1 handoff, GPU root/measurement profile and SDM-backed
    device identity. Open the device signer and private platform services.
-2. Require an approved TD policy and trusted clock. Establish the FPGA SPDM
+2. Load the immutable TD policy, obtain a nonce-bound signed time anchor and
+   advance it with the private Rocket cycle counter. Require the entire UTC
+   uncertainty window to fit credential validity. Establish the FPGA SPDM
    responder and run encrypted TD enrollment. Production quote/certificate/
    collateral checks and endpoint possession run inside firmware.
 3. Send the authenticated COMMIT acknowledgment, check admission again, move
@@ -21,6 +26,9 @@ Startup now follows this order:
    TD requests for global keys and CE channel allocation/read/rotation/retirement.
    Check fresh TD authorization before processing and before publishing replies.
    Deliver only the necessary C-derived key copies over that encrypted channel.
+   An encrypted terminal GPU-relay HANDOFF/ACK marks the transition to RM;
+   `td_gpu_bootstrap_run` releases TD relay ownership only after ACK delivery.
+   The TD SPDM session and its record counters survive the handoff.
 6. An authenticated TD RM request may report its live CE H2D keyOut. Firmware
    compares it with its own C-derived channel key, pins that channel, and writes
    only the C-derived key to the protected native K2 slot. Any mismatch or
@@ -41,7 +49,11 @@ Startup now follows this order:
    polling admission and hardware trust/teardown state. Installing K2 alone does
    not activate the CXL data plane. The production TD NVIDIA RM provider, GPU
    lifecycle coordination, physical mapping and drain/activation integration
-   remain outstanding.
+   remain outstanding on the physical deployment. `td_native_flow_run` now
+   composes encrypted RESERVE/RESULT with native submit, authenticated completion,
+   drain, ACK and mapping release. Missing or failed GPU/driver operations
+   quarantine the reservation and retain mappings; they cannot manufacture
+   success. The real RM backend must supply these private TD callbacks.
 
 The previous automatic initial-key/producer-key/activation sequence is no
 longer reachable from `runtime_main`. A verified GPU alone cannot substitute
@@ -126,10 +138,36 @@ stack allocation remain unchanged.
 
 ## Deployment inputs
 
-`generated/cxltee_td_profile.c` is explicitly unprovisioned: both the policy
-loader and trusted-clock provider return failure. Approved measurements and a
-verified clock provider must replace it through audited provisioning. A fixed
-fixture date, host timestamp, or resettable timer alone cannot authorize a TD.
+`generated/cxltee_td_profile.c` contains a zero, unprovisioned data object.
+The loader and signed-time provider are implemented in `td_profile.c` and
+`signed_clock.c`; zero configuration still denies. `tools/td_deployment.py
+profile` emits immutable exact TDINFO, policy epoch, lease bounds, an operator
+time public key and fitted-counter frequency bounds. Include that source via
+`TD_PROFILE_SOURCE`, then sign the resulting runtime. The lab build additionally
+requires `OPERATOR_LAB_PROFILE=1` and `TD_LAB_ROOT_SOURCE`; production and lab
+sources reject accidental mixing. No private authority key enters the image.
+
+Before TD SPDM, firmware sends a 136-byte `CTTIME01` challenge through the
+bounded mailbox: magic, fresh SDM nonce (32 bytes), runtime measurement (48),
+policy digest (48). An independent operator machine runs `td_deployment.py
+time-response` with independently approved runtime/policy hashes. Its 240-byte
+response repeats the challenge, appends LE64 Unix seconds and a raw P-384
+signature over the NUL-terminated domain `CXLTEE signed boot time v1` and the
+144-byte body. Never copy the time private key onto the FPGA host or TD.
+Delayed, replayed, mismatched and corrupt responses fail closed. There is one
+anchor per boot, with a maximum configured lifetime of one hour; no renewal
+or automatic retry after uncertainty. Enrollment and GPU validation use both
+ends of the UTC window, not an estimated midpoint. GPU certificates must also
+remain valid through a conservative full TD lease; RM cannot renew that lease.
+Failure and teardown invalidate the clock anchor until a fresh runtime boot.
+
+Stage1 enables read-only S-mode `cycle` access and disables cycle inhibition;
+U-mode access stays disabled. The fitted Rocket clock must run continuously
+within the signed bounds while a lease is active. Current RTL routes Rocket
+through the independent 100 MHz `refclk4`, not the 350 MHz CXL fabric clock.
+Oscillator bounds, clock gating/reset behavior, and the actual fitted image
+still need board qualification before this is a deployed trusted clock.
+A fixed fixture date, host timestamp, or resettable timer alone cannot authorize a TD.
 The GPU and SDM identity profiles must also be qualified against the selected
 runtime and live device state. The checked-in GPU profile accepted the
 15 November 2026 captured real GPU evidence in an offline C replay, including
@@ -145,6 +183,8 @@ tests do not turn its sandbox identity into an Intel production identity.
 
 ```
 make runtime-control-test
+make runtime-clock-test
+make -C td_verifier test-admission test-lab-admission test-native-flow
 make runtime-control-rv64-test
 make runtime-rm-service-test runtime-rm-service-rv64-test
 make runtime-native-rm-binding-rv64-test

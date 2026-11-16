@@ -206,6 +206,12 @@ static void __attribute__((noreturn)) enter_runtime_s_mode(uint64_t entry)
         "csrw satp, zero\n\t"
         "sfence.vma zero, zero\n\t"
         "csrw mie, zero\n\t"
+        /* Runtime reads the cycle CSR; S-mode cannot write it or inhibit it.
+         * Keep U-mode counter access disabled. */
+        "li t0, 1\n\t"
+        "csrc mcountinhibit, t0\n\t"
+        "csrw mcounteren, t0\n\t"
+        "csrw scounteren, zero\n\t"
         "csrw mepc, %[entry]\n\t"
         "csrr t0, mstatus\n\t"
         "li t1, 0x1888\n\t"

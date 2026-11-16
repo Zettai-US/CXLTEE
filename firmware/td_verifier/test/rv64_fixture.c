@@ -52,7 +52,7 @@ static int test_clock(void *unused,uint64_t *w,uint64_t *t)
     if(clock_reads_until_expiry && !--clock_reads_until_expiry){++wall;ticks=210;}
     *w=wall;*t=ticks;return 1;
 }
-static const td_admission_services_t services={nonce_bytes,test_clock,NULL};
+static const td_admission_services_t services={nonce_bytes,test_clock,NULL,NULL};
 static void hash(const char *label,uint8_t out[48])
 { br_sha384_context h;br_sha384_init(&h);br_sha384_update(&h,label,strlen(label));br_sha384_out(&h,out); }
 

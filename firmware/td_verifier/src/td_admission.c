@@ -111,14 +111,18 @@ void td_admission_revoke(td_admission_t *a)
 static int initialized(const td_admission_t *a)
 {
     return a->magic==MAGIC && a->state>=READY && a->state<=AUTHORIZED &&
-        a->services.clock && a->services.random;
+        (a->services.clock || a->services.clock_window) && a->services.random;
 }
 static td_admission_status_t sample_clock(td_admission_t *a,uint64_t *wall,uint64_t *ticks)
 {
-    *wall=*ticks=0;
-    if (!a->services.clock(a->services.ctx,wall,ticks) || !*wall ||
+    *wall=*ticks=0;uint64_t upper=0;
+    int ok;
+    if(a->services.clock_window)
+        ok=a->services.clock_window(a->services.ctx,wall,&upper,ticks);
+    else {ok=a->services.clock(a->services.ctx,wall,ticks);upper=*wall;}
+    if (!ok || !*wall || upper<*wall || upper<a->last_unix_upper ||
         *wall<a->last_unix || *ticks<a->last_ticks) return TD_ADMISSION_ERR_CLOCK;
-    a->last_unix=*wall;a->last_ticks=*ticks;return TD_ADMISSION_OK;
+    a->last_unix=*wall;a->last_unix_upper=upper;a->last_ticks=*ticks;return TD_ADMISSION_OK;
 }
 static int valid_point(const uint8_t point[97])
 {
@@ -134,7 +138,7 @@ td_admission_status_t td_admission_init(td_admission_t *a,const td_admission_pol
     if (overlaps(p,sizeof(*p),a,sizeof(*a)) || overlaps(services,sizeof(*services),a,sizeof(*a)) ||
         overlaps(identity,48,a,sizeof(*a))) return TD_ADMISSION_ERR_ALIAS;
     td_admission_close(a);
-    if (!p || !services || !identity || !services->clock || !services->random) return TD_ADMISSION_ERR_NULL;
+    if (!p || !services || !identity || (!services->clock && !services->clock_window) || !services->random) return TD_ADMISSION_ERR_NULL;
     uint8_t digest[48];
     td_admission_status_t s=td_admission_policy_digest(p,digest);
     if (s!=TD_ADMISSION_OK) return s;
@@ -225,7 +229,7 @@ static td_admission_status_t finish(td_admission_t *a,const uint8_t channel[48],
     s=TD_ADMISSION_ERR_POSSESSION;
     if (!br_ecdsa_i31_vrfy_raw(&br_ec_prime_i31,digest,sizeof(digest),&endpoint,signature,96)) goto failed;
     s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
-    s=TD_ADMISSION_ERR_TIMEOUT;if (ticks>=a->deadline_ticks || wall>=proof.valid_until) goto failed;
+    s=TD_ADMISSION_ERR_TIMEOUT;if (ticks>=a->deadline_ticks || a->last_unix_upper>=proof.valid_until) goto failed;
     s=TD_ADMISSION_ERR_OVERFLOW;if (ticks>UINT64_MAX-a->policy.lease_ticks) goto failed;
     a->valid_until=proof.valid_until;a->deadline_ticks=ticks+a->policy.lease_ticks;a->state=AUTHORIZED;
     wipe(a->nonce,sizeof(a->nonce));wipe(a->reportdata,sizeof(a->reportdata));wipe(&proof,sizeof(proof));
@@ -273,7 +277,7 @@ td_admission_status_t td_admission_finish_lab(td_admission_t *a,
     uint64_t before=le64(commit+80),after=le64(commit+88);
     s=TD_ADMISSION_ERR_TIMEOUT;
     if (!before || after<=before || after-before>TD_LAB_MAX_VALIDITY_SECONDS ||
-        wall<before || wall>=after) goto failed;
+        wall<before || a->last_unix_upper>=after) goto failed;
     br_sha384_context h;br_sha384_init(&h);
     br_sha384_update(&h,authorization_domain,sizeof authorization_domain);
     br_sha384_update(&h,commit,TD_LAB_BODY_BYTES);br_sha384_out(&h,digest);
@@ -289,7 +293,7 @@ td_admission_status_t td_admission_finish_lab(td_admission_t *a,
                               commit+TD_LAB_AUTHORIZATION_BYTES,96)) goto failed;
     s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
     s=TD_ADMISSION_ERR_TIMEOUT;
-    if (ticks>=a->deadline_ticks || wall<before || wall>=after) goto failed;
+    if (ticks>=a->deadline_ticks || wall<before || a->last_unix_upper>=after) goto failed;
     s=TD_ADMISSION_ERR_OVERFLOW;if (ticks>UINT64_MAX-a->policy.lease_ticks) goto failed;
     a->valid_until=after;a->deadline_ticks=ticks+a->policy.lease_ticks;
     a->state=AUTHORIZED;
@@ -311,7 +315,7 @@ static td_admission_status_t check_state(td_admission_t *a,const uint8_t channel
     s=TD_ADMISSION_ERR_BINDING;if (memcmp(channel,a->channel,48)) goto failed;
     s=sample_clock(a,&wall,&ticks);if (s!=TD_ADMISSION_OK) goto failed;
     s=TD_ADMISSION_ERR_TIMEOUT;
-    if (ticks>=a->deadline_ticks || (expected==AUTHORIZED && wall>=a->valid_until)) goto failed;
+    if (ticks>=a->deadline_ticks || (expected==AUTHORIZED && a->last_unix_upper>=a->valid_until)) goto failed;
     return TD_ADMISSION_OK;
 failed:
     td_admission_revoke(a);return s;

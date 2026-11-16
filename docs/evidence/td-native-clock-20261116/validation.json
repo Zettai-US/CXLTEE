@@ -1,0 +1,40 @@
+{
+  "scope": "SOFTWARE_INTEGRATION_ONLY",
+  "physical_fpga_execution": false,
+  "native_gpu_execution": false,
+  "deployed_time_authority": false,
+  "full_cxltee_cc_on_pass": false,
+  "clean_export_checks": [
+    "default runtime ELF",
+    "Stage1 ELF",
+    "signed time 240 wire mutations",
+    "generated policy digest and signed-clock wrapper",
+    "ASan/UBSan control handoff and TD dispatcher",
+    "ASan/UBSan encrypted RM plus modeled native submit/completion/drain"
+  ],
+  "default_runtime_policy": "runtime-elf-policy: PASS image=108872 bytes, workspace=0x80080100..0x8008c000, stack=16 KiB",
+  "lab_runtime_policy": "runtime-elf-policy: PASS image=110016 bytes, workspace=0x80080100..0x8008c000, stack=16 KiB",
+  "lab_runtime_credentials": "PUBLIC TEST KEYS; NOT DEPLOYABLE",
+  "admission_assertions": 6463,
+  "lab_enrollment_checks": 29,
+  "rm_assertions_per_quote_profile": 1048,
+  "quote_profiles": 3,
+  "rv64_rm": {
+    "scope": "RV64_EMULATED_AUTHENTICATED_RM_SERVICE",
+    "status": "PASS",
+    "layout": {
+      "rx_bytes": 149704,
+      "static_rw_bytes": 44064,
+      "stack_bytes": 16384,
+      "unmapped_guard_bytes": 4096
+    },
+    "output": "observed_stack_touched_bytes=11992\nmutable_static_bytes=44064\nRV64 TD admission -> phase reuse -> GPU relay -> C RM keys PASS\nRV64 authenticated RM service: 81 encrypted exchanges, native K1/K2 reservation and expiry revoke PASS\n",
+    "negative_guard_exit": -11,
+    "elf_sha256": "5e2c9f3722e46f918212875c3bd7c981d021ac404616377017a07b20caece86c",
+    "runtime_main_executed": false,
+    "real_gpu_backend": false,
+    "physical_fpga_executed": false,
+    "production_identity": false
+  },
+  "clean_log_sha256": "bd772a06bccb2fd8c1a6de3083946ffb8475da9c02401235c826139fc1928b0a"
+}

@@ -39,7 +39,7 @@ int lc_start(const uint8_t endpoint[97],uint8_t out[345],unsigned config_fault)
     if(td_test_open(1,0)!=CC_OK)return 100;
     td_admission_policy_t policy={.version=2,.epoch=7,.challenge_ticks=100,.lease_ticks=50};
     policy.tdinfo[16]=1;
-    td_admission_services_t services={random_fill,clock_read,NULL};uint8_t identity[48]={1};
+    td_admission_services_t services={random_fill,clock_read,NULL,NULL};uint8_t identity[48]={1};
     if(td_enroll_init(&server,td_test_responder(),&policy,&services,identity,arena,sizeof arena,&work))return 101;
     if(config_fault==1)policy.epoch++;
     if(config_fault==2)identity[0]++;

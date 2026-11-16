@@ -5,6 +5,7 @@
 #include "native_rm_binding.h"
 #include "producer_key.h"
 #include "native_rm_reservation.h"
+#include "td_native_flow.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,6 +24,7 @@ static unsigned capture_vectors,vector_count;
 static unsigned native_calls,native_revokes;
 static uint8_t native_key[32];
 static uint64_t native_session;
+static unsigned flow_model,flow_drained,flow_released,flow_quarantined;
 static struct {uint32_t words[128],status;unsigned installs,reserves,acks,revokes;uint64_t result_id;} native_model;
 static uint32_t native_read32(void *ctx,uintptr_t address)
 {
@@ -39,7 +41,11 @@ static void native_write32(void *ctx,uintptr_t address,uint32_t value)
     unsigned word=(unsigned)((address-CXLTEE_NATIVE_BASE)/4u);
     native_model.words[word]=value;
     if(word==0u && value==4u){++native_model.installs;native_model.status=CXLTEE_NATIVE_INSTALLED;}
-    if(word==0u && value==1u){++native_model.reserves;native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_BUSY_BIT;}
+    if(word==0u && value==1u){++native_model.reserves;native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_BUSY_BIT;
+        if(flow_model){
+            native_model.result_id=native_model.words[4]|((uint64_t)native_model.words[5]<<32);
+            native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_RESULT_VALID|CXLTEE_NATIVE_RESULT_SUCCESS;
+        }}
     if(word==0u && value==8u){++native_model.acks;native_model.status=CXLTEE_NATIVE_INSTALLED;}
     if(word==0u && value==2u){++native_model.revokes;native_model.status=0u;}
 }
@@ -105,6 +111,20 @@ static cc_status_t native_result(void *ctx,uint64_t id,uint8_t *ready,
 }
 static cc_status_t native_ack(void *ctx,uint64_t id)
 {(void)ctx;return cxltee_native_ack_rm(&native_mmio,id);}
+static cc_status_t flow_acquire(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;CHECK(d->length==4096 && !native_model.reserves);return CC_OK;}
+static cc_status_t flow_submit(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;CHECK(native_model.result_id==d->reservation && native_model.reserves==1 && !native_model.acks);return CC_OK;}
+static int flow_completed(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;(void)d;CHECK(!native_model.acks);return flow_model==2?-1:1;}
+static cc_status_t flow_drain(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;(void)d;CHECK(!native_model.acks);flow_drained++;return flow_model==3?CC_ERR_INTERNAL:CC_OK;}
+static void flow_release(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;(void)d;CHECK(flow_drained==1 && native_model.acks==1);flow_released++;}
+static void flow_quarantine(void *ctx,const td_rm_native_reservation_t *d)
+{(void)ctx;(void)d;CHECK(!flow_released && !native_model.acks);flow_quarantined++;}
+static const td_native_flow_ops_t flow_ops={flow_acquire,flow_submit,flow_completed,
+    flow_drain,flow_release,flow_quarantine,NULL,4};
 static void terminal(void)
 {
     CHECK(control->storage.gpu.rm_service.phase==TD_RM_FAILED);
@@ -244,6 +264,21 @@ int runtime_rm_service_test(cxltee_control_state_t *c,cc_session_t *q)
           native_reply.status==TD_RM_NATIVE_ACKED && native_model.acks==1);
     CHECK(call(TD_RM_CHANNEL_RETIRE,0,1,1,0,&out)!=CC_OK);
     CHECK(native_revokes==1 && native_model.revokes==1);terminal();
+    /* Actual encrypted RM endpoints and native CSR adapter, with modeled GPU
+     * completion/drain. No ACK or unmap on authentication/drain failure. */
+    for(unsigned mode=1;mode<=3;mode++){
+        prepare_native();flow_model=mode;flow_drained=flow_released=flow_quarantined=0;
+        td_native_flow_t flow={0};
+        CHECK(td_native_flow_init(&flow,&client,1,1,&flow_ops)==CC_OK);
+        cc_status_t result=td_native_flow_run(&flow,&descriptor);
+        if(mode==1)CHECK(result==CC_OK && flow_released==1 && !flow_quarantined);
+        else CHECK(result!=CC_OK && !flow_released && flow_quarantined==1 && !native_model.acks);
+        /* Remote timeout owns revocation if the TD disappears. */
+        rv_fixture_set_clock(UINT64_C(1792992601),210);
+        CHECK(td_rm_server_poll(&control->storage.gpu.rm_service)!=CC_OK);
+        CHECK(native_model.revokes==1);
+        flow_model=0;
+    }
     /* The authenticated reservation operation is single-shot and cannot
      * infer completion or drain from a client's claimed ACK. */
     prepare_native();

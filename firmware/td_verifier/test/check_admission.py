@@ -28,6 +28,7 @@ ROOT=Path(__file__).resolve().parents[1]
 U8=ct.c_uint8; U64=ct.c_uint64
 RNG=ct.CFUNCTYPE(ct.c_int,ct.c_void_p,ct.c_void_p,ct.c_size_t)
 CLOCK=ct.CFUNCTYPE(ct.c_int,ct.c_void_p,ct.POINTER(U64),ct.POINTER(U64))
+CLOCK_WINDOW=ct.CFUNCTYPE(ct.c_int,ct.c_void_p,ct.POINTER(U64),ct.POINTER(U64),ct.POINTER(U64))
 OK,NULL,ALIAS,POLICY,STATE,CLOCK_ERROR,RANDOM,TIMEOUT,BINDING,PROOF,MEASUREMENT,POSSESSION,OVERFLOW=range(13)
 
 class Policy(ct.Structure):
@@ -36,7 +37,7 @@ class Policy(ct.Structure):
               ('epoch',U64),('challenge_ticks',U64),('lease_ticks',U64),('tdinfo',U8*400)]
 
 class Services(ct.Structure):
-    _fields_=[('random',RNG),('clock',CLOCK),('ctx',ct.c_void_p)]
+    _fields_=[('random',RNG),('clock',CLOCK),('ctx',ct.c_void_p),('clock_window',ct.c_void_p)]
 
 class Challenge(ct.Structure):
     _fields_=[('generation',U64),('nonce',U8*32),('policy_digest',U8*48),
@@ -46,7 +47,7 @@ class State(ct.Structure):
     _fields_=[('policy',Policy),('services',Services),('fpga_identity',U8*48),
               ('policy_digest',U8*48),('channel',U8*48),('endpoint',U8*97),
               ('nonce',U8*32),('reportdata',U8*64)]+[(n,U64) for n in
-              ['generation','issued_unix','issued_ticks','last_unix','last_ticks','deadline_ticks','valid_until']]+[
+              ['generation','issued_unix','issued_ticks','last_unix','last_ticks','deadline_ticks','valid_until','last_unix_upper']]+[
               ('magic',ct.c_uint32),('state',ct.c_uint32)]
 
 def policy_digest(p):
@@ -112,7 +113,7 @@ def run(lib):
         p=Policy(1,20,0x30,0,1,100,200);p.tdinfo[:]=tdinfo;return p
 
     class Fixture:
-        def __init__(self,p=None):
+        def __init__(self,p=None,window=None):
             self.p=p or policy();self.wall=NOW;self.ticks=10;self.clock_ok=1;self.random_ok=1
             self.random_byte=0x42;self.sequence=[];self.a=State();self.challenge=Challenge()
             def clock_cb(_,wall,ticks):
@@ -121,6 +122,13 @@ def run(lib):
             def random_cb(_,out,n):
                 ct.memset(out,self.random_byte,n);return self.random_ok
             self.rng=RNG(random_cb);self.clock=CLOCK(clock_cb);self.services=Services(self.rng,self.clock,None)
+            if window is not None:
+                self.window=window
+                def window_cb(_,lo,hi,ticks):
+                    lo[0]=self.wall;hi[0]=self.wall+self.window;ticks[0]=self.ticks
+                    return self.clock_ok
+                self.bounds=CLOCK_WINDOW(window_cb)
+                self.services.clock_window=ct.cast(self.bounds,ct.c_void_p)
             eq('initialize',lib.td_admission_init(ct.byref(self.a),ct.byref(self.p),ct.byref(self.services),identity),OK)
 
         def begin(self,expected=OK,channel_=channel,endpoint_=endpoint):
@@ -230,6 +238,13 @@ def run(lib):
     Fixture().begin(BINDING,channel_=bytes(48))
     Fixture().begin(NULL,channel_=None);Fixture().begin(NULL,endpoint_=None)
 
+    # Credential validity must cover the WHOLE bounded-time interval.
+    Fixture(window=2).begin().finish().check()
+    f=Fixture().begin().finish();expiry=f.a.valid_until
+    f=Fixture(window=expiry-NOW).begin();f.finish(TIMEOUT)
+    f=Fixture(window=2).begin().finish();f.wall=f.a.valid_until-1;f.check(TIMEOUT)
+    Fixture(window=-1).begin(CLOCK_ERROR)
+    f=Fixture(window=3).begin();f.window=2;f.finish(CLOCK_ERROR)
     # Trusted callback faults, both clocks, exact boundary expiry, overflow.
     for mode in ['failure','zero']:
         f=Fixture();f.random_ok=0 if mode=='failure' else 1;f.random_byte=0 if mode=='zero' else 0x42

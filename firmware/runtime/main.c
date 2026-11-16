@@ -97,6 +97,7 @@ static void teardown_revoke(void *unused)
 static void teardown_close_control(void *unused)
 {
     (void)unused;
+    cxltee_runtime_clock_close();
     cxltee_control_close(&control);
     control_initialized = 0;
 }
@@ -220,6 +221,7 @@ static void __attribute__((noreturn)) runtime_fail(void)
 {
     (void)runtime_handle_teardown();
     cxltee_runtime_revoke(&admission_io);
+    cxltee_runtime_clock_close();
     cxltee_control_close(&control);
     if (signer_open)
         (void)sb_cc_platform_close_device_signer(&platform_context);
@@ -248,17 +250,36 @@ static int runtime_td_random(void *ctx, uint8_t *out, size_t length)
     return platform->random(platform->ctx, out, length) == CC_OK;
 }
 
-static int runtime_td_clock(void *unused, uint64_t *wall, uint64_t *ticks)
+static int runtime_td_clock(void *unused, uint64_t *lo,uint64_t *hi,uint64_t *ticks)
 {
     (void)unused;
-    return cxltee_runtime_trusted_clock(wall, ticks);
+    return cxltee_runtime_clock_window(lo,hi,ticks);
+}
+
+static int runtime_counter(void *unused,uint64_t *ticks)
+{
+    (void)unused;
+    /* Stage1 enables S-mode read-only cycle access. No WFI/suspend is allowed
+     * while admitted. The signed deployment must match this fitted clock. */
+    __asm__ volatile("rdcycle %0" : "=r"(*ticks) :: "memory");
+    return runtime_handle_teardown();
 }
 
 /* Borrow only the time most recently sampled by complete TD admission. */
-static void runtime_gpu_time(void)
+static void runtime_gpu_time(int upper)
 {
     runtime_safe_point();
-    uint64_t now = control.admission.last_unix;
+    uint64_t now = upper ? control.admission.last_unix_upper : control.admission.last_unix;
+    if (upper) {
+        /* Validate the GPU chain through the complete remaining TD lease.
+         * Admission never renews this lease in the RM service loop. */
+        uint64_t hz=cxltee_td_deployment.clock.minimum_hz;
+        if (!hz) runtime_fail();
+        uint64_t lease=control.admission.policy.lease_ticks;
+        uint64_t remaining=lease/hz+(lease%hz!=0);
+        if (now>UINT64_MAX-remaining) runtime_fail();
+        now+=remaining;
+    }
     uint64_t days = now / UINT64_C(86400) + UINT64_C(719528);
     if (control.phase != CXLTEE_CONTROL_GPU || !now || days > UINT32_MAX)
         runtime_fail();
@@ -269,10 +290,11 @@ static void runtime_gpu_time(void)
 static void runtime_td_enroll(const uint8_t identity[48])
 {
     td_admission_policy_t td_policy;
-    td_admission_services_t services = {runtime_td_random, runtime_td_clock, &cc_platform};
-    uint64_t wall, ticks;
+    td_admission_services_t services = {runtime_td_random, NULL, &cc_platform, runtime_td_clock};
+    uint64_t wall, upper, ticks;
     if (!cxltee_td_policy_load(&td_policy) ||
-        !cxltee_runtime_trusted_clock(&wall, &ticks))
+        !cxltee_runtime_clock_start(&cc_platform,identity,runtime_counter,NULL) ||
+        !cxltee_runtime_clock_window(&wall,&upper,&ticks))
         runtime_fail();
     for (uint32_t exchange = 0; exchange < RUNTIME_TD_MAX_EXCHANGES &&
          td_responder.state != CC_RSP_ESTABLISHED; ++exchange) {
@@ -406,7 +428,7 @@ void __attribute__((noreturn)) runtime_main(
     if (cc_session_open(&cc_session, RUNTIME_SPDM_VERSION,
                         CC_SPDM_HASH_SHA_384, RUNTIME_GPU_SLOT) != CC_OK)
         runtime_fail();
-    runtime_gpu_time();
+    runtime_gpu_time(0);
     if (cc_session_cert_chain(&cc_session, &spdm_chain,
                               &spdm_chain_len) != CC_OK ||
         !cxltee_spdm_chain_parse_sha384(spdm_chain, spdm_chain_len,
@@ -424,7 +446,7 @@ void __attribute__((noreturn)) runtime_main(
                           evidence, &evidence_len) != CC_OK)
         runtime_fail();
 
-    runtime_gpu_time();
+    runtime_gpu_time(0);
     goldens.g = gpu_profile.goldens;
     goldens.n = gpu_profile.golden_count;
     gpu_evidence.report = evidence;
@@ -439,6 +461,13 @@ void __attribute__((noreturn)) runtime_main(
     policy.val_days = gpu_profile.validation_days;
     policy.val_seconds = gpu_profile.validation_seconds;
 
+    if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
+        runtime_fail();
+
+    /* GPU certificates must cover the UTC window AND the admitted TD lease. */
+    runtime_gpu_time(1);
+    policy.val_days = gpu_profile.validation_days;
+    policy.val_seconds = gpu_profile.validation_seconds;
     if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
         runtime_fail();
 
@@ -480,6 +509,8 @@ void __attribute__((noreturn)) runtime_main(
     if (td_rm_server_enable_native_reservation(
             &control.storage.gpu.rm_service,runtime_native_reserve,
             runtime_native_result,runtime_native_ack) != CC_OK)
+        runtime_fail();
+    if (td_gpu_relay_handoff(&control.storage.gpu.relay) != CC_OK)
         runtime_fail();
     cxltee_scrub_retired_stack(__stack_bottom);
     for (;;) {

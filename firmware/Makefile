@@ -11,6 +11,20 @@ ifneq ($(filter $(MANAGED_DEPLOYMENT),0 1),$(MANAGED_DEPLOYMENT))
 $(error MANAGED_DEPLOYMENT must be 0 or 1)
 endif
 DEPLOYMENT_FLAGS := -DCXLTEE_MANAGED_DEPLOYMENT=$(MANAGED_DEPLOYMENT)
+OPERATOR_LAB_PROFILE ?= 0
+TD_PROFILE_SOURCE ?= runtime/generated/cxltee_td_profile.c
+TD_LAB_ROOT_SOURCE ?=
+ifeq ($(OPERATOR_LAB_PROFILE),1)
+ifeq ($(strip $(TD_LAB_ROOT_SOURCE)),)
+$(error OPERATOR_LAB_PROFILE=1 requires TD_LAB_ROOT_SOURCE)
+endif
+DEPLOYMENT_FLAGS += -DCXLTEE_OPERATOR_LAB_PROFILE=1
+else ifneq ($(OPERATOR_LAB_PROFILE),0)
+$(error OPERATOR_LAB_PROFILE must be exactly 0 or 1)
+else ifneq ($(strip $(TD_LAB_ROOT_SOURCE)),)
+$(error TD_LAB_ROOT_SOURCE requires OPERATOR_LAB_PROFILE=1)
+endif
+
 
 # Switching trust profiles must rebuild firmware even when no C file changed.
 .PHONY: force-deployment-mode
@@ -18,7 +32,7 @@ force-deployment-mode:
 
 build-config/deployment-mode: force-deployment-mode
 	@mkdir -p build-config
-	@printf '%s\n' '$(MANAGED_DEPLOYMENT)' > $@.tmp
+	@printf '%s\n' '$(MANAGED_DEPLOYMENT)' '$(OPERATOR_LAB_PROFILE)' '$(TD_PROFILE_SOURCE)' '$(TD_LAB_ROOT_SOURCE)' > $@.tmp
 	@cmp -s $@.tmp $@ || cp $@.tmp $@
 	@rm -f $@.tmp
 
@@ -59,10 +73,10 @@ RUNTIME_SOURCES := runtime/start.S runtime/scrub_stack.S runtime/main.c runtime/
 	runtime/admission.c runtime/native_control.c runtime/native_control_mmio.c \
 	runtime/native_rm_binding.c runtime/native_rm_reservation.c \
 	runtime/gpu_profile.c runtime/device_identity.c runtime/spdm_chain.c \
-	runtime/producer_key.c runtime/control_state.c \
+	runtime/producer_key.c runtime/control_state.c runtime/td_profile.c runtime/signed_clock.c \
 	runtime/generated/cxltee_gpu_profile.c \
 	runtime/generated/cxltee_device_identity.c \
-	runtime/generated/cxltee_td_profile.c \
+	$(TD_PROFILE_SOURCE) $(TD_LAB_ROOT_SOURCE) \
 	$(RUNTIME_PLATFORM_SOURCES) $(RUNTIME_CC_SOURCES) \
 	$(RUNTIME_GV_SOURCES) $(RUNTIME_TD_SOURCES) $(BAREMETAL_STRING)
 
@@ -205,7 +219,7 @@ runtime.elf: $(RUNTIME_SOURCES) $(RUNTIME_CC_HEADERS) $(RUNTIME_TD_HEADERS) runt
 		cc_host/include/cc_fcs_key_object.h \
 		runtime/teardown.h runtime/gpu_profile.h runtime/device_identity.h \
 		runtime/spdm_chain.h runtime/native_control.h runtime/native_rm_binding.h \
-	runtime/control_state.h runtime/td_profile.h \
+	runtime/control_state.h runtime/td_profile.h runtime/signed_clock.h \
 		include/cxltee_runtime_handoff.h runtime/link.ld \
 		stage1/include/sb_cc_platform.h stage1/include/sb_trust_mmio.h \
 		$(BEARSSL_RV64_LIB) tools/check_runtime_elf.py
@@ -227,12 +241,16 @@ runtime.dump: runtime.elf
 runtime-layout-test: runtime-image
 	python3 tests/test_check_runtime_elf.py
 
-.PHONY: runtime-control-test
+.PHONY: runtime-control-test runtime-clock-test
+runtime-clock-test: $(BEARSSL_LIB)
+	python3 tests/check_signed_clock.py
+
 runtime-control-test: $(BEARSSL_LIB)
 	mkdir -p runtime/build
 	$(HOST_CC) -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
 		-Iruntime -Itd_verifier/include -Icc_host/include -I$(BEARSSL)/inc \
 		runtime/control_state.c runtime/kat_control_state.c runtime/generated/cxltee_td_profile.c \
+		runtime/td_profile.c runtime/signed_clock.c \
 		$(RUNTIME_TD_SOURCES) $(RUNTIME_CC_SOURCES) \
 		$(BEARSSL_LIB) -o runtime/build/test_control_state
 	ASAN_OPTIONS=detect_leaks=0 runtime/build/test_control_state

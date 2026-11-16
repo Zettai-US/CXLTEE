@@ -17,7 +17,7 @@ int main(void)
 {
     td_admission_policy_t p={.version=1,.minimum_evaluation=20,.quote_versions=0x30,
         .epoch=1,.challenge_ticks=10,.lease_ticks=20};p.tdinfo[16]=1;
-    td_admission_services_t services={random_bytes,clock_values,NULL};
+    td_admission_services_t services={random_bytes,clock_values,NULL,NULL};
     uint8_t identity[48]={1},endpoint[97],one=1,signature[96]={0};
     assert(br_ec_prime_i31.mulgen(endpoint,&one,1,BR_EC_secp384r1)==97);
     td_admission_challenge_t challenge;td_proof_input_t proof={0};

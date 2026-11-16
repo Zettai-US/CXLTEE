@@ -15,7 +15,7 @@ int main(void)
 {
     td_admission_t state;
     td_admission_policy_t policy={0};
-    td_admission_services_t services={random_bytes,clock_values,NULL};
+    td_admission_services_t services={random_bytes,clock_values,NULL,NULL};
     uint8_t identity[48]={1},binding[48]={2};
     assert(td_admission_init(&state,&policy,&services,identity)==TD_ADMISSION_ERR_POLICY);
     policy.version=1; policy.epoch=1; policy.minimum_evaluation=20;

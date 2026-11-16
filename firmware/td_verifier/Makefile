@@ -22,6 +22,12 @@ HOST_FLAGS := $(WARN) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointe
 .PHONY: all test test-x509 test-collateral test-pem test-proof test-admission test-control test-enrollment test-gpu-relay test-rv64-enrollment rv64 fuzz fuzz-x509 fuzz-json fuzz-pem clean
 all: test
 
+.PHONY: test-native-flow
+test-native-flow:
+	mkdir -p build-native-flow
+	$(CC_HOST) $(INC) $(HOST_FLAGS) src/td_native_flow.c test/kat_native_flow.c -o build-native-flow/test
+	./build-native-flow/test
+
 $(BEARSSL_LIB):
 	$(MAKE) -C $(BEARSSL) lib CC=$(CC_HOST)
 

@@ -18,6 +18,9 @@ typedef struct {
     int (*random)(void *ctx,uint8_t *out,size_t len); /* Complete CSPRNG fill; 1 success. */
     int (*clock)(void *ctx,uint64_t *unix_seconds,uint64_t *monotonic_ticks); /* 1 success. */
     void *ctx;
+    /* Optional bounded UTC provider. If installed, clock is not called.
+     * Both endpoints must lie within credential validity; no midpoint guess. */
+    int (*clock_window)(void *ctx,uint64_t *earliest,uint64_t *latest,uint64_t *ticks);
 } td_admission_services_t;
 typedef struct {
     uint64_t generation;
@@ -33,6 +36,7 @@ typedef struct {
     uint8_t fpga_identity[48],policy_digest[48],channel[48],endpoint[97];
     uint8_t nonce[32],reportdata[64];
     uint64_t generation,issued_unix,issued_ticks,last_unix,last_ticks,deadline_ticks,valid_until;
+    uint64_t last_unix_upper;
     uint32_t magic,state;
 } td_admission_t;
 

@@ -19,7 +19,7 @@ int main(void)
 {
     td_admission_policy_t p={.version=1,.minimum_evaluation=20,.quote_versions=0x30,
         .epoch=1,.challenge_ticks=10,.lease_ticks=20};p.tdinfo[16]=1;
-    td_admission_services_t services={random_bytes,clock_values,NULL};
+    td_admission_services_t services={random_bytes,clock_values,NULL,NULL};
     uint8_t identity[48]={1};cc_responder_t *r=td_test_responder();
     assert(td_test_open(1,0)==CC_OK);
     assert(td_enroll_init(&enrollment,r,&p,&services,identity,arena,sizeof arena,&work)==TD_ENROLL_OK);

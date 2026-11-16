@@ -1,5 +1,6 @@
 /* Complete TEST enrollment, actual phase union, modeled GPU. Never deployment. */
 #include "control_state.h"
+#include "td_gpu_bootstrap.h"
 #include "rv64_fixture.h"
 #include "plat_loopback.h"
 #include <assert.h>
@@ -27,6 +28,11 @@ void runtime_control_gpu_checkpoint(int restore_state)
 #endif
 static uint32_t random_state;
 static unsigned calls,assertions;
+static int handoff_fault;
+static cxltee_control_state_t *bootstrap_control;
+static uint8_t bootstrap_record[TD_GPU_RECORD_CAPACITY];
+static size_t bootstrap_record_len;
+static unsigned bootstrap_fault,bootstrap_sends;
 typedef void (*trace_fn)(const uint8_t*,size_t,const uint8_t*,size_t,int);
 static trace_fn trace;
 static uint8_t captured_master[32],captured_keys[13*32],captured_public[97];
@@ -66,6 +72,8 @@ static cc_status_t backend(void *ctx,const uint8_t *p,size_t n,uint8_t *out,size
 static cc_status_t courier(void *ctx,const uint8_t *p,size_t n,uint8_t *out,size_t *m)
 {
     (void)ctx;++calls;cc_status_t status=td_gpu_peer_handle(&peer,p,n,out,m);
+    if(handoff_fault==1 && *m)out[*m-1]^=1;
+    if(handoff_fault==2)return CC_ERR_INTERNAL;
     if(trace)trace(p,n,out,*m,status);
     return status;
 }
@@ -80,6 +88,70 @@ static void failed(cxltee_control_state_t *c)
     CHECK(c->phase==CXLTEE_CONTROL_FAILED);
     CHECK(zero(&c->storage,sizeof c->storage) && zero(&c->admission,sizeof c->admission) && zero(&c->responder,sizeof c->responder));
     CHECK(cxltee_control_poll(c)==CC_ERR_STATE);
+}
+static cc_status_t bootstrap_receive(void *ctx,uint8_t *out,size_t *n)
+{
+    (void)ctx;CHECK(*n>=bootstrap_record_len);
+    memcpy(out,bootstrap_record,bootstrap_record_len);*n=bootstrap_record_len;
+    if(bootstrap_fault==1)out[*n-1]^=1;
+    return CC_OK;
+}
+static cc_status_t bootstrap_send(void *ctx,const uint8_t *in,size_t n)
+{
+    (void)ctx;bootstrap_sends++;
+    if(bootstrap_fault==2)return CC_ERR_INTERNAL;
+    uint8_t plain[32];size_t m=sizeof plain;
+    CHECK(cc_spdm_record_decode(&bootstrap_control->responder.records,in,n,plain,&m)==CC_OK);
+    CHECK(m==32 && !memcmp(plain,"CTGR",4) && plain[5]==0x85);
+    return CC_OK;
+}
+static void test_bootstrap(cxltee_control_state_t *c)
+{
+    static cxltee_control_state_t checkpoint;
+    static cc_session_t requester;
+    static td_gpu_peer_t peer_copy;
+    checkpoint=*c;requester=*rv_host_requester();peer_copy=peer;bootstrap_control=c;
+    for(unsigned fault=0;fault<3;fault++){
+        *c=checkpoint;*rv_host_requester()=requester;peer=peer_copy;
+        bootstrap_fault=fault;bootstrap_sends=0;
+        uint8_t header[32]={'C','T','G','R',1,5};
+        uint64_t transaction=peer.transaction+1;
+        for(unsigned i=0;i<8;i++)header[8+i]=(uint8_t)(transaction>>(8*i));
+        bootstrap_record_len=sizeof bootstrap_record;
+        CHECK(cc_spdm_record_encode(&c->responder.records,header,sizeof header,NULL,0,
+                                     bootstrap_record,&bootstrap_record_len)==CC_OK);
+        td_rm_client_t rm={0};uint8_t rx[TD_GPU_RECORD_CAPACITY],tx[TD_GPU_RECORD_CAPACITY];
+        td_gpu_bootstrap_io_t io={bootstrap_receive,bootstrap_send,forbidden_io,NULL,1};
+        cc_status_t status=td_gpu_bootstrap_run(&peer,&rm,&io,rx,tx);
+        CHECK(zero(rx,sizeof rx) && zero(tx,sizeof tx));
+        if(fault)CHECK(status!=CC_OK && zero(&rm,sizeof rm));
+        else CHECK(status==CC_OK && rm.phase==TD_RM_READY && zero(&peer,sizeof peer) && bootstrap_sends==1);
+    }
+    *c=checkpoint;*rv_host_requester()=requester;peer=peer_copy;
+}
+static void test_handoff(cxltee_control_state_t *c)
+{
+    static cxltee_control_state_t checkpoint;
+    static cc_session_t requester;
+    static td_gpu_peer_t peer_copy;
+    checkpoint=*c;requester=*rv_host_requester();peer_copy=peer;
+    trace_fn saved_trace=trace;trace=NULL;
+    for(int fault=0;fault<3;fault++){
+        *c=checkpoint;*rv_host_requester()=requester;peer=peer_copy;handoff_fault=fault;
+        cc_status_t status=td_gpu_relay_handoff(&c->storage.gpu.relay);
+        if(fault){CHECK(status!=CC_OK && c->storage.gpu.relay.phase==TD_GPU_FAILED);}
+        else {
+            CHECK(status==CC_OK && peer.phase==TD_GPU_HANDED_OFF);
+            cc_session_t after_ack=*rv_host_requester();
+            CHECK(td_gpu_peer_release(&peer)==CC_OK && zero(&peer,sizeof peer));
+            CHECK(!memcmp(&after_ack,rv_host_requester(),sizeof after_ack));
+            CHECK(td_gpu_peer_release(&peer)!=CC_OK);
+            CHECK(td_gpu_relay_handoff(&c->storage.gpu.relay)!=CC_OK);
+        }
+    }
+    *c=checkpoint;*rv_host_requester()=requester;peer=peer_copy;handoff_fault=0;
+    CHECK(td_gpu_peer_release(&peer)!=CC_OK); /* Cannot guess final RPC. */
+    *c=checkpoint;*rv_host_requester()=requester;peer=peer_copy;trace=saved_trace;
 }
 int runtime_control_test_run(void)
 {
@@ -122,6 +194,8 @@ int runtime_control_test_run(void)
         memcpy(captured_keys+32*i,gpu->rm.globals[i].key,32);
     }
     CHECK(cxltee_control_poll(c)==CC_OK && calls>5);
+    test_handoff(c);
+    test_bootstrap(c);
 #ifdef TD_RUNTIME_RM_TEST
     extern int runtime_rm_service_test(cxltee_control_state_t *,cc_session_t *);
     CHECK(runtime_rm_service_test(c,rv_host_requester())>0);
