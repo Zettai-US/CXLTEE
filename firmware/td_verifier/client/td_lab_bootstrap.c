@@ -1,0 +1,210 @@
+#include "td_lab_bootstrap.h"
+#ifdef CXLTEE_OPERATOR_LAB_PROFILE
+#include "bearssl.h"
+#include <string.h>
+
+static void wipe(void *p, size_t n) {
+    volatile uint8_t *b = p;
+    while (n--)
+        *b++ = 0;
+}
+static int nonzero(const void *p, size_t n) {
+    const uint8_t *b = p;
+    uint8_t v = 0;
+    while (n--)
+        v |= *b++;
+    return v != 0;
+}
+static int overlap(const void *a, size_t n, const void *b, size_t m) {
+    uintptr_t x = (uintptr_t)a, y = (uintptr_t)b;
+    return a && b && n && m && (x <= y ? y - x < n : x - y < m);
+}
+static uint32_t get32(const uint8_t *p) {
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+static void digest(const char *domain, size_t domain_length, const uint8_t *body, size_t length,
+                   uint8_t out[48]) {
+    br_sha384_context hash;
+    br_sha384_init(&hash);
+    br_sha384_update(&hash, domain, domain_length);
+    br_sha384_update(&hash, body, length);
+    br_sha384_out(&hash, out);
+}
+void td_lab_bootstrap_close(td_lab_bootstrap_t *s) {
+    if (!s)
+        return;
+    td_gpu_maintenance_client_close(&s->maintenance);
+    td_gpu_peer_close(&s->peer);
+    td_rm_client_close(&s->rm);
+    td_lab_client_close(&s->enrollment);
+    cc_session_close(&s->session);
+    wipe(s, sizeof(*s));
+}
+static cc_status_t fail(td_lab_bootstrap_t *s, cc_status_t result) {
+    uint32_t step = s->step;
+    td_lab_bootstrap_close(s);
+    s->session.state = CC_SESSION_FAILED;
+    s->phase = TD_LAB_BOOTSTRAP_FAILED;
+    s->step = step;
+    return result;
+}
+
+static cc_status_t boot_time(const td_lab_bootstrap_policy_t *p,
+                             const td_lab_bootstrap_services_t *v) {
+    static const char domain[] = "CXLTEE signed boot time v1";
+    uint8_t request[136], response[240], policy[48], hash[48];
+    size_t n = sizeof(request);
+    cc_status_t result = v->mailbox->receive(v->mailbox->ctx, request, &n);
+    if (result == CC_OK &&
+        (n != sizeof(request) || memcmp(request, "CTTIME01", 8) || !nonzero(request + 8, 32) ||
+         memcmp(request + 40, p->runtime_sha384, 48) ||
+         td_admission_policy_digest(&p->admission, policy) != TD_ADMISSION_OK ||
+         memcmp(request + 88, policy, 48)))
+        result = CC_ERR_VERIFY;
+    if (result == CC_OK)
+        result = v->time_authorization(v->authority_context, request, response);
+    if (result == CC_OK) {
+        digest(domain, sizeof(domain), response, 144, hash);
+        br_ec_public_key key = {BR_EC_secp384r1, (unsigned char *)p->time_authority, 97};
+        if (memcmp(response, request, 136) || !nonzero(response + 136, 8) ||
+            !br_ecdsa_i31_vrfy_raw(&br_ec_prime_i31, hash, 48, &key, response + 144, 96))
+            result = CC_ERR_VERIFY;
+    }
+    if (result == CC_OK)
+        result = v->mailbox->send(v->mailbox->ctx, response, sizeof(response));
+    wipe(request, sizeof(request));
+    wipe(response, sizeof(response));
+    wipe(policy, sizeof(policy));
+    wipe(hash, sizeof(hash));
+    return result;
+}
+
+/* The session ID is observed only in authenticated FPGA relay requests. It is
+ * not an authorization verdict: publish it only after the encrypted HANDOFF.
+ * No plaintext GPU security keys are inspected or recreated in this bridge. */
+static cc_status_t gpu_exchange(void *context, const uint8_t *in, size_t n, uint8_t *out,
+                                size_t *length) {
+    td_lab_gpu_bridge_t *gpu = context;
+    if (!in || n < CC_NV_SPDM_HEADER_BYTES || !out || !length)
+        return CC_ERR_NULL;
+    cc_spdm_transport_type_t kind = (cc_spdm_transport_type_t)get32(in);
+    cc_nv_spdm_view_t view;
+    cc_status_t result = cc_nv_spdm_parse(in, n, kind, &view);
+    if (result != CC_OK)
+        return result;
+    if (kind != CC_SPDM_TRANSPORT_NORMAL) {
+        if (view.length < 4)
+            return CC_ERR_SIZE;
+        uint32_t id = get32(view.payload);
+        if (!id || (gpu->session_id && id != gpu->session_id))
+            return CC_ERR_AUTH;
+        gpu->session_id = id;
+    }
+    return gpu->backend(gpu->context, in, n, out, length);
+}
+
+cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_policy_t *p,
+                                  const td_lab_bootstrap_services_t *v,
+                                  cc_plat_send_recv_fn backend, void *gpu_context,
+                                  uint32_t *session_id) {
+    if (!s || !p || !v || !backend || !session_id)
+        return CC_ERR_NULL;
+    if (overlap(s, sizeof(*s), p, sizeof(*p)) || overlap(s, sizeof(*s), v, sizeof(*v)) ||
+        overlap(s, sizeof(*s), session_id, sizeof(*session_id)) ||
+        overlap(p, sizeof(*p), session_id, sizeof(*session_id)) ||
+        overlap(v, sizeof(*v), session_id, sizeof(*session_id)))
+        return CC_ERR_UNSUPPORTED;
+    if (!v->platform || !v->mailbox)
+        return CC_ERR_NULL;
+    const void *borrowed[] = {p->device.root_der,   v->platform,     v->mailbox,
+                              v->platform->ctx,     v->mailbox->ctx, v->clock_context,
+                              v->authority_context, gpu_context,     td_lab_operator_public_key};
+    const size_t sizes[] = {
+        p->device.root_der_length, sizeof(*v->platform), sizeof(*v->mailbox), 1, 1, 1, 1, 1, 97};
+    for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+        if (overlap(s, sizeof(*s), borrowed[i], sizes[i]) ||
+            overlap(session_id, sizeof(*session_id), borrowed[i], sizes[i]))
+            return CC_ERR_UNSUPPORTED;
+    if (nonzero(s, sizeof(*s)))
+        return CC_ERR_STATE;
+    *session_id = 0;
+    if (!v->mailbox->receive || !v->mailbox->send || !v->mailbox->rm_exchange ||
+        !v->mailbox->max_records || !v->certificate_clock || !v->admission_clock ||
+        !v->time_authorization || !v->td_authorization || !v->platform->random ||
+        p->admission.version != TD_LAB_POLICY_VERSION || !nonzero(p->runtime_sha384, 48) ||
+        p->time_authority[0] != 4)
+        return fail(s, CC_ERR_VERIFY);
+    s->phase = TD_LAB_BOOTSTRAP_OPENING;
+    s->step = TD_LAB_STEP_TIME;
+    cc_status_t result = boot_time(p, v);
+    if (result == CC_OK) {
+        s->step = TD_LAB_STEP_IDENTITY;
+        result = td_fpga_client_open(&s->session, v->platform, &p->device, v->certificate_clock,
+                                     v->clock_context);
+    }
+    cc_ecdhe_keypair_t endpoint = {0};
+    uint8_t entropy[48] = {0}, public_key[97] = {4}, token[304] = {0}, hash[48] = {0};
+    td_lab_client_challenge_t challenge = {0};
+    if (result == CC_OK) {
+        s->step = TD_LAB_STEP_ADMISSION;
+        result = v->platform->random(v->platform->ctx, entropy, sizeof(entropy));
+    }
+    if (result == CC_OK)
+        result = cc_ecdhe_generate(&endpoint, entropy, sizeof(entropy));
+    wipe(entropy, sizeof(entropy));
+    if (result == CC_OK) {
+        memcpy(public_key + 1, endpoint.pub, sizeof(endpoint.pub));
+        result = td_lab_client_init(&s->enrollment, &s->session, &p->admission, p->runtime_sha384,
+                                    public_key, v->mailbox->rm_exchange, v->mailbox->ctx,
+                                    v->admission_clock, v->clock_context);
+    }
+    if (result == CC_OK)
+        result = td_lab_client_begin(&s->enrollment, &challenge);
+    if (result == CC_OK)
+        result = v->td_authorization(v->authority_context, &challenge, token);
+    if (result == CC_OK) {
+        static const char domain[] = "CXLTEE operator lab authorization v1";
+        digest(domain, sizeof(domain), token, 112, hash);
+        br_ec_public_key key = {BR_EC_secp384r1, (unsigned char *)td_lab_operator_public_key, 97};
+        if (!br_ecdsa_i31_vrfy_raw(&br_ec_prime_i31, hash, 48, &key, token + 112, 96))
+            result = CC_ERR_VERIFY;
+    }
+    if (result == CC_OK) {
+        static const char domain[] = "CXLTEE operator lab endpoint v1";
+        digest(domain, sizeof(domain), token, 208, hash);
+        br_ec_private_key key = {BR_EC_secp384r1, endpoint.priv, sizeof(endpoint.priv)};
+        if (br_ecdsa_i31_sign_raw(&br_ec_prime_i31, &br_sha384_vtable, hash, &key, token + 208) !=
+            96)
+            result = CC_ERR_INTERNAL;
+    }
+    cc_ecdhe_wipe(&endpoint);
+    wipe(hash, sizeof(hash));
+    wipe(public_key, sizeof(public_key));
+    if (result == CC_OK)
+        result = td_lab_client_commit(&s->enrollment, token, sizeof(token));
+    wipe(token, sizeof(token));
+    wipe(&challenge, sizeof(challenge));
+    if (result == CC_OK)
+        result = td_lab_client_release(&s->enrollment);
+    s->gpu.backend = backend;
+    s->gpu.context = gpu_context;
+    if (result == CC_OK) {
+        s->step = TD_LAB_STEP_GPU;
+        result = td_gpu_peer_init(&s->peer, &s->session, gpu_exchange, &s->gpu);
+    }
+    if (result == CC_OK)
+        result = td_gpu_bootstrap_run(&s->peer, &s->rm, v->mailbox, s->rx, s->tx);
+    if (result == CC_OK && !s->gpu.session_id)
+        result = CC_ERR_VERIFY;
+    if (result == CC_OK) {
+        s->step = TD_LAB_STEP_MAINTENANCE;
+        result = td_gpu_maintenance_client_init(&s->maintenance, &s->rm, &s->peer, v->mailbox,
+                                                gpu_exchange, &s->gpu, s->tx, s->rx);
+    }
+    if (result != CC_OK)
+        return fail(s, result);
+    s->phase = TD_LAB_BOOTSTRAP_READY;
+    *session_id = s->gpu.session_id;
+    return CC_OK;
+}
+#endif

@@ -4,8 +4,9 @@ This directory composes quote parsing/signature links, Intel certificate/CRL
 authentication and signed TCBInfo/QEIdentity evaluation in `td_proof_verify`.
 It authenticates report claims under the supported Intel profile and supplied
 trusted verification time. `td_admission` adds a private policy/challenge state
-machine around that complete proof check; neither is connected to runtime key
-release. Signature-link checks alone can
+machine around that complete proof check. Runtime enrollment, GPU relay and
+RM key service use these checks; physical deployment remains unqualified.
+Signature-link checks alone can
 accept attacker-generated keys and fake PEM bytes; tests demonstrate this.
 
 `td_quote_parse` accepts bounded v4 TDX1.0 and v5 TDX1.0/1.5 quotes, ECDSA-P256,
@@ -27,9 +28,38 @@ The remaining required checks and deployment blockers are in
 Certificate/CRL validation is now implemented for the restricted Intel profile
 below. Deployment still needs trusted time/entropy providers, approved measured
 TD endpoint software and runtime enrollment/key lifecycle. Private SPDM binding
-and responder admission adapters are implemented below; they are not wired into
-the runtime dispatcher yet.
+and responder admission adapters are implemented below and wired into the
+runtime dispatcher. The checked-in TD deployment profile still denies admission.
 There is no bypass switch or host-supplied success flag.
+
+## TD client bootstrap
+
+`client/td_fpga_client.c` opens the actual SPDM requester, validates the FPGA
+certificate chain against an independently configured CA, pins the exact leaf
+certificate, checks both ends of a trusted UTC interval, and authenticates the
+handshake signature. It preserves the session for subsequent enrollment.
+
+`client/td_lab_bootstrap.c` composes the explicitly selected laboratory path:
+signed boot-time relay, FPGA authentication, fresh TD endpoint key generation,
+operator authorization, endpoint possession, encrypted GPU transport, verified
+HANDOFF, and RM/maintenance initialization. Operator callbacks return public
+signatures, never an admission verdict or GPU keys. The endpoint signing key
+is erased after enrollment. The observed GPU session ID is published only
+after the authenticated firmware handoff. Firmware retains responsibility for
+GPU certificate and measurement verification.
+
+These TD-only files are outside `src/` so firmware builds and RV64 verifier
+tests do not accidentally incorporate driver-side bootstrap dependencies.
+`make test-lab-bootstrap` runs actual cryptography with generated test
+certificates and two bounded socket endpoints. It covers corrupted bindings,
+bad authorizations, expiry, lost admission/handoff ACKs, a relay record-budget
+failure, peer failures and post-handoff heartbeat.
+Hardware remains modeled; the test does not validate GPU measurement policy.
+
+The OS adapter must supply exclusive mailbox ownership, actual GSP transport,
+trusted clock/entropy services and independent operator signers. No default
+backend exists. Physical NVIDIA registration, native mappings/submission and
+verified DMA drain are still required before CC-on E2E qualification.
 
 ## Authenticated TD to GPU relay
 

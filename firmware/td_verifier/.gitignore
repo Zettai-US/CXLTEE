@@ -7,6 +7,7 @@ kat_td_control
 kat_enroll
 kat_handoff
 build-relay/
+build-fpga-client/
 fuzz_quote
 fuzz_x509
 fuzz_json

@@ -1,0 +1,32 @@
+{
+  "scope": "HOSTED_TD_CLIENT_BOOTSTRAP_ONLY",
+  "physical_fpga": false,
+  "physical_gpu": false,
+  "full_cc_on_e2e": false,
+  "provisioning_complete": false,
+  "identity": {
+    "status": "HOSTED_PROTOCOL_PASS",
+    "sanitizers": true,
+    "output": "FPGA identity client: 306 checks PASS; 34 real SPDM/certificate cases, modeled FPGA",
+    "physical_fpga": false,
+    "factory_attestation": false,
+    "provisioning_complete": false
+  },
+  "bootstrap": {
+    "status": "HOSTED_LAB_BOOTSTRAP_PASS",
+    "sanitizers": true,
+    "output": "Lab bootstrap: 188 checks PASS; actual signed time, FPGA identity, TD enrollment, GPU relay, RM and heartbeat; modeled hardware",
+    "physical_fpga": false,
+    "physical_gpu": false,
+    "intel_td_attestation": false,
+    "provisioning_complete": false
+  },
+  "deployment": "TD client deployment: 35 checks PASS; signed-slot, CA/device/lifetime pins, compiled policy digest",
+  "sources": {
+    "firmware/td_verifier/client/td_fpga_client.c": "32cf995304edfd05c329b803b3494c214f98d8ee70aff42c293f8307d46ed513",
+    "firmware/td_verifier/client/td_lab_bootstrap.c": "bea3ca5e6a108e8d9a0e867b5747db16a1a200c275b330a277b2906d0ef8a8f9",
+    "firmware/td_verifier/include/td_fpga_client.h": "95d504584536b395565515590c8aec3c7a03b6c86f10690859c911d6a44348d3",
+    "firmware/td_verifier/include/td_lab_bootstrap.h": "eb60dea96aca76d8c4c1a29534eaf21cc2c558abd1bb998572962e7860d72062",
+    "firmware/tools/generate_td_client_policy.py": "1426127f99a97b1751b27272fae3dd11e291f7775943cd345f342e04ef1f2347"
+  }
+}

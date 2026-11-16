@@ -23,6 +23,14 @@ HOST_FLAGS := $(WARN) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointe
 .PHONY: all test test-x509 test-collateral test-pem test-proof test-admission test-control test-enrollment test-gpu-relay test-rv64-enrollment rv64 fuzz fuzz-x509 fuzz-json fuzz-pem clean
 all: test
 
+.PHONY: test-fpga-client
+test-fpga-client: $(BEARSSL_LIB)
+	CC_HOST='$(CC_HOST)' python3 test/check_fpga_client.py --sanitize
+
+.PHONY: test-lab-bootstrap
+test-lab-bootstrap: $(BEARSSL_LIB)
+	CC_HOST='$(CC_HOST)' python3 test/check_fpga_client.py --sanitize --bootstrap
+
 .PHONY: test-native-flow
 .PHONY: test-gpu-maintenance
 test-gpu-maintenance: $(BEARSSL_LIB)

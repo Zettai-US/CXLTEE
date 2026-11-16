@@ -92,8 +92,13 @@ The 350 MHz native-activation build passed synthesis and was in fitter when
 this checkpoint was recorded. It still embeds the enrollment bootstrap,
 not this full runtime. The physical SDOS enrollment/certificate proof from
 November 14 succeeded; reopening that identity after cache-root reapplication
-failed at SDOS decrypt (phase 3, command 0x7f, error 0x3ff). Root-lifetime mismatch
-is a hypothesis, not an established explanation of that failure.
+failed at SDOS decrypt (phase 3, command 0x7f, error 0x3ff). The earlier
+[board investigation](../../stage1-cache-drain-2026-11-14.md) established an
+invalid root-lifetime assumption: reapplying the authorization certificate
+generates a fresh random SDOS root; it cannot restore the previous sealed key.
+This explains why that sequence cannot establish identity persistence. The
+next physical test must retain one cache-root lifetime across enrollment,
+certificate issuance and signed-runtime reload. Its success is still unproven.
 
 Still required: real identity reopen/provisioning, configured lab TD/time
 authority, concrete NVIDIA provider registration and FPGA mailbox transport,
