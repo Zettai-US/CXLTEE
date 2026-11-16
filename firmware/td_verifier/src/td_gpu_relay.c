@@ -119,16 +119,47 @@ static cc_status_t cycle(td_gpu_relay_t *r,unsigned op,uint32_t kind,uint32_t to
     cc_status_t s=cc_spdm_record_encode(&r->responder->records,p,HEADER+bytes,NULL,0,r->tx,&sent);
     wipe(p,CC_RESPONDER_BUF_LEN);
     if(s!=CC_OK)return s;
-    s=r->courier(r->courier_ctx,r->tx,sent,r->rx,&received);
-    if(s!=CC_OK)return s;
-    if(relay_check(r)!=CC_OK)return CC_ERR_AUTH;
-    if(!received || received>TD_GPU_RECORD_CAPACITY)return CC_ERR_SIZE;
-    *plain_len=CC_RESPONDER_BUF_LEN;
-    s=cc_spdm_record_decode(&r->responder->records,r->rx,received,p,plain_len);
-    wipe(r->tx,TD_GPU_RECORD_CAPACITY);wipe(r->rx,TD_GPU_RECORD_CAPACITY);
-    if(s!=CC_OK)return s;
-    if(!valid_header(p,*plain_len) || p[5]!=(op|0x80) || get(p+8,8)!=r->transaction || get(p+24,4)!=kind)return CC_ERR_AUTH;
-    return CC_OK;
+    for(;;){
+        received=TD_GPU_RECORD_CAPACITY;
+        s=r->courier(r->courier_ctx,r->tx,sent,r->rx,&received);
+        if(s!=CC_OK)return s;
+        if(relay_check(r)!=CC_OK)return CC_ERR_AUTH;
+        if(!received || received>TD_GPU_RECORD_CAPACITY)return CC_ERR_SIZE;
+        *plain_len=CC_RESPONDER_BUF_LEN;
+        s=cc_spdm_record_decode(&r->responder->records,r->rx,received,p,plain_len);
+        wipe(r->tx,TD_GPU_RECORD_CAPACITY);wipe(r->rx,TD_GPU_RECORD_CAPACITY);
+        if(s!=CC_OK)return s;
+        if(valid_header(p,*plain_len) && p[5]==(op|0x80) &&
+           get(p+8,8)==r->transaction && get(p+24,4)==kind)return CC_OK;
+        /* Authenticate once, then dispatch. No ciphertext-length guessing and
+         * no second decode under a copied record counter. */
+        if(op!=EXECUTE || !r->nested || r->nested_calls>=2)return CC_ERR_AUTH;
+        ++r->nested_calls;sent=TD_GPU_RECORD_CAPACITY;
+        s=r->nested(r->nested_ctx,p,*plain_len,r->tx,&sent);
+        wipe(p,CC_RESPONDER_BUF_LEN);
+        if(s!=CC_OK)return s;
+        if(!sent || sent>TD_GPU_RECORD_CAPACITY)return CC_ERR_SIZE;
+        if(relay_check(r)!=CC_OK)return CC_ERR_AUTH;
+    }
+}
+cc_status_t td_gpu_relay_set_nested(td_gpu_relay_t *r,td_gpu_nested_fn fn,void *ctx)
+{
+    if(!r || !fn)return CC_ERR_NULL;
+    if(r->magic!=RELAY_MAGIC || r->phase!=TD_GPU_HANDED_OFF || r->nested)return CC_ERR_STATE;
+    const td_der_t owned[]={span(r,sizeof(*r)),span(r->responder,sizeof(*r->responder)),
+        span(r->admission,sizeof(*r->admission)),span(r->tx,TD_GPU_RECORD_CAPACITY),
+        span(r->rx,TD_GPU_RECORD_CAPACITY),span(r->responder->plat,sizeof(*r->responder->plat)),
+        span(r->responder->cert_chain,r->responder->cert_chain_len),root()};
+    if(touches(span(ctx,1),owned,8))return CC_ERR_UNSUPPORTED;
+    if(relay_check(r)!=CC_OK)return relay_fail(r,CC_ERR_AUTH);
+    r->nested=fn;r->nested_ctx=ctx;return CC_OK;
+}
+cc_status_t td_gpu_relay_resume(td_gpu_relay_t *r)
+{
+    if(!r)return CC_ERR_NULL;
+    if(r->magic!=RELAY_MAGIC || r->phase!=TD_GPU_HANDED_OFF)return CC_ERR_STATE;
+    if(relay_check(r)!=CC_OK)return relay_fail(r,CC_ERR_AUTH);
+    r->transaction=0;r->nested_calls=0;r->phase=TD_GPU_READY;return CC_OK;
 }
 cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *r)
 {

@@ -100,6 +100,12 @@ cc_status_t cc_spdm_derive_aead_key_iv(const cc_spdm_secrets_t *s,
                                        uint8_t *key, size_t key_len,
                                        uint8_t *iv, size_t iv_len);
 
+/* Next application traffic secret; does not change the export master or CE
+ * ratchet. Input/output may coincide; output must be outside the secrets object.
+ * Output storage has CC_HASH_MAX_SIZE bytes (unused tail is cleared). */
+cc_status_t cc_spdm_next_traffic_secret(const cc_spdm_secrets_t *s,
+    const uint8_t *current, uint8_t next[CC_HASH_MAX_SIZE]);
+
 /* finished_key = Expand(handshake secret for that direction, "finished"). */
 cc_status_t cc_spdm_derive_finished_key(const cc_spdm_secrets_t *s,
                                         const uint8_t *handshake_secret,

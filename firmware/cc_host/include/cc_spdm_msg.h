@@ -40,6 +40,10 @@
 #define CC_SPDM_KEY_EXCHANGE_RSP       0x64
 #define CC_SPDM_FINISH                 0xE5
 #define CC_SPDM_FINISH_RSP             0x65
+#define CC_SPDM_HEARTBEAT              0xE8
+#define CC_SPDM_HEARTBEAT_ACK          0x68
+#define CC_SPDM_KEY_UPDATE             0xE9
+#define CC_SPDM_KEY_UPDATE_ACK         0x69
 #define CC_SPDM_ERROR_CODE             0x7F
 
 /* ---- algorithm identifiers (the ones this stack supports) -------------- */
@@ -62,6 +66,8 @@
 #define CC_SPDM_CAP_ENCRYPT   0x00000040u
 #define CC_SPDM_CAP_MAC       0x00000080u
 #define CC_SPDM_CAP_KEY_EX    0x00000200u
+#define CC_SPDM_CAP_HBEAT     0x00002000u
+#define CC_SPDM_CAP_KEY_UPD   0x00004000u
 
 /* KEY_EXCHANGE Param1: which measurement summary we want in the response. */
 #define CC_SPDM_KEX_NO_MEAS_SUMMARY   0x00

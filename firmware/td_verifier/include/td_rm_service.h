@@ -93,6 +93,13 @@ cc_status_t td_rm_server_poll(td_rm_server_t *);
  * publishes only encrypted bytes after a final fresh lease check. Caller must
  * revoke on send failure, never retry an ambiguously executed command. */
 cc_status_t td_rm_server_handle(td_rm_server_t *,const uint8_t *,size_t,uint8_t *,size_t *);
+/* Private GPU-maintenance hook only, after relay authenticated the TD record.
+ * plaintext MUST be responder->scratch. Accepts GLOBAL_UPDATE for ID 0 or 1
+ * only; *used_mask tracks one use each for the entire maintenance operation.
+ * This is not a host-facing plaintext/key API. Caller holds exclusive record
+ * ownership and invokes only from the actual GPU transport EXECUTE window. */
+cc_status_t td_rm_server_nested_update(td_rm_server_t *,uint8_t *plaintext,
+    size_t,uint8_t *encrypted_reply,size_t *,unsigned *used_mask);
 /* Synchronous bounded/cancelable ciphertext-only courier. No automatic retry.
  * Both parameters are private/disjoint from client/session/borrowed state. On
  * any operational failure clear reply; NULL/alias errors leave it untouched.

@@ -8,6 +8,11 @@
 #define TD_GPU_FRAGMENT_MAX 2048u
 #define TD_GPU_RECORD_CAPACITY (32u+TD_GPU_FRAGMENT_MAX+24u)
 enum { TD_GPU_READY=1,TD_GPU_BUSY,TD_GPU_UPLOADING,TD_GPU_RESPONDING,TD_GPU_FAILED,TD_GPU_HANDED_OFF };
+/* Private maintenance-only hook. Input is already authenticated TD plaintext
+ * in responder scratch; output is an encrypted reply. The hook must accept
+ * only one rotation of each locked-RPC global (0 and 1), never channel/native
+ * commands. It runs only while the actual GPU EXECUTE callback is pending. */
+typedef cc_status_t (*td_gpu_nested_fn)(void *,uint8_t *,size_t,uint8_t *,size_t *);
 
 /* PRIVATE, nonserialized state. API users must not mutate fields. No heap. */
 typedef struct {
@@ -18,6 +23,9 @@ typedef struct {
     uint8_t *tx,*rx,binding[48];
     uint64_t transaction;
     uint32_t magic,phase;
+    td_gpu_nested_fn nested;
+    void *nested_ctx;
+    unsigned nested_calls;
 } td_gpu_relay_t;
 typedef struct {
     cc_session_t *session;
@@ -67,6 +75,12 @@ cc_status_t td_gpu_peer_handle(td_gpu_peer_t *peer,const uint8_t *record,size_t 
  * TD releases only after delivering that ACK. Release preserves the TD SPDM
  * session and record counters for td_rm_client_init. No inferred last RPC. */
 cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *);
+/* Private owner transition after an authenticated maintenance request. Keeps
+ * TD SPDM record counters and binding intact; starts a new relay transcript.
+ * The TD must create a fresh peer before sending that maintenance request.
+ * Every maintenance operation must hand ownership back with HANDOFF again. */
+cc_status_t td_gpu_relay_resume(td_gpu_relay_t *);
+cc_status_t td_gpu_relay_set_nested(td_gpu_relay_t *,td_gpu_nested_fn,void *);
 cc_status_t td_gpu_peer_release(td_gpu_peer_t *);
 /* Software erasure only. Runtime must revoke slots/RM, drain pending work,
  * scrub retired crypto stack, and close BOTH endpoints after timeout/loss.

@@ -228,7 +228,8 @@ static cc_status_t negotiate(cc_session_t *s, uint8_t version, uint32_t base_has
     req_len = req_cap;
     st = cc_spdm_build_get_capabilities(version, SPDM_CT_EXPONENT,
                                         CC_SPDM_CAP_CERT | CC_SPDM_CAP_ENCRYPT |
-                                        CC_SPDM_CAP_MAC | CC_SPDM_CAP_KEY_EX,
+                                        CC_SPDM_CAP_MAC | CC_SPDM_CAP_KEY_EX |
+                                        CC_SPDM_CAP_HBEAT | CC_SPDM_CAP_KEY_UPD,
                                         CC_SESSION_MAX_MSG, CC_SESSION_MAX_MSG,
                                         req, &req_len);
     if (st != CC_OK) return st;
@@ -345,6 +346,7 @@ static cc_status_t key_exchange(cc_session_t *s, uint8_t slot_id,
     /* We do not implement mutual auth; a responder demanding it is a mismatch
      * we must not paper over. */
     if (kex.mut_auth_requested) return CC_ERR_UNSUPPORTED;
+    s->heartbeat_period = rsp[2];
 
     st = cc_transcript_append(&s->transcript, req, req_len);
     if (st != CC_OK) return st;
@@ -568,6 +570,84 @@ cc_status_t cc_session_exchange(cc_session_t *s,
     const uint8_t *req,size_t req_len,uint8_t *resp,size_t *resp_len)
 { return exchange_kind(s,CC_SPDM_TRANSPORT_APPLICATION,req,req_len,resp,resp_len); }
 
+static cc_status_t maintenance_ready(cc_session_t *s, uint32_t capability)
+{
+    if (!s) return CC_ERR_NULL;
+    if (s->state != CC_SESSION_ESTABLISHED || !s->peer_authenticated)
+        return CC_ERR_STATE;
+    if (s->conn.version != 0x11 || !(s->conn.responder_flags & capability))
+        return CC_ERR_UNSUPPORTED;
+    return CC_OK;
+}
+
+static cc_status_t maintenance_exchange(cc_session_t *s, uint8_t code,
+                                       uint8_t operation, uint8_t tag)
+{
+    uint8_t req[4] = {s->conn.version, code, operation, tag};
+    uint8_t rsp[4] = {0};
+    size_t n = sizeof rsp;
+    cc_status_t st = exchange_kind(s, CC_SPDM_TRANSPORT_SECURED,
+                                   req, sizeof req, rsp, &n);
+    if (st == CC_OK && (n != sizeof rsp || rsp[0] != req[0] ||
+        rsp[1] != (uint8_t)(code & 0x7f) || rsp[2] != operation || rsp[3] != tag))
+        st = fail(s, CC_ERR_AUTH);
+    cc_memzero(rsp, sizeof rsp);
+    return st;
+}
+
+cc_status_t cc_session_heartbeat(cc_session_t *s)
+{
+    cc_status_t st = maintenance_ready(s, CC_SPDM_CAP_HBEAT);
+    if (st != CC_OK) return st;
+    if (!s->heartbeat_period) return CC_ERR_STATE;
+    return maintenance_exchange(s, CC_SPDM_HEARTBEAT, 0, 0);
+}
+
+static cc_status_t next_direction(const cc_spdm_secrets_t *secrets,
+    const uint8_t *old_secret, uint8_t next[CC_HASH_MAX_SIZE], cc_spdm_dir_t *dir)
+{
+    cc_status_t st = cc_spdm_next_traffic_secret(secrets, old_secret, next);
+    if (st == CC_OK) st = cc_spdm_derive_aead_key_iv(secrets, next,
+                         dir->key, sizeof dir->key, dir->salt, sizeof dir->salt);
+    dir->sequence_number = 0;
+    return st;
+}
+
+cc_status_t cc_session_key_update(cc_session_t *s, int both_directions)
+{
+    cc_status_t st = maintenance_ready(s, CC_SPDM_CAP_KEY_UPD);
+    if (st != CC_OK) return st;
+    if (both_directions != 0 && both_directions != 1) return CC_ERR_UNSUPPORTED;
+    uint8_t tags[2] = {0}, tx_secret[CC_HASH_MAX_SIZE] = {0};
+    uint8_t rx_secret[CC_HASH_MAX_SIZE] = {0};
+    cc_spdm_dir_t tx = {0}, rx = {0};
+    st = s->plat->random(s->plat->ctx, tags, sizeof tags);
+    if (st == CC_OK) st = next_direction(&s->secrets,
+                            s->secrets.request_data_secret, tx_secret, &tx);
+    if (st == CC_OK && both_directions) st = next_direction(&s->secrets,
+                            s->secrets.response_data_secret, rx_secret, &rx);
+    if (st != CC_OK) goto done;
+
+    /* DSP0274 1.1 section 10.21: UPDATE_ALL_KEYS is sent with the OLD TX
+     * key, but its ACK uses the NEW RX key at sequence zero. Serialization is
+     * mandatory; neither direction can carry unrelated traffic mid-update. */
+    if (both_directions) s->records.rx = rx;
+    st = maintenance_exchange(s, CC_SPDM_KEY_UPDATE,
+                               both_directions ? 2 : 1, tags[0]);
+    if (st != CC_OK) goto done;
+    s->records.tx = tx;
+    cc_memcpy(s->secrets.request_data_secret, tx_secret, sizeof tx_secret);
+    if (both_directions)
+        cc_memcpy(s->secrets.response_data_secret, rx_secret, sizeof rx_secret);
+    st = maintenance_exchange(s, CC_SPDM_KEY_UPDATE, 3, tags[1]);
+done:
+    cc_memzero(tags, sizeof tags);
+    cc_memzero(tx_secret, sizeof tx_secret); cc_memzero(rx_secret, sizeof rx_secret);
+    cc_memzero(&tx, sizeof tx); cc_memzero(&rx, sizeof rx);
+    if (st != CC_OK) return fail(s, st);
+    return CC_OK;
+}
+
 cc_status_t cc_session_attest(cc_session_t *s, uint8_t slot_id,
                               uint8_t nonce_out[CC_ATTEST_NONCE_LEN],
                               uint8_t *evidence, size_t *evidence_len)
@@ -581,8 +661,18 @@ cc_status_t cc_session_attest(cc_session_t *s, uint8_t slot_id,
     cc_status_t st = s->plat->random(s->plat->ctx, nonce_out, CC_ATTEST_NONCE_LEN);
     if (st != CC_OK) return st;
 
+    return cc_session_attest_nonce(s, slot_id, nonce_out, evidence, evidence_len);
+}
+
+cc_status_t cc_session_attest_nonce(cc_session_t *s, uint8_t slot_id,
+    const uint8_t nonce[CC_ATTEST_NONCE_LEN], uint8_t *evidence, size_t *evidence_len)
+{
+    if (!s || !nonce || !evidence || !evidence_len) return CC_ERR_NULL;
+    if (s->state != CC_SESSION_ESTABLISHED || !s->peer_authenticated)
+        return CC_ERR_STATE;
+
     uint8_t req[CC_ATTEST_REQ_LEN];
-    st = cc_attest_build_request(s->conn.version, slot_id, nonce_out, req);
+    cc_status_t st = cc_attest_build_request(s->conn.version, slot_id, nonce, req);
     if (st != CC_OK) return st;
 
     /* Decode the response directly into its final place in the evidence blob,

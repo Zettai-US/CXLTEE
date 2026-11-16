@@ -86,6 +86,7 @@ typedef struct {
 
     uint32_t             session_id;   /* (rsp<<16)|req, as SPDM composes it */
     uint16_t             req_session_id;
+    uint8_t              heartbeat_period; /* authenticated KEY_EXCHANGE_RSP */
     /* Native CXL ingress: a sealing attempt consumes its reservation forever
      * in this authenticated session, independently of RM/GPU completion. */
     uint64_t             ingress_reservation_floor;
@@ -198,6 +199,24 @@ cc_status_t cc_session_open(cc_session_t *s, uint8_t spdm_version,
 cc_status_t cc_session_attest(cc_session_t *s, uint8_t slot_id,
                               uint8_t nonce_out[CC_ATTEST_NONCE_LEN],
                               uint8_t *evidence, size_t *evidence_len);
+
+/* Same secured report, bound to the trusted TD caller's exact nonce. This
+ * does not authorize a GPU or replace runtime measurement-policy verification.
+ * Caller owns private nonce/output storage outside the session object. */
+cc_status_t cc_session_attest_nonce(cc_session_t *s, uint8_t slot_id,
+    const uint8_t nonce[CC_ATTEST_NONCE_LEN], uint8_t *evidence, size_t *evidence_len);
+
+/* Established, authenticated session maintenance. Callers serialize these with
+ * every other session operation and enforce their own deadline/lease. These
+ * functions perform real secured SPDM exchanges; they do not refresh TD policy
+ * or establish GPU DMA drain. HEARTBEAT requires a negotiated nonzero period.
+ * key_update updates the requester direction (both_directions=0) or both (1),
+ * then confirms with VERIFY_NEW_KEY. It preserves the exporter and RM CE keys.
+ * No automatic retry, old-key fallback or rollback after an uncertain exchange:
+ * protocol, transport, entropy or authentication errors terminally erase the
+ * session. The runtime must separately revoke/drain hardware on failure. */
+cc_status_t cc_session_heartbeat(cc_session_t *s);
+cc_status_t cc_session_key_update(cc_session_t *s, int both_directions);
 
 /* Copy out the responder's certificate chain (for the verifier). */
 cc_status_t cc_session_cert_chain(const cc_session_t *s,

@@ -74,6 +74,21 @@ static cc_status_t expand_label(const cc_spdm_secrets_t *s,
     return st;
 }
 
+cc_status_t cc_spdm_next_traffic_secret(const cc_spdm_secrets_t *s,
+    const uint8_t *current, uint8_t next[CC_HASH_MAX_SIZE])
+{
+    if (!s || !current || !next) return CC_ERR_NULL;
+    size_t n = cc_hash_size(s->hash);
+    if (!n || (s->version != CC_SPDM_VERSION_11 &&
+               s->version != CC_SPDM_VERSION_12)) return CC_ERR_UNSUPPORTED;
+    uint8_t tmp[CC_HASH_MAX_SIZE] = {0};
+    cc_status_t st = expand_label(s, current, CC_SPDM_LABEL_TRAFFIC_UPD,
+                                  NULL, 0, tmp, n);
+    if (st == CC_OK) cc_memcpy(next, tmp, sizeof tmp);
+    cc_memzero(tmp, sizeof tmp);
+    return st;
+}
+
 cc_status_t cc_spdm_derive_handshake_secrets(cc_spdm_secrets_t *s,
                                              cc_hash_t hash, uint16_t version,
                                              const uint8_t *dhe_secret, size_t dhe_len,

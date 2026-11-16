@@ -4,6 +4,7 @@
 /fuzz_*
 /mkseed
 /build-rv64/
+/build-maintenance/
 /corpus/
 /*.o
 /*.a

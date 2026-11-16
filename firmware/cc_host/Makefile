@@ -59,6 +59,15 @@ test-ingress: kat_ingress
 	python3 test/check_ingress.py build-ingress/synthetic-vector.bin
 
 .PHONY: test-transport
+.PHONY: test-maintenance
+all: test-maintenance
+kat_maintenance: $(CORE) $(wildcard include/*.h) test/kat_maintenance.c test/plat_loopback.c test/plat_loopback.h $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_maintenance.c test/plat_loopback.c $(BEARSSL_LIB) -o $@
+test-maintenance: kat_maintenance
+	mkdir -p build-maintenance
+	./kat_maintenance build-maintenance/fixture-records.jsonl
+	python3 test/check_maintenance.py build-maintenance/fixture-records.jsonl
+
 kat_transport: $(CORE) $(wildcard include/*.h) test/kat_transport.c test/plat_loopback.c $(BEARSSL_LIB)
 	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/kat_transport.c test/plat_loopback.c $(BEARSSL_LIB) -o $@
 test-transport: kat_transport
@@ -271,7 +280,7 @@ vectors:
 	python3 test/genvec.py > test/cc_vectors.h
 
 clean:
-	rm -f kat_rm_kdf kat_rm_session kat_td_binding kat_transport kat_ingress
+	rm -f kat_rm_kdf kat_rm_session kat_td_binding kat_transport kat_ingress kat_maintenance
 	rm -f interop_libspdm mkseed kat_msgq kat_gsp_rpc kat_dsm kat_kdf kat_ccsl kat_spdm_kdf kat_spdm_record kat_handshake kat_session fuzz_handshake fuzz_record *.o
 	rm -rf $(RV64_BSDIR)
 

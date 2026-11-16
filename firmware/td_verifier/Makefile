@@ -12,6 +12,7 @@ ADMISSION := src/td_admission.c
 CONTROL := src/td_control.c
 ENROLL := src/td_enroll.c
 RELAY := src/td_gpu_relay.c
+RELAY += src/td_gpu_maintenance.c src/td_gpu_bootstrap.c
 RM := src/td_rm_service.c
 CC_ENGINE := $(wildcard ../cc_host/src/*.c)
 HEADERS := $(wildcard include/*.h)
@@ -23,6 +24,10 @@ HOST_FLAGS := $(WARN) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointe
 all: test
 
 .PHONY: test-native-flow
+.PHONY: test-gpu-maintenance
+test-gpu-maintenance: $(BEARSSL_LIB)
+	python3 ../tests/check_gpu_maintenance.py --output build-maintenance --sanitize
+
 test-native-flow:
 	mkdir -p build-native-flow
 	$(CC_HOST) $(INC) $(HOST_FLAGS) src/td_native_flow.c test/kat_native_flow.c -o build-native-flow/test

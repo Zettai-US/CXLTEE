@@ -1,0 +1,93 @@
+{
+  "created_utc": "2026-11-16T04:03:58.477849+00:00",
+  "status": "SOFTWARE_QUALIFIED_PHYSICAL_E2E_PENDING",
+  "sources_index_sha256": {
+    "firmware/cc_host/.gitignore": "c9208e79e8caf9759b7d3c9aed5116467e7050de0db77b5caf9c732ea8bb0dec",
+    "firmware/cc_host/Makefile": "690fcf242f8f018bde1326c3e11c96ca0d06d817c9797076cae58787ea467d11",
+    "firmware/cc_host/include/cc_session.h": "a47e702d0f67f9ab0e5309073f2e68f15c942ef8fedb2afefb8f5139a0011d52",
+    "firmware/cc_host/include/cc_spdm_kdf.h": "517ad31c876326e44f64e01bcc490b6c51877e06e4e99e670120128b9a6a5d8b",
+    "firmware/cc_host/include/cc_spdm_msg.h": "a992d640d02cc2620e797078bfd360479d7cb9396aec0a47c1bdcac1366ef0f1",
+    "firmware/cc_host/src/cc_session.c": "fc8a13b9fb89bdac422e88d2376d179bec278fa3a90e578c129173231620bfb8",
+    "firmware/cc_host/src/cc_spdm_kdf.c": "bd8c2ad7d683a172dbcd79da8b621e1666d48649717c1494270e68bd64012763",
+    "firmware/cc_host/test/plat_loopback.c": "c9133b181e62a773b827d9e73358c56328bb98962069baaf66e31f9f585d2e19",
+    "firmware/cc_host/test/plat_loopback.h": "1e947a2d0551d9322daac779f7cc6ae410ce8cce1e95d0403580f3fdea8ae49b",
+    "firmware/cc_host/test/kat_maintenance.c": "403cbe27386648b758c24b649bb0f9fc7b0e2d88311d63f3119f59fd00263c70",
+    "firmware/cc_host/test/check_maintenance.py": "28dfe69df078d23a2914e0444b3cd6e82005d17dfaa8aad88e31328b5dafa57d",
+    "firmware/td_verifier/Makefile": "48c110b1a5ebbe95029aeccf03ecdb32454eeef143db69b013ee0d1053921a5d",
+    "firmware/td_verifier/include/td_gpu_maintenance.h": "7e53dc67e7919b902c4a9e9a4552d5cd5499e3f85cde9964f0c7f4769c4940fc",
+    "firmware/td_verifier/include/td_gpu_relay.h": "fa3e04131cb773c1ae24183050069465c5e79ef318fd9bbf37b9226c3ebbeabb",
+    "firmware/td_verifier/include/td_rm_service.h": "dc77b42f8620043f15d8a90b995f6ae24017d9706c7c35a2ea1dc4512f374b50",
+    "firmware/td_verifier/src/td_gpu_maintenance.c": "85b34ca918cef77a64ec0b36a46f25e2241560f7325caa330c918d0eea014afa",
+    "firmware/td_verifier/src/td_gpu_relay.c": "9ae5e3ce68e011bf01535540c986f2f97b4e892133fa91a53ea8016629509178",
+    "firmware/td_verifier/src/td_rm_service.c": "6f7aecf6b224b17e578d7f899f2a56b3b5a1ed21c7fccb6552927637fab3a94e",
+    "firmware/runtime/control_state.h": "eb91332add2d594de40392097d73535c104e8d0b1721a31ebc8e6f1e937b2893",
+    "firmware/runtime/kat_control_flow.c": "c0afa62f1d1ad89499cf81470eb1fad88593cbc46895b48d910bba330571bb7b",
+    "firmware/runtime/kat_gpu_maintenance.c": "f7f24ca0c87b723d0ef98fe395b88842e864b88af809fd941f932f19ae458b64",
+    "firmware/tests/check_gpu_maintenance.py": "309d43235db39d396d8d2a6087e81b7d834015679e529e4dcedea55c15058110",
+    "firmware/runtime/main.c": "da7bd0f3580d98a1c15e20b55d54b58e87ef0737ff5c0d91ae957e2a190ada45"
+  },
+  "logs_sha256": {
+    "maintenance-relay-hardened.log": "b7527cb6c3ba61c8d466dc465baaa5eac599863564583fd224ba2e34b77659f9",
+    "maintenance-regression.log": "c66c3552040d2c57dce55db80d580f928c94760cdfc66de0e914038d001a92c5",
+    "relay-regression.log": "43918bcab4b849362ae448da7e9ea6c15e9e5b1e0d6ba205c49ce001f1f59fab",
+    "rm-rv64.log": "bb286a257c6224c0f3a30473a27c3378f643d8f16d3330474e8c358588e0ebaa",
+    "rv64-runtime.log": "09e85a4fd9b5b1f8f6893ad78b95e98e884cc85def62df9c59e73199b9a648ee",
+    "staged-runtime.log": "6423053efd733ebc3fe716a0f3d83025eb8834ad539ef1694cfa0ffbae795729"
+  },
+  "maintenance": {
+    "scope": "AUTHENTICATED_SOFTWARE_MAINTENANCE_RELAY",
+    "cases": [
+      {
+        "quote_version": 4,
+        "body_type": 2,
+        "assertions": 4359
+      },
+      {
+        "quote_version": 5,
+        "body_type": 2,
+        "assertions": 4359
+      },
+      {
+        "quote_version": 5,
+        "body_type": 3,
+        "assertions": 4359
+      }
+    ],
+    "physical_fpga": false,
+    "physical_gpu": false,
+    "full_cc_on_e2e": false
+  },
+  "rv64_existing_rm_replay": {
+    "scope": "RV64_EMULATED_AUTHENTICATED_RM_SERVICE",
+    "status": "PASS",
+    "layout": {
+      "rx_bytes": 150408,
+      "static_rw_bytes": 44064,
+      "stack_bytes": 16384,
+      "unmapped_guard_bytes": 4096
+    },
+    "output": "observed_stack_touched_bytes=12120\nmutable_static_bytes=44064\nRV64 TD admission -> phase reuse -> GPU relay -> C RM keys PASS\nRV64 authenticated RM service: 81 encrypted exchanges, native K1/K2 reservation and expiry revoke PASS\n",
+    "negative_guard_exit": -11,
+    "elf_sha256": "489830c129b5a110f5237997127b9ff966b6b6e0ddbf31ad49764edbbb6bcce6",
+    "runtime_main_executed": false,
+    "real_gpu_backend": false,
+    "physical_fpga_executed": false,
+    "production_identity": false
+  },
+  "td_observation": {
+    "captured_utc": "2026-11-16T03:46:25.326969+00:00",
+    "source": "6787p TDX guest, /dev/tdx_guest GET_REPORT0",
+    "reporttype": "81000000",
+    "report_sha384": "cc8d5f7de54425c159d3561a09e81f6df12dd2e2fb4678b2fbd186a422ba3dca8a36f0eebe8d7382be2c4edfaf89ee67",
+    "tdinfo_sha384": "f0c959190ef51ca6f48f9c088da883d177a35db9aae3ce60b76e7664c5514c5a44f66b604661e1ce74db8c67690415f8",
+    "td_attributes": "0x10000000",
+    "xfam": "0x207",
+    "fresh_reportdata_matches": true,
+    "tdinfo_hash_matches": true,
+    "intel_quote_verified": false,
+    "trust_profile": "OPERATOR_APPROVED_LAB",
+    "note": "Raw TDREPORT collected over operator SSH. Hash/nonce consistency is not remote attestation or Intel verification."
+  },
+  "board_operations": [],
+  "full_cc_on_e2e": false
+}

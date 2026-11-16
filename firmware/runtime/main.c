@@ -535,6 +535,10 @@ void __attribute__((noreturn)) runtime_main(
         runtime_fail();
     if (td_gpu_relay_handoff(&control.storage.gpu.relay) != CC_OK)
         runtime_fail();
+    if (td_gpu_maintenance_server_init(&control.storage.gpu.maintenance,
+            &control.storage.gpu.rm_service, &control.storage.gpu.relay,
+            evidence, sizeof evidence) != CC_OK)
+        runtime_fail();
     cxltee_scrub_retired_stack(__stack_bottom);
     for (;;) {
         runtime_safe_point();
@@ -553,13 +557,21 @@ void __attribute__((noreturn)) runtime_main(
             continue;
         }
         uint32_t input_len = TD_RM_RESERVE_REQUEST_RECORD_BYTES;
-        size_t output_len = TD_RM_REPLY_RECORD_BYTES;
+        size_t output_len = sizeof control.storage.gpu.tx;
         if (sb_attestation_receive(&attestation_transport, control.storage.gpu.rx,
                                    &input_len) != SB_ATTEST_OK)
             runtime_fail();
         runtime_safe_point();
-        cc_status_t status = td_rm_server_handle(&control.storage.gpu.rm_service,
-            control.storage.gpu.rx, input_len, control.storage.gpu.tx, &output_len);
+        cc_status_t status;
+        if (input_len == TD_GPU_MAINT_REQUEST_BYTES) {
+            status = td_gpu_maintenance_handle(&control.storage.gpu.maintenance,
+                control.storage.gpu.rx, input_len, control.storage.gpu.tx, &output_len);
+        } else {
+            if (!td_gpu_maintenance_idle(&control.storage.gpu.maintenance))
+                runtime_fail();
+            status = td_rm_server_handle(&control.storage.gpu.rm_service,
+                control.storage.gpu.rx, input_len, control.storage.gpu.tx, &output_len);
+        }
         secure_zero(control.storage.gpu.rx, sizeof control.storage.gpu.rx);
         cxltee_scrub_retired_stack(__stack_bottom);
         runtime_safe_point();

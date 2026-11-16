@@ -179,6 +179,9 @@ int runtime_control_test_run(void)
     static const uint8_t chain[512]={1,2,3},measurement[8]={0x11,0x60,0,0,0,0,0,0};
     lb_init(&loop,&backend_platform,chain,sizeof chain,measurement,sizeof measurement);
     loop.hash=CC_HASH_SHA384;loop.hash_len=48;
+#ifdef TD_RUNTIME_MAINTENANCE_TEST
+    loop.maintenance_period=2;
+#endif
     cc_session_t *gpu=&c->storage.gpu.requester;
     CHECK(cc_session_open(gpu,0x11,CC_SPDM_HASH_SHA_384,0)==CC_OK);
     CHECK(cc_session_authenticate_peer_p384(gpu,loop.identity_pub,loop.identity_pub_len)==CC_OK);
@@ -196,6 +199,13 @@ int runtime_control_test_run(void)
     CHECK(cxltee_control_poll(c)==CC_OK && calls>5);
     test_handoff(c);
     test_bootstrap(c);
+#ifdef TD_RUNTIME_MAINTENANCE_TEST
+    CHECK(cxltee_control_start_rm(c)==CC_OK);
+    CHECK(td_gpu_relay_handoff(&c->storage.gpu.relay)==CC_OK);
+    CHECK(td_gpu_peer_release(&peer)==CC_OK);
+    extern int runtime_maintenance_test(cxltee_control_state_t *,cc_session_t *,lb_ctx_t *);
+    CHECK(runtime_maintenance_test(c,rv_host_requester(),&loop)>0);
+#endif
 #ifdef TD_RUNTIME_RM_TEST
     extern int runtime_rm_service_test(cxltee_control_state_t *,cc_session_t *);
     CHECK(runtime_rm_service_test(c,rv_host_requester())>0);

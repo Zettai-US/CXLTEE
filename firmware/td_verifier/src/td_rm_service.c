@@ -285,6 +285,38 @@ cc_status_t td_rm_server_handle(td_rm_server_t *s,const uint8_t *in,size_t n,uin
 bad:
     wipe(out,clear);return server_fail(s,st);
 }
+cc_status_t td_rm_server_nested_update(td_rm_server_t *s,uint8_t *p,size_t n,
+    uint8_t *out,size_t *m,unsigned *used_mask)
+{
+    if(!s || !p || !out || !m || !used_mask)return CC_ERR_NULL;
+    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY)return CC_ERR_STATE;
+    if(p!=s->responder->scratch)return CC_ERR_UNSUPPORTED;
+    const td_der_t io[]={span(out,TD_RM_REPLY_RECORD_BYTES),span(m,sizeof(*m)),span(used_mask,sizeof(*used_mask))};
+    const td_der_t owned[]={span(s,sizeof(*s)),span(s->admission,sizeof(*s->admission)),
+        span(s->responder,sizeof(*s->responder)),span(s->gpu,sizeof(*s->gpu))};
+    if(!disjoint(io,3))return CC_ERR_UNSUPPORTED;
+    for(unsigned i=0;i<3;++i)if(touches(io[i],owned,4))return CC_ERR_UNSUPPORTED;
+    if(server_borrowed(s->responder,s->gpu,io,3) || touches(span(s->admission->services.ctx,1),io,3))
+        return CC_ERR_UNSUPPORTED;
+    size_t capacity=*m;*m=0;
+    cc_status_t st=CC_ERR_AUTH;
+    unsigned id=n==HEADER?(unsigned)get(p+16,4):2;
+    if(capacity<TD_RM_REPLY_RECORD_BYTES || n!=HEADER || !valid(p) ||
+       p[5]!=TD_RM_GLOBAL_UPDATE || id>1 || (*used_mask & (1u<<id)))goto bad;
+    st=server_check(s);if(st!=CC_OK)goto bad;
+    s->phase=TD_RM_BUSY;
+    st=dispatch(s,p,n);if(st!=CC_OK)goto bad;
+    st=server_check(s);if(st!=CC_OK)goto bad;
+    size_t produced=capacity;
+    st=cc_spdm_record_encode(&s->responder->records,p,REPLY,NULL,0,out,&produced);
+    wipe(p,CC_RESPONDER_BUF_LEN);
+    if(st!=CC_OK)goto bad;
+    if(produced!=TD_RM_REPLY_RECORD_BYTES){st=CC_ERR_SIZE;goto bad;}
+    *used_mask|=1u<<id;*m=produced;s->phase=TD_RM_READY;return CC_OK;
+bad:
+    wipe(out,capacity<TD_RM_REPLY_RECORD_BYTES?capacity:TD_RM_REPLY_RECORD_BYTES);
+    return server_fail(s,st);
+}
 static int reply_valid(const uint8_t *p,const td_rm_request_t *q,uint64_t txn)
 {
     if(!valid(p) || p[5]!=(q->op|0x80) || get(p+8,8)!=txn || get(p+40,8)!=q->next_generation)return 0;

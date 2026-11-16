@@ -3,6 +3,7 @@
 #include "td_enroll.h"
 #include "td_gpu_relay.h"
 #include "td_rm_service.h"
+#include "td_gpu_maintenance.h"
 #define CXLTEE_CONTROL_PROOF_CAPACITY 20480u
 #define CXLTEE_CONTROL_EVIDENCE_CAPACITY 8192u
 enum { CXLTEE_CONTROL_HANDSHAKE=1,CXLTEE_CONTROL_ENROLLMENT,CXLTEE_CONTROL_GPU,CXLTEE_CONTROL_FAILED,CXLTEE_CONTROL_RM };
@@ -23,6 +24,7 @@ typedef struct {
             cc_session_t requester;
             td_gpu_relay_t relay;
             td_rm_server_t rm_service;
+            td_gpu_maintenance_server_t maintenance;
             uint8_t evidence[CXLTEE_CONTROL_EVIDENCE_CAPACITY];
             uint8_t tx[TD_GPU_RECORD_CAPACITY],rx[TD_GPU_RECORD_CAPACITY];
         } gpu;

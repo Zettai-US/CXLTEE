@@ -39,6 +39,7 @@ typedef enum {
 
 typedef struct {
     lb_fault_t fault;
+    uint8_t maintenance_period; /* opt-in test peer heartbeat/key-update caps */
 
     /* responder-side handshake state */
     uint8_t              version;

@@ -76,6 +76,7 @@ static size_t rsp_capabilities(lb_ctx_t *lb, uint8_t *out)
 {
     uint32_t flags = CC_SPDM_CAP_CERT | CC_SPDM_CAP_ENCRYPT |
                      CC_SPDM_CAP_MAC | CC_SPDM_CAP_KEY_EX;
+    if (lb->maintenance_period) flags |= 0x6000u; /* DSP0274 HBEAT/KEY_UPD */
     if (lb->fault == LB_FAULT_NO_KEY_EX_CAP) flags &= ~(uint32_t)CC_SPDM_CAP_KEY_EX;
 
     out[0] = lb->version; out[1] = CC_SPDM_CAPABILITIES; out[2] = 0; out[3] = 0;
@@ -157,7 +158,7 @@ static size_t rsp_key_exchange(lb_ctx_t *lb, const uint8_t *req, size_t req_len,
 
     size_t n = 0;
     out[n++] = lb->version; out[n++] = CC_SPDM_KEY_EXCHANGE_RSP;
-    out[n++] = 0; out[n++] = 0;
+    out[n++] = lb->maintenance_period; out[n++] = 0;
     put_le16(out + n, RSP_SESSION_ID); n += 2;
     out[n++] = (lb->fault == LB_FAULT_MUT_AUTH) ? 1 : 0;   /* MutAuthRequested */
     out[n++] = 0;                                          /* ReqSlotIDParam */
