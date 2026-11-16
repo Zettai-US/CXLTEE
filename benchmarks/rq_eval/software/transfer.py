@@ -8,7 +8,7 @@ from lease import Lease
 from platform_check import inventory,save
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from vendor_transfer import VendorTransfer
-from stream import schedule
+from scheduler import schedule
 
 
 class Backend(VendorTransfer):
@@ -62,7 +62,7 @@ def main():
     p.add_argument('--mode',choices=['software_direct','software_bounce'],required=True);p.add_argument('--out',type=Path,required=True)
     p.add_argument('--calibration',action='store_true');a=p.parse_args();a.out.mkdir()
     os.sched_setaffinity(0,set(range(8)));assert a.operations>0
-    r=dict(status='PREFLIGHT',rq='RQ3 software analog',fpga_involved=False,parameters=vars(a)|{'out':str(a.out)},
+    r=dict(status='PREFLIGHT',rq='RQ3 software analog',fpga_involved=False,collector_schema=2,parameters=vars(a)|{'out':str(a.out)},
         record_bytes=4096,cpu_scope='guest process user+system including worker threads and journal; host QEMU separately',
         input='TD-private common fixed public bytes 0x63; fresh K1 nonce per operation',
         timing='TD CLOCK_MONOTONIC API spans; no FPGA or separately observable K2 stages')

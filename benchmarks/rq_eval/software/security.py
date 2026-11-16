@@ -34,10 +34,12 @@ def main():
         row=dict(case_id=name,repetitions=1,scope='software surrogate',valid_output_exposed=False,premature_slot_reuse=False)
         lease=Lease(store.session);begin=time.monotonic_ns();rejected=False
         if name=='k2_tag':
-            row.update(status='UNSUPPORTED',injection_observed=False,reason='Native K2 ciphertext/tag is not exposed by the stock CUDA API; not replaced with a fake software GPU test')
+            row.update(status='UNSUPPORTED',injection_observed=False,valid_output_exposed=None,premature_slot_reuse=None,
+                       reason='Native K2 ciphertext/tag is not exposed by the stock CUDA API; not replaced with a fake software GPU test')
             r['cases'].append(row);save(a.out,r);continue
         try:
             if name=='k1_tag':
+                request+=1;lease.claim(store.session,lease.epoch,request)
                 original=sealed.tags.raw[0];sealed.tags[0]=bytes([original^1])
                 try:store.open_into(sealed,source)
                 finally:sealed.tags[0]=bytes([original])
@@ -73,8 +75,19 @@ def main():
         row.update(expected_rejection=rejected,injection_observed=True,
                    status='SOFTWARE_CASE_OBSERVED' if rejected else 'FAILED')
         if row.get('gpu_pending_observed') is False:row['status']='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY'
-        if name=='revoke_pending_gpu':lease=Lease(store.session)
-        recovery=time.monotonic_ns();valid(lease);row.update(next_valid_request_completed=True,recovery_ns=time.monotonic_ns()-recovery,total_ns=time.monotonic_ns()-begin)
+        recovery=time.monotonic_ns()
+        if name=='k1_tag':
+            zero=C.create_string_buffer(backend.size)
+            assert not backend.cuda.libc.memcmp(source,zero,backend.size)
+            row['failed_plaintext_buffer_cleared']=True;lease.reset_writer()
+        if name=='revoke_pending_gpu':
+            # A revoked session never reopens. Recovery creates a fresh key and
+            # session only after the original GPU request was actually drained.
+            old_session=store.session;store.close();store=Store()
+            assert store.session!=old_session
+            sealed=store.seal(source,backend.size);lease=Lease(store.session)
+            row['recovered_with_fresh_session_key']=True
+        valid(lease);row.update(next_valid_request_completed=True,recovery_ns=time.monotonic_ns()-recovery,total_ns=time.monotonic_ns()-begin)
         r['cases'].append(row);save(a.out,r)
         if not rejected:raise RuntimeError('fault unexpectedly accepted')
     backend.close_drained();store.close();r['status']='SOFTWARE_CASES_RECORDED_WITH_EXPLICIT_COVERAGE_LIMITS';save(a.out,r)
