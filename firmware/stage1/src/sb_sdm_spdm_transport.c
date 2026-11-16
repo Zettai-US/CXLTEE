@@ -7,6 +7,9 @@
 #define MCTP_TAG_OWNER         0x10u
 #define MCTP_RESPONSE_FLAGS    0x03u
 #define SPDM_MIN_MESSAGE_BYTES 4u
+#define SDM_DEVICE_BUSY        0x1ffu
+#define SDM_MAX_ATTEMPTS       64u
+#define SDM_BACKOFF_ITERATIONS 32000u
 
 static void secure_clear(void *memory, size_t length)
 {
@@ -94,11 +97,31 @@ sb_sdm_spdm_status_t sb_sdm_spdm_send_recv(
 
     request_bytes = SB_SDM_SPDM_MCTP_HEADER_BYTES + request_length;
     request_word_count = (request_bytes + 3u) / 4u;
-    mailbox_status = sb_sdm_mailbox_command(
-        transport->mailbox, SB_SDM_SPDM_MCTP_COMMAND,
-        transport->request_words, request_word_count,
-        transport->response_words, SB_SDM_SPDM_BUFFER_WORDS,
-        &response_word_count);
+    uint16_t prior_command = transport->mailbox->first_error_command;
+    uint16_t prior_error = transport->mailbox->first_error_code;
+    for (unsigned attempt = 0; ; ++attempt) {
+        mailbox_status = sb_sdm_mailbox_command(
+            transport->mailbox, SB_SDM_SPDM_MCTP_COMMAND,
+            transport->request_words, request_word_count,
+            transport->response_words, SB_SDM_SPDM_BUFFER_WORDS,
+            &response_word_count);
+        if (mailbox_status != SB_SDM_MAILBOX_RESPONSE_ERROR ||
+            !transport->mailbox->last_response_complete ||
+            transport->mailbox->last_empty_response_error != SDM_DEVICE_BUSY ||
+            attempt + 1u == SDM_MAX_ATTEMPTS)
+            break;
+        /* Reconfiguration can temporarily leave SDM busy. Only a complete,
+         * matching-job, empty rejection is safe to resubmit. A timeout,
+         * malformed frame or data-bearing error is not a busy rejection. */
+        for (volatile uint32_t i = 0; i < SDM_BACKOFF_ITERATIONS; ++i) {
+            if (transport->mailbox->cancel &&
+                transport->mailbox->cancel(transport->mailbox->cancel_ctx))
+                return fail(transport, response, response_capacity,
+                            response_length, SB_SDM_SPDM_MAILBOX);
+        }
+        transport->mailbox->first_error_command = prior_command;
+        transport->mailbox->first_error_code = prior_error;
+    }
     if (mailbox_status != SB_SDM_MAILBOX_OK)
         return fail(transport, response, response_capacity, response_length,
                     SB_SDM_SPDM_MAILBOX);
