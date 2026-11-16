@@ -15,6 +15,8 @@ PHASES = (
     "td_ready", "clock_ready", "td_admitted", "gpu_session", "gpu_verified",
     "rm_keys", "rm_ready",
 )
+CLOCK_PHASES = (None, "policy_digest", "sdm_entropy", "counter_read",
+                "challenge_construction", "mailbox_exchange", "signature_verification")
 
 
 def decode(text):
@@ -49,6 +51,14 @@ def decode(text):
                     raise ValueError("Runtime milestone without live Stage1 admission")
                 if phase < 12 and (item["bulk_enabled"] or item["boot_state"] != 3):
                     raise ValueError("Data plane enabled before runtime service ready")
+        elif marker == 0xb1:
+            if not 1 <= phase < len(CLOCK_PHASES):
+                raise ValueError("Unknown clock initialization milestone")
+            if (item["boot_error"] or item["zeroizing"] or item["bulk_enabled"] or
+                not item["runtime_admitted"] or not item["root_live"] or
+                not item["control_enabled"] or item["boot_state"] != 3):
+                raise ValueError("Clock initialization without live Stage1 control-only admission")
+            item.update(phase="clock_initialization", clock_phase=CLOCK_PHASES[phase], failed=False)
         observations.append(item)
     if not observations:
         raise ValueError("No public probe samples")

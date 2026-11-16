@@ -1,5 +1,20 @@
 #include "td_profile.h"
 #include <string.h>
+#if defined(__riscv)
+#include "platform.h"
+#endif
+/* Public phase codes only: no nonce, counter value, key, or response bytes.
+ * Runtime's ordinary failure handler retains its enclosing TD_READY phase. */
+static void clock_checkpoint(unsigned phase)
+{
+#if defined(__riscv)
+    *(volatile uint32_t *)(uintptr_t)(CXLTEE_TRUST_BASE + UINT64_C(0x30)) =
+        UINT32_C(0xb1000000) | phase;
+    __asm__ volatile("fence iorw, iorw" ::: "memory");
+#else
+    (void)phase;
+#endif
+}
 static cxltee_signed_clock_t clock_state;
 static int (*read_counter)(void *, uint64_t *);
 static void *counter_context;
@@ -33,13 +48,25 @@ int cxltee_runtime_clock_start(const cc_platform_t *p, const uint8_t runtime[48]
         response[CXLTEE_TIME_RESPONSE_BYTES];
     uint64_t ticks;
     size_t n = sizeof response;
-    if (td_admission_policy_digest(&cxltee_td_deployment.policy, digest) != TD_ADMISSION_OK ||
-        p->random(p->ctx, nonce, sizeof nonce) != CC_OK || !counter(ctx, &ticks) ||
-        !cxltee_time_begin(&clock_state, &cxltee_td_deployment.clock, nonce, runtime, digest, ticks,
-                           request) ||
-        p->send_recv(p->ctx, request, sizeof request, response, &n) != CC_OK ||
-        n != sizeof response || !counter(ctx, &ticks) ||
-        !cxltee_time_accept(&clock_state, response, ticks))
+    clock_checkpoint(1);
+    if (td_admission_policy_digest(&cxltee_td_deployment.policy, digest) != TD_ADMISSION_OK)
+        return 0;
+    clock_checkpoint(2);
+    if (p->random(p->ctx, nonce, sizeof nonce) != CC_OK)
+        return 0;
+    clock_checkpoint(3);
+    if (!counter(ctx, &ticks))
+        return 0;
+    clock_checkpoint(4);
+    if (!cxltee_time_begin(&clock_state, &cxltee_td_deployment.clock, nonce, runtime, digest, ticks,
+                           request))
+        return 0;
+    clock_checkpoint(5);
+    if (p->send_recv(p->ctx, request, sizeof request, response, &n) != CC_OK ||
+        n != sizeof response)
+        return 0;
+    clock_checkpoint(6);
+    if (!counter(ctx, &ticks) || !cxltee_time_accept(&clock_state, response, ticks))
         return 0;
     read_counter = counter;
     counter_context = ctx;
