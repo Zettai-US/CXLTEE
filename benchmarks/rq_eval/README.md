@@ -17,10 +17,16 @@ also specifies native 262,144-position context.
 Full BF16 KV allocation uses 147,456 bytes/token. Including capacity for 128
 generated tokens, 64K needs 9,682,550,784 bytes (9.017578125 GiB), and 128K
 needs 19,346,227,200 bytes (18.017578125 GiB), before encryption metadata,
-alignment or live input/output slots. The physical DAX size read from
-`/sys/bus/dax/devices/dax6.0/size` is 17,179,869,184 bytes. Thus the two 128K
-configurations are capacity-ineligible with the fixed hardware and full CXL
-KV residency. Keep them in the outcome ledger; do not invent throughput,
+alignment or live input/output slots. At plan creation, the physical DAX size
+read from `/sys/bus/dax/devices/dax6.0/size` was 17,179,869,184 bytes. The new
+two-channel image subsequently exposed a 34,359,738,368-byte firmware route;
+adopting that route required replacing the old 16-GiB module parameter for
+this boot. The candidate TD still exposes only the first 16 GiB read-only,
+plus its bounded 2-MiB writable ingress. Thus the two 128K configurations are
+capacity-ineligible within the current TD view under full CXL KV residency,
+not inherently beyond the new board's physical capacity. Expanding the TD
+view requires matching its driver bounds and measured deployment identity.
+Keep these configurations in the outcome ledger; do not invent throughput,
 truncate prompts, spill into DRAM or change KV precision. A lower bound
 fitting at 64K does not establish an executable encrypted allocation.
 
