@@ -5,8 +5,10 @@ FPGA runtime. It supplies transport, not authentication. The TD's SPDM and
 admission code must verify every security-sensitive response.
 
 `mailbox.c` binds only the explicitly named Intel `8086:0ddb` accelerator
-function. It maps BAR0 byte offsets `0x2000..0x2fff`, the attestation page in
-`rv64_cxl_fpga_top.sv`. The generated IP specifies a 2 MiB PF1 BAR0. It does
+function. It maps BAR2 byte offsets `0x2000..0x2fff`, the attestation page in
+`rv64_cxl_fpga_top.sv`, and requires an enumerated 2 MiB BAR2. R-Tile Type2
+routes `ip2csr_avmm` through PF1 BAR2; BAR0 serves the separate PIO path.
+`PF1_BAR01_SIZE` describes that PIO BAR, not the CSR aperture. The driver does
 not map the key/control pages or CXL memory, enable bus mastering, or reset
 either function. A single owner holds the transport across the whole
 authenticated session, including nested GPU RPC callbacks.
@@ -26,7 +28,7 @@ with a kernel client. Kernel callers serialize access and keep their buffers
 private and disjoint from transport state.
 
 `check_contract.py` compares register addresses and sizes with the actual RTL
-and generated IP. `test_transport.c` exercises fragmentation, deadlines,
+and checks consistent BAR2 selection in the driver. `test_transport.c` exercises fragmentation, deadlines,
 cancellation, malformed responses, response revocation and partial I/O failure.
 
 Build against the intended guest's kernel headers:
@@ -37,13 +39,14 @@ make test
 ```
 
 Loading requires an independently verified PF1 guest BDF, a matching live
-bitstream and exclusive board ownership. The current TD does not yet have PF1
-passed through. Do not substitute a guessed BDF or the memory function.
+bitstream and exclusive board ownership. Do not substitute a guessed BDF or
+the memory function.
 
-On 2026-11-16 the module compiled inside the actual TD for kernel
-`6.8.0-106-generic`; it was **not loaded**. Hosted transport checks and the RTL
-mailbox/router regressions passed. These checks do not qualify physical MMIO,
-SPDM admission, provisioning, native GPU execution or CC-on E2E performance.
+On 2026-11-16 a controlled host read of PF1 BAR0 + `0x2ff0` reproduced a fatal
+PCI SERR. After warm recovery, the same single 64-bit read through BAR2 returned
+mailbox status zero and the host remained responsive. This identified the
+incorrect driver BAR selection. It does not qualify SPDM admission,
+provisioning, native GPU execution or CC-on E2E performance.
 # Public authorization channel
 
 The same module provides root-only `/dev/cxltee_authority`. An independent

@@ -2,7 +2,6 @@
 """Check the host register map against actual RTL and generated IP metadata."""
 from pathlib import Path
 import re
-import xml.etree.ElementTree as ET
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
@@ -20,8 +19,12 @@ top = (root / 'hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv').read_text
 assert re.search(r"pf1_bar_attest_hit\s*=\s*pf1_request_valid\s*&&\s*"
                  r"\(ip2csr_avmm_address\[21:12\]\s*==\s*10'h002\)", top)
 assert '#define CTMB_BAR_OFFSET 0x2000u' in header
-ip = ET.parse(root / 'intel_rtile_cxl_top_cxltyp2_ed.ip')
-size = [p for p in ip.iter() if p.attrib.get('parameterId') == 'PF1_BAR01_SIZE']
-assert len(size) == 1
-assert any(e.tag.endswith('}value') and e.text == '2' for e in size[0])
-print('PF1 BAR0 2 MiB, page 2, 12 host registers, frame/logical bounds match RTL/IP')
+# The vendor Type2 wrapper connects ip2csr_avmm to its PF1 BAR2 example
+# CSR. PF1_BAR01_SIZE configures the separate PIO BAR, so checking that
+# parameter cannot establish the CSR BAR identity or its size. The driver
+# checks the enumerated BAR2 resource size at probe time.
+driver = (here / 'mailbox.c').read_text()
+assert re.search(r'^#define CTMB_PCI_BAR 2$', driver, re.M)
+operations = re.findall(r'\bpci_(?:resource_flags|resource_len|request_region|iomap_range|release_region)\(pdev,\s*([^,)]+)', driver)
+assert len(operations) == 6 and all(bar == 'CTMB_PCI_BAR' for bar in operations)
+print('PF1 BAR2 selected consistently; page 2, 12 host registers and frame/logical bounds match RTL; aperture size checked at probe')

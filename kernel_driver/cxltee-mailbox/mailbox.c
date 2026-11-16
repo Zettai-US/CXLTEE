@@ -20,9 +20,10 @@ static unsigned int timeout_ms = 5000;
 module_param(timeout_ms, uint, 0444);
 MODULE_PARM_DESC(timeout_ms, "Whole logical message deadline, 1..10000 ms");
 
-/* The generated CXL IP config names PF1_BAR01_SIZE=2 MiB. The RTL user-BAR
- * decoder places the attestation mailbox at byte offset 0x2000. Map only that
- * page, never the key/control pages, BAR2, CXL HDM, or an arbitrary user offset. */
+/* The R-Tile Type2 ip2csr_avmm interface is PF1 BAR2. BAR0 is the separate
+ * PIO interface; PF1_BAR01_SIZE does not describe this CSR aperture.
+ * Map only the attestation page, never key/control pages or CXL HDM. */
+#define CTMB_PCI_BAR 2
 static DEFINE_MUTEX(mailbox_lock);
 static struct {
     struct pci_dev *pdev;
@@ -218,8 +219,8 @@ static int mailbox_probe(struct pci_dev *pdev, const struct pci_device_id *id) {
         return -ENODEV;
     if ((pdev->class >> 8) != 0x1200)
         return -ENODEV; /* PF1 accelerator, never PF0 memory. */
-    if (!(pci_resource_flags(pdev, 0) & IORESOURCE_MEM) ||
-        pci_resource_len(pdev, 0) != 2 * 1024 * 1024)
+    if (!(pci_resource_flags(pdev, CTMB_PCI_BAR) & IORESOURCE_MEM) ||
+        pci_resource_len(pdev, CTMB_PCI_BAR) != 2 * 1024 * 1024)
         return -EINVAL;
     mutex_lock(&mailbox_lock);
     if (device.pdev || device.owner) {
@@ -229,10 +230,10 @@ static int mailbox_probe(struct pci_dev *pdev, const struct pci_device_id *id) {
     status = pci_enable_device_mem(pdev);
     if (status)
         goto unlock;
-    status = pci_request_region(pdev, 0, "cxltee_mailbox");
+    status = pci_request_region(pdev, CTMB_PCI_BAR, "cxltee_mailbox");
     if (status)
         goto disable;
-    device.page = pci_iomap_range(pdev, 0, CTMB_BAR_OFFSET, CTMB_PAGE_SIZE);
+    device.page = pci_iomap_range(pdev, CTMB_PCI_BAR, CTMB_BAR_OFFSET, CTMB_PAGE_SIZE);
     if (!device.page) {
         status = -ENOMEM;
         goto region;
@@ -252,13 +253,13 @@ static int mailbox_probe(struct pci_dev *pdev, const struct pci_device_id *id) {
         goto unmap;
     }
     device.pdev = pdev;
-    dev_info(&pdev->dev, "exclusive CXLTEE mailbox: BAR0 + 0x2000, 4096 bytes\n");
+    dev_info(&pdev->dev, "exclusive CXLTEE mailbox: BAR2 + 0x2000, 4096 bytes\n");
     goto unlock;
 unmap:
     pci_iounmap(pdev, device.page);
     device.page = NULL;
 region:
-    pci_release_region(pdev, 0);
+    pci_release_region(pdev, CTMB_PCI_BAR);
 disable:
     pci_disable_device(pdev);
 unlock:
@@ -273,7 +274,7 @@ static void mailbox_remove(struct pci_dev *pdev) {
     device.pdev = NULL;
     pci_iounmap(pdev, device.page);
     device.page = NULL;
-    pci_release_region(pdev, 0);
+    pci_release_region(pdev, CTMB_PCI_BAR);
     pci_disable_device(pdev);
     mutex_unlock(&mailbox_lock);
 }
