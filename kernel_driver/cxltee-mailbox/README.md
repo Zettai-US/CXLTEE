@@ -44,3 +44,26 @@ On 2026-11-16 the module compiled inside the actual TD for kernel
 `6.8.0-106-generic`; it was **not loaded**. Hosted transport checks and the RTL
 mailbox/router regressions passed. These checks do not qualify physical MMIO,
 SPDM admission, provisioning, native GPU execution or CC-on E2E performance.
+# Public authorization channel
+
+The same module provides root-only `/dev/cxltee_authority`. An independent
+operator may relay a signed boot-time response and a laboratory TD admission
+signature through this device. It never accepts GPU keys, exporters, approval
+booleans, BAR offsets or DMA commands. The kernel caller must already own the
+exclusive FPGA mailbox; signatures remain untrusted until the TD and FPGA
+protocol engines verify their bindings and signatures.
+
+`authority.h` specifies the canonical byte protocol. One read (capacity at least
+369 bytes) returns one complete request. One write returns its complete reply.
+`poll` supports readiness. A single operator descriptor and a single kernel
+owner serialize exchanges. Delivery, reply and receipt are each once-only;
+replayed sequence numbers, malformed replies, disconnects, owner loss,
+cancellation and a 1–10000 ms exchange deadline fail closed. Re-probing the
+device is required after terminal failure; there is no automatic retry.
+Userspace copies occur outside the state lock, so a faulting operator buffer
+cannot hold the lock past the kernel wait deadline.
+
+The parser/state machine is tested with ASan/UBSan, including both packet
+types, lengths, binding mutations, replay, duplicate reply, cancellation,
+counter overflow and capacity errors. These tests do not prove live Linux
+scheduling, real operator signatures, FPGA provisioning or GPU completion.

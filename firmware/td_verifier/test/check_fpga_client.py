@@ -21,7 +21,11 @@ def main():
     parser.add_argument('--output', type=Path, default=HERE.parent / 'build-fpga-client')
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--bootstrap', action='store_true')
+    parser.add_argument('--nvidia-source', type=Path,
+                        help='also exercise the 590.48.01 RM registry and trusted TD adapter')
     args = parser.parse_args()
+    if args.nvidia_source and not args.bootstrap:
+        parser.error('--nvidia-source requires --bootstrap')
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     start = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
@@ -98,6 +102,42 @@ def main():
             'output': result.stdout.strip(), 'physical_fpga': False, 'physical_gpu': False,
             'intel_td_attestation': False, 'provisioning_complete': False,
         }, indent=2) + '\n')
+        clock = [os.environ.get('CC_HOST', 'cc'), '-std=c11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
+                 '-DCXLTEE_OPERATOR_LAB_PROFILE=1', '-I' + str(out),
+                 '-I' + str(fw / 'td_verifier/include'), '-I' + str(bear / 'inc')]
+        if args.sanitize:
+            clock += ['-fsanitize=address,undefined', '-fno-omit-frame-pointer']
+        clock += [str(fw / 'td_verifier/client/td_lab_time.c'), str(HERE / 'kat_lab_time.c'),
+                  str(bear / 'build/libbearssl.a'), '-o', str(out / 'lab-time')]
+        subprocess.run(clock, check=True)
+        result = subprocess.run([str(out / 'lab-time')], capture_output=True, text=True, check=True)
+        print(result.stdout, end='')
+        (out / 'lab-time-result.json').write_text(json.dumps({
+            'status': 'HOSTED_OPERATOR_LAB_TIME_PASS', 'sanitizers': args.sanitize,
+            'output': result.stdout.strip(), 'operator_controls_vm_clock': True,
+            'production_trusted_td_clock': False, 'physical_qualification': False,
+        }, indent=2) + '\n')
+        if args.nvidia_source:
+            driver = args.nvidia_source.resolve()
+            adapter = ROOT / 'kernel_driver/nvidia-590-cxltee'
+            command = boot.copy()
+            command[command.index(str(HERE / 'kat_lab_bootstrap.c'))] = str(adapter / 'test_td_adapter.c')
+            command[-1] = str(out / 'adapter')
+            command += ['-DNV_CXLTEE_FIRMWARE_KEYS=1', '-I' + str(adapter),
+                        '-I' + str(driver / 'src/nvidia/inc/kernel'),
+                        '-I' + str(driver / 'src/common/sdk/nvidia/inc'),
+                        str(adapter / 'td_adapter.c'),
+                        str(driver / 'src/nvidia/src/kernel/gpu/conf_compute/cxltee_provider.c')]
+            subprocess.run(command, check=True)
+            result = subprocess.run([str(out / 'adapter')], capture_output=True, text=True, timeout=120)
+            print(result.stdout, end='')
+            print(result.stderr, end='')
+            result.check_returncode()
+            (out / 'adapter-result.json').write_text(json.dumps({
+                'status': 'HOSTED_NVIDIA_TD_ADAPTER_PASS', 'sanitizers': args.sanitize,
+                'output': result.stdout.strip(), 'physical_fpga': False, 'physical_gpu': False,
+                'live_nvidia_driver': False, 'provisioning_complete': False,
+            }, indent=2) + '\n')
 
 
 if __name__ == '__main__':

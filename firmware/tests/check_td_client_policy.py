@@ -17,6 +17,7 @@ FW = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FW / 'tools'))
 from generate_td_client_policy import generate, signed_runtime, certificates
 from build_runtime_image import make_manifest, signing_digest
+from generate_td_lab_time import generate as generate_clock
 
 checks = 0
 def rejects(fn):
@@ -88,6 +89,24 @@ def main():
             time_authority_public_key='time.pem', minimum_counter_hz=90000000,
             maximum_counter_hz=110000000, max_roundtrip_seconds=10, max_age_seconds=300)
         path = out/'config.json'; path.write_text(json.dumps(config))
+        clock = dict(schema='CXLTEE_OPERATOR_VM_CLOCK_V1', operator_controls_vm_clock=True,
+            minimum_counter_hz=990000000, maximum_counter_hz=1010000000,
+            max_roundtrip_ms=10000, max_age_seconds=300)
+        clock_path = out/'vm-clock.json'; clock_path.write_text(json.dumps(clock))
+        clock_source, clock_receipt = generate_clock(path, clock_path)
+        assert not clock_receipt['production_trusted_td_clock']
+        assert clock_receipt['operator_controls_vm_clock']
+        assert '.admission_tick_hz=UINT64_C(90000000)' in clock_source
+        checks += 3
+        for field, value in [('operator_controls_vm_clock', False), ('operator_controls_vm_clock', 1),
+                             ('minimum_counter_hz', 0), ('maximum_counter_hz', 500000000),
+                             ('max_roundtrip_ms', 10001), ('max_age_seconds', 301),
+                             ('max_age_seconds', 0), ('minimum_counter_hz', True),
+                             ('unknown_field', 1)]:
+            changed = dict(clock); changed[field] = value
+            clock_path.write_text(json.dumps(changed))
+            rejects(lambda: generate_clock(path, clock_path))
+        clock_path.write_text(json.dumps(clock))
         source, receipt = generate(path, root, leaf, uid, 'managed-cache', slot, runtime.public_key())
         assert receipt['runtime_sha384'] == hashlib.sha384(image).hexdigest()
         assert not receipt['fresh_physical_root_lifetime_verified'] and not receipt['provisioning_complete']
@@ -114,6 +133,7 @@ int main(void) {
         config['trust_profile']='INTEL_PRODUCTION';config['minimum_evaluation']=1;config['quote_versions']=0x30
         path.write_text(json.dumps(config))
         rejects(lambda: generate(path,root,leaf,uid,'managed-cache',slot,runtime.public_key()))
+        rejects(lambda: generate_clock(path, clock_path))
     print(f'TD client deployment: {checks} checks PASS; signed-slot, CA/device/lifetime pins, compiled policy digest')
 
 

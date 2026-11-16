@@ -1,0 +1,85 @@
+{
+  "status": "SOFTWARE_INTEGRATION_AND_BUILD_PASS_PHYSICAL_E2E_OPEN",
+  "operator_vm_clock_assumption_explicitly_approved": true,
+  "intel_td_attestation": false,
+  "production_trusted_td_clock": false,
+  "hosted_tests": {
+    "mailbox_transport": 21179,
+    "public_authority_transport": 9189,
+    "fpga_identity": 306,
+    "lab_bootstrap": 188,
+    "nvidia_adapter": 342,
+    "lab_time": 996,
+    "deployment_policy": 48,
+    "authority_service": 410
+  },
+  "nvidia_core_build": {
+    "version": "590.48.01",
+    "firmware_keys": true,
+    "status": "PASS",
+    "compile_only_bootstrap_disabled": true
+  },
+  "nvidia_module_build": {
+    "status": "PASS_WITH_COMPILER_VERSION_WARNING",
+    "kernel": "6.8.0-106-generic",
+    "interface_compiler": "13.4.0",
+    "kernel_compiler": "13.3.0",
+    "sha256": "2c06bebbed00d693925690e6c0d98652a97afb36897b0d05d40b98dfa472f88e",
+    "loaded": false
+  },
+  "physical_state": {
+    "new_fpga_flashed": false,
+    "full_runtime_stage1_passed": false,
+    "fresh_root_identity_reopened": false,
+    "fpga_records_authenticated_by_gpu": false,
+    "native_submission_and_drain_passed": false,
+    "full_cc_on_bounce_comparison_passed": false
+  },
+  "guest_recovery": {
+    "reason": "RCU stalls / CPU soft lockup during compile-only conftest; cause not established",
+    "new_module_loaded_before_stall": false,
+    "host_rebooted": false,
+    "same_configuration_guest_restarted": true,
+    "cc_on_reverified": true,
+    "new_boot_id": "b411c204-483c-403c-97d1-4c630790632a",
+    "fpga_build_interrupted": false
+  },
+  "fpga_build": {
+    "directory": "/home/5iri/cxltee-native-activation-350-20261116",
+    "stage": "fit placement",
+    "timing_known": false,
+    "role": "SDOS enrollment bootstrap; full runtime must be separately paired"
+  },
+  "sources_sha256": {
+    "kernel_driver/nvidia-590-cxltee/prepare.py": "66b52984341e1590d75cda2c8f74f0d65ba83a91a98dcf2ab11baeef3137f09a",
+    "kernel_driver/nvidia-590-cxltee/linux_binding.c": "080132b7aafb3b0ecafec95ec85ccc636455712fa60d93cdd61adf161a7f261f",
+    "kernel_driver/nvidia-590-cxltee/td_adapter.h": "f54cb81fd50f8f428e7bce897e5a79a5bde4d10750625c45859fe2a3c51973c2",
+    "kernel_driver/nvidia-590-cxltee/linux_binding.h": "3d25480ee99c0c2426f8c4e8115913108c8c3d6e9eae1842c69a43f6be7e1b87",
+    "kernel_driver/nvidia-590-cxltee/test_td_adapter.c": "b88399e22f86cc29c138fc5eec87c509867263737a87cb42877a27dee5c43cec",
+    "kernel_driver/nvidia-590-cxltee/td_adapter.c": "debcd6c6962e52718bc5ec1dd3633dd404a14191f16884b542a7235cbfeeb034",
+    "kernel_driver/nvidia-590-cxltee/rm-hooks.patch": "038562fc76e80e3c048d06a3cd70b215c762435fd981f3335c73558488c3d339",
+    "kernel_driver/nvidia-590-cxltee/os_mailbox.c": "dbf78c636ef8d6f30bd21e52f4bb744318f01959448f055dc2489147ce7eba9e",
+    "kernel_driver/nvidia-590-cxltee/README.md": "8654159bbd4e1be79780bc6eede5e33687cedaf2515bbaa0f066694ac673c3ce",
+    "kernel_driver/nvidia-590-cxltee/os_mailbox.h": "ce6188d596ed618d33df31479a6b5d0a0a5cbf8d6527cf0a26b3daf96f8a1014",
+    "kernel_driver/nvidia-590-cxltee/provider/cxltee_provider.c": "d1d75a6e035a0cfc00f8ce55237cefa309e256ae06f0bae300772cecdf5c2734",
+    "kernel_driver/nvidia-590-cxltee/provider/cxltee_provider.h": "03515e5d3454f875237f10fd3cc8d5bfce8ebff291c83de04136381d671ec223",
+    "kernel_driver/cxltee-mailbox/authority.c": "cf7cebf57aeed3a6a31d64099cb24337b0ae7a88b774021c811bc372451592dd",
+    "kernel_driver/cxltee-mailbox/authority_relay.py": "09c8904a52f86431c2cdc2f98d125f53d0602a54cff7e39091d8f4b76656f8da",
+    "kernel_driver/cxltee-mailbox/transport.c": "23d9d7d4ca8b0c97a7d26af97f3efbc8bf3a3ed46ab5c30eece24cbd6eef1d02",
+    "kernel_driver/cxltee-mailbox/authority.h": "cb11000467bfedc98c78ba685e661e8156c1307c719380d954c8100393540a42",
+    "kernel_driver/cxltee-mailbox/check_contract.py": "d7b664c64d892142a88f1d1d455d49c73b01e18fc001dbac586756c1d9050e7d",
+    "kernel_driver/cxltee-mailbox/transport.h": "90958e9ddc0ea787b64952e8d7e63de1f2b47967e03449dd1a96b536bba6464c",
+    "kernel_driver/cxltee-mailbox/mailbox_api.h": "5cf8477a0156df44ee6ca31aa665ed2e79148dd1374f0855d875700717167b12",
+    "kernel_driver/cxltee-mailbox/authority_linux.h": "2f61e48933d8b1c6484bba917632d246ae68ba33f265f4ea21b4659e6cff3535",
+    "kernel_driver/cxltee-mailbox/mailbox.c": "e34c8e2e1b0b3571132fe1c029308c0b6ad0d2c194323ecf5cd0e8a41bfa85b5",
+    "kernel_driver/cxltee-mailbox/test_transport.c": "ac96f7df5c06c638bf0a5503d96fa88131e27462b39ba31a3af0b4a1bb1871c8",
+    "kernel_driver/cxltee-mailbox/Makefile": "243b9f03404be0551b8ce6c84b26a4c2ca821c214749730675bf9172f35f1ea8",
+    "kernel_driver/cxltee-mailbox/README.md": "bf299ea7b49e97059f758795bcac25ff59f7b0fd3fddd541a987a4ccc13acc3c",
+    "kernel_driver/cxltee-mailbox/test_authority.c": "bfc69c24b2a053e1eaf6a1b5578c86d4942b1bdf1484fa63a538ab2e48b29dd8",
+    "kernel_driver/cxltee-mailbox/authority_linux.c": "e2eeed3fd2b54aae0e52afa6330ef054543039b4020ab85b649800189ce10eb9",
+    "firmware/td_verifier/client/td_lab_time.c": "c5b80330ea260dc1e9849d7445ab4e47c0f9b518a9a9c9d935d4d5abdf2dc3c5",
+    "firmware/td_verifier/include/td_lab_time.h": "97d9a7412f33622186d37840f1b575e6885c0da49bda15e397cb66716bcaf92c",
+    "firmware/tools/td_authority_service.py": "9e441a08d8e1b7ad76c7853f9efdea51aa928e609a3f7a48977f39d94bd5be8c",
+    "firmware/tools/generate_td_lab_time.py": "14f792cdf92474e24c6db1a032394afa9783a32b6ef67cb79fa07b54a5cf4d4d"
+  }
+}

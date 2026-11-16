@@ -7,3 +7,6 @@ Module.symvers
 modules.order
 test_transport
 !test_transport.c
+test_authority
+!test_authority.c
+__pycache__/

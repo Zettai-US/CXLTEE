@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "mailbox_api.h"
+#include "authority_linux.h"
 #include "transport.h"
 #include <linux/delay.h>
 #include <linux/io.h>
@@ -99,8 +100,11 @@ int cxltee_mailbox_acquire(const void *owner) {
         status = -EIO;
     else if (!try_module_get(THIS_MODULE))
         status = -ENODEV;
-    else
-        device.owner = owner;
+    else {
+        status = cta_linux_acquire(owner);
+        if (status) module_put(THIS_MODULE);
+        else device.owner = owner;
+    }
     mutex_unlock(&mailbox_lock);
     return status;
 }
@@ -109,6 +113,7 @@ void cxltee_mailbox_release(const void *owner) {
     bool released = false;
     mutex_lock(&mailbox_lock);
     if (owner && device.owner == owner) {
+        cta_linux_release(owner);
         device.owner = NULL;
         released = true;
     }
@@ -236,9 +241,14 @@ static int mailbox_probe(struct pci_dev *pdev, const struct pci_device_id *id) {
                                                .relax = relax,
                                                .cancelled = cancelled,
                                                .timeout_ns = (u64)timeout_ms * 1000000};
-    status = misc_register(&mailbox_misc);
+    status = cta_linux_online();
     if (status)
         goto unmap;
+    status = misc_register(&mailbox_misc);
+    if (status) {
+        cta_linux_offline();
+        goto unmap;
+    }
     device.pdev = pdev;
     dev_info(&pdev->dev, "exclusive CXLTEE mailbox: BAR0 + 0x2000, 4096 bytes\n");
     goto unlock;
@@ -255,6 +265,7 @@ unlock:
 }
 static void mailbox_remove(struct pci_dev *pdev) {
     misc_deregister(&mailbox_misc);
+    cta_linux_offline();
     mutex_lock(&mailbox_lock);
     device.transport.poisoned = 1;
     device.pdev = NULL;

@@ -1,0 +1,944 @@
+diff --git a/src/nvidia/Makefile b/src/nvidia/Makefile
+index d1d6d86..05496cd 100644
+--- a/src/nvidia/Makefile
++++ b/src/nvidia/Makefile
+@@ -147,6 +147,8 @@ endif
+ # time.  exports_link_command.txt tells the linker which symbols need to be
+ # exported from nv-kernel.o so the linker can determine which symbols are
+ # unreachable.
++CXLTEE_FIRMWARE_KEYS ?= 0
++CFLAGS += -DNV_CXLTEE_FIRMWARE_KEYS=$(CXLTEE_FIRMWARE_KEYS)
+ CFLAGS += -ffunction-sections
+ CFLAGS += -fdata-sections
+ NV_KERNEL_O_LDFLAGS += --gc-sections
+diff --git a/src/nvidia/inc/kernel/gpu/conf_compute/ccsl_context.h b/src/nvidia/inc/kernel/gpu/conf_compute/ccsl_context.h
+index c86fbc4..d4898a7 100644
+--- a/src/nvidia/inc/kernel/gpu/conf_compute/ccsl_context.h
++++ b/src/nvidia/inc/kernel/gpu/conf_compute/ccsl_context.h
+@@ -68,6 +68,11 @@ struct ccslContext_t
+     void *openrmCtx;
+     void *pConfCompute;
+ 
++    /* Bind cached keys to one firmware session, including per-channel contexts
++     * whose pConfCompute is intentionally NULL. Never inherit a later session. */
++    void *cxlteeOwner;
++    NvU64 cxlteeEpoch;
++
+     MEMORY_DESCRIPTOR *pMemDesc;
+     volatile CC_CRYPTOBUNDLE_STATS *pEncStatsBuffer;
+ 
+diff --git a/src/nvidia/src/kernel/gpu/conf_compute/arch/blackwell/conf_compute_keystore_gb100.c b/src/nvidia/src/kernel/gpu/conf_compute/arch/blackwell/conf_compute_keystore_gb100.c
+index 3802226..7dea1b6 100644
+--- a/src/nvidia/src/kernel/gpu/conf_compute/arch/blackwell/conf_compute_keystore_gb100.c
++++ b/src/nvidia/src/kernel/gpu/conf_compute/arch/blackwell/conf_compute_keystore_gb100.c
+@@ -23,6 +23,7 @@
+ 
+ #define NVOC_CONF_COMPUTE_H_PRIVATE_ACCESS_ALLOWED
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "kernel/gpu/conf_compute/conf_compute.h"
+ // #include "class/cl2080.h"
+ // #include "libraries/nvport/nvport.h"
+@@ -72,6 +73,21 @@ confComputeKeyStoreDeriveViaChannel_GB100
+     CC_KMB              *keyMaterialBundle
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && RM_ENGINE_TYPE_IS_COPY(kchannelGetEngineType(pKernelChannel)))
++    {
++        NV_STATUS status = cxlteeProviderCommitChannel(ENG_GET_GPU(pConfCompute), pKernelChannel,
++            (NvU8 *)pKernelChannel->clientKmb.encryptBundle.key,
++            (NvU8 *)pKernelChannel->clientKmb.decryptBundle.key);
++        if (status == NV_OK && keyMaterialBundle != &pKernelChannel->clientKmb)
++        {
++            portMemCopy(keyMaterialBundle->encryptBundle.key, sizeof(keyMaterialBundle->encryptBundle.key),
++                pKernelChannel->clientKmb.encryptBundle.key, sizeof(pKernelChannel->clientKmb.encryptBundle.key));
++            portMemCopy(keyMaterialBundle->decryptBundle.key, sizeof(keyMaterialBundle->decryptBundle.key),
++                pKernelChannel->clientKmb.decryptBundle.key, sizeof(pKernelChannel->clientKmb.decryptBundle.key));
++        }
++        return status;
++    }
++
+ 
+     NvU16            keyId;
+     NvLength         keySize = 0;
+@@ -153,6 +169,13 @@ confComputeKeyStoreRetrieveViaChannel_GB100
+     CC_KMB                  *keyMaterialBundle
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !cxlteeProviderIsLive(ENG_GET_GPU(pConfCompute)))
++    {
++        if (keyMaterialBundle != NULL)
++            portMemSet(keyMaterialBundle, 0, sizeof(*keyMaterialBundle));
++        return NV_ERR_NOT_READY;
++    }
++
+ 
+     if ((ivOperation < CHANNEL_IV_OPERATION_NONE) || (ivOperation >= CHANNEL_IV_OPERATION_INVALID))
+     {
+@@ -240,6 +263,12 @@ confComputeDeriveInitialKeySeed_GB100
+      ConfidentialCompute *pConfCompute
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        portMemSet(pConfCompute->channelKeySeed, 0, sizeof(pConfCompute->channelKeySeed));
++        return cxlteeProviderCheck(ENG_GET_GPU(pConfCompute));
++    }
++
+     if (!libspdm_hkdf_sha256_expand(pConfCompute->m_exportMasterKey,
+                                 sizeof(pConfCompute->m_exportMasterKey),
+                                 (const uint8_t *)(CC_KEYID_PERCHANNEL_INITIAL_KEYSEED),
+@@ -258,6 +287,12 @@ confComputeGetAndUpdateCurrentKeySeed_GB100
+      NvU8 pKey[]
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        if (pKey != NULL) portMemSet(pKey, 0, sizeof(pConfCompute->channelKeySeed));
++        return NV_ERR_NOT_SUPPORTED;
++    }
++
+     portMemCopy(pKey, sizeof(pConfCompute->channelKeySeed), pConfCompute->channelKeySeed, sizeof(pConfCompute->channelKeySeed));
+     portMemSet(pConfCompute->channelKeySeed, 0, sizeof(pConfCompute->channelKeySeed));
+     if (!libspdm_hkdf_sha256_expand(pKey,
+diff --git a/src/nvidia/src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c b/src/nvidia/src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c
+index 1083072..ee556d8 100644
+--- a/src/nvidia/src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c
++++ b/src/nvidia/src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c
+@@ -23,6 +23,7 @@
+ 
+ #define NVOC_CONF_COMPUTE_H_PRIVATE_ACCESS_ALLOWED
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "kernel/gpu/conf_compute/conf_compute.h"
+ #include "class/cl2080.h"
+ #include "libraries/nvport/nvport.h"
+@@ -160,6 +161,9 @@ confComputeKeyStoreDeriveKey_GH100(ConfidentialCompute *pConfCompute, NvU32 glob
+         keySize = sizeof((*pKeyStore)[slotIndex].cryptBundle.key);
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        return cxlteeProviderGlobal(ENG_GET_GPU(pConfCompute), globalKeyId, NV_FALSE, pKey, (NvU32)keySize);
++
+     if (!libspdm_hkdf_sha256_expand(pConfCompute->m_exportMasterKey,
+                                 sizeof(pConfCompute->m_exportMasterKey),
+                                 (const uint8_t *)(CC_GKEYID_GET_STR(globalKeyId)),
+@@ -283,6 +287,13 @@ confComputeKeyStoreRetrieveViaKeyId_GH100
+     CC_KMB              *keyMaterialBundle
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !cxlteeProviderIsLive(ENG_GET_GPU(pConfCompute)))
++    {
++        if (keyMaterialBundle != NULL)
++            portMemSet(keyMaterialBundle, 0, sizeof(*keyMaterialBundle));
++        return NV_ERR_NOT_READY;
++    }
++
+     NvU32          slotNumber;
+     cryptoBundle_t (*pKeyStore)[];
+ 
+@@ -422,6 +433,9 @@ confComputeKeyStoreUpdateKey_GH100(ConfidentialCompute *pConfCompute, NvU32 glob
+ 
+     NV_ASSERT_OR_RETURN(pKey != NULL, NV_ERR_INVALID_POINTER);
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        return cxlteeProviderGlobal(ENG_GET_GPU(pConfCompute), globalKeyId, NV_TRUE, pKey, (NvU32)keySize);
++
+     if (!libspdm_sha256_hash_all((const void *)pKey, keySize, tempMem))
+     {
+         return NV_ERR_FATAL_ERROR;
+diff --git a/src/nvidia/src/kernel/gpu/conf_compute/ccsl.c b/src/nvidia/src/kernel/gpu/conf_compute/ccsl.c
+index f5ab03e..e9dc2ad 100644
+--- a/src/nvidia/src/kernel/gpu/conf_compute/ccsl.c
++++ b/src/nvidia/src/kernel/gpu/conf_compute/ccsl.c
+@@ -23,6 +23,7 @@
+ 
+ #define NVOC_CCSL_H_PRIVATE_ACCESS_ALLOWED
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "core/prelude.h"
+ #include "core/locks.h"
+ #include "rmconfig.h"
+@@ -42,6 +43,16 @@
+ #define MAX_DECRYPT_BUNDLES 16
+ 
+ #define USE_LKCA_SPDM_APIS 1 /* Use LKCA APIs */
++
++static NvBool
++_ccslCxlteeAllowed(pCcslContext pCtx)
++{
++    /* No transport or teardown here: a caller may still have this context on
++     * its stack. Reject both failed and subsequently replaced sessions. */
++    return pCtx != NULL && pCtx->cxlteeEpoch != 0 &&
++           pCtx->cxlteeEpoch == cxlteeProviderEpoch(pCtx->cxlteeOwner);
++}
++
+ static void
+ ccslSplit32(NvU8 *dst, NvU32 num)
+ {
+@@ -431,6 +442,8 @@ ccslContextInitViaChannel_IMPL
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++    *ppCtx = NULL;
++
+     pGpu = getGpuViaChannelHandle(hClient, hChannel);
+     if (pGpu == NULL)
+     {
+@@ -448,7 +461,10 @@ ccslContextInitViaChannel_IMPL
+     {
+         return NV_ERR_NO_MEMORY;
+     }
+-    *ppCtx = pCtx;
++    portMemSet(pCtx, 0, sizeof(*pCtx));
++    pCtx->cxlteeOwner = pGpu;
++    pCtx->cxlteeEpoch = NV_CXLTEE_FIRMWARE_KEYS ? cxlteeProviderEpoch(pGpu) : 0;
++
+ 
+     pCtx->msgCounterSize = CSL_MSG_CTR_32;
+     pCtx->openrmCtx = NULL;
+@@ -495,9 +511,17 @@ ccslContextInitViaChannel_IMPL
+                              sizeof(getKmbParams));
+     NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, status, ccslContextInitViaChannelCleanup);
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++    {
++        status = NV_ERR_NOT_READY;
++        goto ccslContextInitViaChannelCleanup;
++    }
++
+     pCtx->currDecryptBundle = 0;
+ 
+     writeKmbToContext(pCtx, &getKmbParams.kmb, ROTATE_IV_ALL_VALID);
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        portMemSet(&getKmbParams, 0, sizeof(getKmbParams));
+ 
+     status = memdescCreate(&pMemDesc, pGpu, sizeof(CC_CRYPTOBUNDLE_STATS), sizeof(NvU64), NV_TRUE,
+                            ADDR_SYSMEM, NV_MEMORY_UNCACHED, MEMDESC_FLAGS_NONE);
+@@ -517,6 +541,7 @@ ccslContextInitViaChannel_IMPL
+     pCtx->globalKeyIdOut = CC_GKEYID_GEN(CC_KEYSPACE_SIZE, 0);
+     pCtx->pConfCompute   = NULL;
+ 
++    *ppCtx = pCtx;
+     return NV_OK;
+ 
+ ccslContextInitViaChannelmemdescFree:
+@@ -526,8 +551,16 @@ ccslContextInitViaChannelmemdescDestroy:
+     memdescDestroy(pMemDesc);
+ 
+ ccslContextInitViaChannelCleanup:
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        portMemSet(&getKmbParams, 0, sizeof(getKmbParams));
++        if (pCtx->pDecryptBundles != NULL)
++            portMemSet(pCtx->pDecryptBundles, 0, sizeof(*pCtx->pDecryptBundles) * MAX_DECRYPT_BUNDLES);
++    }
+     portMemFree(pCtx->pDecryptBundles);
+     openrmCtxFree(pCtx->openrmCtx);
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        portMemSet(pCtx, 0, sizeof(*pCtx));
+     portMemFree(pCtx);
+ 
+     return status;
+@@ -559,6 +592,8 @@ ccslContextInitViaKeyId_KERNEL
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++    *ppCtx = NULL;
++
+     //
+     // Check to see whether key is valid, as well as explicitly an internal key.
+     // While this API would work for other keys, we only expect and explicitly
+@@ -575,10 +610,10 @@ ccslContextInitViaKeyId_KERNEL
+     {
+         return NV_ERR_NO_MEMORY;
+     }
+-    *ppCtx = pCtx;
+-
+     // Ensure all pointers are default set to NULL, in case we get out of sync with channel context values
+     portMemSet(pCtx, 0, sizeof(*pCtx));
++    pCtx->cxlteeOwner = ENG_GET_GPU(pConfCompute);
++    pCtx->cxlteeEpoch = NV_CXLTEE_FIRMWARE_KEYS ? cxlteeProviderEpoch(pCtx->cxlteeOwner) : 0;
+ 
+ #if RMCFG_FEATURE_PLATFORM_UNIX && RMCFG_MODULE_SPDM && USE_LKCA_SPDM_APIS
+     if (!libspdm_aead_gcm_prealloc(&pCtx->openrmCtx))
+@@ -591,6 +626,7 @@ ccslContextInitViaKeyId_KERNEL
+     pCtx->pEncStatsBuffer = (CC_CRYPTOBUNDLE_STATS *)portMemAllocNonPaged(sizeof(CC_CRYPTOBUNDLE_STATS));
+     if (pCtx->pEncStatsBuffer == NULL)
+     {
++        openrmCtxFree(pCtx->openrmCtx);
+         portMemFree(pCtx);
+         return NV_ERR_NO_MEMORY;
+     }
+@@ -602,8 +638,12 @@ ccslContextInitViaKeyId_KERNEL
+                                                      ROTATE_IV_ALL_VALID,
+                                                      NV_TRUE,
+                                                      &kmb);
++    if (status == NV_OK && NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        status = NV_ERR_NOT_READY;
+     if (status != NV_OK)
+     {
++        if (NV_CXLTEE_FIRMWARE_KEYS)
++            portMemSet(&kmb, 0, sizeof(kmb));
+         portMemFree((void *)pCtx->pEncStatsBuffer);
+         openrmCtxFree(pCtx->openrmCtx);
+         portMemFree(pCtx);
+@@ -613,10 +653,13 @@ ccslContextInitViaKeyId_KERNEL
+     // For now assume any call to this function uses a 64-bit message counter.
+     pCtx->msgCounterSize = CSL_MSG_CTR_64;
+     writeKmbToContext(pCtx, &kmb, ROTATE_IV_ALL_VALID);
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        portMemSet(&kmb, 0, sizeof(kmb));
+ 
+     confComputeGetKeyPairByKey(pConfCompute, globalKeyId, &pCtx->globalKeyIdOut, &pCtx->globalKeyIdIn);
+     pCtx->pConfCompute = pConfCompute;
+ 
++    *ppCtx = pCtx;
+     return NV_OK;
+ }
+ 
+@@ -633,6 +676,8 @@ ccslContextClear_IMPL
+         return;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS && pCtx->pDecryptBundles != NULL)
++        portMemSet(pCtx->pDecryptBundles, 0, sizeof(*pCtx->pDecryptBundles) * MAX_DECRYPT_BUNDLES);
+     portMemFree(pCtx->pDecryptBundles);
+     if (!isChannel(pCtx))
+     {
+@@ -642,12 +687,17 @@ ccslContextClear_IMPL
+     openrmCtxFree(pCtx->openrmCtx);
+     memdescFree(pCtx->pMemDesc);
+     memdescDestroy(pCtx->pMemDesc);
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        portMemSet(pCtx, 0, sizeof(*pCtx));
+     portMemFree(pCtx);
+ }
+ 
+ NV_STATUS
+ ccslContextUpdate_KERNEL(pCcslContext pCtx)
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     OBJGPU    *pGpu;
+     RM_API    *pRmApi = NULL;
+     NV_STATUS  status = NV_OK;
+@@ -714,6 +764,9 @@ ccslRotateIv_IMPL
+     NvU8         direction
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     OBJGPU   *pGpu;
+     RM_API   *pRmApi = NULL;
+     NV_STATUS status = NV_OK;
+@@ -838,6 +891,9 @@ ccslEncryptWithIv_IMPL
+     NvU8         *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     if (pCtx == NULL)
+     {
+         return NV_ERR_INVALID_ARGUMENT;
+@@ -887,6 +943,9 @@ ccslEncrypt_KERNEL
+     NvU8         *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     if (pCtx == NULL)
+     {
+         return NV_ERR_INVALID_ARGUMENT;
+@@ -938,6 +997,9 @@ ccslEncryptWithRotationChecks_KERNEL
+     NvU8                *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     NV_STATUS status = NV_OK;
+ 
+     if (pCtx == NULL || pCtx->pConfCompute == NULL)
+@@ -969,6 +1031,9 @@ ccslDecrypt_KERNEL
+     NvU8 const   *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     if (pCtx == NULL)
+     {
+         return NV_ERR_INVALID_ARGUMENT;
+@@ -1041,6 +1106,9 @@ ccslDecryptWithRotationChecks_KERNEL
+     NvU8 const          *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     NV_STATUS status = NV_OK;
+ 
+     if (pCtx == NULL || pCtx->pConfCompute == NULL)
+@@ -1096,6 +1164,9 @@ ccslSign_IMPL
+     NvU8         *authTagBuffer
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     if (pCtx == NULL)
+     {
+         return NV_ERR_INVALID_ARGUMENT;
+@@ -1180,6 +1251,9 @@ ccslQueryMessagePool_IMPL
+     NvU64        *messageNum
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     NvU64 limit;
+     NvU64 messageCounter;
+ 
+@@ -1214,6 +1288,9 @@ ccslIncrementIv_IMPL
+     NvU8         *iv
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     NV_STATUS status;
+     void *ivPtr;
+ 
+@@ -1267,6 +1344,9 @@ ccslLogEncryption_IMPL
+     NvU32        bufferSize
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && !_ccslCxlteeAllowed(pCtx))
++        return NV_ERR_NOT_READY;
++
+     NV_STATUS status;
+     NvU64 messageNum;
+ 
+diff --git a/src/nvidia/src/kernel/gpu/conf_compute/conf_compute.c b/src/nvidia/src/kernel/gpu/conf_compute/conf_compute.c
+index 6412bea..941eb66 100644
+--- a/src/nvidia/src/kernel/gpu/conf_compute/conf_compute.c
++++ b/src/nvidia/src/kernel/gpu/conf_compute/conf_compute.c
+@@ -29,6 +29,7 @@
+ 
+ #define NVOC_CONF_COMPUTE_H_PRIVATE_ACCESS_ALLOWED
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "nvrm_registry.h"
+ #include "gpu/conf_compute/conf_compute.h"
+ #include "spdm/rmspdmvendordef.h"
+@@ -352,11 +353,18 @@ confComputeDeriveSessionKeys_KERNEL
+         if (pSpdm != NULL && pSpdm->getProperty(pSpdm, PDB_PROP_SPDM_ENABLED) && IS_GSP_CLIENT(pGpu))
+         {
+             // Store the export master secret in the keystore.
++            if (NV_CXLTEE_FIRMWARE_KEYS)
++            {
++                NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, cxlteeProviderCheck(pGpu), ErrorExit);
++            }
++            else
++            {
+             NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR,
+                                 spdmRetrieveExportSecret(pGpu, pSpdm,
+                                                         CC_EXPORT_MASTER_KEY_SIZE_BYTES,
+                                                         confComputeKeyStoreGetExportMasterKey(pConfCompute)),
+                                                         ErrorExit);
++            }
+ 
+             // Derive secrets for encrypted communication
+             NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR,
+@@ -686,17 +694,40 @@ confComputeSetErrorState_KERNEL
+     pConfCompute->bAcceptClientRequest   = NV_FALSE;
+     pGpuMgr->ccCaps.bAcceptClientRequest = NV_FALSE;
+     pGpuMgr->ccCaps.bFatalFailure        = NV_TRUE;
+-    pRmApi = GPU_GET_PHYSICAL_RMAPI(pGpu);
+-    status = pRmApi->Control(pRmApi,
+-                             pGpu->hInternalClient,
+-                             pGpu->hInternalSubdevice,
+-                             NV2080_CTRL_CMD_INTERNAL_CONF_COMPUTE_SET_GPU_STATE,
+-                             &params,
+-                             sizeof(params));
+-
+-    if (status != NV_OK)
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        KernelFifo *pKernelFifo = GPU_GET_KERNEL_FIFO(pGpu);
++        KernelChannel *pChannel = NULL;
++        CHANNEL_ITERATOR iter;
++
++        /* No new RPC can be authenticated after the firmware provider fails.
++         * Revoke local readiness and copies; remote GPU/FPGA revocation still
++         * requires the independent hardware teardown path. */
++        cxlteeProviderAbort(pGpu);
++        if (pKernelFifo != NULL)
++        {
++            kfifoGetChannelIterator(pGpu, pKernelFifo, &iter, INVALID_RUNLIST_ID);
++            while (kfifoGetNextKernelChannel(pGpu, pKernelFifo, &iter, &pChannel) == NV_OK)
++            {
++                if (pChannel->bCCSecureChannel)
++                    portMemSet(&pChannel->clientKmb, 0, sizeof(pChannel->clientKmb));
++            }
++        }
++    }
++    else
+     {
+-        NV_PRINTF(LEVEL_ERROR, "ConfCompute: Failed setting GPU state to not ready!\n");
++        pRmApi = GPU_GET_PHYSICAL_RMAPI(pGpu);
++        status = pRmApi->Control(pRmApi,
++                                 pGpu->hInternalClient,
++                                 pGpu->hInternalSubdevice,
++                                 NV2080_CTRL_CMD_INTERNAL_CONF_COMPUTE_SET_GPU_STATE,
++                                 &params,
++                                 sizeof(params));
++
++        if (status != NV_OK)
++        {
++            NV_PRINTF(LEVEL_ERROR, "ConfCompute: Failed setting GPU state to not ready!\n");
++        }
+     }
+ 
+     if (confComputeIsSpdmEnabled(pGpu, pConfCompute))
+diff --git a/src/nvidia/src/kernel/gpu/conf_compute/conf_compute_api.c b/src/nvidia/src/kernel/gpu/conf_compute/conf_compute_api.c
+index 0a97172..3a74a6b 100644
+--- a/src/nvidia/src/kernel/gpu/conf_compute/conf_compute_api.c
++++ b/src/nvidia/src/kernel/gpu/conf_compute/conf_compute_api.c
+@@ -27,6 +27,7 @@
+  *                                                                          *
+  \**************************************************************************/
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "core/locks.h"
+ #include "rmapi/rs_utils.h"
+ #include "core/system.h"
+@@ -314,6 +315,23 @@ confComputeApiCtrlCmdGetGpuCertificate_IMPL
+     {
+         if (pSpdm->getProperty(pSpdm, PDB_PROP_SPDM_ENABLED))
+         {
++            if (NV_CXLTEE_FIRMWARE_KEYS)
++            {
++                /* Public certificate export is not yet implemented by the
++                 * firmware adapter. An unsupported informational query is not
++                 * an attestation failure. Never return an unverified chain. */
++                portMemSet(pParams->certChain, 0, sizeof(pParams->certChain));
++                portMemSet(pParams->attestationCertChain, 0, sizeof(pParams->attestationCertChain));
++                pParams->certChainSize = 0;
++                pParams->attestationCertChainSize = 0;
++                if (cxlteeProviderCheck(pGpu) != NV_OK)
++                {
++                    confComputeSetErrorState(pGpu, pConfCompute);
++                    return NV_ERR_NOT_READY;
++                }
++                return NV_ERR_NOT_SUPPORTED;
++            }
++
+             // Set max size of certificate buffers before calling SPDM.
+             pParams->certChainSize            = NV_CONF_COMPUTE_CERT_CHAIN_MAX_SIZE;
+             pParams->attestationCertChainSize = NV_CONF_COMPUTE_ATTESTATION_CERT_CHAIN_MAX_SIZE;
+diff --git a/src/nvidia/src/kernel/gpu/fifo/kernel_channel.c b/src/nvidia/src/kernel/gpu/fifo/kernel_channel.c
+index f3a0a3f..387af46 100644
+--- a/src/nvidia/src/kernel/gpu/fifo/kernel_channel.c
++++ b/src/nvidia/src/kernel/gpu/fifo/kernel_channel.c
+@@ -23,6 +23,7 @@
+ 
+ #define NVOC_KERNEL_CHANNEL_H_PRIVATE_ACCESS_ALLOWED
+ 
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "kernel/gpu/fifo/kernel_channel.h"
+ 
+ #include "kernel/core/locks.h"
+@@ -168,6 +169,7 @@ kchannelConstruct_IMPL
+     NvU32                   verifFlags2      = 0;
+     NvBool                  bChidAllocated   = NV_FALSE;
+     NvBool                  bLockAcquired    = NV_FALSE;
++    NvBool                  bCxlteeProviderEntered = NV_FALSE;
+     CTX_BUF_POOL_INFO      *pChannelBufPool  = NULL;
+     CTX_BUF_INFO            bufInfo          = {0};
+     NvBool                  bRpcAllocated    = NV_FALSE;
+@@ -940,6 +942,12 @@ kchannelConstruct_IMPL
+     //
+     if (IS_GSP_CLIENT(pGpu) || bFullSriov)
+     {
++        if (NV_CXLTEE_FIRMWARE_KEYS && pKernelChannel->bCCSecureChannel &&
++            RM_ENGINE_TYPE_IS_COPY(kchannelGetEngineType(pKernelChannel)))
++        {
++            bCxlteeProviderEntered = NV_TRUE;
++            NV_ASSERT_OK_OR_GOTO(status, cxlteeProviderPrepareChannel(pGpu, pKernelChannel), cleanup);
++        }
+         NV_ASSERT_OK_OR_GOTO(status,
+                              _kchannelSendChannelAllocRpc(pKernelChannel,
+                                                           pChannelGpfifoParams,
+@@ -1053,6 +1061,14 @@ kchannelConstruct_IMPL
+     }
+ 
+ cleanup:
++    if (NV_CXLTEE_FIRMWARE_KEYS && status != NV_OK &&
++        (bCxlteeProviderEntered || !cxlteeProviderIsLive(pGpu)) && pKernelChannel->bCCSecureChannel &&
++        RM_ENGINE_TYPE_IS_COPY(kchannelGetEngineType(pKernelChannel)))
++    {
++        cxlteeProviderAbort(pGpu);
++        portMemSet(&pKernelChannel->clientKmb, 0, sizeof(pKernelChannel->clientKmb));
++        confComputeSetErrorState(pGpu, GPU_GET_CONF_COMPUTE(pGpu));
++    }
+     if (bLockAcquired)
+     {
+         if ((status == NV_OK) &&
+@@ -1243,6 +1259,18 @@ skipChannelCounterDecrement:;
+                        RES_GET_HANDLE(pKernelChannel),
+                        status);
+     }
++    if (NV_CXLTEE_FIRMWARE_KEYS && pKernelChannel->bCCSecureChannel &&
++        RM_ENGINE_TYPE_IS_COPY(kchannelGetEngineType(pKernelChannel)))
++    {
++        if (status == NV_OK)
++            status = cxlteeProviderRetireChannel(pGpu, pKernelChannel);
++        if (status != NV_OK)
++        {
++            cxlteeProviderAbort(pGpu);
++            confComputeSetErrorState(pGpu, GPU_GET_CONF_COMPUTE(pGpu));
++        }
++        portMemSet(&pKernelChannel->clientKmb, 0, sizeof(pKernelChannel->clientKmb));
++    }
+ 
+     {
+         KernelGraphicsContext *pKernelGraphicsContext;
+@@ -4507,6 +4535,9 @@ NV_STATUS kchannelDeriveAndRetrieveKmb_KERNEL
+     CC_KMB *keyMaterialBundle
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS && RM_ENGINE_TYPE_IS_COPY(kchannelGetEngineType(pKernelChannel)))
++        NV_ASSERT_OK_OR_RETURN(cxlteeProviderPrepareRotation(pGpu, pKernelChannel));
++
+     ConfidentialCompute *pCC = GPU_GET_CONF_COMPUTE(pGpu);
+     NV_ASSERT(pCC != NULL);
+     NV_ASSERT_OK_OR_RETURN(confComputeKeyStoreDeriveViaChannel_HAL(pCC, pKernelChannel, ROTATE_IV_ALL_VALID,
+@@ -4536,6 +4567,13 @@ kchannelCtrlCmdGetKmb_KERNEL
+ 
+     OBJGPU *pGpu = GPU_RES_GET_GPU(pKernelChannel);
+     ConfidentialCompute *pConfCompute = GPU_GET_CONF_COMPUTE(pGpu);
++    if (NV_CXLTEE_FIRMWARE_KEYS && cxlteeProviderCheck(pGpu) != NV_OK)
++    {
++        portMemSet(&pGetKmbParams->kmb, 0, sizeof(pGetKmbParams->kmb));
++        portMemSet(&pKernelChannel->clientKmb, 0, sizeof(pKernelChannel->clientKmb));
++        confComputeSetErrorState(pGpu, pConfCompute);
++        return NV_ERR_NOT_READY;
++    }
+     if ((pConfCompute != NULL) && pConfCompute->getProperty(pConfCompute, PDB_PROP_CONFCOMPUTE_KEY_ROTATION_SUPPORTED))
+     {
+         KEY_ROTATION_STATUS state;
+@@ -4640,6 +4678,14 @@ kchannelCtrlRotateSecureChannelIv_KERNEL
+         return NV_ERR_NOT_SUPPORTED;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS && cxlteeProviderCheck(pGpu) != NV_OK)
++    {
++        portMemSet(pRotateIvParams, 0, sizeof(*pRotateIvParams));
++        portMemSet(&pKernelChannel->clientKmb, 0, sizeof(pKernelChannel->clientKmb));
++        confComputeSetErrorState(pGpu, pCC);
++        return NV_ERR_NOT_READY;
++    }
++
+     NV_PRINTF(LEVEL_INFO, "Rotating IV in CPU-RM.\n");
+ 
+     status = confComputeKeyStoreRetrieveViaChannel_HAL(
+diff --git a/src/nvidia/src/kernel/gpu/spdm/arch/hopper/spdm_gh100.c b/src/nvidia/src/kernel/gpu/spdm/arch/hopper/spdm_gh100.c
+index 1dd81bd..0dd0e85 100644
+--- a/src/nvidia/src/kernel/gpu/spdm/arch/hopper/spdm_gh100.c
++++ b/src/nvidia/src/kernel/gpu/spdm/arch/hopper/spdm_gh100.c
+@@ -27,6 +27,7 @@
+  */
+ 
+ /* ------------------------ Includes --------------------------------------- */
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "nvRmReg.h"
+ #include "gpu/spdm/spdm.h"
+ #include "spdm/rmspdmtransport.h"
+@@ -169,7 +170,7 @@ _spdmSendHeartbeat
+ 
+     pTmr  = GPU_GET_TIMER(pGpu);
+     pSpdm = (Spdm *)pArgs;
+-    if (pSpdm == NULL || pSpdm->pLibspdmContext == NULL ||
++    if (pSpdm == NULL || (!NV_CXLTEE_FIRMWARE_KEYS && pSpdm->pLibspdmContext == NULL) ||
+         pSpdm->sessionId == INVALID_SESSION_ID)
+     {
+         status = NV_ERR_NOT_READY;
+@@ -186,7 +187,16 @@ _spdmSendHeartbeat
+         goto ErrorExit;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        NvU32 length=0;
++        status=cxlteeProviderSpdm(pGpu,CXLTEE_SPDM_HEARTBEAT,NULL,0,NULL,&length);
++        if (status != NV_OK) goto ErrorExit;
++    }
++    else
++    {
+     CHECK_SPDM_STATUS(libspdm_heartbeat(pSpdm->pLibspdmContext, pSpdm->sessionId));
++    }
+ 
+     // Reschedule heartbeat only if successful
+     status = tmrEventScheduleRelSec(pTmr, pSpdm->pHeartbeatEvent, pSpdm->heartbeatPeriodSec);
+@@ -971,6 +981,8 @@ spdmCheckConnection_GH100
+     Spdm   *pSpdm
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS) return cxlteeProviderCheck(pGpu);
++
+     void                       *pContext      = NULL;
+     uint32_t                    expectedFlags = 0;
+     uint32_t                    capabilitiesFlags = 0;
+@@ -1107,6 +1119,16 @@ spdmGetAttestationReport_GH100
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        if (pNonce == NULL || pAttestationReport == NULL || pAttestationReportSize == NULL)
++            return NV_ERR_INVALID_ARGUMENT;
++        if (pbIsCecAttestationReportPresent != NULL) *pbIsCecAttestationReportPresent=NV_FALSE;
++        if (pCecAttestationReportSize != NULL) *pCecAttestationReportSize=0;
++        return cxlteeProviderSpdm(pGpu,CXLTEE_SPDM_MEASUREMENT,pNonce,32,
++                                  pAttestationReport,pAttestationReportSize);
++    }
++
+     // Ensure we have a valid session, and have retrieved the certificates.
+     if (pSpdm->pLibspdmContext == NULL || !pSpdm->bSessionEstablished)
+     {
+@@ -1256,6 +1278,13 @@ spdmCheckAndExecuteKeyUpdate_GH100
+     NvU32   keyUpdateTriggerId
+ )
+ {
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        NvU32 length=0;
++        return cxlteeProviderSpdm(pGpu,CXLTEE_SPDM_KEY_UPDATE,(const NvU8 *)&keyUpdateTriggerId,
++                                  sizeof(keyUpdateTriggerId),NULL,&length);
++    }
++
+     libspdm_return_t ret;
+     bool    bSingleDirection = false;
+ 
+@@ -1388,6 +1417,11 @@ spdmUnregisterFromHeartbeats_GH100
+         return NV_OK;
+     }
+ 
++    /* A failed firmware session cannot authenticate another GSP RPC. Cancel
++     * the local event directly, also avoiding recursive teardown on RPC error. */
++    if (NV_CXLTEE_FIRMWARE_KEYS && !cxlteeProviderIsLive(pGpu))
++        goto ErrorExit;
++
+     // Tell GSP-RM to stop expecting heartbeats.
+     portMemSet(&params, 0, sizeof(params));
+     params.cmd.cmdType                 = RM_GSP_SPDM_CMD_ID_CC_HEARTBEAT_CTRL;
+diff --git a/src/nvidia/src/kernel/gpu/spdm/spdm.c b/src/nvidia/src/kernel/gpu/spdm/spdm.c
+index a26e330..64907f3 100644
+--- a/src/nvidia/src/kernel/gpu/spdm/spdm.c
++++ b/src/nvidia/src/kernel/gpu/spdm/spdm.c
+@@ -28,6 +28,7 @@
+  \**************************************************************************/
+ 
+ /* ------------------------ Includes --------------------------------------- */
++#include "gpu/conf_compute/cxltee_provider.h"
+ #include "gpu/spdm/spdm.h"
+ #include "spdm/rmspdmtransport.h"
+ #include "spdm/rmspdmvendordef.h"
+@@ -321,6 +322,10 @@ spdmContextInit_IMPL
+     Spdm   *pSpdm
+ )
+ {
++#if NV_CXLTEE_FIRMWARE_KEYS
++    return NV_ERR_NOT_SUPPORTED;
++#endif
++
+     NV_STATUS                status = NV_OK;
+     libspdm_data_parameter_t parameter;
+     uint8_t                  ctExponent;
+@@ -556,6 +561,14 @@ spdmContextDeinit_IMPL
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++#if NV_CXLTEE_FIRMWARE_KEYS
++    status = spdmUnregisterFromHeartbeats(pGpu,pSpdm);
++    cxlteeProviderClose(pGpu);
++    spdmDeviceDeinit_HAL(pGpu,pSpdm,NV_TRUE);
++    _spdmClearContext(pSpdm);
++    return status;
++#endif
++
+     // If no session to end, just wipe state and return.
+     if (pSpdm->pLibspdmContext == NULL)
+     {
+@@ -592,6 +605,10 @@ spdmStart_IMPL
+     Spdm   *pSpdm
+ )
+ {
++#if NV_CXLTEE_FIRMWARE_KEYS
++    return NV_ERR_NOT_SUPPORTED;
++#endif
++
+     NV_STATUS status = NV_OK;
+ 
+     if (pGpu == NULL || pSpdm == NULL)
+@@ -734,6 +751,12 @@ spdmRetrieveExportSecret_IMPL
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++    {
++        portMemSet(pKeyOut,0,keySize);
++        return NV_ERR_NOT_SUPPORTED;
++    }
++
+     // Ensure we are in valid state. Note that export master secret can only be retrieved once.
+     if (pSpdm->pLibspdmContext == NULL || !pSpdm->bSessionEstablished || pSpdm->bExportSecretCleared)
+     {
+@@ -799,6 +822,9 @@ spdmSendApplicationMessage_IMPL
+         return NV_ERR_INVALID_PARAMETER;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS)
++        return cxlteeProviderSpdm(pGpu,CXLTEE_SPDM_APPLICATION,pRequest,requestSize,pResponse,pResponseSize);
++
+     // Use a temporary size_t passed to libspdm to avoid size mismatch issues
+     responseSizeT = *pResponseSize;
+     CHECK_SPDM_STATUS(libspdm_send_receive_data(pSpdm->pLibspdmContext, &(pSpdm->sessionId), NV_TRUE,
+@@ -893,6 +919,9 @@ spdmSetupResponderCertCtx_IMPL
+         return NV_ERR_INVALID_ARGUMENT;
+     }
+ 
++    if (NV_CXLTEE_FIRMWARE_KEYS || pSpdm->pLibspdmContext == NULL)
++        return NV_ERR_NOT_SUPPORTED;
++
+     pCertCtx = (NV_SPDM_CERT_CONTEXT *)pCertRespCtx;
+ 
+     // Now, append the responder certificates to create the entire chain.
+@@ -1204,6 +1233,90 @@ spdmCheckRequesterIdValid_IMPL
+  *
+  * @return  NV_OK if no error; otherwise return NV_ERR_XXXX
+  */
++#if NV_CXLTEE_FIRMWARE_KEYS
++/* Firmware owns SPDM; this backend only transfers NVIDIA descriptors. */
++static NV_STATUS
++_spdmFirmwareExchange(void *context,const NvU8 *request,NvU32 requestSize,
++                      NvU8 *response,NvU32 *responseSize)
++{
++    Spdm *pSpdm = context;
++    NV_SPDM_DESC_HEADER input,output;
++    NV_STATUS status;
++    NvU32 capacity,received;
++    OBJGPU *pGpu;
++    if (pSpdm == NULL || request == NULL || response == NULL || responseSize == NULL)
++        return NV_ERR_INVALID_ARGUMENT;
++    pGpu = ENG_GET_GPU(pSpdm);
++    capacity = *responseSize;
++    if (capacity > NV_SPDM_SYSMEM_SURFACE_SIZE_IN_BYTES || requestSize < sizeof(input) ||
++        requestSize > NV_SPDM_SYSMEM_SURFACE_SIZE_IN_BYTES)
++        return NV_ERR_INVALID_ARGUMENT;
++    *responseSize = 0;
++    portMemSet(response, 0, capacity);
++    if (!rmapiLockIsOwner() || pSpdm->pLibspdmContext != NULL ||
++        pSpdm->pTransportBuffer == NULL || pSpdm->transportBufferSize != NV_SPDM_SYSMEM_SURFACE_SIZE_IN_BYTES)
++        return NV_ERR_INVALID_STATE;
++    portMemCopy(&input,sizeof(input),request,sizeof(input));
++    if (input.version != NV_SPDM_DESC_HEADER_VERSION_CURRENT ||
++        input.msgType > NV_SPDM_MESSAGE_TYPE_APPLICATION || input.msgSizeByte == 0 ||
++        input.msgSizeByte != requestSize-sizeof(input))
++        return NV_ERR_INVALID_ARGUMENT;
++    portMemCopy(pSpdm->pTransportBuffer,pSpdm->transportBufferSize,request,requestSize);
++    received = pSpdm->transportBufferSize;
++    status = spdmMessageProcess_HAL(pGpu,pSpdm,pSpdm->pTransportBuffer,requestSize,
++                                   pSpdm->pTransportBuffer,&received);
++    if (status == NV_OK)
++    {
++        if (received < sizeof(output) || received > pSpdm->transportBufferSize || received > capacity)
++            status = NV_ERR_INSUFFICIENT_RESOURCES;
++        else
++        {
++            portMemCopy(&output,sizeof(output),pSpdm->pTransportBuffer,sizeof(output));
++            if (output.version != NV_SPDM_DESC_HEADER_VERSION_CURRENT || output.msgType != input.msgType ||
++                output.msgSizeByte == 0 || output.msgSizeByte != received-sizeof(output))
++                status = NV_ERR_INVALID_STATE;
++        }
++    }
++    if (status == NV_OK)
++    {
++        portMemCopy(response,capacity,pSpdm->pTransportBuffer,received);
++        *responseSize = received;
++    }
++    portMemSet(pSpdm->pTransportBuffer,0,pSpdm->transportBufferSize);
++    return status;
++}
++static NV_STATUS
++_spdmFirmwareStart(OBJGPU *pGpu,Spdm *pSpdm,NvU32 requester)
++{
++    NV_STATUS status;
++    NvU32 sessionId = 0;
++    if (pGpu == NULL || pSpdm == NULL || ENG_GET_GPU(pSpdm) != pGpu ||
++        requester != NV_SPDM_REQUESTER_ID_CONF_COMPUTE || !IS_GSP_CLIENT(pGpu) || IS_VIRTUAL(pGpu) ||
++        !rmapiLockIsOwner() || pSpdm->pLibspdmContext != NULL || pSpdm->pTransportBuffer != NULL ||
++        pSpdm->bSessionEstablished || pSpdm->pPayloadBufferMemDesc == NULL ||
++        pSpdm->payloadBufferSize != NV_SPDM_SYSMEM_SURFACE_SIZE_IN_BYTES)
++        return NV_ERR_INVALID_STATE;
++    pSpdm->pTransportBuffer = portMemAllocNonPaged(pSpdm->payloadBufferSize);
++    if (pSpdm->pTransportBuffer == NULL) return NV_ERR_NO_MEMORY;
++    pSpdm->transportBufferSize = pSpdm->payloadBufferSize;
++    pSpdm->bUsePolling = NV_TRUE;
++    status = cxlteeProviderOpen(pGpu,_spdmFirmwareExchange,pSpdm,requester,&sessionId);
++    if (status != NV_OK)
++    {
++        cxlteeProviderClose(pGpu);
++        spdmDeviceDeinit_HAL(pGpu,pSpdm,NV_TRUE);
++        _spdmClearContext(pSpdm);
++        return status;
++    }
++    pSpdm->bUsePolling = NV_FALSE;
++    pSpdm->sessionId = sessionId;
++    pSpdm->nvSpdmRequesterId = requester;
++    pSpdm->bExportSecretCleared = NV_TRUE;
++    pSpdm->bSessionEstablished = NV_TRUE;
++    return NV_OK;
++}
++#endif
++
+ NV_STATUS
+ spdmEstablishSession_IMPL
+ (
+@@ -1212,6 +1325,10 @@ spdmEstablishSession_IMPL
+     NvU32     requesterId
+ )
+ {
++#if NV_CXLTEE_FIRMWARE_KEYS
++    return _spdmFirmwareStart(pGpu,pSpdm,requesterId);
++#endif
++
+     NV_STATUS status = NV_OK;
+ 
+     status = spdmCheckRequesterIdValid(pGpu, pSpdm, requesterId);
+diff --git a/src/nvidia/srcs.mk b/src/nvidia/srcs.mk
+index 675167f..1917a6d 100644
+--- a/src/nvidia/srcs.mk
++++ b/src/nvidia/srcs.mk
+@@ -1,6 +1,7 @@
+ SRCS ?=
+ SRCS_CXX ?=
+ 
++SRCS += src/kernel/gpu/conf_compute/cxltee_provider.c
+ SRCS += generated/g_access_cntr_buffer_nvoc.c
+ SRCS += generated/g_all_dcl_pb.c
+ SRCS += generated/g_binary_api_nvoc.c
+@@ -821,6 +822,7 @@ SRCS += src/kernel/mem_mgr/mem_list.c
+ SRCS += src/kernel/mem_mgr/mem_multicast_fabric.c
+ SRCS += src/kernel/mem_mgr/no_device_mem.c
+ SRCS += src/kernel/mem_mgr/os_desc_mem.c
++SRCS += src/kernel/mem_mgr/p2p_umem.c
+ SRCS += src/kernel/mem_mgr/phys_mem.c
+ SRCS += src/kernel/mem_mgr/pool_alloc.c
+ SRCS += src/kernel/mem_mgr/reg_mem.c
