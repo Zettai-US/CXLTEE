@@ -89,5 +89,43 @@
     "note": "Raw TDREPORT collected over operator SSH. Hash/nonce consistency is not remote attestation or Intel verification."
   },
   "board_operations": [],
-  "full_cc_on_e2e": false
+  "full_cc_on_e2e": false,
+  "transport_budget_followup": {
+    "created_utc": "2026-11-16T04:09:02.557457+00:00",
+    "rule": "one update each for IDs 0 and 1 per actual GPU transport exchange, matching pinned NVIDIA provider",
+    "result": {
+      "scope": "AUTHENTICATED_SOFTWARE_MAINTENANCE_RELAY",
+      "cases": [
+        {
+          "quote_version": 4,
+          "body_type": 2,
+          "assertions": 4371
+        },
+        {
+          "quote_version": 5,
+          "body_type": 2,
+          "assertions": 4371
+        },
+        {
+          "quote_version": 5,
+          "body_type": 3,
+          "assertions": 4371
+        }
+      ],
+      "physical_fpga": false,
+      "physical_gpu": false,
+      "full_cc_on_e2e": false
+    },
+    "sources_index_sha256": {
+      "firmware/td_verifier/include/td_gpu_maintenance.h": "c096b66c187ae5d461d460a367f28f1a12e5110fae1aa0096643bed8ebe28c48",
+      "firmware/td_verifier/include/td_rm_service.h": "9607e20507d0aa48a28eaf07407d568643972b3a95eb7405c5f4cc0d8e4bce52",
+      "firmware/td_verifier/src/td_gpu_maintenance.c": "932fd87bf3d51d05418b143ccf01b2fc23a4b5f8e3d0a1876a304324dc75e3d6",
+      "firmware/td_verifier/src/td_gpu_relay.c": "2435b1e7eaf8f8cea98c9db49b2401be3d023490af3c41393d30adb202eebb42",
+      "firmware/runtime/kat_gpu_maintenance.c": "0676f5afe15920b1bee2a947d5dc69e093a1a8e857db03136d8c6d2951e6bd41"
+    },
+    "logs_sha256": {
+      "maintenance-transport-budget.log": "ae4fc6168ef4df4017e9afbfffbcd7cf809639aab7d5416ba6a5afbbabd0844f",
+      "rv64-runtime-transport-budget.log": "1f27eb740109da7b2f98ac8bc0286be3886ef0fcf0e4ff9abf8579e4199059bf"
+    }
+  }
 }

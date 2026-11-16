@@ -95,7 +95,7 @@ cc_status_t td_rm_server_poll(td_rm_server_t *);
 cc_status_t td_rm_server_handle(td_rm_server_t *,const uint8_t *,size_t,uint8_t *,size_t *);
 /* Private GPU-maintenance hook only, after relay authenticated the TD record.
  * plaintext MUST be responder->scratch. Accepts GLOBAL_UPDATE for ID 0 or 1
- * only; *used_mask tracks one use each for the entire maintenance operation.
+ * only; *used_mask tracks one use each for the actual GPU transport exchange.
  * This is not a host-facing plaintext/key API. Caller holds exclusive record
  * ownership and invokes only from the actual GPU transport EXECUTE window. */
 cc_status_t td_rm_server_nested_update(td_rm_server_t *,uint8_t *plaintext,

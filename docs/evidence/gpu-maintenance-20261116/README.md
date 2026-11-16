@@ -18,8 +18,9 @@ TD caller only through authenticated fragments; final failure erases partial
 output. The firmware reuses its initial GPU evidence workspace.
 
 During the actual GPU transport callback, NVIDIA's locked-RPC pump can request
-one rotation of global key 0 and one of key 1. The firmware accepts only these
-two nested requests, after authenticating each TD record exactly once. Other
+one rotation of global key 0 and one of key 1 per actual GPU transport exchange.
+The two exchanges inside KEY_UPDATE each get their own bounded window. The
+firmware accepts only these two nested requests per exchange, after authenticating each TD record exactly once. Other
 keys, duplicate rotations, extra nesting, stale transactions and changed leases
 terminate the session. This exception grants neither native DMA completion nor
 mapping-release authority.
@@ -53,10 +54,11 @@ records and 12 traffic-key updates across SHA-256 and SHA-384 sessions. Negative
 tests cover malformed or replayed ACKs, old-key responses, transport-type
 confusion, entropy failures, timeouts and counter exhaustion.
 
-The two-thread authenticated relay test passes 4,359 assertions for each of
+The two-thread authenticated relay test passes 4,371 assertions for each of
 three synthetic admission profiles under ASan/UBSan. It exercises heartbeat,
 key updates, the exact caller measurement nonce, a 4,000-byte fragmented
-response, two nested RPC rotations, forbidden/duplicate nested updates,
+response, two nested RPC rotations per GPU exchange, four across both KEY_UPDATE exchanges,
+forbidden/duplicate nested updates,
 authenticated malformed commands, aliases, response loss, tag corruption,
 expiry and output-capacity failure. Its GPU is a software responder; these are
 not physical GPU acceptance results.
@@ -65,7 +67,7 @@ Existing relay regression passes 46,701 assertions per profile. Existing RV64
 RM replay passes 81 encrypted exchanges with native K1/K2 reservations and expiry
 revocation, with 12,120 observed stack bytes. That replay does **not** execute the
 new maintenance path. Full runtime compilation/layout passes separately:
-114,376 bytes from the staged sources; 118,232 bytes including the existing
+114,376 bytes from the staged sources; 118,264 bytes including the existing
 uncommitted SDOS changes. Both reserve a 16 KiB stack. Neither binary is a
 provisioned deployment image: its TD policy remains the denial template.
 

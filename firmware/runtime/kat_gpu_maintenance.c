@@ -23,6 +23,7 @@ static td_gpu_maintenance_client_t client;
 static uint8_t tx[TD_GPU_RECORD_CAPACITY],rx[TD_GPU_RECORD_CAPACITY];
 static int sockets[2], fault;
 static unsigned assertions,backend_calls,nested_calls;
+static uint64_t nested_generation[2];
 static int nested_enabled,nested_done;
 static atomic_int stop_worker;
 static cc_status_t worker_result;
@@ -86,12 +87,13 @@ static cc_status_t backend(void *ctx,const uint8_t *in,size_t n,uint8_t *out,siz
         nested_done=1;
         for(unsigned i=0;i<(fault==6?3u:2u);++i){
             unsigned id=fault==5?2:i%2;
-            td_rm_request_t q={TD_RM_GLOBAL_UPDATE,id,0,i==2?1:0,0};
+            td_rm_request_t q={TD_RM_GLOBAL_UPDATE,id,0,id<2?nested_generation[id]:0,0};
             td_rm_reply_t reply;
             cc_status_t status=td_rm_client_call(&rm,&q,&reply);
             ++nested_calls;
             if(status!=CC_OK)return status;
             CHECK(reply.id==id && reply.generation==q.generation+1 && !zero(reply.keys,32));
+            CHECK(id<2);++nested_generation[id];
             memset(&reply,0,sizeof reply);
         }
     }
@@ -128,6 +130,7 @@ static void reset(void)
     memset(&rm,0,sizeof rm);memset(&peer,0,sizeof peer);memset(&client,0,sizeof client);
     memset(tx,0,sizeof tx);memset(rx,0,sizeof rx);
     fault=0;nested_enabled=nested_done=0;backend_calls=nested_calls=0;
+    memset(nested_generation,0,sizeof nested_generation);
     rv_fixture_set_clock(UINT64_C(1792992600),10);
     CHECK(socketpair(AF_UNIX,SOCK_SEQPACKET,0,sockets)==0);
     struct timeval timeout={.tv_sec=2};
@@ -177,12 +180,18 @@ int runtime_maintenance_test(cxltee_control_state_t *c,cc_session_t *q,lb_ctx_t 
     CHECK(zero(control->storage.gpu.evidence,sizeof control->storage.gpu.evidence));
     CHECK(!memcmp(control->storage.gpu.requester.secrets.export_master_secret,saved.storage.gpu.requester.secrets.export_master_secret,48));
     finish(worker,1);
-    for(unsigned f=1;f<=9;++f){
-        reset();fault=f;nested_enabled=f==5 || f==6 || f==9;
+    reset();fault=9;nested_enabled=1;
+    CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
+    length=0;
+    CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_KEY_UPDATE,input,4,NULL,&length)==CC_OK);
+    CHECK(nested_calls==4 && nested_generation[0]==2 && nested_generation[1]==2);
+    finish(worker,1);
+    for(unsigned f=1;f<=8;++f){
+        reset();fault=f;nested_enabled=f==5 || f==6;
         CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
         memset(output,0xa5,sizeof output);length=f==8?1:sizeof output;
-        CHECK(td_gpu_maintenance_call(&client,f==9?TD_GPU_MAINT_KEY_UPDATE:TD_GPU_MAINT_APPLICATION,
-            input,f==9?4:sizeof input,output,&length)!=CC_OK);
+        CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_APPLICATION,
+            input,sizeof input,output,&length)!=CC_OK);
         CHECK(!length && zero(output,f==8?1:sizeof output));
         CHECK(td->state==CC_SESSION_FAILED && zero(&td->secrets,sizeof td->secrets));
         finish(worker,0);

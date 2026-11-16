@@ -66,6 +66,9 @@ static cc_status_t nested(void *ctx,uint8_t *p,size_t n,uint8_t *out,size_t *m)
 {
     td_gpu_maintenance_server_t *s=ctx;
     if(s->magic!=SERVER_MAGIC || s->phase!=BUSY)return CC_ERR_STATE;
+    if(s->nested_transaction!=s->relay->transaction){
+        s->nested_mask=0;s->nested_transaction=s->relay->transaction;
+    }
     return td_rm_server_nested_update(s->rm,p,n,out,m,&s->nested_mask);
 }
 cc_status_t td_gpu_maintenance_server_init(td_gpu_maintenance_server_t *s,
@@ -92,7 +95,7 @@ cc_status_t td_gpu_maintenance_server_init(td_gpu_maintenance_server_t *s,
 }
 static cc_status_t execute(td_gpu_maintenance_server_t *s,const uint8_t *input,size_t n)
 {
-    s->phase=BUSY;s->nested_mask=0;
+    s->phase=BUSY;s->nested_mask=0;s->nested_transaction=0;
     cc_status_t status=td_gpu_relay_resume(s->relay);
     if(status!=CC_OK)return status;
     size_t length=s->capacity;

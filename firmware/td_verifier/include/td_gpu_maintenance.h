@@ -15,7 +15,7 @@ typedef struct {
     td_gpu_relay_t *relay;
     uint8_t *result;
     size_t capacity, result_length, next_offset;
-    uint64_t transaction;
+    uint64_t transaction,nested_transaction;
     uint32_t magic,phase,kind;
     unsigned nested_mask;
 } td_gpu_maintenance_server_t;
@@ -34,7 +34,7 @@ typedef struct {
 /* All contexts start zeroed, storage is private and disjoint, callers serialize
  * maintenance with all RM/native traffic. The only exception is the actual GPU
  * transport callback's nested GLOBAL_UPDATE for IDs 0 and 1, once each per
- * maintenance call. No host verdict, plaintext key or drain assertion enters
+ * actual GPU transport exchange. No host verdict, plaintext key or drain assertion enters
  * this interface. A maintenance success is not GPU attestation authorization.
  *
  * Server init follows bootstrap HANDOFF. Workspace is independent of session,

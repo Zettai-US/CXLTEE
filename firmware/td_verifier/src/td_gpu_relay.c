@@ -207,6 +207,7 @@ cc_status_t td_gpu_relay_exchange(void *context,cc_spdm_transport_type_t kind,co
         offset+=bytes;
         if(reply!=HEADER || get(p+16,4)!=n || get(p+20,4)!=offset){s=CC_ERR_AUTH;goto bad;}
     }
+    r->nested_calls=0; /* NVIDIA resets the RPC budget per actual GPU transport. */
     s=cycle(r,EXECUTE,kind,(uint32_t)n,(uint32_t)n,NULL,0,&reply);if(s!=CC_OK)goto bad;
     uint32_t total=(uint32_t)get(p+16,4);size_t offset=0;
     if(!total || total>TD_GPU_PAYLOAD_MAX || total>capacity){s=CC_ERR_SIZE;goto bad;}
