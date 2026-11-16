@@ -21,6 +21,7 @@ required = {
     "rv64 session commit output": "output logic         secure_session_commit",
     "rv64 session revoke output": "output logic         secure_session_revoke",
     "rv64 transport ready input": "input  logic         secure_session_transport_ready",
+    "rv64 lease transport ready input": "input  logic         secure_session_lease_transport_ready",
     "rv64 crypto ready input": "input  logic         secure_session_crypto_ready",
     "rv64 committed context input": "input  logic         secure_session_context_live",
     "rv64 native key profile": ".NATIVE_KEY_PROFILE(NATIVE_MMIO_ENABLE)",
@@ -37,6 +38,8 @@ required = {
         ".secure_session_crypto_ready(secure_session_crypto_ready_sys)",
     "runtime sees separate committed context":
         ".secure_session_context_live(secure_session_context_live_sys)",
+    "runtime lease control uses source idle independently of writers":
+        ".secure_session_lease_transport_ready(secure_session_source_idle_sys)",
     "session transport waits for source idle and writer idle":
         "assign secure_session_transport_ready = "
         "secure_session_source_idle_sys &&\n"
@@ -59,16 +62,30 @@ for name, needle in required.items():
         failures.append(f"FAIL: missing {name}: {needle}")
 
 if re.search(r"5'd28:\s+mmio_read_source_data\s*=\s*mmio_pack32\("
-             r"\s*\{25'h0,\s*secure_session_context_live,"
+             r"\s*\{24'h0,\s*secure_session_lease_transport_ready,\s*secure_session_context_live,"
              r"\s*NATIVE_MMIO_ENABLE,\s*trust_producer_valid,"
              r"\s*trust_gpu_keys_ready,\s*secure_session_crypto_ready,"
              r"\s*trust_keys_ready,\s*secure_session_transport_ready\},"
              r"\s*mmio_reg_addr\[2\]\);", RV64, re.S) is None:
     failures.append("FAIL: session status does not report distinct key-domain readiness")
 
-if not re.search(r"if\s*\(mmio_write_data32\[1\]\)\s*"
+if not re.search(r"if\s*\(session_command_revoke\)\s*"
                  r"secure_session_revoke\s*<=\s*1'b1;", RV64):
     failures.append("FAIL: session revoke must not depend on transport readiness")
+
+decoder = RV64.split("module cxltee_session_command_decode (", 1)
+if len(decoder) != 2 or any(needle not in decoder[1] for needle in (
+        "assign revoke = command_word[1];",
+        "assign commit = !revoke && keys_ready && commit_ready && command_word[0];",
+        "assign refresh = !revoke && !commit && keys_ready && lease_ready && command_word[2];")):
+    failures.append("FAIL: command decoder must preserve revoke priority and separate lease readiness")
+for needle in (".commit_ready(secure_session_transport_ready)",
+               ".lease_ready(secure_session_lease_transport_ready)",
+               ".keys_ready(trust_keys_ready)",
+               ".commit(session_command_commit), .revoke(session_command_revoke)",
+               ".refresh(session_command_refresh)"):
+    if needle not in RV64:
+        failures.append("FAIL: session command decoder wiring missing: " + needle)
 
 if not re.search(r"secure_session_context_live_meta_sys\s*<=\s*secure_session_valid_cxl\s*&&"
                  r"\s*!secure_zeroize_cxl\s*&&\s*!cxl_local_close;", TOP) or not re.search(
