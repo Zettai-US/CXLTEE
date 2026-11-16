@@ -1,0 +1,46 @@
+# TD mailbox transport
+
+This module carries bounded protocol messages between a trusted TD and the
+FPGA runtime. It supplies transport, not authentication. The TD's SPDM and
+admission code must verify every security-sensitive response.
+
+`mailbox.c` binds only the explicitly named Intel `8086:0ddb` accelerator
+function. It maps BAR0 byte offsets `0x2000..0x2fff`, the attestation page in
+`rv64_cxl_fpga_top.sv`. The generated IP specifies a 2 MiB PF1 BAR0. It does
+not map the key/control pages or CXL memory, enable bus mastering, or reset
+either function. A single owner holds the transport across the whole
+authenticated session, including nested GPU RPC callbacks.
+
+`transport.c` implements the RTL's 3840-byte frame protocol with an 8192-byte
+logical-message limit. It checks lengths, offsets, flags, stable response
+metadata and a whole-message deadline. An operational failure wipes partial
+output and poisons the transport. Callers must close the cryptographic session
+and quarantine uncertain GPU work; a transport error is not a drain receipt.
+Rebinding/reloading this module does not reset firmware or stop GPU DMA.
+
+`mailbox_api.h` exposes private kernel acquire/release/send/receive functions
+for the TD driver adapter. The root-only `/dev/cxltee_mailbox` implements the
+same bounded messages with read/write. It provides no mmap, ioctl, arbitrary
+register access or plaintext key interface. Its owner is mutually exclusive
+with a kernel client. Kernel callers serialize access and keep their buffers
+private and disjoint from transport state.
+
+`check_contract.py` compares register addresses and sizes with the actual RTL
+and generated IP. `test_transport.c` exercises fragmentation, deadlines,
+cancellation, malformed responses, response revocation and partial I/O failure.
+
+Build against the intended guest's kernel headers:
+
+```sh
+make KDIR=/lib/modules/$(uname -r)/build
+make test
+```
+
+Loading requires an independently verified PF1 guest BDF, a matching live
+bitstream and exclusive board ownership. The current TD does not yet have PF1
+passed through. Do not substitute a guessed BDF or the memory function.
+
+On 2026-11-16 the module compiled inside the actual TD for kernel
+`6.8.0-106-generic`; it was **not loaded**. Hosted transport checks and the RTL
+mailbox/router regressions passed. These checks do not qualify physical MMIO,
+SPDM admission, provisioning, native GPU execution or CC-on E2E performance.
