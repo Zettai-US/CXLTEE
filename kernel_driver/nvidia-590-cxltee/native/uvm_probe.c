@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-/* One physical record, default disabled, TDX + CC-on only. Uses FPGA-produced
+/* Native qualification and bounded follow-on records, disabled by default,
+ * TDX + CC-on only. Uses FPGA-produced
  * ciphertext/tag directly from the approved CXL view. Success requires native
  * GPU authenticated readback of a fresh TD-private random expected page.
  * This is a qualification probe, not a Qwen/ANN benchmark or KV cache. */
@@ -13,12 +14,14 @@
 #include "uvm_tracker.h"
 #include "uvm_va_space.h"
 #include "probe_api.h"
+#include "stream_api.h"
 #include "ingress_api.h"
 #include "source_api.h"
 #include <linux/capability.h>
 #include <linux/delay.h>
 #include <linux/jiffies.h>
 #include <linux/random.h>
+#include <linux/slab.h>
 #ifdef CONFIG_X86_64
 #include <asm/cpufeature.h>
 #endif
@@ -32,6 +35,10 @@ static bool uvm_cxltee_native_probe;
 module_param(uvm_cxltee_native_probe, bool, 0444);
 MODULE_PARM_DESC(uvm_cxltee_native_probe,
                  "Enable one physical FPGA-to-GPU record qualification (default false)");
+static bool uvm_cxltee_native_stream;
+module_param(uvm_cxltee_native_stream, bool, 0444);
+MODULE_PARM_DESC(uvm_cxltee_native_stream,
+                 "Enable bounded records after successful native qualification (default false)");
 static DEFINE_MUTEX(probe_mutex);
 static bool probe_used;
 static CXLTEE_NATIVE_PROBE_PARAMS saved_result;
@@ -42,6 +49,10 @@ typedef struct {
     uvm_tracker_t tracker;
     struct cxltee_source_mapping source;
     bool ingress_acquired, source_acquired;
+    uvm_channel_t *native_channel;
+    NvU32 key_version;
+    NvU64 last_reservation;
+    bool reusable;
 } probe_buffers_t;
 /* A successful BIND pins a native key/channel for this firmware session.
  * Retain the GPU/module through VM teardown even after a successful probe.
@@ -109,9 +120,10 @@ static uvm_gpu_address_t source_address(dma_addr_t dma)
     return address;
 }
 
-static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
+static NV_STATUS transfer_record(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result,
+                                 bool reuse, const NvU8 *expected_page)
 {
-    probe_buffers_t *b = kzalloc(sizeof(*b), GFP_KERNEL);
+    probe_buffers_t *b = reuse ? retained : kzalloc(sizeof(*b), GFP_KERNEL);
     NV_CXLTEE_NATIVE_REQUEST request = {0};
     UvmCslIv return_iv = {0};
     uvm_push_t push = {0};
@@ -119,30 +131,42 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     NvU8 *plain = NULL, *record = NULL, *returned = NULL;
     NvU32 key_version, return_version;
     unsigned long deadline;
-    bool channel_reserved = false, bound_attempted = false;
+    bool channel_reserved = false, bound_attempted = reuse;
     NV_STATUS status = NV_ERR_NO_MEMORY;
     if (!b)
         return status;
-    b->gpu = gpu;
-    uvm_tracker_init(&b->tracker);
+    if (reuse && (!b->reusable || b->gpu != gpu || !b->native_channel ||
+                  !result->request_id || result->request_id <= b->last_reservation))
+        return NV_ERR_INVALID_STATE;
+    b->reusable = false;
+    b->last_reservation = result->request_id;
+    if (!reuse) {
+        b->gpu = gpu;
+        uvm_tracker_init(&b->tracker);
+    }
     plain = kmalloc(PAYLOAD_BYTES, GFP_KERNEL);
     record = kmalloc(RECORD_BYTES, GFP_KERNEL);
     returned = kmalloc(PAYLOAD_BYTES, GFP_KERNEL);
     if (!plain || !record || !returned)
         goto out;
-    get_random_bytes(plain, PAYLOAD_BYTES);
-    status = shared_alloc(gpu, &b->return_cipher);
-    if (status != NV_OK)
-        goto out;
-    status = shared_alloc(gpu, &b->return_tag);
-    if (status != NV_OK)
-        goto out;
-    status = uvm_mem_alloc_vidmem(PAYLOAD_BYTES, gpu, &b->destination);
-    if (status != NV_OK)
-        goto out;
-    status = uvm_mem_map_gpu_kernel(b->destination, gpu);
-    if (status != NV_OK)
-        goto out;
+    if (expected_page)
+        memcpy(plain, expected_page, PAYLOAD_BYTES);
+    else
+        get_random_bytes(plain, PAYLOAD_BYTES);
+    if (!reuse) {
+        status = shared_alloc(gpu, &b->return_cipher);
+        if (status != NV_OK)
+            goto out;
+        status = shared_alloc(gpu, &b->return_tag);
+        if (status != NV_OK)
+            goto out;
+        status = uvm_mem_alloc_vidmem(PAYLOAD_BYTES, gpu, &b->destination);
+        if (status != NV_OK)
+            goto out;
+        status = uvm_mem_map_gpu_kernel(b->destination, gpu);
+        if (status != NV_OK)
+            goto out;
+    }
     if (cxltee_ingress_acquire(b)) {
         status = NV_ERR_INVALID_STATE;
         goto out;
@@ -158,8 +182,12 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     /* Reserve channel ownership without starting a GPU command. Firmware
      * failures can close the provider; ending even an empty push afterwards
      * would still encrypt and launch work through that closed provider. */
-    status = uvm_channel_reserve_type(gpu->channel_manager, UVM_CHANNEL_TYPE_CPU_TO_GPU,
-                                      &native_channel);
+    if (reuse) {
+        native_channel = b->native_channel;
+        status = uvm_channel_reserve(native_channel, 1);
+    } else
+        status = uvm_channel_reserve_type(gpu->channel_manager, UVM_CHANNEL_TYPE_CPU_TO_GPU,
+                                          &native_channel);
     if (status != NV_OK)
         goto out;
     channel_reserved = true;
@@ -167,11 +195,20 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     if (status != NV_OK)
         goto out;
     key_version = uvm_channel_pool_key_version(native_channel->pool);
-    request.op = NV_CXLTEE_BIND;
-    bound_attempted = true; /* Ambiguous BIND must not lose channel ownership. */
-    status = native_call(native_channel, &request, NULL, NULL);
-    if (status != NV_OK)
-        goto out;
+    if (reuse) {
+        if (key_version != b->key_version) {
+            status = NV_ERR_INVALID_STATE;
+            goto out;
+        }
+    } else {
+        request.op = NV_CXLTEE_BIND;
+        bound_attempted = true; /* Ambiguous BIND must not lose channel ownership. */
+        status = native_call(native_channel, &request, NULL, NULL);
+        if (status != NV_OK)
+            goto out;
+        b->native_channel = native_channel;
+        b->key_version = key_version;
+    }
     result->stage = CXLTEE_PROBE_BOUND;
     request.op = NV_CXLTEE_PREPARE;
     request.reservation = result->request_id;
@@ -298,6 +335,7 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     b->source_acquired = false;
     cxltee_ingress_release(b);
     b->ingress_acquired = false;
+    b->reusable = true; /* Only authenticated readback, drain and ACK reach here. */
 out:
     if (status != NV_OK)
         pr_err("CXLTEE native probe: stage=%u op=%u status=0x%x fpga=%u iv_reserved=%u gpu_submissions=%u\n",
@@ -312,7 +350,8 @@ out:
     kfree_sensitive(plain);
     if (bound_attempted) {
         retained = b;
-        __module_get(THIS_MODULE);
+        if (!reuse)
+            __module_get(THIS_MODULE);
         if (status != NV_OK) {
             result->stage = CXLTEE_PROBE_QUARANTINED;
             result->verified = 0;
@@ -321,6 +360,11 @@ out:
     } else
         buffers_free(b);
     return status;
+}
+
+static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
+{
+    return transfer_record(gpu, result, false, NULL);
 }
 
 long uvm_cxltee_native_probe_ioctl(struct file *filp, unsigned long argument)
@@ -373,4 +417,86 @@ copy_out:
     if (copy_to_user((void __user *)argument, &params, sizeof(params)))
         return -EFAULT;
     return 0;
+}
+
+long uvm_cxltee_native_stream_ioctl(struct file *filp, unsigned long argument)
+{
+    CXLTEE_NATIVE_STREAM_PARAMS params;
+    CXLTEE_NATIVE_PROBE_PARAMS *samples;
+    NvU8 *input_page;
+    long error = 0;
+    if (!capable(CAP_SYS_ADMIN) || !uvm_cxltee_native_stream ||
+        !uvm_cxltee_native_probe || !g_uvm_global.conf_computing_enabled ||
+        !uvm_fd_va_space(filp))
+        return -EPERM;
+#if defined(CONFIG_X86_64) && defined(X86_FEATURE_TDX_GUEST)
+    if (!boot_cpu_has(X86_FEATURE_TDX_GUEST))
+        return -EPERM;
+#else
+    return -EPERM;
+#endif
+    BUILD_BUG_ON(sizeof(params) != 64);
+    if (copy_from_user(&params, (void __user *)argument, sizeof(params)))
+        return -EFAULT;
+    if (!params.records || params.records > CXLTEE_STREAM_MAX_RECORDS ||
+        !params.samples_ptr || !params.input_page_ptr || (params.samples_ptr & 7) || params.batch_id ||
+        params.observed_records || params.completed_records || params.rmStatus || params.reserved)
+        return -EINVAL;
+    if (!access_ok((void __user *)(unsigned long)params.samples_ptr,
+                   params.records * sizeof(*samples)))
+        return -EFAULT;
+    samples = kvcalloc(params.records, sizeof(*samples), GFP_KERNEL);
+    if (!samples)
+        return -ENOMEM;
+    input_page = kmalloc(PAYLOAD_BYTES, GFP_KERNEL);
+    if (!input_page) {
+        kvfree(samples);
+        return -ENOMEM;
+    }
+    if (copy_from_user(input_page, (void __user *)(unsigned long)params.input_page_ptr,
+                       PAYLOAD_BYTES)) {
+        kfree_sensitive(input_page);
+        kvfree(samples);
+        return -EFAULT;
+    }
+    /* Concurrent callers queue at the interface. The physical backend has
+     * one live slot. This does not assert multiple outstanding GPU commands. */
+    if (mutex_lock_interruptible(&probe_mutex)) {
+        kfree_sensitive(input_page);
+        kvfree(samples);
+        return -EINTR;
+    }
+    if (!probe_used || !saved_result.verified || !retained || !retained->reusable ||
+        memcmp(&params.gpu_uuid, &saved_result.gpu_uuid, sizeof(params.gpu_uuid))) {
+        error = -EACCES;
+        goto out;
+    }
+    if (retained->last_reservation > ~(NvU64)0 - params.records) {
+        error = -EOVERFLOW;
+        goto out;
+    }
+    params.rmStatus = uvm_global_get_status();
+    if (params.rmStatus != NV_OK)
+        goto out;
+    params.batch_id = retained->last_reservation + 1;
+    for (NvU32 i = 0; i < params.records; ++i) {
+        CXLTEE_NATIVE_PROBE_PARAMS *sample = samples + i;
+        sample->gpu_uuid = params.gpu_uuid;
+        sample->request_id = retained->last_reservation + 1;
+        sample->rmStatus = transfer_record(retained->gpu, sample, true, input_page);
+        params.observed_records++;
+        params.rmStatus = sample->rmStatus;
+        if (sample->rmStatus != NV_OK || !sample->verified)
+            break; /* No retry and no slot reuse after ambiguous work. */
+        params.completed_records++;
+    }
+out:
+    mutex_unlock(&probe_mutex);
+    if (copy_to_user((void __user *)(unsigned long)params.samples_ptr, samples,
+                     params.observed_records * sizeof(*samples)) ||
+        copy_to_user((void __user *)argument, &params, sizeof(params)))
+        error = -EFAULT;
+    kfree_sensitive(input_page);
+    kvfree(samples);
+    return error;
 }

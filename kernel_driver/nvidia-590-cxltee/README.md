@@ -149,6 +149,45 @@ until separately established VM teardown. The probe binds only once per VM
 session; even successful operation retains its pinned channel/GPU until teardown.
 An exact repeated ioctl returns the cached observation, never a second transfer.
 
+## Bounded follow-on transfers
+
+`native/stream_api.h` adds a separate ioctl, 317. It is disabled unless
+`uvm_cxltee_native_stream=1` was set when loading the reviewed UVM module.
+It requires the first probe to have authenticated and acknowledged its record
+in the same live TD/GPU lifetime. The original ioctl 316 keeps its cached-result
+behavior. This extension does not alter the currently frozen first-record
+deployment or qualify the new module on hardware.
+
+The caller supplies one 4-KiB TD-private input page, copied into private kernel
+memory and repeated for 1--4096 records per call. RM allocates a fresh native IV
+for every record; callers cannot supply keys, nonces, DPAs or GPU destinations.
+Each record performs K1 sealing, bounded ingress, FPGA result checking, native
+GPU decryption, authenticated GPU readback, drain and ACK. Only then may its
+slot be reused. The existing channel and allocations are retained; a changed
+key version or an ambiguous operation stops reuse. Normal rotation checks
+remain active: this implementation does not bypass key-lifetime limits.
+
+`native/stream.py` saves every record observation and transfer interval, caller
+thread CPU, collector process CPU and outstanding interface tasks. It uses a
+common public input page (4096 bytes of `0x63`) so a baseline can use identical
+bytes. It supports the requested transfer sizes and interface depths, while
+the physical backend still has one live slot. Depth is not GPU queue depth.
+Warmups are saved separately. A window shorter than 30 seconds is explicitly
+invalid for RQ3. Equal payload and a matched software baseline remain required.
+Requested record bytes are not measured PCIe/DDR traffic; the timestamps are
+TD observations, not FPGA phase timing. Protected readback is included, so this
+is a synthetic transfer experiment, not a persistent KV or ANN implementation.
+
+The collector requires the reviewed qualification receipt and its exact
+observation file from the same TD boot. Any failed or unknown call stops new
+submissions without retrying, unloading, or resetting hardware. The kernel
+independently gates access on its own successful probe state.
+
+`native/test_native.py` executes the actual worker and ioctl validation with
+modeled OS/GPU boundaries under ASan/UBSan. `native/test_stream.py` checks
+partial observation retention, authentication/freshness rejection, bounded
+collection and no retries after unknown outcomes. Neither is physical evidence.
+
 Run `python3 kernel_driver/nvidia-590-cxltee/native/test_native.py
 --nvidia-source <prepared-tree>` for the ASan/UBSan checks. The 26 worker cases
 cover allocation failures, lock retry/timeout, FPGA rejection, GPU wait/auth

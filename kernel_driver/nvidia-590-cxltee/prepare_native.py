@@ -52,6 +52,7 @@ def prepare(tree):
         ('kernel-open/nvidia-uvm', 'uvm_native.inc'),
         ('kernel-open/nvidia-uvm', 'uvm_probe.c'),
         ('kernel-open/nvidia-uvm', 'probe_api.h'),
+        ('kernel-open/nvidia-uvm', 'stream_api.h'),
     ):
         new(directory + '/' + filename, filename)
     append('src/nvidia/src/kernel/rmapi/nv_gpu_ops.c', '\n#include "cxltee_native_ops.inc"\n')
@@ -82,11 +83,13 @@ def prepare(tree):
     edit('kernel-open/nvidia-uvm/uvm.c',
          'static long uvm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)\n'
          '{\n    switch (cmd)\n    {\n',
-         '#include "probe_api.h"\n'
+         '#include "probe_api.h"\n#include "stream_api.h"\n'
          'static long uvm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)\n'
          '{\n    switch (cmd)\n    {\n'
          '        case UVM_TEST_CXLTEE_NATIVE:\n'
-         '            return uvm_cxltee_native_probe_ioctl(filp, arg);\n')
+         '            return uvm_cxltee_native_probe_ioctl(filp, arg);\n'
+         '        case UVM_TEST_CXLTEE_NATIVE_STREAM:\n'
+         '            return uvm_cxltee_native_stream_ioctl(filp, arg);\n')
 
     # Validate all anchors and existing files before any source mutation.
     for relative, data in writes.items():

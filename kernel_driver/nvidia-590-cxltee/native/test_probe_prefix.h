@@ -35,7 +35,7 @@ typedef struct { parent_t *parent; void *channel_manager; } uvm_gpu_t;
 enum { FAIL_NONE, FAIL_PUSH, FAIL_BIND, FAIL_PREPARE, FAIL_PUBLISH,
        FAIL_RESULT, FAIL_RESULT_TIMEOUT, FAIL_TRACK_H2D, FAIL_D2H_BEGIN,
        FAIL_TRACK_D2H, FAIL_GPU_WAIT, FAIL_GPU_AUTH, FAIL_COMPARE,
-       FAIL_ACK_BEGIN, FAIL_ACK, FAIL_ROTATE, FAIL_SUBMIT_BEGIN };
+       FAIL_ACK_BEGIN, FAIL_ACK, FAIL_ROTATE, FAIL_SUBMIT_BEGIN, FAIL_KEY_VERSION };
 static unsigned failure, alloc_failure, alloc_calls, allocations, frees;
 static unsigned binds, reserves, publications, fpga_ready, gpu_decrypts, gpu_encrypts;
 static unsigned tracks, completed, readbacks, acks, released, fatals, module_refs;
@@ -45,6 +45,7 @@ static const void *ingress_owner, *source_owner;
 static uvm_channel_t h2d, d2h;
 static uvm_mem_t *memory[3];
 static unsigned memories;
+static NvU64 expected_id = 7;
 static void *allocate(size_t size, bool zero) {
     if (++alloc_calls == alloc_failure) return NULL;
     void *p = zero ? calloc(1, size) : malloc(size);
@@ -105,7 +106,7 @@ static int cxltee_source_acquire(const void *owner, void *gpu, NvU64 cipher, NvU
     source_owner=owner; *out=(struct cxltee_source_mapping){0x10000, 0x20000}; return 0;
 }
 static int cxltee_ingress_publish(const void *owner, NvU64 id, NvU64 dpa, const NvU8 *record) {
-    assert(owner == ingress_owner && id == 7 && dpa == INPUT_DPA && reserves == 1);
+    assert(owner == ingress_owner && id == expected_id && dpa == INPUT_DPA && reserves == 1);
     assert(record[0] == 0xa5 && !gpu_decrypts); ++publications;
     return failure == FAIL_PUBLISH;
 }
@@ -121,7 +122,7 @@ static NV_STATUS uvm_channel_reserve_type(void *manager, int type, uvm_channel_t
     held_reservation=1; *channel=&h2d; return NV_OK;
 }
 static NV_STATUS uvm_conf_computing_maybe_rotate_channel_ivs(uvm_channel_t *channel) {
-    assert(channel == &h2d && held_reservation && !binds);
+    assert(channel == &h2d && held_reservation && binds <= 1);
     return failure == FAIL_ROTATE ? NV_ERR_GENERIC : NV_OK;
 }
 static NV_STATUS uvm_push_begin_on_reserved_channel(uvm_channel_t *channel, uvm_push_t *push, const char *label) {
@@ -137,8 +138,10 @@ static NV_STATUS uvm_push_begin_acquire(void *manager, int type, uvm_tracker_t *
     held_push=1; push->channel=&d2h; return NV_OK;
 }
 static NV_STATUS uvm_channel_reserve(uvm_channel_t *channel, unsigned count) {
-    assert(count == 1 && !held_push && !held_reservation && channel == &h2d && readbacks && completed);
-    if (failure == FAIL_ACK_BEGIN) return NV_ERR_GENERIC;
+    assert(count == 1 && !held_push && !held_reservation && channel == &h2d);
+    assert((!reserves && binds == 1) || (readbacks && completed));
+    if ((!reserves && failure == FAIL_PUSH) || (readbacks && failure == FAIL_ACK_BEGIN))
+        return NV_ERR_GENERIC;
     held_reservation=1; return NV_OK;
 }
 static void uvm_channel_release(uvm_channel_t *channel, unsigned count) {
@@ -149,7 +152,9 @@ static void uvm_push_end(uvm_push_t *push) {
     if (push->channel == &h2d) { assert(held_reservation); held_reservation=0; }
     ++submitted_pushes;
 }
-static NvU32 uvm_channel_pool_key_version(unsigned pool) { (void)pool; return 1; }
+static NvU32 uvm_channel_pool_key_version(unsigned pool) {
+    (void)pool; return failure == FAIL_KEY_VERSION ? 2 : 1;
+}
 static NV_STATUS uvm_conf_computing_cxltee_native(uvm_channel_t *channel,
     NV_CXLTEE_NATIVE_REQUEST *q, const NvU8 *page, NvU8 *record) {
     assert(channel == &h2d && held_reservation && !held_push);
@@ -159,11 +164,11 @@ static NV_STATUS uvm_conf_computing_cxltee_native(uvm_channel_t *channel,
         assert(!page && !record); ++bind_calls; ++binds;
         return failure == FAIL_BIND ? NV_ERR_GENERIC : NV_OK;
     }
-    assert(q->reservation == 7);
+    assert(q->reservation == expected_id);
     if (q->op == NV_CXLTEE_PREPARE) {
         assert(binds == 1 && !reserves && page && record && page[0] == 0x63);
         assert(q->input_dpa == INPUT_DPA && q->cipher_dpa == CIPHER_DPA && q->tag_dpa == TAG_DPA);
-        assert(!memcmp(q->header,"CXLTC001",8) && q->header[47] == 7 && q->header[58] == 0x10);
+        assert(!memcmp(q->header,"CXLTC001",8) && q->header[47] == (NvU8)expected_id && q->header[58] == 0x10);
         ++reserve_calls; ++reserves; q->iv_reserved=1;
         memset(record,0xa5,4352); q->fpga_status=1;
         return failure == FAIL_PREPARE ? NV_ERR_GENERIC : NV_OK;

@@ -34,6 +34,25 @@ def run(tree):
         for args in cases:
             subprocess.run([str(out/'worker'), *map(str, args)], check=True)
         print(f'PASS: {len(cases)} actual probe worker cases with modeled boundaries; no GPU/FPGA measurement')
+        (out/'stream.c').write_text((HERE/'test_probe_prefix.h').read_text() + '\n' + worker +
+                                   '\n' + (HERE/'test_stream_cases.c').read_text())
+        subprocess.run(flags + [str(out/'stream.c'), '-o', str(out/'stream')], check=True)
+        # BIND is not repeated; test failure boundaries on the next record and
+        # eight consecutive successes, stale IDs, one retained module reference,
+        # key-version changes, and rejection after quarantine.
+        repeated = [(mode, 0) for mode in range(18) if mode != 2]
+        repeated += [(0, allocation) for allocation in range(1, 4)]
+        for args in repeated:
+            subprocess.run([str(out/'stream'), *map(str, args)], check=True)
+        print(f'PASS: {len(repeated)} repeated-worker cases; no physical throughput claim')
+        ioctl_source = source[source.index('long uvm_cxltee_native_stream_ioctl'):]
+        reset = (HERE/'test_stream_cases.c').read_text().split('int main(')[0]
+        (out/'ioctl.c').write_text((HERE/'test_probe_prefix.h').read_text() + '\n' +
+                                  (HERE/'test_stream_ioctl_prefix.h').read_text() + '\n' +
+                                  worker + '\n' + ioctl_source + '\n' + reset + '\n' +
+                                  (HERE/'test_stream_ioctl_cases.c').read_text())
+        subprocess.run(flags + [str(out/'ioctl.c'), '-o', str(out/'ioctl')], check=True)
+        subprocess.run([str(out/'ioctl')], check=True)
 
 
 if __name__ == '__main__':
