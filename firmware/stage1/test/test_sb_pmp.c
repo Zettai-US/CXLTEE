@@ -94,6 +94,7 @@ typedef struct {
     unsigned fences;
     int corrupt_readback;
     int fail_write_index;
+    int ignore_cfg_clear;
 } mock_csr_t;
 
 static int write_addr(void *opaque, unsigned index, uint64_t value)
@@ -118,7 +119,8 @@ static int read_addr(void *opaque, unsigned index, uint64_t *value)
 static int write_cfg0(void *opaque, uint64_t value)
 {
     mock_csr_t *csr = opaque;
-    csr->cfg0 = value;
+    if (value != 0 || !csr->ignore_cfg_clear)
+        csr->cfg0 = value;
     ++csr->cfg_writes;
     return 1;
 }
@@ -171,6 +173,39 @@ static void test_apply_and_readback(void)
     io = mock_io(&csr);
     expect(sb_pmp_apply_plan(&plan, &io) == SB_PMP_ERR_PRELOCKED,
            "preconfigured PMP cannot be overwritten");
+    expect(csr.addr_writes == 0 && csr.cfg_writes == 0,
+           "locked OFF entry is rejected without writes");
+
+    /* Match this Rocket's warm-reset behavior: only A/L reset to zero. */
+    for (unsigned entry = 0; entry < SB_PMP_ENTRY_COUNT; ++entry) {
+        memset(&csr, 0, sizeof csr); csr.fail_write_index = -1;
+        csr.cfg0 = UINT64_C(7) << (entry * 8);
+        io = mock_io(&csr);
+        expect(sb_pmp_apply_plan(&plan, &io) == SB_PMP_OK &&
+               csr.cfg0 == plan.pmpcfg0,
+               "inactive unlocked permission residue is cleared and plan installed");
+        for (unsigned mode = 1; mode < 4; ++mode) {
+            memset(&csr, 0, sizeof csr); csr.fail_write_index = -1;
+            csr.cfg0 = (uint64_t)(mode << 3) << (entry * 8);
+            io = mock_io(&csr);
+            expect(sb_pmp_apply_plan(&plan, &io) == SB_PMP_ERR_PRELOCKED &&
+                   csr.addr_writes == 0 && csr.cfg_writes == 0,
+                   "every active address mode remains rejected without writes");
+        }
+        memset(&csr, 0, sizeof csr); csr.fail_write_index = -1;
+        csr.cfg0 = UINT64_C(0x80) << (entry * 8);
+        io = mock_io(&csr);
+        expect(sb_pmp_apply_plan(&plan, &io) == SB_PMP_ERR_PRELOCKED &&
+               csr.addr_writes == 0 && csr.cfg_writes == 0,
+               "any retained lock remains rejected without writes");
+    }
+
+    memset(&csr, 0, sizeof csr); csr.fail_write_index = -1;
+    csr.cfg0 = UINT64_C(0x03000305); csr.ignore_cfg_clear = 1;
+    io = mock_io(&csr);
+    expect(sb_pmp_apply_plan(&plan, &io) == SB_PMP_ERR_READBACK &&
+           csr.addr_writes == 0 && csr.cfg_writes == 1,
+           "ignored OFF-state clear fails before programming addresses");
 
     memset(&csr, 0, sizeof csr); csr.fail_write_index = -1;
     csr.corrupt_readback = 1;

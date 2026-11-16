@@ -96,10 +96,18 @@ sb_pmp_status_t sb_pmp_apply_plan(const sb_pmp_plan_t *plan,
         return SB_PMP_ERR_ARGUMENT;
     if (!io->read_cfg0(io->ctx, &value))
         return SB_PMP_ERR_CSR;
-    if (value != 0)
+    /* Rocket resets A and L, but may retain R/W/X in OFF entries across a
+     * hart reset. Those permission bits grant no access while A is OFF.
+     * Reject every active or locked entry; clear only inactive, unlocked
+     * state and verify the clear before changing any address. */
+    if ((value & UINT64_C(0x9898989898989898)) != 0)
         return SB_PMP_ERR_PRELOCKED;
     if (!io->write_cfg0(io->ctx, 0))
         return SB_PMP_ERR_CSR;
+    if (!io->read_cfg0(io->ctx, &value))
+        return SB_PMP_ERR_CSR;
+    if (value != 0)
+        return SB_PMP_ERR_READBACK;
     for (unsigned i = 0; i < SB_PMP_ENTRY_COUNT; ++i)
         if (!io->write_addr(io->ctx, i, plan->pmpaddr[i]))
             return SB_PMP_ERR_CSR;
