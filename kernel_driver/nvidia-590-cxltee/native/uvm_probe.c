@@ -114,12 +114,12 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     probe_buffers_t *b = kzalloc(sizeof(*b), GFP_KERNEL);
     NV_CXLTEE_NATIVE_REQUEST request = {0};
     UvmCslIv return_iv = {0};
-    uvm_push_t push;
+    uvm_push_t push = {0};
     uvm_channel_t *native_channel = NULL;
     NvU8 *plain = NULL, *record = NULL, *returned = NULL;
     NvU32 key_version, return_version;
     unsigned long deadline;
-    bool push_open = false, bound_attempted = false;
+    bool channel_reserved = false, bound_attempted = false;
     NV_STATUS status = NV_ERR_NO_MEMORY;
     if (!b)
         return status;
@@ -155,12 +155,17 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     b->source_acquired = true;
     result->stage = CXLTEE_PROBE_ALLOCATED;
 
-    status = uvm_push_begin(gpu->channel_manager, UVM_CHANNEL_TYPE_CPU_TO_GPU, &push,
-                            "CXLTEE FPGA record");
+    /* Reserve channel ownership without starting a GPU command. Firmware
+     * failures can close the provider; ending even an empty push afterwards
+     * would still encrypt and launch work through that closed provider. */
+    status = uvm_channel_reserve_type(gpu->channel_manager, UVM_CHANNEL_TYPE_CPU_TO_GPU,
+                                      &native_channel);
     if (status != NV_OK)
         goto out;
-    push_open = true;
-    native_channel = push.channel;
+    channel_reserved = true;
+    status = uvm_conf_computing_maybe_rotate_channel_ivs(native_channel);
+    if (status != NV_OK)
+        goto out;
     key_version = uvm_channel_pool_key_version(native_channel->pool);
     request.op = NV_CXLTEE_BIND;
     bound_attempted = true; /* Ambiguous BIND must not lose channel ownership. */
@@ -219,11 +224,19 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     } while (1);
     result->stage = CXLTEE_PROBE_FPGA_READY;
     result->observed_ns[3] = ktime_get_ns();
+    status = uvm_push_begin_on_reserved_channel(native_channel, &push, "CXLTEE FPGA record");
+    if (status != NV_OK) {
+        /* begin may reserve a launch channel before failing to allocate a
+         * pushbuffer. Neither reservation is submitted on this error path. */
+        if (push.launch_channel)
+            uvm_channel_release(push.launch_channel, 1);
+        goto out;
+    }
     gpu->parent->ce_hal->decrypt(&push, uvm_mem_gpu_address_virtual_kernel(b->destination, gpu),
                                  source_address(b->source.cipher_dma), PAYLOAD_BYTES,
                                  source_address(b->source.tag_dma));
     uvm_push_end(&push);
-    push_open = false;
+    channel_reserved = false;
     result->gpu_submissions = 1;
     result->stage = CXLTEE_PROBE_GPU_SUBMITTED;
     result->observed_ns[4] = ktime_get_ns();
@@ -237,7 +250,6 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
                                     &push, "CXLTEE authenticated readback");
     if (status != NV_OK)
         goto out;
-    push_open = true;
     uvm_conf_computing_log_gpu_encryption(push.channel, PAYLOAD_BYTES, &return_iv);
     return_version = uvm_channel_pool_key_version(push.channel->pool);
     gpu->parent->ce_hal->encrypt(&push, uvm_mem_gpu_address_virtual_kernel(b->return_cipher, gpu),
@@ -245,7 +257,6 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
                                  PAYLOAD_BYTES,
                                  uvm_mem_gpu_address_virtual_kernel(b->return_tag, gpu));
     uvm_push_end(&push);
-    push_open = false;
     status = uvm_tracker_add_push(&b->tracker, &push);
     if (status != NV_OK)
         goto out;
@@ -264,10 +275,10 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     result->stage = CXLTEE_PROBE_GPU_VERIFIED;
     result->observed_ns[5] = ktime_get_ns();
 
-    status = uvm_push_begin_on_channel(native_channel, &push, "CXLTEE release verified record");
+    status = uvm_channel_reserve(native_channel, 1);
     if (status != NV_OK)
         goto out;
-    push_open = true;
+    channel_reserved = true;
     request.op = NV_CXLTEE_ACK;
     status = native_call(native_channel, &request, NULL, NULL);
     if (status != NV_OK)
@@ -276,14 +287,10 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
         status = NV_ERR_INVALID_STATE;
         goto out;
     }
-    uvm_push_end(&push);
-    push_open = false;
-    status = uvm_tracker_add_push(&b->tracker, &push);
-    if (status != NV_OK)
-        goto out;
-    status = wait_gpu(&b->tracker);
-    if (status != NV_OK)
-        goto out;
+    /* Both DMA pushes already drained before authenticated readback and ACK.
+     * Releasing this CPU reservation neither launches nor claims extra DMA. */
+    uvm_channel_release(native_channel, 1);
+    channel_reserved = false;
     result->observed_ns[6] = ktime_get_ns();
     result->stage = CXLTEE_PROBE_ACKED;
     result->verified = 1;
@@ -292,8 +299,12 @@ static NV_STATUS transfer(uvm_gpu_t *gpu, CXLTEE_NATIVE_PROBE_PARAMS *result)
     cxltee_ingress_release(b);
     b->ingress_acquired = false;
 out:
-    if (push_open)
-        uvm_push_end(&push);
+    if (status != NV_OK)
+        pr_err("CXLTEE native probe: stage=%u op=%u status=0x%x fpga=%u iv_reserved=%u gpu_submissions=%u\n",
+               result->stage, request.op, status, request.fpga_status,
+               result->iv_reserved, result->gpu_submissions);
+    if (channel_reserved)
+        uvm_channel_release(native_channel, 1);
     memzero_explicit(&request, sizeof(request));
     memzero_explicit(&return_iv, sizeof(return_iv));
     kfree_sensitive(returned);

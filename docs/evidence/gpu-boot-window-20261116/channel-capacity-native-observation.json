@@ -1,0 +1,29 @@
+{
+  "kind": "single_physical_record_qualification",
+  "status": "SUBMISSION_OUTCOME_UNKNOWN",
+  "request_id": 260759986845333,
+  "application_benchmark": false,
+  "persistent_kv_qualified": false,
+  "fpga_internal_stage_timings": false,
+  "script_sha256": "8ef9681a14af54ff1ad2394f232db7382e2258a4650b548dd52be2cd1f826af1",
+  "platform": {
+    "confidential_vm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "gpu_versions": [
+      "590.48.01"
+    ],
+    "cc_state": "ON",
+    "cc_ready": "Ready",
+    "guest_boot_id": "7645832f-ae27-40b9-bf7f-36da5f29b08a",
+    "modules": {
+      "nvidia": true,
+      "nvidia_uvm": true,
+      "cxltee_ingress": true,
+      "cxltee_source": true,
+      "cxltee_mailbox": true
+    },
+    "enabled": {
+      "uvm_cxltee_native_probe": "Y"
+    }
+  }
+}

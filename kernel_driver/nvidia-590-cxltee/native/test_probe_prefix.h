@@ -21,7 +21,7 @@
 typedef NvU64 dma_addr_t;
 typedef NvU8 UvmCslIv[13];
 typedef struct { unsigned pool; } uvm_channel_t;
-typedef struct { uvm_channel_t *channel; } uvm_push_t;
+typedef struct { uvm_channel_t *channel, *launch_channel; } uvm_push_t;
 typedef struct { unsigned pending; } uvm_tracker_t;
 typedef struct { NvU64 address; bool is_virtual, is_unprotected; int aperture; } uvm_gpu_address_t;
 typedef struct { NvU8 data[4096]; bool shared; } uvm_mem_t;
@@ -35,11 +35,11 @@ typedef struct { parent_t *parent; void *channel_manager; } uvm_gpu_t;
 enum { FAIL_NONE, FAIL_PUSH, FAIL_BIND, FAIL_PREPARE, FAIL_PUBLISH,
        FAIL_RESULT, FAIL_RESULT_TIMEOUT, FAIL_TRACK_H2D, FAIL_D2H_BEGIN,
        FAIL_TRACK_D2H, FAIL_GPU_WAIT, FAIL_GPU_AUTH, FAIL_COMPARE,
-       FAIL_ACK_BEGIN, FAIL_ACK, FAIL_ACK_TRACK, FAIL_ACK_WAIT };
+       FAIL_ACK_BEGIN, FAIL_ACK, FAIL_ROTATE, FAIL_SUBMIT_BEGIN };
 static unsigned failure, alloc_failure, alloc_calls, allocations, frees;
 static unsigned binds, reserves, publications, fpga_ready, gpu_decrypts, gpu_encrypts;
 static unsigned tracks, completed, readbacks, acks, released, fatals, module_refs;
-static unsigned held_push, locks_busy, bind_calls, reserve_calls;
+static unsigned held_push, held_reservation, submitted_pushes, locks_busy, bind_calls, reserve_calls;
 static unsigned long jiffies;
 static const void *ingress_owner, *source_owner;
 static uvm_channel_t h2d, d2h;
@@ -58,6 +58,7 @@ static void memzero_explicit(void *p, size_t size) { memset(p, 0, size); }
 static void get_random_bytes(void *p, size_t size) { memset(p, 0x63, size); }
 static void __module_get(void *p) { assert(p == THIS_MODULE); ++module_refs; }
 static void uvm_global_set_fatal_error(NV_STATUS status) { assert(status != NV_OK); ++fatals; }
+#define pr_err(...) fprintf(stderr, __VA_ARGS__)
 static NvU64 ktime_get_ns(void) { return ++jiffies * 1000; }
 static unsigned long msecs_to_jiffies(unsigned ms) { return ms / 1000 + 1; }
 static int time_after_eq(unsigned long now, unsigned long limit) { return now >= limit; }
@@ -67,12 +68,11 @@ static void uvm_tracker_deinit(uvm_tracker_t *t) { (void)t; }
 static NV_STATUS uvm_tracker_add_push(uvm_tracker_t *t, uvm_push_t *p) {
     assert(!held_push && p->channel); ++tracks; t->pending = 1;
     if ((tracks == 1 && failure == FAIL_TRACK_H2D) ||
-        (tracks == 2 && failure == FAIL_TRACK_D2H) ||
-        (tracks == 3 && failure == FAIL_ACK_TRACK)) return NV_ERR_GENERIC;
+        (tracks == 2 && failure == FAIL_TRACK_D2H)) return NV_ERR_GENERIC;
     return NV_OK;
 }
 static bool uvm_tracker_is_completed(uvm_tracker_t *t) {
-    if (failure == FAIL_GPU_WAIT || (tracks == 3 && failure == FAIL_ACK_WAIT)) return false;
+    if (failure == FAIL_GPU_WAIT) return false;
     t->pending = 0; ++completed; return true;
 }
 static NV_STATUS uvm_tracker_check_errors(uvm_tracker_t *t) { (void)t; return NV_OK; }
@@ -111,32 +111,48 @@ static int cxltee_ingress_publish(const void *owner, NvU64 id, NvU64 dpa, const 
 }
 static void cxltee_source_release_drained(const void *owner) {
     assert(owner == source_owner);
-    assert(!binds || (readbacks && acks && tracks == 3 && completed >= 2));
+    assert(!binds || (readbacks && acks && tracks == 2 && completed >= 1));
     source_owner=NULL; ++released;
 }
 static void cxltee_ingress_release(const void *owner) { assert(owner == ingress_owner); ingress_owner=NULL; }
-static NV_STATUS uvm_push_begin(void *manager, int type, uvm_push_t *push, const char *label) {
-    (void)manager; (void)label; assert(!held_push && type == UVM_CHANNEL_TYPE_CPU_TO_GPU);
+static NV_STATUS uvm_channel_reserve_type(void *manager, int type, uvm_channel_t **channel) {
+    (void)manager; assert(!held_push && !held_reservation && type == UVM_CHANNEL_TYPE_CPU_TO_GPU);
     if (failure == FAIL_PUSH) return NV_ERR_GENERIC;
-    held_push=1; push->channel=&h2d; return NV_OK;
+    held_reservation=1; *channel=&h2d; return NV_OK;
+}
+static NV_STATUS uvm_conf_computing_maybe_rotate_channel_ivs(uvm_channel_t *channel) {
+    assert(channel == &h2d && held_reservation && !binds);
+    return failure == FAIL_ROTATE ? NV_ERR_GENERIC : NV_OK;
+}
+static NV_STATUS uvm_push_begin_on_reserved_channel(uvm_channel_t *channel, uvm_push_t *push, const char *label) {
+    (void)label; assert(channel == &h2d && held_reservation && !held_push && fpga_ready);
+    if (failure == FAIL_SUBMIT_BEGIN) return NV_ERR_GENERIC;
+    held_push=1; push->channel=channel; return NV_OK;
 }
 static NV_STATUS uvm_push_begin_acquire(void *manager, int type, uvm_tracker_t *tracker,
                                        uvm_push_t *push, const char *label) {
     (void)manager; (void)tracker; (void)label;
-    assert(!held_push && gpu_decrypts == 1 && tracks == 1 && type == UVM_CHANNEL_TYPE_GPU_TO_CPU);
+    assert(!held_push && !held_reservation && gpu_decrypts == 1 && tracks == 1 && type == UVM_CHANNEL_TYPE_GPU_TO_CPU);
     if (failure == FAIL_D2H_BEGIN) return NV_ERR_GENERIC;
     held_push=1; push->channel=&d2h; return NV_OK;
 }
-static NV_STATUS uvm_push_begin_on_channel(uvm_channel_t *channel, uvm_push_t *push, const char *label) {
-    (void)label; assert(!held_push && channel == &h2d && readbacks && completed);
+static NV_STATUS uvm_channel_reserve(uvm_channel_t *channel, unsigned count) {
+    assert(count == 1 && !held_push && !held_reservation && channel == &h2d && readbacks && completed);
     if (failure == FAIL_ACK_BEGIN) return NV_ERR_GENERIC;
-    held_push=1; push->channel=channel; return NV_OK;
+    held_reservation=1; return NV_OK;
 }
-static void uvm_push_end(uvm_push_t *push) { assert(push->channel && held_push); held_push=0; }
+static void uvm_channel_release(uvm_channel_t *channel, unsigned count) {
+    assert(channel == &h2d && count == 1 && held_reservation && !held_push); held_reservation=0;
+}
+static void uvm_push_end(uvm_push_t *push) {
+    assert(push->channel && held_push); held_push=0;
+    if (push->channel == &h2d) { assert(held_reservation); held_reservation=0; }
+    ++submitted_pushes;
+}
 static NvU32 uvm_channel_pool_key_version(unsigned pool) { (void)pool; return 1; }
 static NV_STATUS uvm_conf_computing_cxltee_native(uvm_channel_t *channel,
     NV_CXLTEE_NATIVE_REQUEST *q, const NvU8 *page, NvU8 *record) {
-    assert(channel == &h2d && held_push);
+    assert(channel == &h2d && held_reservation && !held_push);
     q->iv_reserved=q->lock_busy=0;
     if (locks_busy) { --locks_busy; q->lock_busy=1; return NV_ERR_STATE_IN_USE; }
     if (q->op == NV_CXLTEE_BIND) {

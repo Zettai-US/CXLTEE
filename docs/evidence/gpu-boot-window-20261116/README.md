@@ -128,8 +128,22 @@ and drains them through the authenticated modeled firmware service. Its
 2,082 ASan/UBSan checks pass; the firmware KAT also checks bounded exhaustion,
 non-advancement on refusal, retired-key erasure and session teardown. The
 complete linked runtime still reserves its 16-KiB stack and has 2,616 bytes
-between static data and that stack. ROM and matching driver are being built;
-physical CUDA initialization and native delivery remain unqualified.
+between static data and that stack. The matched image has now been loaded.
+CUDA initialization reaches the native-record ioctl, but that first attempt
+crashed in UVM error cleanup before a result could be returned; delivery is
+unqualified. See `channel-capacity-physical-result.json`.
+
+The cleanup called `uvm_push_end` after a native failure had made the
+provider unavailable. WLC launch returned `NV_ERR_NOT_READY`, and its
+assert-only error path then dereferenced a null indirect channel. The repair
+reserves the channel without opening a push until the FPGA result succeeds.
+Failure releases the CPU reservation and quarantines mappings without
+launching work; ACK follows the already drained GPU/readback pushes and does
+not need an extra push. All 26 modeled worker cases pass with ASan/UBSan,
+including assertions that only the two intended DMA pushes can be submitted.
+The original native error is still unknown because the cleanup crash hid it;
+the repaired physical attempt is pending. This driver change does not require
+a new FPGA fitter run.
 
 All `CXLTEE SPDM receive` byte counts in these driver logs include the
 12-byte NVIDIA descriptor, unlike the send log's SPDM payload count.

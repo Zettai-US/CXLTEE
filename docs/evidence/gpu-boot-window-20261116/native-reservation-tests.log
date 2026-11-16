@@ -1,0 +1,25 @@
+Native RM boundary tests passed; modeled dependencies, no GPU/FPGA operation
+CXLTEE native probe: stage=1 op=0 status=0xffff fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=1 op=1 status=0xffff fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=2 op=2 status=0xffff fpga=1 iv_reserved=1 gpu_submissions=0
+CXLTEE native probe: stage=3 op=2 status=0x40 fpga=1 iv_reserved=1 gpu_submissions=0
+CXLTEE native probe: stage=4 op=3 status=0xffff fpga=1 iv_reserved=1 gpu_submissions=0
+CXLTEE native probe: stage=4 op=3 status=0x65 fpga=2 iv_reserved=1 gpu_submissions=0
+CXLTEE native probe: stage=6 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=6 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=6 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=6 op=3 status=0x65 fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=6 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=6 op=3 status=0x40 fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=7 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=7 op=4 status=0xffff fpga=4 iv_reserved=1 gpu_submissions=1
+CXLTEE native probe: stage=1 op=0 status=0xffff fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=5 op=3 status=0xffff fpga=3 iv_reserved=1 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=0 op=0 status=0x51 fpga=0 iv_reserved=0 gpu_submissions=0
+CXLTEE native probe: stage=1 op=1 status=0x65 fpga=0 iv_reserved=0 gpu_submissions=0
+PASS: 26 actual probe worker cases with modeled boundaries; no GPU/FPGA measurement

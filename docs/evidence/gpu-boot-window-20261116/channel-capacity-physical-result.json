@@ -1,0 +1,34 @@
+{
+  "kind": "physical_lab_correctness_attempt_not_performance",
+  "signed_rbf_sha256": "d610d4e3bffcfd7ca3aff5734ec4153215cd60393c8505c678aebd5536e46b46",
+  "runtime_sha384": "a7bcecd19bdc7e33b2df96fa3ce5231be3fe9c08fb882dc7e4237adc90467677b35fb7ca8c4e9cb7f3deb1c26f0eada4",
+  "bootstrap": "PHYSICAL_LAB_BOOTSTRAP_OBSERVED_REQUIRES_EVIDENCE_REVIEW",
+  "gpu_cc_on": true,
+  "driver_channel_capacity": 64,
+  "cuda_initialization_reached_native_ioctl": true,
+  "physical_record_status": "SUBMISSION_OUTCOME_UNKNOWN",
+  "kernel_failure": "NULL dereference at uvm_channel_end_push+0xa24, called by transfer+0x618 on error cleanup",
+  "first_native_error": "not available: subsequent submission failure masked it",
+  "authenticated_records": 0,
+  "performance_configurations_completed": 0,
+  "physical_fault_cases_completed": 0,
+  "repair": "reserve channel across native operations; launch only after FPGA success; ACK after prior DMA drain without a new GPU push",
+  "repair_hosted_test_cases": 26,
+  "repair_hardware_result": "PENDING",
+  "full_journal_sha256": "77aac069cf8d74b6245cf03f63d817943d7d2ff0e97409959fe9510e29f51c81",
+  "warm_boot_stability": "first warm failed with PCI SERR/MCERR, second recovered; not resolved",
+  "host_boot": "a260e2cb-a08d-4958-b5fb-23e2e4c33ea6",
+  "guest_boot": "7645832f-ae27-40b9-bf7f-36da5f29b08a",
+  "trust_profile": "operator-approved laboratory TD and VM clock; temporary cache roots, not production TDX attestation",
+  "public_log_normalization": {
+    "channel-capacity-firmware-public.log": {
+      "before_whitespace_normalization_sha256": "cba372da25d6ba61e02b61b7840a44e241bb5e8af66c416e7ba233d7eea0ee3c"
+    },
+    "channel-capacity-post-native-public.log": {
+      "before_whitespace_normalization_sha256": "f91a32e84a080c479ef3b03a44bb383426762e4bd393d746659f1cd6730f85c7"
+    },
+    "channel-capacity-native-error-public.log": {
+      "before_whitespace_normalization_sha256": "896dac298c65dc9f920534ad7a1df057947fe7f3d28b3fce2c925ee73e824854"
+    }
+  }
+}

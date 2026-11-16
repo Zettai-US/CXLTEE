@@ -10,12 +10,15 @@ int main(int argc, char **argv)
     uvm_gpu_t gpu = {&parent, NULL};
     CXLTEE_NATIVE_PROBE_PARAMS result = {.request_id=7};
     NV_STATUS status = transfer(&gpu, &result);
-    assert(!held_push);
+    assert(!held_push && !held_reservation);
+    /* No empty launch during firmware-error cleanup, and ACK is CPU-only. */
+    assert(submitted_pushes == gpu_decrypts + gpu_encrypts);
     assert(reserves <= 1 && gpu_decrypts <= 1 && acks <= 1);
     if (!failure && !alloc_failure && initial_busy <= 1) {
         assert(status == NV_OK && result.verified == 1 && result.stage == CXLTEE_PROBE_ACKED);
         assert(result.iv_reserved == 1 && result.gpu_submissions == 1);
         assert(binds == 1 && reserves == 1 && gpu_decrypts == 1 && acks == 1 && released == 1);
+        assert(submitted_pushes == 2);
         assert(!ingress_owner && !source_owner && module_refs == 1 && !fatals && retained);
         for (unsigned i=1;i<7;++i) assert(result.observed_ns[i] >= result.observed_ns[i-1]);
     }

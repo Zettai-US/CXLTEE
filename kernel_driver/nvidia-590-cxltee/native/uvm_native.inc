@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "nv-cxltee-native.h"
 
-/* Every operation, including RESULT and ACK, holds an actual push reservation.
+/* Every operation, including RESULT and ACK, holds a UVM channel reservation.
  * This excludes rotation and channel teardown until the caller ends the push.
  * The request is private kernel memory, owned by the caller, not an ioctl ABI.
  * Busy before IV allocation has no side effect; after iv_reserved is set any

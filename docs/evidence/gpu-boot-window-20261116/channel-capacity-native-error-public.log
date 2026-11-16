@@ -1,0 +1,65 @@
+[   43.936723] tdx-fpga-r5-20261026 kernel: cxltee_mailbox 0000:03:00.0: exclusive CXLTEE mailbox: BAR2 + 0x2000, 4096 bytes
+[   50.835526] tdx-fpga-r5-20261026 kernel: CXLTEE: OPERATOR-APPROVED LAB profile; operator trusts VM clock configuration; not Intel TD attestation or production trusted time
+[   61.380764] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84
+[   61.382411] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=22
+[   61.397683] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=12 polling=1 public_opcode=0xe1
+[   61.397733] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=24
+[   61.413001] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=44 polling=1 public_opcode=0xe3
+[   61.413051] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=60
+[   61.428498] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=8 polling=1 public_opcode=0x82
+[   61.428576] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=1620
+[   61.950765] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=158 polling=1 public_opcode=0xe4
+[   61.954248] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=310
+[   62.468628] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=76 polling=1 public_opcode=0x0
+[   62.469007] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=40
+[   63.501287] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: SESSION_RETURNED
+[   63.650297] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: CONTROL_KEYS_READY
+[   63.650467] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: ASYNC_RPCS_QUEUED
+[   63.650472] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _kgspEstablishSpdmSession: CXLTEE GSP phase: BOOT_TOKEN_WRITTEN
+[   64.607316] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=1 bytes=61 polling=0 public_opcode=0x0
+[   64.610116] tdx-fpga-r5-20261026 kernel: NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=4139
+[  123.112213] tdx-fpga-r5-20261026 kernel: Modules linked in: nvidia_uvm(O) cxltee_source(O) cxltee_ingress(O) nvidia(O) ecc cxltee_mailbox(O) qrtr cfg80211 isofs binfmt_misc tdx_guest tsm nls_iso8859_1 skx_edac_common nfit i2c_i801 fpga_r5_diag(O) lpc_ich i2c_smbus input_leds mac_hid serio_raw sch_fq_codel dm_multipath msr efi_pstore nfnetlink dmi_sysfs qemu_fw_cfg ip_tables x_tables autofs4 btrfs blake2b_generic raid10 raid456 async_raid6_recov async_memcpy async_pq async_xor async_tx xor raid6_pq libcrc32c raid1 raid0 crct10dif_pclmul crc32_pclmul polyval_clmulni polyval_generic ghash_clmulni_intel sha256_ssse3 sha1_ssse3 ahci psmouse libahci aesni_intel crypto_simd cryptd
+[  122.942807] tdx-fpga-r5-20261026 kernel: BUG: kernel NULL pointer dereference, address: 0000000000000000
+[  122.951113] tdx-fpga-r5-20261026 kernel: #PF: supervisor read access in kernel mode
+[  122.957206] tdx-fpga-r5-20261026 kernel: #PF: error_code(0x0000) - not-present page
+[  122.962691] tdx-fpga-r5-20261026 kernel: PGD 10e019067 P4D 10e019067 PUD 1052e7067 PMD 0
+[  122.968480] tdx-fpga-r5-20261026 kernel: Oops: 0000 [#1] PREEMPT SMP NOPTI
+[  122.972837] tdx-fpga-r5-20261026 kernel: CPU: 4 PID: 2788 Comm: python3 Tainted: G           O       6.8.0-106-generic #106-Ubuntu
+[  122.981236] tdx-fpga-r5-20261026 kernel: Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 2025.11-3ubuntu7.3 09/23/2026
+[  122.988607] tdx-fpga-r5-20261026 kernel: RIP: 0010:uvm_channel_end_push+0xa24/0xd70 [nvidia_uvm]
+[  122.993632] tdx-fpga-r5-20261026 kernel: Code: 8d 34 d1 48 8d 57 08 48 c7 c1 20 5a a4 c1 48 89 b5 18 ff ff ff 4c 89 de 52 48 c7 c2 10 40 a5 c1 50 e8 50 ee 03 00 4c 8b 65 90 <49> 8b 04 24 4c 2b 60 18 48 8b 78 70 49 c1 fc 09 e8 37 76 ff ff 45
+[  123.006887] tdx-fpga-r5-20261026 kernel: RSP: 0018:ffffccc1c0c47810 EFLAGS: 00010246
+[  123.010361] tdx-fpga-r5-20261026 kernel: RAX: 0000000000000055 RBX: ffffccc1c0c479e8 RCX: 0000000000000000
+[  123.014888] tdx-fpga-r5-20261026 kernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000
+[  123.019373] tdx-fpga-r5-20261026 kernel: RBP: ffffccc1c0c47920 R08: 0000000000000000 R09: 0000000000000000
+[  123.023934] tdx-fpga-r5-20261026 kernel: R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
+[  123.028112] tdx-fpga-r5-20261026 kernel: R13: ffffccc1c2b277e0 R14: ffffccc1c0b8bac8 R15: ffff8a8406552000
+[  123.032073] tdx-fpga-r5-20261026 kernel: FS:  000070cc53be9080(0000) GS:ffff8a876fc00000(0000) knlGS:0000000000000000
+[  123.036388] tdx-fpga-r5-20261026 kernel: CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[  123.039375] tdx-fpga-r5-20261026 kernel: CR2: 0000000000000000 CR3: 0000000102d22005 CR4: 0000000000770ef0
+[  123.042955] tdx-fpga-r5-20261026 kernel: PKRU: 55555554
+[  123.044343] tdx-fpga-r5-20261026 kernel: Call Trace:
+[  123.045601] tdx-fpga-r5-20261026 kernel:  <TASK>
+[  123.046708] tdx-fpga-r5-20261026 kernel:  uvm_push_end+0xe/0x20 [nvidia_uvm]
+[  123.048951] tdx-fpga-r5-20261026 kernel:  ? uvm_push_end+0xe/0x20 [nvidia_uvm]
+[  123.051262] tdx-fpga-r5-20261026 kernel:  transfer+0x618/0xb50 [nvidia_uvm]
+[  123.053376] tdx-fpga-r5-20261026 kernel:  uvm_cxltee_native_probe_ioctl+0x2a7/0x410 [nvidia_uvm]
+[  123.056143] tdx-fpga-r5-20261026 kernel:  ? uvm_cxltee_native_probe_ioctl+0x2a7/0x410 [nvidia_uvm]
+[  123.058869] tdx-fpga-r5-20261026 kernel:  uvm_ioctl+0x14f7/0x1d00 [nvidia_uvm]
+[  123.060916] tdx-fpga-r5-20261026 kernel:  ? do_syscall_64+0x8c/0x180
+[  123.062574] tdx-fpga-r5-20261026 kernel:  ? uvm_thread_context_remove+0x39/0x50 [nvidia_uvm]
+[  123.065087] tdx-fpga-r5-20261026 kernel:  ? uvm_unlocked_ioctl_entry.part.0+0xd8/0xf0 [nvidia_uvm]
+[  123.067577] tdx-fpga-r5-20261026 kernel:  ? ksys_mmap_pgoff+0x120/0x270
+[  123.069181] tdx-fpga-r5-20261026 kernel:  ? _raw_spin_unlock_irqrestore+0x11/0x60
+[  123.071106] tdx-fpga-r5-20261026 kernel:  ? thread_context_non_interrupt_add+0x13a/0x250 [nvidia_uvm]
+[  123.073627] tdx-fpga-r5-20261026 kernel:  uvm_unlocked_ioctl_entry.part.0+0x7b/0xf0 [nvidia_uvm]
+[  123.075903] tdx-fpga-r5-20261026 kernel:  ? do_futex+0x18e/0x260
+[  123.077179] tdx-fpga-r5-20261026 kernel:  ? __x64_sys_futex+0x12a/0x200
+[  123.078660] tdx-fpga-r5-20261026 kernel:  uvm_unlocked_ioctl_entry+0x6b/0x90 [nvidia_uvm]
+[  123.080727] tdx-fpga-r5-20261026 kernel:  __x64_sys_ioctl+0xa0/0xf0
+[  123.082054] tdx-fpga-r5-20261026 kernel:  x64_sys_call+0x12a3/0x25a0
+[  123.083371] tdx-fpga-r5-20261026 kernel:  do_syscall_64+0x7f/0x180
+[  123.084648] tdx-fpga-r5-20261026 kernel:  ? arch_exit_to_user_mode_prepare.isra.0+0x95/0xe0
+[  123.086599] tdx-fpga-r5-20261026 kernel:  ? irqentry_exit_to_user_mode+0x38/0x1e0
+[  123.088192] tdx-fpga-r5-20261026 kernel:  ? irqentry_exit+0x43/0x50
+[  123.089420] tdx-fpga-r5-20261026 kernel:  ? exc_page_fault+0x94/0x1b0
