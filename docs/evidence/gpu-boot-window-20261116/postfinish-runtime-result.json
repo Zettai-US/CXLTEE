@@ -1,0 +1,40 @@
+{
+  "kind": "physical_boot_diagnostic_not_performance",
+  "status": "FINISH_AND_GSP_BOOT_PASSED_REPORT_RPC_INVALID_CLIENT",
+  "signed_rbf_sha256": "01c1b6ed0cc8305fae1fcc85d73af60193e3144d1b7a0678e89b1356bd5b5605",
+  "runtime_sha384": "41c37ab27613f2c454817604d5a898b1a6385b8c2c991c31091710f377db8b66a60430010abda3588d0eaf54c96de9d3",
+  "finish_response_bytes": 40,
+  "finish_response_seconds": 0.000664000000000442,
+  "finish_reply_to_boot_token_seconds": 1.1855989999999963,
+  "report_transport_status": "NV_ERR_INVALID_CLIENT (0x23)",
+  "report_transport_polling": false,
+  "final_public_progress": {
+    "time_ms": 135,
+    "firmware": "bf000024",
+    "boot_flags": "03a5",
+    "readiness": "fbde",
+    "heartbeat": 1187543031,
+    "boot_state": 5,
+    "boot_error": 3,
+    "bulk_enabled": false,
+    "control_enabled": false,
+    "root_live": true,
+    "runtime_admitted": false,
+    "zeroizing": true,
+    "phase": "gpu_attest",
+    "failed": true
+  },
+  "provisioning_complete": false,
+  "native_record_delivered": false,
+  "full_path_performance_runs": 0,
+  "rq4_physical_fault_cases": 0,
+  "public_trace_sha256": "85a809fbee15da06a3050620339341a78acc3cf424ebf21add9715509f4ca545",
+  "driver_repair": "authorize after SPDM INIT_RM_DATA, not immediately after GSP_INIT_DONE",
+  "driver_repair_physical_result": "pending",
+  "first_warm_boot_errors": [
+    "PCI SERR @Bus14 (DevFn04)",
+    "MCERR"
+  ],
+  "host_recovered_after_second_warm_reset": true,
+  "cold_power_cycle": false
+}

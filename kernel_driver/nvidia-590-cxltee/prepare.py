@@ -160,13 +160,21 @@ def main():
         '    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, cxlteeTdRegisterLinux(pGpu));\n'
         '#endif\n')
     content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "linux_binding.h"\n#endif\n' + content
-    needle = '    NV_ASSERT_OK_OR_RETURN(kgspWaitForRmInitDone(pGpu, pKernelGsp));'
+    gsp.write_text(content)
+    # GSP_INIT_DONE precedes GET_GSP_STATIC_INFO and allocation of the GPU's
+    # internal client/subdevice handles. Measurement RPCs at that point return
+    # NV_ERR_INVALID_CLIENT. Use the vendor SPDM post-load boundary, after its
+    # INIT_RM_DATA control call has succeeded. Channel and native-data guards
+    # still require full authorization throughout the earlier boot stages.
+    spdm_kernel = core_dir / 'src/kernel/gpu/spdm/kernel_spdm.c'
+    content = spdm_kernel.read_text()
+    needle = '        NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, spdmSendInitRmDataCommand_HAL(pGpu, pSpdm), ErrorExit);'
     assert content.count(needle) == 1
     content = content.replace(needle, needle + '\n#if NV_CXLTEE_FIRMWARE_KEYS\n'
-        '    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, cxlteeProviderAuthorizeGpu(pGpu));\n'
+        '        NV_CHECK_OK_OR_GOTO(status, LEVEL_ERROR, cxlteeProviderAuthorizeGpu(pGpu), ErrorExit);\n'
         '#endif\n')
     content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "gpu/conf_compute/cxltee_provider.h"\n#endif\n' + content
-    gsp.write_text(content)
+    spdm_kernel.write_text(content)
     # GSP locked RPC needs globals while GPU measurements remain pending.
     # The per-channel guard continues requiring full authorization.
     keystore = core_dir / 'src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c'
@@ -206,7 +214,8 @@ def main():
         'intel_td_attestation': False, 'production_trusted_td_clock': False,
         'physical_provisioning_passed': False, 'module_loaded': False, 'inputs_sha256': files,
         'provider_overlay_sha256': provider_overlay,
-        'gpu_boot_order_sha256': hashlib.sha256(gsp.read_bytes()).hexdigest()}
+        'gpu_boot_order_sha256': hashlib.sha256(gsp.read_bytes()).hexdigest(),
+        'gpu_report_order_sha256': hashlib.sha256(spdm_kernel.read_bytes()).hexdigest()}
     (tree / 'cxltee-integration.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps({k: v for k, v in receipt.items() if k != 'inputs_sha256'}))
 

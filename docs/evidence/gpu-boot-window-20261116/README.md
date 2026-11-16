@@ -62,7 +62,20 @@ exchanges and RM keystore creation remain refused until peer authentication;
 the SHA384 RM KAT explicitly exercises that refusal. Full current-chain and
 fresh measurement authorization remain subsequent requirements. This avoids
 the signature-verification pause before FINISH without releasing any key to
-an unauthenticated peer. Its physical result is pending.
+an unauthenticated peer. On image `01c1b6ed...b5605`, the physical GPU returned
+FINISH in 0.664 ms. Peer authentication and control-key delivery completed;
+the GSP boot token was written 1.185599 s after FINISH's response. Execution
+then reached the measurement exchange over RPC, rather than polling.
+
+That RPC returned `NV_ERR_INVALID_CLIENT` (`0x23`). The authorization hook was
+immediately after `GSP_INIT_DONE`, before the driver fetches GSP static info
+and assigns its internal client/subdevice handles. The driver-only repair
+moves it after successful `INIT_RM_DATA` in `spdmStatePostLoad_KERNEL`; a
+transport error still aborts initialization and all data gates remain closed.
+The source and the actual module compile pass, as do 782 hosted adapter checks
+with ASan/UBSan. The same signed FPGA/runtime image is being reloaded to
+qualify this driver repair; no new FPGA implementation is required. The
+physical report result is pending.
 
 These logs supply neither RQ performance data nor the eight physical fault
 outcomes.

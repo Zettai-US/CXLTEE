@@ -1,0 +1,4 @@
+FPGA identity client: 306 checks PASS; 34 real SPDM/certificate cases, modeled FPGA
+Lab bootstrap: 1169 checks PASS; actual signed time, FPGA identity, TD enrollment, GPU relay, RM and heartbeat; modeled hardware
+Operator-lab TD clock: 996 checks PASS; signed UTC, modeled trusted VM counter; NOT production trusted time
+NVIDIA TD adapter: 782 checks PASS; modeled OS/FPGA/GPU; actual registry, bootstrap, channel keys, maintenance, nested RPC rotations and deferred close

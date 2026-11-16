@@ -21,17 +21,24 @@ time out. The prepared state grants no RM or native access. Open requires the
 same immutable policy and services, and cancellation erases the private state.
 It also adds the Linux module bridge. No installed driver is modified.
 
-GPU boot and GPU measurement authorization are separate phases. The FPGA first
-verifies the NVIDIA certificate chain and SPDM key-exchange signature, starts a
+GPU boot and GPU measurement authorization are separate phases. Before GSP
+starts, the FPGA validates the deployment's public AK/IK certificate path to
+the original NVIDIA root. It completes FINISH, then verifies the retained
+key-exchange signature against that certificate-backed public-key pin, starts a
 restricted RM service, and sends a distinct authenticated `BOOT_HANDOFF`.
-Only GSP global control keys and metadata are available in this phase. Channel
+Global RM control material and metadata are available in this phase. Channel
 allocation, native operations and K1 ingress sealing remain refused; the FPGA
 hardware remains policy-locked without GPU authorization or data keys.
 
-After `kgspWaitForRmInitDone`, the driver requests `AUTHORIZE` through the RPC
-transport. This request contains neither a report nor an approval bit. The
+After `spdmSendInitRmDataCommand_HAL` succeeds in `spdmStatePostLoad_KERNEL`,
+the driver requests `AUTHORIZE` through the RPC transport. `GSP_INIT_DONE`
+alone is too early: GSP static information and internal client/subdevice
+handles are populated later, and using them early returned
+`NV_ERR_INVALID_CLIENT` on the physical board. This request contains neither
+a report nor an approval bit. The
 FPGA generates a fresh challenge, obtains the actual GPU report, verifies its
-signature, measurements and current/lease-end certificate validity, then commits
+signature, measurements and the complete current certificate chain with
+current/lease-end validity, then commits
 hardware authorization. Only the authenticated completion receipt makes the TD
 provider fully live. Global GSP CCSL contexts have a separate control epoch;
 per-channel contexts still require the authorized epoch. Failed reports and
