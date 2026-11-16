@@ -1,0 +1,8 @@
+[
+  {
+    "Id": "3480",
+    "Created": "2026-11-16T19:39:27-08:00",
+    "Severity": "Critical",
+    "Message": " [CI-0005] 0, PCI SERR @Bus14 (DevFn04) "
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "kind": "physical_lab_correctness_attempt_not_performance",
+  "signed_rbf_sha256": "593ba684152d9711bd1ed13bb76afe2e59c246c5adf3732b0288122f44782c6c",
+  "host_boot": "a3371c94-4ec1-4015-abf6-26aae56e1f33",
+  "guest_boot": "bb556994-7b0b-423a-8f59-c876396e3421",
+  "bootstrap_passed": true,
+  "native_bind_and_reserve_passed": true,
+  "input_publication_returned": true,
+  "pending_observed": true,
+  "bulk_closed_after_first_pending_ms": 1124,
+  "gpu_submissions": 0,
+  "authenticated_records": 0,
+  "first_error": "RESULT, NV_ERR_INVALID_STATE 0x40",
+  "cause_limit": "Read-only public state shows pending then bulk closure. Busy-writer refresh gating is present in RTL; input/crypto/DDR stall origin is not yet established.",
+  "full_journal_sha256": "e8fe9c78479c4a89f86c292064c7903e8f7bcf7cd16cda32c3b096d8fc6d0f07",
+  "rq_performance_runs_completed": 0,
+  "rq4_physical_faults_completed": 0
+}

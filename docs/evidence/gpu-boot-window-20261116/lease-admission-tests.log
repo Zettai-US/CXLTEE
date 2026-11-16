@@ -1,0 +1,72 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware'
+cc -std=c11 -Wall -Wextra -Werror  \
+	-Iruntime -Istage1/include runtime/admission.c \
+runtime/test_admission.c -o runtime/build/test_admission
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware'
+PASS: boot keys do not open hardware data gates
+PASS: boot rejects any installed data key or context
+PASS: boot rejects any installed data key or context
+PASS: boot rejects any installed data key or context
+PASS: boot rejects any installed data key or context
+PASS: boot rejects any installed data key or context
+PASS: authorized GPU is not boot-only
+PASS: boot rejects root loss
+PASS: trusted GPU session is authorized in POLICY_LOCKED
+PASS: hardware current and attested session IDs are identical
+PASS: verified GPU remains POLICY_LOCKED without installing keys or committing
+PASS: pending RM state rejects premature key or crypto readiness
+PASS: pending RM state rejects premature key or crypto readiness
+PASS: pending RM state rejects premature key or crypto readiness
+PASS: pending RM state rejects premature key or crypto readiness
+PASS: pending RM state rejects lost root
+PASS: pending RM state requires GPU authorization
+PASS: native runtime rejects a legacy bitstream
+PASS: native RM wait requires the installed producer K1 while policy stays locked
+PASS: native RM wait refuses a missing producer K1
+PASS: native RM wait refuses premature data-plane key or crypto readiness
+PASS: native RM wait refuses premature data-plane key or crypto readiness
+PASS: native RM wait refuses premature data-plane key or crypto readiness
+PASS: native RM wait refuses premature data-plane key or crypto readiness
+PASS: native RM wait refuses RUN state
+PASS: native RM wait requires fresh attestation authorization
+PASS: keyed session commit reaches RUN
+PASS: RUN is not an inactive pending RM state
+PASS: generation is bound before the commit pulse
+PASS: missing runtime-valid foundation blocks session commit
+PASS: missing debug-policy foundation blocks session commit
+PASS: missing IOPMP-lock foundation blocks session commit
+PASS: missing root-ready foundation blocks session commit
+PASS: missing attestation authorization blocks session commit
+PASS: missing TD key domain blocks session commit
+PASS: missing GPU key domain blocks session commit
+PASS: missing producer key domain blocks session commit
+PASS: missing transport readiness blocks session commit
+PASS: authorization outside POLICY_LOCKED fails before writes
+PASS: sticky evidence failure blocks authorization
+PASS: GPU keys alone cannot activate without a producer/TD key
+PASS: missing transport readiness blocks data-plane commit
+PASS: timeout never emits a session commit
+PASS: failure path emits session revoke
+PASS: installed native slot is not a committed context
+PASS: native activation waits for delayed CXL receipt
+PASS: native generation is written before COMMIT
+PASS: live authorized native session can renew hardware lease
+PASS: busy data writer does not suppress an available control lease renewal
+PASS: busy control transport defers refresh without claiming an acknowledgement
+PASS: lost authority never renews the hardware lease
+PASS: missing native prerequisite blocks COMMIT
+PASS: missing native prerequisite blocks COMMIT
+PASS: missing native prerequisite blocks COMMIT
+PASS: missing native prerequisite blocks COMMIT
+PASS: missing native prerequisite blocks COMMIT
+PASS: stale context or wrong key profile cannot be accepted as a new native bind
+PASS: stale context or wrong key profile cannot be accepted as a new native bind
+PASS: native activation retains every foundation prerequisite
+PASS: native activation retains every foundation prerequisite
+PASS: native activation retains every foundation prerequisite
+PASS: native activation retains every foundation prerequisite
+PASS: candidate must not be sent before hardware policy RUN
+PASS: lost CDC receipt times out and revokes despite raw slot readiness
+PASS: authority lost during COMMIT cannot return success
+PASS: native lifecycle generation cannot truncate or wrap to zero
+ALL cxltee_runtime_admission TESTS PASSED (66 checks)

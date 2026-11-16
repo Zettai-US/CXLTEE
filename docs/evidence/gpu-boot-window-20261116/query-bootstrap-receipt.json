@@ -1,0 +1,13 @@
+{
+  "status": "PHYSICAL_LAB_BOOTSTRAP_OBSERVED_REQUIRES_EVIDENCE_REVIEW",
+  "utc": "2026-11-16T19:49:53Z",
+  "physical_e2e_passed": false,
+  "provisioning_complete": false,
+  "signed_runtime_sha256": "593ba684152d9711bd1ed13bb76afe2e59c246c5adf3732b0288122f44782c6c",
+  "public_probe_sha256": "0ccdcc3eba735a6c78bbded5387bf01d27dd8d2d9c3faac4766d9f5e29363a98",
+  "gpu_receipt_sha256": "25f99d2b0e5f811bc03ea692aad5a2ac6ce9ec6078cc52ae3aad3738a097f222",
+  "authority_audit_sha256": "638b9604fdccd5981eb0c7bbc09c71835a204e09d3aad7163632cc07f2b893ff",
+  "root_lifetime": "temporary managed cache; not persistent provisioning",
+  "intel_td_attestation": false,
+  "fpga_factory_attestation": false
+}

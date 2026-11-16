@@ -69,6 +69,8 @@ def main():
         if top == 'tb_rv64_native_mmio_hook':
             command += [str(RTL / 'cxltee_rocket_security_island.sv'),
                         str(RTL / 'tb/digital_top_blackbox_stub.sv')]
+            if not overrides:
+                command += [str(RTL / 'rv64_cxl_top.sv')]
         command += list(map(str, overrides)) + [str(RTL / 'tb' / (top + '.sv'))]
         run(name + '-build', command)
         return str(build_dir / ('V' + top))
@@ -94,6 +96,15 @@ def main():
         exe = build('tb_rv64_native_mmio_hook', 'hook-disabled-mutation', [mutation])
         run('hook-disabled-mutation-run', [exe], expected=-6,
             marker='write response/id mismatch', cwd=RTL.parent)
+        lease_mutation = out / 'writer-blocks-lease.sv'
+        anchor = 'keys_ready && lease_ready && command_word[2]'
+        if source.count(anchor) != 1:
+            raise RuntimeError('lease readiness mutation anchor changed')
+        lease_mutation.write_text(source.replace(anchor,
+            'keys_ready && commit_ready && command_word[2]'))
+        exe = build('tb_rv64_native_mmio_hook', 'writer-blocks-lease', [lease_mutation])
+        run('writer-blocks-lease-run', [exe], expected=-6,
+            marker='busy data writer suppressed available lease control', cwd=RTL.parent)
         if any(digest(p) != receipt['sources'][str(p.relative_to(ROOT))] for p in sources):
             raise RuntimeError('source identity changed during acceptance')
         receipt['status'] = 'PASS'

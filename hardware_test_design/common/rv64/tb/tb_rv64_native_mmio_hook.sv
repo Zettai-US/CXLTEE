@@ -6,11 +6,17 @@ module tb_rv64_native_mmio_hook;
  logic [7:0] awlen=0,arlen=0;logic [2:0] awsize=2,arsize=2;logic [1:0] awburst=1,arburst=1;
  logic [63:0] wdata=0,rdata;logic [7:0] wstrb=0;logic wlast=1,rlast;logic [1:0] bresp,rresp;
  logic cfg_write,cfg_read,cfg_ready,claim_aw,claim_ar,busy;logic [11:0] cfg_address;logic [31:0] cfg_writedata,cfg_readdata;logic [3:0] cfg_byteenable;
- integer writes=0,reads=0,revokes=0;
- logic slot_ready=0,context_live=0;
+ integer writes=0,reads=0,revokes=0,commits=0,refreshes=0;
+ logic slot_ready=0,context_live=0,transport_ready=0,lease_ready=0;
+ logic [31:0] command_word=0;
+ logic command_keys=0,command_commit,command_revoke,command_refresh;
+ cxltee_session_command_decode command_dut(.command_word,.keys_ready(command_keys),
+  .commit_ready(transport_ready),.lease_ready,
+  .commit(command_commit),.revoke(command_revoke),.refresh(command_refresh));
  rv64_cxl_top #(.NATIVE_MMIO_ENABLE(1)) dut(
   .sys_clk(clk),.sys_rst_n(rst_n),.cxl_clk(clk),.cxl_rst_n(rst_n),
-  .secure_session_transport_ready(1'b0),
+  .secure_session_transport_ready(transport_ready),
+  .secure_session_lease_transport_ready(lease_ready),
   .secure_session_crypto_ready(slot_ready),.secure_session_context_live(context_live),
   .native_cfg_write(cfg_write),.native_cfg_read(cfg_read),.native_cfg_address(cfg_address),
   .native_cfg_writedata(cfg_writedata),.native_cfg_byteenable(cfg_byteenable),
@@ -28,6 +34,8 @@ module tb_rv64_native_mmio_hook;
  always @(posedge clk)begin
   if(cfg_write)writes<=writes+1;if(cfg_read)reads<=reads+1;
   if(dut.secure_session_revoke)revokes<=revokes+1;
+  if(dut.secure_session_commit)commits<=commits+1;
+  if(dut.secure_session_lease_refresh)refreshes<=refreshes+1;
   if((dut.trust_wr_en||dut.trust_rd_en)&&dut.mmio_reg_addr>=12'h800&&dut.mmio_reg_addr<12'ha00)$fatal(1,"native forwarded to trust controller");
  end
  always_comb begin
@@ -99,6 +107,29 @@ module tb_rv64_native_mmio_hook;
   // A busy transport must never prevent a security revoke command.
   write_address(35'h47fff006c);beat(64'h0000000200000000,240);response(0);
   if(revokes!=1)$fatal(1,"busy transport suppressed security revoke");
+  // The wrapper exposes control readiness separately, even without keys.
+  lease_ready=1;rd(35'h47fff0070,32'ha0);
+  // Test the same decoder instantiated by the actual wrapper, without
+  // fabricating key-vault validity or suppressing any trust assertion.
+  command_keys=1;command_word=4;#1;
+  if({command_refresh,command_revoke,command_commit}!=3'b100)
+   $fatal(1,"busy data writer suppressed available lease control");
+  command_word=1;#1;
+  if({command_refresh,command_revoke,command_commit}!=0)
+   $fatal(1,"lease readiness incorrectly authorized context commit");
+  lease_ready=0;command_word=4;#1;
+  if(command_refresh)$fatal(1,"busy control CDC accepted lease refresh");
+  transport_ready=1;command_word=1;#1;
+  if({command_refresh,command_revoke,command_commit}!=3'b001)
+   $fatal(1,"idle data/control transport rejected commit");
+  lease_ready=1;command_word=7;#1;
+  if({command_refresh,command_revoke,command_commit}!=3'b010)
+   $fatal(1,"revoke lost priority over lease/commit");
+  command_keys=0;command_word=4;#1;
+  if(command_refresh)$fatal(1,"unkeyed session accepted lease refresh");
+  write_address(35'h47fff006c);beat(64'h0000000400000000,240);response(0);
+  if(refreshes||commits)$fatal(1,"actual unkeyed wrapper emitted lease or commit");
+  transport_ready=0;lease_ready=0;command_word=0;
   closing=1;write_address(35'h47fff0800);beat(2,15);response(0);
   rd(35'h47fff0808,0);closing=0;
   $display("RV64_NATIVE_MMIO_HOOK_PASS actual wrapper decoder controller admission legacy alias secret_readback");$finish;

@@ -282,7 +282,8 @@ int main(void)
      * independent destination-domain COMMIT receipt. */
     const uint32_t native_ready = CXLTEE_SESSION_STATUS_NATIVE_PROFILE |
         CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY | CXLTEE_SESSION_STATUS_KEYS_READY |
-        CXLTEE_SESSION_STATUS_CRYPTO_READY | CXLTEE_SESSION_STATUS_TRANSPORT_READY;
+        CXLTEE_SESSION_STATUS_CRYPTO_READY | CXLTEE_SESSION_STATUS_TRANSPORT_READY |
+        CXLTEE_SESSION_STATUS_LEASE_READY;
     fake_t native_fixture = { .trust_status = foundation | SB_TRUST_STATUS_ATTESTATION_AUTHORIZED,
         .session_status = native_ready, .boot_state = CXLTEE_BOOT_RUN, .receipt_after = 3u };
     fake = native_fixture;
@@ -298,8 +299,12 @@ int main(void)
            "live authorized native session can renew hardware lease");
     fake.session_status &= ~CXLTEE_SESSION_STATUS_TRANSPORT_READY;
     before = fake.writes;
+    expect(cxltee_runtime_refresh_native(&io) && fake.writes > before,
+           "busy data writer does not suppress an available control lease renewal");
+    fake.session_status &= ~CXLTEE_SESSION_STATUS_LEASE_READY;
+    before = fake.writes;
     expect(cxltee_runtime_refresh_native(&io) && fake.writes == before,
-           "busy transport defers refresh without claiming an acknowledgement");
+           "busy control transport defers refresh without claiming an acknowledgement");
     fake.trust_status |= SB_TRUST_STATUS_ROOT_LOST;
     expect(!cxltee_runtime_refresh_native(&io) && fake.writes == before,
            "lost authority never renews the hardware lease");

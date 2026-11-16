@@ -103,6 +103,9 @@ module rv64_cxl_top #(
     // accepted.  Crypto readiness is returned by the live HDM translator and
     // is the security-policy prerequisite for entering RUN.
     input  logic         secure_session_transport_ready,
+    // A lease refresh snapshots control metadata, not a replacement data
+    // context. Accepted data obligations must not block its CDC handshake.
+    input  logic         secure_session_lease_transport_ready,
     input  logic         secure_session_crypto_ready,
     // Separate receipt from the destination domain: a key slot alone does not
     // prove that the committed CXL session was accepted.
@@ -823,6 +826,14 @@ module rv64_cxl_top #(
     logic [3:0]  mmio_pending_id;
     logic [11:0] mmio_reg_addr;  // 12 bits: covers boot ROM (4KB) and MMIO regs
     logic [31:0] mmio_write_data32;
+    logic session_command_commit, session_command_revoke, session_command_refresh;
+    cxltee_session_command_decode u_session_command_decode (
+        .command_word(mmio_write_data32), .keys_ready(trust_keys_ready),
+        .commit_ready(secure_session_transport_ready),
+        .lease_ready(secure_session_lease_transport_ready),
+        .commit(session_command_commit), .revoke(session_command_revoke),
+        .refresh(session_command_refresh)
+    );
     // One accepted peripheral request owns one buffered AXI response. Policy
     // closure cannot discard this obligation; reset retains its existing scope.
     logic        mmio_read_issued, mmio_read_valid;
@@ -1177,14 +1188,11 @@ module rv64_cxl_top #(
                                     5'd27: begin
                                         // bit1 revoke has priority and is always
                                         // permitted; bit0 commit also requires keys.
-                                        if (mmio_write_data32[1])
+                                        if (session_command_revoke)
                                             secure_session_revoke <= 1'b1;
-                                        else if (secure_session_transport_ready && trust_keys_ready &&
-                                                 mmio_write_data32[0])
+                                        else if (session_command_commit)
                                             secure_session_commit <= 1'b1;
-                                        else if (secure_session_transport_ready &&
-                                                 trust_keys_ready &&
-                                                 mmio_write_data32[2])
+                                        else if (session_command_refresh)
                                             secure_session_lease_refresh <= 1'b1;
                                     end
                                     default: ;
@@ -1613,7 +1621,8 @@ module rv64_cxl_top #(
                             secure_session_initial_sequence[63:32], mmio_reg_addr[2]);
                         5'd27: mmio_read_source_data = 64'h0;
                         5'd28: mmio_read_source_data = mmio_pack32(
-                            {25'h0, secure_session_context_live,
+                            {24'h0, secure_session_lease_transport_ready,
+                             secure_session_context_live,
                              NATIVE_MMIO_ENABLE, trust_producer_valid,
                              trust_gpu_keys_ready, secure_session_crypto_ready,
                              trust_keys_ready, secure_session_transport_ready},
@@ -2091,4 +2100,17 @@ module rv64_cxl_top #(
     assign k2_aes_iv_base = 96'h0;
     assign keys_valid_out = trust_keys_ready;
 
+endmodule
+
+// Shared command decoder, exercised independently of modeled boot evidence.
+// COMMIT retains data-idle gating; REFRESH snapshots only the live control
+// context. The destination validates session/epoch/authority for either path.
+module cxltee_session_command_decode (
+    input logic [31:0] command_word,
+    input logic keys_ready, commit_ready, lease_ready,
+    output logic commit, revoke, refresh
+);
+    assign revoke = command_word[1];
+    assign commit = !revoke && keys_ready && commit_ready && command_word[0];
+    assign refresh = !revoke && !commit && keys_ready && lease_ready && command_word[2];
 endmodule

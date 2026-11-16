@@ -169,3 +169,31 @@ unchanged. A regression with a million-poll configuration verifies one status
 read and no mutation of the caller's configuration. Additional public phase
 markers identify the next physical failure without publishing payload or key
 material. The hypothesis still needs the paired image's physical test.
+
+The nonblocking-query image (`593ba684...782c6c`) was subsequently loaded
+and completed the same physical laboratory bootstrap. BIND, reservation and
+input publication returned. The public probe observed `native_pending` with
+bulk enabled, then bulk closure 1,124 ms later. RESULT ultimately failed with
+`NV_ERR_INVALID_STATE`; no GPU submission or authenticated record occurred.
+The current host boot has no kernel hardware errors. One new BMC PCI SERR
+appeared during this reload interval, before the warm restarts. These facts
+are retained in `query-physical-result.json` and its supporting receipts.
+
+Source inspection identifies an additional liveness dependency: both
+firmware and the RTL command decoder gated lease refresh on the same
+readiness bit as COMMIT, and that bit is false whenever a writer is busy.
+The new paired RTL/runtime uses a separate control-CDC readiness bit for
+REFRESH while retaining idle-writer gating for COMMIT, revoke priority,
+destination session/epoch/authority checks and the one-second lease duration.
+All 66 firmware admission checks pass. The actual command decoder and CSR
+tests pass with assertions enabled; restoring the old writer gate fails the
+new liveness check. A separate public-probe test checks event counting,
+saturation, reset and a disconnected JTAG source. No trust assertion was
+disabled to obtain these results.
+
+The new 350-MHz full synthesis/fitter run also includes read-only native
+handshake counts and collector state. Physical timing and delivery are still
+unknown. The original input/crypto/DDR stall is not yet identified, and
+repairing lease renewal alone does not establish record delivery. The
+36 requested performance configurations and eight physical fault cases
+still have no qualified result from this campaign.

@@ -1,0 +1,282 @@
+{
+  "status": "PASS",
+  "scope": "AXI_PROTOCOL_AND_ACTUAL_RV64_MMIO_HOOK_SIMULATION",
+  "models": [
+    "DigitalTop AXI master stimulus",
+    "runtime/root/GPU authorization prerequisites"
+  ],
+  "retained": [
+    "actual RV64 decoder and AXI response mux",
+    "real native CSR controller",
+    "real trust/evidence module assertions enabled"
+  ],
+  "absent": [
+    "Rocket instruction execution",
+    "production attestation/key delegation",
+    "vendor CXL/DDR runtime",
+    "physical FPGA/fit/timing"
+  ],
+  "fixture_boundary": "Hook models coherent locked measurement/debug evidence and valid epoch; runtime_evidence_current is derived, not forced. Required invariant at cxltee_stage1_evidence.sv:183 retains validity/error/epoch checks.",
+  "started_utc": "2026-11-16T19:59:04Z",
+  "sources": {
+    "hardware_test_design/common/rv64/aes_gcm_256.sv": "b6f155bcab21c599297384e5d0e466f70f537e13d55e80fce2adc3ed0c9761dc",
+    "hardware_test_design/common/rv64/avmm_cdc_bridge.sv": "171c4fad0ebf15cda68cc12c557483c92c48b551d9948be9720906e13eae7651",
+    "hardware_test_design/common/rv64/axi4_512_to_64_cacheline_adapter.sv": "adc1a9fad9ca257c0499d3918c340558b30e0c1685f3288e2725d82ebea01ca1",
+    "hardware_test_design/common/rv64/axi4_async_bridge.sv": "6776ea03968ac006ca6170a9c97e65bcf6bb4205a63dd0ed1472a1690679d7f6",
+    "hardware_test_design/common/rv64/axi4_to_avmm.sv": "6c8c5ee8f3d7d14cc3e364a90ae98210394dfbecb228b6ac89fe96b63816559c",
+    "hardware_test_design/common/rv64/axi4_width_converter.sv": "3d8981bd02314a192b48b66213e2d7177cfefdcf648e6a573b161e35689ca3f1",
+    "hardware_test_design/common/rv64/cxl_gpu_pull_window.sv": "a5acde5328bafda1b3af4a4552cdd1381e442996621faaf7f34222cd1b55cf73",
+    "hardware_test_design/common/rv64/cxl_memuring_pkg.sv": "f2df2eb6a762dfcd15cf162a129e63862e42b38190200c18762cda2995a0d24a",
+    "hardware_test_design/common/rv64/cxltee_attestation_fw_mmio.sv": "d9076853ecbb4ed4372ccaf2bf386e49d526771fed7e095d688df9b1a652e736",
+    "hardware_test_design/common/rv64/cxltee_attestation_mailbox.sv": "3332bb1603d9c3a216317e559894dd969befd941e75b84c304372ff1b7f2b0bf",
+    "hardware_test_design/common/rv64/cxltee_axi_admission_gate.sv": "7d9bdeaba02a08b1c1d03deae3c37efa95234daf416087ca6a865df8e2313a41",
+    "hardware_test_design/common/rv64/cxltee_bringup_probe.sv": "53dc5360fa805ecf8ba5cecea983515340a5995e8ad6df6e5592e6b7439e2fe9",
+    "hardware_test_design/common/rv64/cxltee_cc_fabric_kdf.sv": "af5511c70e01a5ad2cd5f28c4a137bebf6f8f5b787af9bf06e8a0098aa27ce4c",
+    "hardware_test_design/common/rv64/cxltee_cxltc001_native_producer.sv": "a5bb2e16f89161506db0811c710c248fcc32fbb89858a1ba8b70fc31cbec6244",
+    "hardware_test_design/common/rv64/cxltee_gpu_native_pipeline.sv": "873edb383b191434b1b7ed404dd7b10a6c39408ec0207da2703771a493264114",
+    "hardware_test_design/common/rv64/cxltee_gpu_native_slot_writer.sv": "6d2d181b09d0ab8cdd88f2c1ba3fe9ee664d5c4cf38e5b6d7d0acd958e3c00ba",
+    "hardware_test_design/common/rv64/cxltee_hdm_record_axi_writer.sv": "a2d812e75ec71cd31d323fadc7212e8458089796337034321132600eeeb4b4da",
+    "hardware_test_design/common/rv64/cxltee_hmac_sha256_label.sv": "d80bcd008a90aefa97ee31e7a117db3bf9cc9f0c4835db2f91cde5e1f882042d",
+    "hardware_test_design/common/rv64/cxltee_ingress_key_vault.sv": "36544fdea50b24ecc7e27b7c0e76f9c98ff8764c55e1055a4b7fac2fafd2c94e",
+    "hardware_test_design/common/rv64/cxltee_iopmp.sv": "776e1c1c4a34df70d5ccfe208333f7c4fb1c60235332a4f1c0f359cde0424a18",
+    "hardware_test_design/common/rv64/cxltee_iopmp_policy_cdc.sv": "2eea08b58210213321dbe327738212632b28a91e103ec10988d5338f38111918",
+    "hardware_test_design/common/rv64/cxltee_key_vault.sv": "a2c3f97cd855319e5ec450532a91467c51d84961e755295f6eac2fdfe5d2c0c3",
+    "hardware_test_design/common/rv64/cxltee_native_board_control.sv": "7361768403576c88e8bc95e708f7a7641f917b6983c5ac93d1c631969d348b51",
+    "hardware_test_design/common/rv64/cxltee_native_hdm_endpoint.sv": "960d67eb1f76b3896dc239e626c09a671984a534757d85abc63d09d7704614fe",
+    "hardware_test_design/common/rv64/cxltee_native_mc_write_adapter.sv": "7b7f96a6e471cbe3c09f68a69a5ddc074cc44dc399c128d98187bb8ae9db817e",
+    "hardware_test_design/common/rv64/cxltee_native_mmio_axi.sv": "8c8c970989df722efdac4880086217316ac950507c4d4b4caf08ce23ad39380c",
+    "hardware_test_design/common/rv64/cxltee_native_striped_hdm_endpoint.sv": "deca07113c379890691e93576de25f41772c945e0e7bd5c0867f299935f7798d",
+    "hardware_test_design/common/rv64/cxltee_native_two_channel_mc.sv": "b1ae5dcc02c5364cbe1405534e494bece725c967596e5c29aadf350758ecc6df",
+    "hardware_test_design/common/rv64/cxltee_pf1_response_router.sv": "bbe5b83e6fdf2097e85550e60af8dd13e7070136ed4e7b70fcd534067c2db931",
+    "hardware_test_design/common/rv64/cxltee_pf1_secure_teardown_boundary.sv": "1a02171d963d8e452becd124ac1ab3c6e70e3259efdace6ea17e3bb7b1258f68",
+    "hardware_test_design/common/rv64/cxltee_rocket_security_island.sv": "5c2ae25d2ce44f3f19450a578eb8b9b04c78384dd2a8e853a6fb123328fa54bd",
+    "hardware_test_design/common/rv64/cxltee_sdm_root_gate.sv": "860b807f2575639b27b670945efc8c8ca54ea3d0805676c467d66dbe3dcbaa12",
+    "hardware_test_design/common/rv64/cxltee_secure_sync_ram.sv": "235cc0da1336187da07fef62992febc5e4cc11d7b6dc7dd5b2070bdc5376a518",
+    "hardware_test_design/common/rv64/cxltee_security_boundary.sv": "1066445c2d38d451e0f94865eff1a1654596b85c47661d57ec78716f2e5c332d",
+    "hardware_test_design/common/rv64/cxltee_sha256_compress.sv": "d3bb1b5be89286380fefee630187b8152b5d8c2f9cd24e3bcf54af56896e8f07",
+    "hardware_test_design/common/rv64/cxltee_stage1_evidence.sv": "c45ec08bcb669c33d85048a54abc97ab9f92a81c08d93906426981f80ea9f982",
+    "hardware_test_design/common/rv64/cxltee_stage1_mmio.sv": "0b323b45694b16f2f562be6ed332185d01679e6549bfc4c537f712198238ad4a",
+    "hardware_test_design/common/rv64/cxltee_teardown_status_cdc.sv": "2b8360a6b65bf7715d9ddf0d0ecabbb940710b548729c5e6a57be83932e6d90e",
+    "hardware_test_design/common/rv64/cxltee_training_ready_bridge.sv": "d33e15f5b0d597370c20bd60956d875649110e30148d6f90415d922c99075135",
+    "hardware_test_design/common/rv64/cxltee_trust_control.sv": "efd854cb9170be36fe725a48c835f6b511148cdd5ac337f6852957cef6492787",
+    "hardware_test_design/common/rv64/fifo2_top.sv": "a5b4813fe9a3d1a253902e66793e82926e41c549e7ece56cb13c78adf0bbef57",
+    "hardware_test_design/common/rv64/ghash4_lookahead.sv": "1e6c1dc05e5414ff92fe164e8f050be7401e38b8377f5c6c82483f044e179cfa",
+    "hardware_test_design/common/rv64/ghash_gf128_mul_pipe.sv": "37243abf8cbfe352be93f8ef0b21233c5c843f3f4d7a233a540b0a727f532bbf",
+    "hardware_test_design/common/rv64/hdm_authenticated_decrypt.sv": "b986102d7f9c949873185710e919d918512fa18356020d264f6af67c48cc489b",
+    "hardware_test_design/common/rv64/hdm_authenticated_record.sv": "5ff90556a68812e892cba69d52302c445b921b9278df8eb74b43dc0a4b9195be",
+    "hardware_test_design/common/rv64/hdm_axi_error_responder.sv": "eb64aa4958016d04172f30d652604baaa16d8fa5904c2d8d6cd2b959c35a2ac8",
+    "hardware_test_design/common/rv64/hdm_bb_interceptor.sv": "3970ebc0336a408ceb6f90ae348ad55ad7e1796ae9500e29dd336f1bf03480ca",
+    "hardware_test_design/common/rv64/hdm_record_encrypt.sv": "3b41a487b1e46abd1022e0e850a65a214ef9ce873b28dcd4193b7d9ff4836eef",
+    "hardware_test_design/common/rv64/hdm_secure_record_parser.sv": "0eeda141c388bdedfac1636c0e0a8881db8ad102459cf2b6e55b0b35eef22af7",
+    "hardware_test_design/common/rv64/hdm_secure_record_translator.sv": "a55a2cdf3e4ed446fdcf1a39ef8f3a3f49324121b3309f0ee3b1e6172b9fb72b",
+    "hardware_test_design/common/rv64/hdm_stream_ingress.sv": "8f67e573beb2fcf2ac511d68efe5e8ef67865419dcfa6fa29b467bd88d351ee2",
+    "hardware_test_design/common/rv64/hkdf_sha256.sv": "6a9a392bdc17570cf0c3795168f9878c23a63afdf80932bae081d44e96709618",
+    "hardware_test_design/common/rv64/key_install_mailbox.sv": "788132463891fab9cba9663234162465b4433b2f246ffc66f78ab417e9546ca5",
+    "hardware_test_design/common/rv64/key_sync.sv": "fa0387921a78246df2945191efdfdb587207f94dbc0dbcfb7cb7f2ce911cd5db",
+    "hardware_test_design/common/rv64/reset_sync.sv": "2c2e5951419d700fb57c542b7fb68ef308d19deb2f851c4ccf644e3e2b6453a8",
+    "hardware_test_design/common/rv64/rv64_cxl_fpga_top.sv": "f1464fd409d96493c063e103520fb83265212f8e3e62a6ab0dda848dd4919ade",
+    "hardware_test_design/common/rv64/rv64_cxl_top.sv": "ad1b6a8d2da13d06216676c55bb8f76c0ece079e52e050608964da91a5185565",
+    "hardware_test_design/common/rv64/rv64_m20k_ram.sv": "5e04dee487cdc7f22ad949c5ec2da118dde0216ef40e7bd3db5468bf6172b9ef",
+    "hardware_test_design/common/rv64/rv64_secure_local_ram.sv": "df02496781ecf263e4f69daed2ce35efad29486ba602017c6db93bae1c468af8",
+    "hardware_test_design/common/rv64/rv64_stage1_tcm.sv": "2772e895fe0ed2aedf36dfc76d8b8e6442e7c919708637210725d1eb671f2e2d",
+    "hardware_test_design/common/rv64/sdm_mailbox.sv": "0a902f2a1ee1beff6809f59a6c855469a548b31618ba1af09fa38fe21c4ff227",
+    "hardware_test_design/common/rv64/secure_boot_control.sv": "09d3faea3c001d8fd06cd14788e4060d975bc0b88a44d62a1b2ac45787bdcb03",
+    "hardware_test_design/common/rv64/secure_boot_mmio.sv": "e967b5e2277538b5961fadee26f76fceba6025c1a0ebf83312cbd6f8c4826312",
+    "hardware_test_design/common/rv64/secure_boot_policy.sv": "7bce31acbe06eba18f5bf714f78681c7da275082764afccab50a7df54b72cd9e",
+    "hardware_test_design/common/rv64/secure_session_cdc.sv": "62033dc83c53fd0e39e06ae6d8951002264c4d2257cb7df0c3d818c829938ec5",
+    "hardware_test_design/common/rv64/stage0.hex": "0d919cc45e3f82da223a1afbd7c283f01fa19ddcd60342069371722b2f7715df",
+    "hardware_test_design/common/rv64/stream_router.sv": "98e1cf9ce4f732082533892bd09e64370a6cfeb344c8a33dc8ab1cd4c60ea21e",
+    "hardware_test_design/common/rv64/tb/digital_top_blackbox_stub.sv": "a38c9a5763239387a9435a13b4af78ed4fe02a64acfe1c386f474f069007b09b",
+    "hardware_test_design/common/rv64/tb/tb_cxltee_native_mmio_axi.sv": "a3985176bf0a8bd025c0980716a40ee0e9d3880b53ce39526d2413aa0f9f5699",
+    "hardware_test_design/common/rv64/tb/tb_rv64_native_mmio_hook.sv": "e22ebce12dbe11fc34e445bd77ae3dfc3c7227b8c619f0319c18a885a288293f",
+    "scripts/check_native_board_wiring.py": "66e3588044ab4945987f245f84f80838aea3fe2f20ef4ac26f96365c3b2362f5",
+    "scripts/run_cxltee_security_rtl_tests.py": "a78b791e2a5970d104f13a7b1fc4cd4a2fe22081bf09556148be1df9104ba04b",
+    "scripts/run_native_riscv_mmio_tests.py": "49f1b35c4e2b79e93c0185de0e1d928683ab0ecd7efe05887b9b6d3aa782f21f"
+  },
+  "commands": [
+    {
+      "name": "tool-verilator",
+      "argv": [
+        "verilator",
+        "--version"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "wiring",
+      "argv": [
+        "python3",
+        "/home/5iri/ia780i_type2_vortex/scripts/check_native_board_wiring.py",
+        "--self-test"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "reset-audit",
+      "argv": [
+        "python3",
+        "/home/5iri/ia780i_type2_vortex/tests/gpu_native_board_sim/test_reset_audit.py"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "adapter-build",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-j",
+        "4",
+        "--top-module",
+        "tb_cxltee_native_mmio_axi",
+        "--Mdir",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/adapter",
+        "-y",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_cxltee_native_mmio_axi.sv"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "adapter-run",
+      "argv": [
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/adapter/Vtb_cxltee_native_mmio_axi"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "adapter-default-off-build",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-j",
+        "4",
+        "--top-module",
+        "tb_cxltee_native_mmio_axi",
+        "--Mdir",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/adapter-default-off",
+        "-y",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64",
+        "-GTEST_ENABLE=0",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_cxltee_native_mmio_axi.sv"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "adapter-default-off-run",
+      "argv": [
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/adapter-default-off/Vtb_cxltee_native_mmio_axi"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "hook-build",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-j",
+        "4",
+        "--top-module",
+        "tb_rv64_native_mmio_hook",
+        "--Mdir",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/hook",
+        "-y",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/cxltee_rocket_security_island.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/digital_top_blackbox_stub.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/rv64_cxl_top.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_rv64_native_mmio_hook.sv"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "hook-run",
+      "argv": [
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/hook/Vtb_rv64_native_mmio_hook"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex/hardware_test_design/common",
+      "returncode": 0
+    },
+    {
+      "name": "hook-disabled-mutation-build",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-j",
+        "4",
+        "--top-module",
+        "tb_rv64_native_mmio_hook",
+        "--Mdir",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/hook-disabled-mutation",
+        "-y",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/cxltee_rocket_security_island.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/digital_top_blackbox_stub.sv",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/rv64_cxl_top.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_rv64_native_mmio_hook.sv"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "hook-disabled-mutation-run",
+      "argv": [
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/hook-disabled-mutation/Vtb_rv64_native_mmio_hook"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex/hardware_test_design/common",
+      "returncode": -6
+    },
+    {
+      "name": "writer-blocks-lease-build",
+      "argv": [
+        "verilator",
+        "--binary",
+        "--timing",
+        "--assert",
+        "-Wno-fatal",
+        "-j",
+        "4",
+        "--top-module",
+        "tb_rv64_native_mmio_hook",
+        "--Mdir",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/writer-blocks-lease",
+        "-y",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/cxltee_rocket_security_island.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/digital_top_blackbox_stub.sv",
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/writer-blocks-lease.sv",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_rv64_native_mmio_hook.sv"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex",
+      "returncode": 0
+    },
+    {
+      "name": "writer-blocks-lease-run",
+      "argv": [
+        "/home/5iri/ia780i_type2_vortex/build/native-lease-split-20261116/mmio-tests-v4/build/writer-blocks-lease/Vtb_rv64_native_mmio_hook"
+      ],
+      "cwd": "/home/5iri/ia780i_type2_vortex/hardware_test_design/common",
+      "returncode": -6
+    }
+  ],
+  "finished_utc": "2026-11-16T19:59:30Z"
+}

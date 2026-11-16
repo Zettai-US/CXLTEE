@@ -172,7 +172,7 @@ int cxltee_runtime_refresh_native(const cxltee_runtime_admission_io_t *io)
     if (!cxltee_runtime_native_active(io))
         return 0;
     if (io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) &
-        CXLTEE_SESSION_STATUS_TRANSPORT_READY) {
+        CXLTEE_SESSION_STATUS_LEASE_READY) {
         io->write32(io->ctx, CXLTEE_SESSION_COMMAND_ADDR,
                     CXLTEE_SESSION_CMD_REFRESH);
         io->fence(io->ctx);

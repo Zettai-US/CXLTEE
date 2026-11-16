@@ -1,0 +1,5 @@
+NATIVE_PUBLIC_PROBE_PASS bounded counts reset source-disconnected
+- hardware_test_design/common/rv64/tb/tb_cxltee_native_public_probe.sv:30: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 3ns; walltime 0.002 s; speed 1.188 us/s
+- Verilator: cpu 0.003 s on 1 threads; alloced 377 MB

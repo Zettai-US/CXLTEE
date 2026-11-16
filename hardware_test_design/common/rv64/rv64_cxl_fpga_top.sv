@@ -3407,6 +3407,7 @@ module rv64_cxl_fpga_top #(
         .trusted_authorized_session_id(trusted_authorized_session_id),
         .trusted_root_evidence_live(trusted_root_evidence_live),
         .secure_session_transport_ready(secure_session_transport_ready),
+        .secure_session_lease_transport_ready(secure_session_source_idle_sys),
         .secure_session_crypto_ready(secure_session_crypto_ready_sys),
         .secure_session_context_live(secure_session_context_live_sys),
         .iopmp_mirror_cfg_write(iopmp_mirror_cfg_write_sys),
@@ -3742,6 +3743,9 @@ module rv64_cxl_fpga_top #(
 
     assign secure_session_transport_ready = secure_session_source_idle_sys &&
                                             !secure_writer_busy_sys;
+    // COMMIT still requires drained writers. REFRESH uses only the protected
+    // control CDC readiness above; its destination independently validates the
+    // live session, epoch and authority and retains the one-second deadline.
 
     // The secure writer is the only write path into the advertised HDM.  It
     // buffers a complete K2 ciphertext record on die and withholds the mc_top
@@ -3752,6 +3756,7 @@ module rv64_cxl_fpga_top #(
     // legacy profile retains its independent writers and read wiring.
     logic native_board_authority, native_board_cleanup, native_board_auth;
     logic [7:0] native_board_error;
+    logic [31:0] native_public_progress;
     logic native_board_revoke, native_board_admit;
     // Registered revoke for the crypto datapath: the combinational close/revoke
     // cone (teardown epoch/drain + MC error) must not gate far-apart endpoint
@@ -3773,6 +3778,21 @@ module rv64_cxl_fpga_top #(
     assign secure_writer_busy_cxl = native_endpoint_busy || native_mc_busy ||
         (|native_ingress_write_pending) || (|native_ingress_read_pending);
     assign secure_writer1_busy_cxl = secure_writer_busy_cxl;
+`ifdef CXLTEE_NATIVE_DEBUG_PROBE
+    cxltee_native_public_probe u_native_public_probe (
+        .clk(ip2hdm_clk), .rst_n(ip2hdm_reset_n),
+        .event_cycles({native_mc_bvalid && native_mc_bready,
+            native_mc_awvalid && native_mc_awready,
+            (secure_wr_wvalid && secure_wr_wready) || (secure_wr1_wvalid && secure_wr1_wready),
+            (secure_wr_awvalid && secure_wr_awready) || (secure_wr1_awvalid && secure_wr1_awready),
+            hdm1_wvalid && hdm1_wready, hdm1_awvalid && hdm1_awready,
+            hdm0_wvalid && hdm0_wready, hdm0_awvalid && hdm0_awready}),
+        .flags({native_board_revoke,native_board_admit,native_board_authority,
+            native_board_auth,native_endpoint_busy,native_mc_busy,
+            secure_session_valid_cxl,native_board_cleanup}),
+        .progress(native_public_progress)
+    );
+`endif
     assign secure_writer_error_status = {16'b0,
         (native_board_error | (native_mc_protocol_error ? 8'h20 : 8'h00))};
     assign secure_writer_security_error = |secure_writer_error_status;
@@ -3841,6 +3861,7 @@ module rv64_cxl_fpga_top #(
         .quarantined(),
 `endif
         .error_status(native_board_error),
+        .public_progress(native_public_progress),
         .k1_authenticated(native_board_auth),
         .s_awvalid({secure_wr1_awvalid, secure_wr_awvalid}),
         .s_awready({secure_wr1_awready, secure_wr_awready}),

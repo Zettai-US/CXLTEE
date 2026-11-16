@@ -17,7 +17,8 @@ module cxltee_native_striped_hdm_endpoint #(
  output logic [511:0] m_wdata,output logic [63:0] m_wstrb,output logic m_wlast,m_wvalid,input logic m_wready,
  input logic [7:0] m_bid,input logic [1:0] m_bresp,input logic m_bvalid,output logic m_bready,
  output logic authority_valid,publication_valid,output logic [63:0] publication_reservation_id,
- output logic busy,cleanup_done,quarantined,output logic [7:0] error_status,output logic k1_authenticated
+ output logic busy,cleanup_done,quarantined,output logic [7:0] error_status,output logic k1_authenticated,
+ output logic [31:0] public_progress
 ); // Bounded encrypted storage only. Every write (including scrub) uses one
  // arbitration point so this remains a single-write-port RAM candidate.
  (* ramstyle = "M20K" *) logic [511:0] encrypted_lines [0:67];
@@ -122,6 +123,9 @@ module cxltee_native_striped_hdm_endpoint #(
  assign publication_reservation_id=scalar_publication_id;
  assign k1_authenticated=scalar_authenticated;
  assign error_status=scalar_error;
+ // Diagnostic state only: no address, payload, key, nonce or identity field.
+ assign public_progress={scalar_error,scalar_authenticated,bound,aborted,scrubbing,
+                         unique_count,replay_state,port_state[0],port_state[1],6'b0};
  assign busy=collector_busy||scalar_busy||transport_busy;
  assign cleanup_done=!collector_busy&&!transport_busy&&scalar_cleanup;
 
