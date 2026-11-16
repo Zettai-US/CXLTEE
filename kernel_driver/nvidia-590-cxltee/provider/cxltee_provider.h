@@ -47,6 +47,13 @@ typedef struct {
 typedef NV_STATUS (*CXLTEE_NATIVE_EXCHANGE)(void *,NvU32 op,NvU64 cookie,
     NvU64 generation,const CXLTEE_NATIVE_DESCRIPTOR *,const NvU8 key[32],
     CXLTEE_NATIVE_REPLY *);
+/* TD-private producer callback. Only ciphertext leaves this interface; no K1
+ * key/exporter is returned. Once sealing starts, the reservation is burned
+ * even if cryptography fails; malformed/aliased arguments do not start it.
+ * The caller separately reserves hardware, publishes the sealed record and
+ * observes authenticated GPU completion before recycling any output slot. */
+typedef NV_STATUS (*CXLTEE_INGRESS_SEAL)(void *,NvU64 reservation,
+    const NvU8 header[128],const NvU8 plaintext[4096],NvU8 record[4352]);
 
 /* INTERNAL trusted-TD interface, never a host ioctl or a verification verdict.
  * owner is the exact private OBJGPU identity. A measured TD adapter must own
@@ -76,6 +83,9 @@ typedef NV_STATUS (*CXLTEE_NATIVE_EXCHANGE)(void *,NvU32 op,NvU64 cookie,
  * be guaranteed by a local close after transport loss. */
 NV_STATUS cxlteeProviderRegister(void *,const CXLTEE_PROVIDER_OPS *,void *);
 NV_STATUS cxlteeProviderAttachNative(void *,CXLTEE_NATIVE_EXCHANGE);
+NV_STATUS cxlteeProviderAttachIngress(void *,CXLTEE_INGRESS_SEAL);
+NV_STATUS cxlteeProviderSealIngress(void *,NvU64 reservation,const NvU8 header[128],
+    const NvU8 plaintext[4096],NvU8 record[4352]);
 NV_STATUS cxlteeProviderOpen(void *,CXLTEE_GPU_EXCHANGE,void *,NvU32,NvU32 *);
 NV_STATUS cxlteeProviderCheck(void *);
 NvBool cxlteeProviderIsLive(void *);

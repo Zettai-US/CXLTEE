@@ -7,12 +7,13 @@
 #define RPC_GLOBAL_H2D 0u
 #define RPC_GLOBAL_D2H 1u
 enum { BOUND=1,OPENING,ACTIVE,BUSY,FAILED };
-enum { KIND_NONE=0,KIND_OPEN,KIND_COMMAND,KIND_SPDM,KIND_NATIVE };
+enum { KIND_NONE=0,KIND_OPEN,KIND_COMMAND,KIND_SPDM,KIND_NATIVE,KIND_INGRESS };
 typedef struct {void *identity;NvU64 cookie,generation;} channel_t;
 typedef struct {
     void *owner,*ctx;
     CXLTEE_PROVIDER_OPS ops;
     CXLTEE_NATIVE_EXCHANGE native_exchange;
+    CXLTEE_INGRESS_SEAL ingress_seal;
     CXLTEE_GPU_EXCHANGE gpu_exchange;
     void *gpu_io;
     NvU32 phase,pending,callback_depth;
@@ -23,6 +24,7 @@ typedef struct {
     channel_t channels[MAX_CHANNELS];
     void *native_identity;
     NvU64 native_floor,native_pending_id;
+    NvU64 ingress_floor;
     NvBool native_pending,native_result_ready;
 } provider_t;
 static provider_t providers[MAX_OWNERS];
@@ -60,6 +62,7 @@ static NV_STATUS abort_provider(provider_t *s,NV_STATUS status)
         wipe(s->globals,sizeof s->globals);wipe(s->channels,sizeof s->channels);
         s->pending=0;s->pending_identity=NULL;s->ratchet=s->last_cookie=0;
         s->native_identity=NULL;s->native_floor=s->native_pending_id=0;
+        s->ingress_floor=0;
         s->native_pending=s->native_result_ready=NV_FALSE;
         /* Stack depth/transport ownership belong to the active frames. They
          * must unwind even when a callback revokes and then returns success. */
@@ -103,6 +106,34 @@ NV_STATUS cxlteeProviderAttachNative(void *owner,CXLTEE_NATIVE_EXCHANGE exchange
     if(!exchange)return NV_ERR_INVALID_ARGUMENT;
     if(!s || s->phase!=BOUND || s->native_exchange)return NV_ERR_NOT_READY;
     s->native_exchange=exchange;return NV_OK;
+}
+NV_STATUS cxlteeProviderAttachIngress(void *owner,CXLTEE_INGRESS_SEAL seal)
+{
+    provider_t *s=find(owner);
+    if(!seal)return NV_ERR_INVALID_ARGUMENT;
+    if(!s || s->phase!=BOUND || s->ingress_seal)return NV_ERR_NOT_READY;
+    s->ingress_seal=seal;return NV_OK;
+}
+NV_STATUS cxlteeProviderSealIngress(void *owner,NvU64 reservation,
+    const NvU8 header[128],const NvU8 plaintext[4096],NvU8 record[4352])
+{
+    provider_t *s=find(owner);
+    if(!header || !plaintext || !record || protected(header,128) ||
+       protected(plaintext,4096) || protected(record,4352) ||
+       overlap(header,128,plaintext,4096) || overlap(header,128,record,4352) ||
+       overlap(plaintext,4096,record,4352) ||
+       (s && (overlap(header,128,s->ctx,1) || overlap(plaintext,4096,s->ctx,1) ||
+              overlap(record,4352,s->ctx,1))))return NV_ERR_INVALID_ARGUMENT;
+    wipe(record,4352);
+    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!reservation || reservation<=s->ingress_floor || !s->ingress_seal ||
+       s->pending || s->native_pending)return abort_provider(s,NV_ERR_INVALID_STATE);
+    s->ingress_floor=reservation;
+    s->phase=BUSY;s->callback_kind=KIND_INGRESS;++s->callback_depth;
+    NV_STATUS st=s->ingress_seal(s->ctx,reservation,header,plaintext,record);
+    st=callback_done(s,BUSY,st);
+    if(st!=NV_OK)wipe(record,4352);
+    return st;
 }
 /* While the actual GPU transport is on the stack the GSP RPC pump can only
  * rotate the locked-RPC control-plane pair, one nested command deep, once per

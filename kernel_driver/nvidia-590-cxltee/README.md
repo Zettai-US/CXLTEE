@@ -22,6 +22,15 @@ adapter destruction until callbacks unwind. The adapter wipes private
 bootstrap/RM state before releasing the mailbox. Local close does not prove
 GPU completion, hardware erasure or DMA drain.
 
+`cxlteeProviderSealIngress` connects the trusted driver to K1 sealing with
+the admitted TD/FPGA session. The kernel-only call accepts a private 4-KiB
+page and returns a 4,352-byte ciphertext record, without exporting a K1 key.
+It burns each reservation before sealing, rejects overlapping buffers, and
+closes the session and erases output on a failed or repeated reservation.
+The composed cryptographic test independently derives the receiver's key and
+checks plaintext recovery, tag rejection and reservation reuse. This supplies
+the TD producer interface; it does not map CXL or submit work to the GPU.
+
 ## Laboratory clock boundary
 
 The operator explicitly approved this additional assumption on 2026-11-16:

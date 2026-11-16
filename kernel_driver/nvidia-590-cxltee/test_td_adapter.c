@@ -4,6 +4,8 @@
 #include "../../firmware/td_verifier/test/kat_lab_bootstrap.c"
 #undef main
 #include "td_adapter.h"
+#include "cc_ingress.h"
+#include "cc_aead.h"
 #include <stdlib.h>
 
 static int gpu_owner, channel_owner;
@@ -98,6 +100,33 @@ int main(void) {
                 CHECK(cxlteeProviderGlobal(&gpu_owner, 0, NV_FALSE, key, 32) == NV_OK);
                 CHECK(!memcmp(key, server.storage.gpu.requester.rm.globals[0].key, 32));
                 CHECK(cxlteeProviderCheck(&gpu_owner) == NV_OK);
+                /* Production adapter seals with the authenticated TD/FPGA
+                 * session. The modeled FPGA independently opens the record;
+                 * neither the API nor the record contains an exported K1. */
+                uint8_t header[128]={0},plain[4096],record[4352],opened[4096],k1[32];
+                memcpy(header,"CXLTC001",8);header[47]=1;header[58]=0x10;
+                memcpy(header+60,"CXLS",4);
+                for(unsigned i=0;i<sizeof plain;++i)plain[i]=(uint8_t)(i*31+7);
+                memset(record,0xa5,sizeof record);
+                CHECK(cxlteeProviderSealIngress(&gpu_owner,41,header,record,record)!=NV_OK);
+                CHECK(record[0]==0xa5 && cxlteeProviderIsLive(&gpu_owner));
+                CHECK(cxlteeProviderSealIngress(&gpu_owner,41,header,plain,record)==NV_OK);
+                CHECK(!memcmp(record,header,128) && zero(record+4240,112));
+                CHECK(cc_responder_ingress_key(&server.responder,41,header,k1)==CC_OK);
+                CHECK(cc_aes_gcm_open(k1,32,header+60,12,header,128,record+128,4096,
+                                     opened,record+4224)==CC_OK);
+                CHECK(!memcmp(plain,opened,4096));
+                record[4224]^=1;
+                CHECK(cc_aes_gcm_open(k1,32,header+60,12,header,128,record+128,4096,
+                                     opened,record+4224)==CC_ERR_AUTH);
+                CHECK(cxlteeProviderSealIngress(&gpu_owner,42,header,plain,record)==NV_OK);
+                CHECK(cc_responder_ingress_key(&server.responder,42,header,k1)==CC_OK);
+                CHECK(cc_aes_gcm_open(k1,32,header+60,12,header,128,record+128,4096,
+                                     opened,record+4224)==CC_OK);
+                CHECK(!memcmp(plain,opened,4096));
+                CHECK(cxlteeProviderSealIngress(&gpu_owner,42,header,plain,record)!=NV_OK);
+                CHECK(zero(record,sizeof(record)) && !cxlteeProviderIsLive(&gpu_owner));
+                memset(k1,0,sizeof k1);memset(plain,0,sizeof plain);memset(opened,0,sizeof opened);
             } else CHECK(result != NV_OK && !cxlteeProviderIsLive(&gpu_owner));
             memset(key, 0, sizeof(key)); memset(h2d, 0, sizeof(h2d));
             memset(d2h, 0, sizeof(d2h)); memset(old, 0, sizeof(old));

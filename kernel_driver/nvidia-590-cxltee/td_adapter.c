@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "td_adapter.h"
+#include "cc_ingress.h"
 #include <string.h>
 
 typedef struct {
@@ -121,6 +122,15 @@ static void close_adapter(void *context) {
     wipe(a, sizeof(*a));
     binding->free_private(a);
 }
+static NV_STATUS seal_ingress(void *context, NvU64 reservation,
+                               const NvU8 header[128], const NvU8 plaintext[4096],
+                               NvU8 record[4352]) {
+    adapter_t *a = context;
+    if (a->state->phase != TD_LAB_BOOTSTRAP_READY)
+        return NV_ERR_NOT_READY;
+    return status(cc_session_seal_ingress(&a->state->session, reservation,
+                                         header, plaintext, record));
+}
 static const CXLTEE_PROVIDER_OPS operations = {
     open_adapter, command_adapter, spdm_adapter, close_adapter,
 };
@@ -141,6 +151,7 @@ NV_STATUS cxlteeTdRegister(void *owner, const CXLTEE_TD_BINDING *binding) {
     result = cxlteeProviderRegister(owner, &operations, a);
     if (result != NV_OK) { close_adapter(a); return result; }
     result = cxlteeProviderAttachNative(owner, native_adapter);
+    if (result == NV_OK) result = cxlteeProviderAttachIngress(owner, seal_ingress);
     if (result != NV_OK) cxlteeProviderClose(owner);
     return result;
 }

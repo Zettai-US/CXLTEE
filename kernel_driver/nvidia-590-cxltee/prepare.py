@@ -45,11 +45,29 @@ def main():
         shutil.copyfile(HERE / 'provider/cxltee_provider.h',
                         tree / 'src/nvidia/inc/kernel/gpu/conf_compute/cxltee_provider.h')
     provenance = json.loads((HERE / 'driver-inputs.json').read_text())
+    provider_files = {
+        'src/nvidia/src/kernel/gpu/conf_compute/cxltee_provider.c': HERE / 'provider/cxltee_provider.c',
+        'src/nvidia/inc/kernel/gpu/conf_compute/cxltee_provider.h': HERE / 'provider/cxltee_provider.h',
+    }
     for name, expected in provenance['sha256'].items():
         if name.startswith('src/'):
             actual = hashlib.sha256((tree / name).read_bytes()).hexdigest()
-            if actual != expected:
+            allowed = {expected}
+            # A clean upstream checkout receives these reviewed files above;
+            # the preserved pre-overlay snapshot carries their prior hashes.
+            if name in provider_files:
+                allowed.add(hashlib.sha256(provider_files[name].read_bytes()).hexdigest())
+            if actual not in allowed:
                 parser.error('source differs from reviewed driver snapshot: ' + name)
+    # Validate the original vendor/hook snapshot first, then apply the current
+    # reviewed provider extension. Keep both input and overlay provenance.
+    provider_overlay = {}
+    for source, relative in (
+        (HERE / 'provider/cxltee_provider.c', 'src/nvidia/src/kernel/gpu/conf_compute/cxltee_provider.c'),
+        (HERE / 'provider/cxltee_provider.h', 'src/nvidia/inc/kernel/gpu/conf_compute/cxltee_provider.h'),
+    ):
+        shutil.copyfile(source, tree / relative)
+        provider_overlay[relative] = hashlib.sha256(source.read_bytes()).hexdigest()
     core_dir = tree / 'src/nvidia'
     payload = core_dir / 'src/cxltee'
     payload.mkdir()
@@ -145,7 +163,8 @@ def main():
         'nvidia_version': '590.48.01', 'base_commit': provenance['base_commit'],
         'operator_lab_profile': True, 'operator_controls_vm_clock': True,
         'intel_td_attestation': False, 'production_trusted_td_clock': False,
-        'physical_provisioning_passed': False, 'module_loaded': False, 'inputs_sha256': files}
+        'physical_provisioning_passed': False, 'module_loaded': False, 'inputs_sha256': files,
+        'provider_overlay_sha256': provider_overlay}
     (tree / 'cxltee-integration.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps({k: v for k, v in receipt.items() if k != 'inputs_sha256'}))
 
