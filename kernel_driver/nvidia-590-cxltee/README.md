@@ -81,9 +81,58 @@ so those temporary arrays no longer remain underneath certificate verification
 and real GSP calls. The separate phases use 880 and 1,344 bytes respectively;
 these are stack-frame measurements, not a complete stack bound.
 
+## Native record qualification
+
+`prepare_native.py --driver-tree <prepared-isolated-tree>` adds an opt-in
+native-record API and a default-disabled UVM probe. It preserves the TEST
+credential prohibition and does not change `prepare.py`'s bootstrap-only
+default. Only this probe's module parameter is enabled for the physical test;
+NVIDIA's unrelated built-in test ioctls remain disabled. Build `nvidia` and
+`nvidia-uvm` for the target kernel, with the separately
+built ingress/source modules' `Module.symvers` in `KBUILD_EXTRA_SYMBOLS`.
+The deployment driver must be rebuilt with the actual public identity and
+policy, signed inside the TD and explicitly loaded; a TEST build must never
+be loaded.
+
+| File in `native/` | Purpose |
+| --- | --- |
+| `nv-cxltee-native.h` | Private kernel request contract; no userspace key or nonce input. |
+| `cxltee_native_ops.inc` | Verify the live RM GPU/channel, allocate the actual native IV, seal K1 and send authenticated FPGA commands. |
+| `rm_native.inc`, `linux_native.inc` | RM stack and TDX-only Linux entry points. |
+| `uvm_native.inc` | Require a live push reservation, hold the CSL lock and charge the pool's actual encryption accounting. |
+| `uvm_probe.c` | One real CXL-source CE decrypt, protected GPU readback, byte comparison, drain and ACK. |
+| `probe_api.h`, `probe.py` | Bounded qualification ioctl and user-side inventory/collector. |
+| `test_native.py`, `test_*.c`, `test_probe_prefix.h` | RM boundary and actual worker control-flow tests with modeled external dependencies. |
+
+The probe writes a fresh 4-KiB private page as a K1 record through the bounded
+ingress. The FPGA must publish authenticated output before a native CE decrypt
+reads ciphertext and tag directly through the GPU DMA API's CXL source mapping.
+The GPU then encrypts readback into shared RAM; TD authentication and a full
+comparison with the private expected page precede ACK and mapping release.
+The probe never CPU-reads or CPU-replaces FPGA K2 output. Its readback is a
+qualification cost, not an application performance measurement.
+
+RM locks are acquired conditionally before any IV or FPGA operation. A lock
+busy result is the only retryable case. Once an IV is consumed it is never
+reused. Failed or ambiguous work retains DMA mappings, GPU and module references
+until separately established VM teardown. The probe binds only once per VM
+session; even successful operation retains its pinned channel/GPU until teardown.
+An exact repeated ioctl returns the cached observation, never a second transfer.
+
+Run `python3 kernel_driver/nvidia-590-cxltee/native/test_native.py
+--nvidia-source <prepared-tree>` for the ASan/UBSan checks. The 26 worker cases
+cover allocation failures, lock retry/timeout, FPGA rejection, GPU wait/auth
+failure, mismatched plaintext and ACK failures. These modeled cases do not
+count as the paper's eight physical RQ4 injections. The probe records TD-domain
+observations only; they cannot replace separate FPGA stage counters or clock
+calibration. User-side thread CPU accounting uses `CLOCK_THREAD_CPUTIME_ID`,
+not an unexported kernel scheduler symbol.
+
 Still required before claiming full E2E: retain the physical SDOS root through
 enrollment and runtime reload; verify Stage1 and identity reopen; pass PF1 into
 the TD; validate actual GPU certificate/measurements; qualify kernel stack and
-live RM behavior; implement/validate the effective-IV allocator, CXL ingress
-mapping, actual native GPU submission, authenticated readback and drain. Only
-then can matched bounce/no-bounce results replace the paper's CC-off results.
+live RM behavior; validate the implemented native IV, ingress/source mappings,
+GPU submit, authenticated readback and drain on hardware. Application tests
+additionally need GPU-origin KV export/import and persistent encrypted KV
+storage; this one-record translator is not a persistent KV cache. Only then
+can matched CC-on results replace the paper's CC-off results.
