@@ -1,0 +1,8 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware/cc_host'
+cc -Iinclude -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -I../gpu_verifier/third_party/BearSSL/inc -Itest src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c src/cc_ingress.c test/td_spdm_fixture.c test/kat_ingress.c ../gpu_verifier/third_party/BearSSL/build/libbearssl.a -o kat_ingress
+mkdir -p build-ingress
+./kat_ingress build-ingress/synthetic-vector.bin
+Ingress PASS: actual SPDM handshake, per-reservation K1, 128 header mutations, 4112 ciphertext/tag mutations, replay/exhaustion/alias/fresh-session checks (hosted TEST identities)
+python3 test/check_ingress.py build-ingress/synthetic-vector.bin
+{"status": "INDEPENDENT_HKDF_AESGCM_MATCH", "synthetic_identity": true, "physical_fpga": false, "physical_gpu": false}
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware/cc_host'

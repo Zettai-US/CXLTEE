@@ -1,0 +1,6 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware/td_verifier'
+mkdir -p build-native-flow
+cc -Iinclude -I../cc_host/include -I../gpu_verifier/third_party/BearSSL/inc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer src/td_native_flow.c test/kat_native_flow.c -o build-native-flow/test
+./build-native-flow/test
+Native flow sequencing, eight failure points, poll timeouts and no premature release: PASS (modeled backend)
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware/td_verifier'

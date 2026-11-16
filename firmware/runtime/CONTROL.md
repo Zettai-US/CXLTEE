@@ -40,7 +40,7 @@ Startup now follows this order:
    key or crypto-ready indication. The runtime registers reserve, result and
    acknowledgment callbacks on the authenticated RM service.
 8. Accept an RM-owned effective IV and device-local CXL addresses only through
-   an encrypted NATIVE_RESERVE request. Re-derive a transient K1 in C, validate
+   an encrypted NATIVE_RESERVE request. Derive a transient record-specific K1 in C, validate
    the descriptor, issue one native CSR reservation and erase the transient
    key. Publish a matching retained hardware result before GPU submission;
    acknowledge it only after an authenticated result query. Neither an ACK nor
@@ -61,6 +61,32 @@ for complete TD admission. Expiry or session replacement closes the software
 state; runtime failure/teardown separately requests hardware revocation.
 
 ## Authenticated RM service contract
+
+Native CXLTC001 ingress uses a fixed public `CXLS || zero64` GCM IV in the
+existing RTL. It must not use the session-wide producer-vault K1 for successive
+pages. `cc_ingress.c` now derives each record key with HKDF-Expand-SHA384 from
+the authenticated TD SPDM exporter, the NUL-terminated domain
+`CXLTEE native ingress record v1`, LE32 session ID, LE64 reservation ID, and
+the complete canonical 128-byte header. The runtime computes the same key from
+its authenticated RESERVE request; a stored header cannot choose the key.
+This changes the native key schedule, so the TD client and runtime must be
+updated together. Legacy diagnostic StorageSession fixtures are not deployment
+records and do not establish compatibility with the new schedule.
+
+`cc_session_seal_ingress` burns the TD session's reservation high-water mark
+before encryption. It returns one private 4,352-byte ciphertext record with
+zero padding; a repeated, stale or exhausted reservation is rejected. Do not
+restore this state or retry an ambiguous publication under another plaintext.
+`td_native_flow_run_page` pins the mappings, seals one private 4-KiB page,
+obtains authenticated RESERVE acceptance, then publishes only ciphertext
+through the bounded ingress callback and erases its scratch. Input cannot be
+written before RESERVE: the board's native ingress only accepts writes while
+that context is active. The flow then performs result/submit/completion/drain/
+ACK/release. A failed publication quarantines the reservation and mapping
+before any GPU submit; remote timeout/revocation must retire the active FPGA
+context, so publication failure cannot immediately free its addresses.
+The callback still requires an actual writable encrypted-ingress mapping and
+visibility fence; these APIs do not change the current read-only guest window.
 
 `td_rm_service.h` defines both private endpoints. Runtime starts the server only
 after `gv_verify`, hardware GPU authorization, and `cc_session_rm_start`. The

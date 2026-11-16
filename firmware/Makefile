@@ -343,12 +343,14 @@ runtime/build/test_native_rm_binding: runtime/native_rm_binding.c \
 runtime/build/test_native_rm_reservation: runtime/native_rm_reservation.c \
 		runtime/native_rm_reservation.h runtime/native_control.c \
 		runtime/producer_key.c runtime/test_native_rm_reservation.c \
+		cc_host/test/td_spdm_fixture.c cc_host/test/td_spdm_fixture.h \
 		$(RUNTIME_CC_SOURCES) $(RUNTIME_CC_HEADERS) $(BEARSSL_LIB) | runtime/build
 	$(HOST_CC) -std=c11 -O1 -g -Wall -Wextra -Werror \
 		-fsanitize=address,undefined -fno-omit-frame-pointer \
-		-Iruntime -Itd_verifier/include -Icc_host/include -I$(BEARSSL)/inc \
+		-Iruntime -Itd_verifier/include -Icc_host/include -Icc_host/test -I$(BEARSSL)/inc \
 		runtime/native_rm_reservation.c runtime/native_control.c \
 		runtime/producer_key.c runtime/test_native_rm_reservation.c \
+		cc_host/test/td_spdm_fixture.c \
 		$(RUNTIME_CC_SOURCES) $(BEARSSL_LIB) -o $@
 
 runtime/build/test_producer_key: runtime/producer_key.c \

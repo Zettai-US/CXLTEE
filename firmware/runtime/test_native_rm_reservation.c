@@ -1,6 +1,8 @@
 /* Public synthetic TD K1 and modeled CSR; no FPGA or GPU access. */
 #include "native_rm_reservation.h"
 #include "producer_key.h"
+#include "cc_ingress.h"
+#include "td_spdm_fixture.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,21 +32,18 @@ static void wr(void *ctx,uintptr_t address,uint32_t value)
 static void fence(void *ctx){(void)ctx;}
 int main(void)
 {
-    cc_responder_t responder={0};
-    responder.state=CC_RSP_ESTABLISHED;
-    responder.hash=CC_HASH_SHA256;
-    responder.session_id=UINT32_C(0x11223344);
-    responder.secrets.hash=CC_HASH_SHA256;
-    for(unsigned i=0;i<32;++i)responder.secrets.export_master_secret[i]=(uint8_t)i;
+    assert(td_test_open(1,0)==CC_OK);
+    cc_responder_t responder=*td_test_responder(); /* TEST snapshot only. */
     model_t model={0};model.status=CXLTEE_NATIVE_INSTALLED;
     cxltee_native_io_t io={{rd,wr,fence,&model,4u},NULL};
     td_rm_native_reservation_t d={0};
     d.reservation=UINT64_C(0x100000001);d.input_address=0x10000;
     d.cipher_address=0x20000;d.tag_address=0x21000;d.length=4096;
     for(unsigned i=0;i<12;++i)d.nonce[i]=(uint8_t)(0xa0+i);
-    for(unsigned i=0;i<128;++i)d.header[i]=(uint8_t)i;
+    memcpy(d.header,"CXLTC001",8);d.header[47]=1;d.header[58]=0x10;
+    memcpy(d.header+60,"CXLS",4);
     uint8_t expected[32];
-    assert(cxltee_derive_producer_key(&responder,expected)==CC_OK);
+    assert(cc_responder_ingress_key(&responder,d.reservation,d.header,expected)==CC_OK);
     assert(cxltee_native_reserve_rm(&responder,&io,&d,3,9)==CC_OK);
     assert(model.reserves==1 && model.words[2]==3 && model.words[6]==9);
     assert(model.words[4]==1 && model.words[5]==1);
@@ -71,6 +70,7 @@ int main(void)
     assert(cxltee_native_reserve_rm(&responder,&io,&d,3,9)!=CC_OK &&
            model.writes==writes);
     memset(expected,0,sizeof expected);
-    puts("PASS native RM reservation C-derived K1, one CSR command, pending/result/ACK, range and session negatives");
+    td_test_close();
+    puts("PASS native RM reservation per-record K1, one CSR command, pending/result/ACK, range and session negatives");
     return 0;
 }

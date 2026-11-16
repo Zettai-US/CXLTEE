@@ -38,6 +38,8 @@ BM_SRC    := $(BAREMETAL)/src/bm_string.c
 INC      := -Iinclude
 CORE     := src/cc_status.c src/cc_hkdf.c src/cc_aead.c src/cc_kdf.c src/cc_rm_kdf.c src/cc_ccsl.c src/cc_spdm_kdf.c src/cc_spdm_record.c src/cc_attest.c src/cc_spdm_transcript.c src/cc_spdm_msg.c src/cc_ecdhe.c src/cc_session.c src/cc_session_rm.c src/cc_responder.c src/cc_gsp_rpc.c src/cc_gsp_msgq.c src/cc_channel_binding.c src/cc_nv_spdm_transport.c
 
+CORE += src/cc_ingress.c
+
 HOST_CFLAGS := $(INC) -std=c11 -O1 -g -Wall -Wextra -Werror \
                -fsanitize=address,undefined -fno-omit-frame-pointer
 RV64_CFLAGS := $(INC) -std=c11 -O2 -Wall -Wextra -Werror \
@@ -46,6 +48,15 @@ RV64_CFLAGS := $(INC) -std=c11 -O2 -Wall -Wextra -Werror \
 
 .PHONY: all test-fabric-kdf interop fuzz test-dsm test-gsp-rpc test-msgq test-msgq fuzz-record fuzz-handshake test-kdf test-ccsl test-spdm-kdf test-spdm-record test-handshake test-session rv64 rv64-size rv64-stack vectors clean
 all: test-kdf test-rm-session test-rm-kdf test-ccsl test-spdm-kdf test-spdm-record test-handshake test-session test-dsm test-gsp-rpc test-msgq test-fabric-kdf test-firmware-keys test-td-binding test-transport
+
+.PHONY: test-ingress
+all: test-ingress
+kat_ingress: $(CORE) $(wildcard include/*.h) test/kat_ingress.c test/td_spdm_fixture.c $(BEARSSL_LIB)
+	$(CC_HOST) $(HOST_CFLAGS) $(BEARSSL_INC) -Itest $(CORE) test/td_spdm_fixture.c test/kat_ingress.c $(BEARSSL_LIB) -o $@
+test-ingress: kat_ingress
+	mkdir -p build-ingress
+	./kat_ingress build-ingress/synthetic-vector.bin
+	python3 test/check_ingress.py build-ingress/synthetic-vector.bin
 
 .PHONY: test-transport
 kat_transport: $(CORE) $(wildcard include/*.h) test/kat_transport.c test/plat_loopback.c $(BEARSSL_LIB)
@@ -260,7 +271,7 @@ vectors:
 	python3 test/genvec.py > test/cc_vectors.h
 
 clean:
-	rm -f kat_rm_kdf kat_rm_session kat_td_binding kat_transport
+	rm -f kat_rm_kdf kat_rm_session kat_td_binding kat_transport kat_ingress
 	rm -f interop_libspdm mkseed kat_msgq kat_gsp_rpc kat_dsm kat_kdf kat_ccsl kat_spdm_kdf kat_spdm_record kat_handshake kat_session fuzz_handshake fuzz_record *.o
 	rm -rf $(RV64_BSDIR)
 

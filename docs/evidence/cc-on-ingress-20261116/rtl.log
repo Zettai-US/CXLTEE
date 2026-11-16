@@ -1,0 +1,3 @@
+PASS tb_cxltee_cxltc001_native-build
+PASS td-ingress-through-rtl
+{"status": "C_TD_INGRESS_THROUGH_RTL_MATCHES_AESGCM", "physical_fpga": false, "physical_gpu": false, "synthetic_identity": true, "same_immutable_test_record_replayed": true}

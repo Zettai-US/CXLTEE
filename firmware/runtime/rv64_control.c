@@ -12,6 +12,7 @@ typedef struct {const gpu_message_t *messages;size_t count;const uint32_t *ids;c
 #include "native_rm_binding.h"
 #include "native_rm_reservation.h"
 #include "producer_key.h"
+#include "cc_ingress.h"
 typedef struct {const uint8_t *request,*reply;size_t request_len;} rm_message_t;
 typedef struct {const rm_message_t *messages;size_t count;} rm_scenario_t;
 #include "rm_vectors.h"
@@ -158,7 +159,11 @@ static int replay(unsigned index,int production)
         if(native_model.words[28+word]!=expected)return 33;
     }
     uint8_t k1[32]={0};
-    if(cxltee_derive_producer_key(&c->responder,k1)!=CC_OK)return 36;
+    uint8_t header[128];
+    for(unsigned i=0;i<128;++i)
+        header[i]=(uint8_t)(native_model.words[36+i/4]>>(24-8*(i%4)));
+    uint64_t reservation=native_model.words[4]|((uint64_t)native_model.words[5]<<32);
+    if(cc_responder_ingress_key(&c->responder,reservation,header,k1)!=CC_OK)return 36;
     for(unsigned word=0;word<8;++word){
         uint32_t expected=((uint32_t)k1[4*word]<<24)|
             ((uint32_t)k1[4*word+1]<<16)|

@@ -1,0 +1,132 @@
+{
+  "status": "SOFTWARE_AND_RTL_INGRESS_VERIFIED_PHYSICAL_E2E_NOT_PASSED",
+  "updated_utc": "2026-11-16T02:41:20.128878+00:00",
+  "parent_commit": "3f2f92fbd10c915e37c610b3f7674dbc027ae889",
+  "gpu_cc_on_e2e_measured": false,
+  "physical_fpga_producer_verified": false,
+  "physical_gpu_authentication_verified": false,
+  "flashed": false,
+  "paper_modified": false,
+  "changes": [
+    "Per-reservation/header K1 derived from authenticated TD SPDM; reject repeated sealing IDs",
+    "Private TD KV-page sealing integrated with native flow",
+    "Publish ciphertext only after authenticated RESERVE acceptance; retain/quarantine mappings on ambiguous failure"
+  ],
+  "validation": {
+    "ingress": "ASan/UBSan actual synthetic SPDM handshake; 128 header and 4112 ciphertext/tag mutations; replay/exhaustion/alias/fresh-session checks",
+    "independent_oracle": "Python cryptography HKDF-SHA384 and AES-GCM byte equality",
+    "flow": "Eight injected failure points plus poll timeouts; modeled backend",
+    "rm": {
+      "scope": "HOSTED_AUTHENTICATED_RM_SERVICE",
+      "cases": [
+        {
+          "quote_version": 4,
+          "body_type": 2,
+          "assertions": 1102,
+          "independent_delivered_key_checks": 20
+        },
+        {
+          "quote_version": 5,
+          "body_type": 2,
+          "assertions": 1102,
+          "independent_delivered_key_checks": 20
+        },
+        {
+          "quote_version": 5,
+          "body_type": 3,
+          "assertions": 1102,
+          "independent_delivered_key_checks": 20
+        }
+      ],
+      "production_identity": false,
+      "live_rm": false,
+      "physical_zero_bounce": false
+    },
+    "rv64": {
+      "scope": "RV64_EMULATED_AUTHENTICATED_RM_SERVICE",
+      "status": "PASS",
+      "layout": {
+        "rx_bytes": 150144,
+        "static_rw_bytes": 44064,
+        "stack_bytes": 16384,
+        "unmapped_guard_bytes": 4096
+      },
+      "output": "observed_stack_touched_bytes=12120\nmutable_static_bytes=44064\nRV64 TD admission -> phase reuse -> GPU relay -> C RM keys PASS\nRV64 authenticated RM service: 81 encrypted exchanges, native K1/K2 reservation and expiry revoke PASS\n",
+      "negative_guard_exit": -11,
+      "elf_sha256": "7c7b0e56b0a896675525b08ddc8df81acee285c219bbe5fd51b7c8eda1a35aad",
+      "runtime_main_executed": false,
+      "real_gpu_backend": false,
+      "physical_fpga_executed": false,
+      "production_identity": false
+    },
+    "rtl": {
+      "status": "C_TD_INGRESS_THROUGH_RTL_MATCHES_AESGCM",
+      "physical_fpga": false,
+      "physical_gpu": false,
+      "synthetic_identity": true,
+      "same_immutable_test_record_replayed": true,
+      "source_sha256": {
+        "firmware/cc_host/build-ingress/synthetic-vector.bin": "df4bcb18b24b1d162faa493b70b89c718501b063728b3730c10df31b0142e7c3",
+        "/home/5iri/ia780i_type2_vortex/firmware/cc_host/test/check_ingress_rtl.py": "0b98d3f25bdb8f1e44f2f3705341596afa6253a99c40aa53207ed639d065e689",
+        "/home/5iri/ia780i_type2_vortex/scripts/run_gpu_native_sim.py": "61926ccfe694e6d7a413d14cd818c0763329e8da05af59cba970b9fb2877d679",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/reset_sync.sv": "2c2e5951419d700fb57c542b7fb68ef308d19deb2f851c4ccf644e3e2b6453a8",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/cxltee_secure_sync_ram.sv": "235cc0da1336187da07fef62992febc5e4cc11d7b6dc7dd5b2070bdc5376a518",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ghash_gf128_mul_pipe.sv": "37243abf8cbfe352be93f8ef0b21233c5c843f3f4d7a233a540b0a727f532bbf",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/ghash4_lookahead.sv": "1e6c1dc05e5414ff92fe164e8f050be7401e38b8377f5c6c82483f044e179cfa",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/aes_gcm_256.sv": "b6f155bcab21c599297384e5d0e466f70f537e13d55e80fce2adc3ed0c9761dc",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/hdm_secure_record_parser.sv": "0eeda141c388bdedfac1636c0e0a8881db8ad102459cf2b6e55b0b35eef22af7",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/hdm_authenticated_record.sv": "5ff90556a68812e892cba69d52302c445b921b9278df8eb74b43dc0a4b9195be",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/hdm_authenticated_decrypt.sv": "b986102d7f9c949873185710e919d918512fa18356020d264f6af67c48cc489b",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/hdm_record_encrypt.sv": "3b41a487b1e46abd1022e0e850a65a214ef9ce873b28dcd4193b7d9ff4836eef",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/hdm_secure_record_translator.sv": "a55a2cdf3e4ed446fdcf1a39ef8f3a3f49324121b3309f0ee3b1e6172b9fb72b",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/cxltee_cxltc001_native_producer.sv": "a5bb2e16f89161506db0811c710c248fcc32fbb89858a1ba8b70fc31cbec6244",
+        "/home/5iri/ia780i_type2_vortex/hardware_test_design/common/rv64/tb/tb_cxltee_cxltc001_native.sv": "b0ed2743ee32366373f9a9cd27dece09fbb68b43776d81b9f6872df3d15dea1f"
+      }
+    }
+  },
+  "runtime_builds": {
+    "workspace_with_preexisting_sdos_edits": {
+      "bytes": 113368,
+      "elf_sha256": "f55c89c64a046cf1871ddb48bc9f66d1d33bffc2630178ab6841ed722b6d3ef7"
+    },
+    "staged_source_only": {
+      "bytes": 109512,
+      "elf_sha256": "49744ca4b7bd09a20c23681c38cfb51f6d749072c3106d5e7dbb1264917ebecb"
+    }
+  },
+  "initial_build_failure": "Public fixed format IV was named nonce and caught by RX secret-symbol naming policy; renamed public_iv, retaining the unchanged checker. Subsequent builds pass.",
+  "remaining": [
+    "Native activation contract: firmware POLICY_LOCKED predicate conflicts with board RUN/bulk/session admission",
+    "Writable encrypted-ingress mapping and visibility fencing in the TD",
+    "Actual NVIDIA 590.48.01 trusted provider, CE IV allocation, native submit/authenticated completion/drain",
+    "Real TD/time policy, fitted counter qualification and real Stage1/SDOS identity deployment",
+    "Physical valid/tamper/replay/recovery qualification before CC-on paired application performance"
+  ],
+  "source_sha256": {
+    "firmware/cc_host/Makefile": "76e36b4d5319374e7e290e4f4dc5adfe2076f5d20bc8c79cb63d83fd62cd25a0",
+    "firmware/cc_host/include/cc_ingress.h": "75d8bc6d6596a0c7abd591b62fdcf9d95ac390f041ae0aea26db80a0c2694890",
+    "firmware/cc_host/include/cc_session.h": "49c4a3f08f344525a9e5ed987335e9ce43292332adc5a380d9f7879628a86c0d",
+    "firmware/cc_host/src/cc_ingress.c": "54317aab9b1ea35fdace4efeddc1b3f83bab6198fad14484ad3dba2453429729",
+    "firmware/cc_host/test/check_ingress.py": "a1acb76c6c48fde4ceec2b940d0a8ab510747c474719ecd0af4469717ee560fd",
+    "firmware/cc_host/test/check_ingress_rtl.py": "0b98d3f25bdb8f1e44f2f3705341596afa6253a99c40aa53207ed639d065e689",
+    "firmware/cc_host/test/kat_ingress.c": "945330bf48e3bafe388c29bb79f3ac79ef435b486e1924d984046a1791096311",
+    "firmware/runtime/CONTROL.md": "58379d2d06c343badd0293aa05799dba2876d544ae4f09bc6ad70aae40aa15ee",
+    "firmware/runtime/kat_rm_service.c": "4069fc3950712a1f214ee8c4d796621a312145c5d85e9ce55e6c39bbc562a7fd",
+    "firmware/runtime/native_rm_reservation.c": "6d171b9f31f432a867e6393c25bb94927ff58a57c1ca9a064ab353d9fbccdcf5",
+    "firmware/runtime/rv64_control.c": "b4a4fb483aed931ee5be4231aad2e88b37e21a762a97f81fe1da7e9464fcf962",
+    "firmware/runtime/test_native_rm_reservation.c": "d0cffc2a1a70d13de8cdd2fb8356d8ce7a6cf4a35fa87baea861ce891ec18f48",
+    "firmware/td_verifier/include/td_native_flow.h": "79380187a5a9ed075beff6d0b9f732b1213d7ca68a40dc79475d2b3ac9dbf296",
+    "firmware/td_verifier/src/td_native_flow.c": "977b36c23b18ced59eae927ffa120e5a037d8a1959881621f948f292bc7a96aa",
+    "firmware/td_verifier/test/kat_native_flow.c": "d658649c36d5067582c6e16a36bdbc5a6cebf45baecda0a7fd28f61771dff5d5"
+  },
+  "staged_firmware_makefile_sha256": "a95b3a415efc772530cb84b365327a3f894495eee65ab4b485ad2a900ada3156",
+  "log_sha256": {
+    "ingress-final.log": "ea007a104d4d59f040b049a29a791712bde26b243b5b2bfdfbbe3f8c70821f4e",
+    "flow-unit-final.log": "c3397aaf808f7f72132efe9b090b36e05b32abc7abd7d3c72c4c542c62e85575",
+    "rm-hosted-final.log": "ce03917e526892e2413751793a55b4dad24115f92189d5096535a7383435bf6e",
+    "rm-rv64-final.log": "678cf89c42e241293619db87d6e4d01f25b63dccedc317ebd8b2c42844a94764",
+    "rtl.log": "39ac890d54eae9c627c6940bf032fae86ba01ff3bceae699545c4ea2e9465fb8",
+    "runtime-final.log": "01a7d64ada310b5c79f029309aa227956b859efb1889231897a45e4ec5aaad11",
+    "index-runtime.log": "52dc715a43db64b39e3dae98037bb4ee03db1dffa0324e319d5776939b231db2"
+  }
+}

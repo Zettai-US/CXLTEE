@@ -86,6 +86,9 @@ typedef struct {
 
     uint32_t             session_id;   /* (rsp<<16)|req, as SPDM composes it */
     uint16_t             req_session_id;
+    /* Native CXL ingress: a sealing attempt consumes its reservation forever
+     * in this authenticated session, independently of RM/GPU completion. */
+    uint64_t             ingress_reservation_floor;
 
     /* Deferred certificate-to-session binding. KEY_EXCHANGE_RSP is received
      * before the caller has validated and extracted the responder's leaf key,

@@ -1,0 +1,14 @@
+{"scope": "SYNTHETIC_TEST_TRANSCRIPTS", "scenarios": 5, "proof_bytes": [9308, 9314, 9378, 9378, 9378], "messages": [15, 15, 15, 14, 14], "unique_vector_bytes": 36344, "vectors_sha256": "04ed14176c5020eba60e7c1129d393ae91a2b1158079edb5a6e67e26a0ec31bd"}
+{"scope": "HOSTED_RUNTIME_STORAGE_AND_CONTROL", "cases": [{"version": 4, "body": 2, "assertions": 88}, {"version": 5, "body": 2, "assertions": 88}, {"version": 5, "body": 3, "assertions": 88}], "independent_global_key_checks": 39, "gpu_records": [21, 21, 21], "gpu_vectors_sha256": "7199b4ba4090bb870597e7afb9b0e7f5e47067323183822b160e4405494329c9", "production_identity": false, "gpu_measurement_policy_tested": false, "physical_execution": false}
+{"scope": "HOSTED_AUTHENTICATED_RM_SERVICE", "cases": [{"quote_version": 4, "body_type": 2, "assertions": 1102, "independent_delivered_key_checks": 20}, {"quote_version": 5, "body_type": 2, "assertions": 1102, "independent_delivered_key_checks": 20}, {"quote_version": 5, "body_type": 3, "assertions": 1102, "independent_delivered_key_checks": 20}], "production_identity": false, "live_rm": false, "physical_zero_bounce": false}
+observed_stack_touched_bytes=12120
+mutable_static_bytes=44064
+RV64 TD admission -> phase reuse -> GPU relay -> C RM keys PASS
+RV64 authenticated RM service: 81 encrypted exchanges, native K1/K2 reservation and expiry revoke PASS
+{"scope": "RV64_EMULATED_AUTHENTICATED_RM_SERVICE", "status": "PASS", "layout": {"rx_bytes": 150144, "static_rw_bytes": 44064, "stack_bytes": 16384, "unmapped_guard_bytes": 4096}, "output": "observed_stack_touched_bytes=12120\nmutable_static_bytes=44064\nRV64 TD admission -> phase reuse -> GPU relay -> C RM keys PASS\nRV64 authenticated RM service: 81 encrypted exchanges, native K1/K2 reservation and expiry revoke PASS\n", "negative_guard_exit": -11, "elf_sha256": "7c7b0e56b0a896675525b08ddc8df81acee285c219bbe5fd51b7c8eda1a35aad", "runtime_main_executed": false, "real_gpu_backend": false, "physical_fpga_executed": false, "production_identity": false}
+Authenticated RM service: 1102 assertions PASS (synthetic identities)
+Runtime control phase union: 88 assertions PASS (TEST identities, modeled GPU)
+Authenticated RM service: 1102 assertions PASS (synthetic identities)
+Runtime control phase union: 88 assertions PASS (TEST identities, modeled GPU)
+Authenticated RM service: 1102 assertions PASS (synthetic identities)
+Runtime control phase union: 88 assertions PASS (TEST identities, modeled GPU)

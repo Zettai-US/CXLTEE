@@ -6,6 +6,8 @@
 #include "producer_key.h"
 #include "native_rm_reservation.h"
 #include "td_native_flow.h"
+#include "cc_ingress.h"
+#include "cc_aead.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -25,6 +27,7 @@ static unsigned native_calls,native_revokes;
 static uint8_t native_key[32];
 static uint64_t native_session;
 static unsigned flow_model,flow_drained,flow_released,flow_quarantined;
+static uint8_t flow_plain[4096],flow_scratch[4352],flow_published[4352];
 static struct {uint32_t words[128],status;unsigned installs,reserves,acks,revokes;uint64_t result_id;} native_model;
 static uint32_t native_read32(void *ctx,uintptr_t address)
 {
@@ -42,10 +45,7 @@ static void native_write32(void *ctx,uintptr_t address,uint32_t value)
     native_model.words[word]=value;
     if(word==0u && value==4u){++native_model.installs;native_model.status=CXLTEE_NATIVE_INSTALLED;}
     if(word==0u && value==1u){++native_model.reserves;native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_BUSY_BIT;
-        if(flow_model){
-            native_model.result_id=native_model.words[4]|((uint64_t)native_model.words[5]<<32);
-            native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_RESULT_VALID|CXLTEE_NATIVE_RESULT_SUCCESS;
-        }}
+}
     if(word==0u && value==8u){++native_model.acks;native_model.status=CXLTEE_NATIVE_INSTALLED;}
     if(word==0u && value==2u){++native_model.revokes;native_model.status=0u;}
 }
@@ -53,6 +53,11 @@ static void native_fence(void *ctx){(void)ctx;}
 static cxltee_native_io_t native_mmio={{native_read32,native_write32,native_fence,NULL,16u},NULL};
 #define CHECK(x) do{++assertions;assert(x);}while(0)
 static int zero(const void *p,size_t n){const uint8_t *b=p;uint8_t v=0;while(n--)v|=*b++;return !v;}
+static void ingress_header(uint8_t h[128])
+{
+    memset(h,0,128);memcpy(h,"CXLTC001",8);h[47]=1;h[58]=0x10;
+    memcpy(h+60,"CXLS",4);
+}
 static cc_status_t courier(void *ctx,const uint8_t *req,size_t n,uint8_t *out,size_t *m)
 {
     (void)ctx;++calls;CHECK(n==TD_RM_REQUEST_RECORD_BYTES ||
@@ -114,7 +119,31 @@ static cc_status_t native_ack(void *ctx,uint64_t id)
 static cc_status_t flow_acquire(void *ctx,const td_rm_native_reservation_t *d)
 {(void)ctx;CHECK(d->length==4096 && !native_model.reserves);return CC_OK;}
 static cc_status_t flow_submit(void *ctx,const td_rm_native_reservation_t *d)
-{(void)ctx;CHECK(native_model.result_id==d->reservation && native_model.reserves==1 && !native_model.acks);return CC_OK;}
+{
+    (void)ctx;CHECK(native_model.result_id==d->reservation && native_model.reserves==1 && !native_model.acks);
+    if(flow_model>=4){
+        uint8_t k1[32],decoded[4096];
+        for(unsigned i=0;i<32;i++) k1[i]=(uint8_t)(native_model.words[20+i/4]>>(24-8*(i%4)));
+        CHECK(cc_aes_gcm_open(k1,32,d->header+60,12,d->header,128,
+            flow_published+128,4096,decoded,flow_published+4224)==CC_OK);
+        CHECK(!memcmp(decoded,flow_plain,4096) && zero(flow_scratch,sizeof flow_scratch));
+        memset(k1,0,sizeof k1);memset(decoded,0,sizeof decoded);
+    }
+    return CC_OK;
+}
+static cc_status_t flow_publish(void *ctx,const td_rm_native_reservation_t *d,const uint8_t *record)
+{
+    (void)ctx;CHECK(d->length==4096 && native_model.reserves==1 && !native_model.acks);
+    if(flow_model>=4){
+        if(!record)return CC_ERR_STATE;
+        CHECK(!memcmp(d->header,record,128) && memcmp(record+128,flow_plain,4096));
+        memcpy(flow_published,record,4352);
+    }else CHECK(!record);
+    if(flow_model==5)return CC_ERR_INTERNAL;
+    native_model.result_id=d->reservation;
+    native_model.status=CXLTEE_NATIVE_INSTALLED|CXLTEE_NATIVE_RESULT_VALID|CXLTEE_NATIVE_RESULT_SUCCESS;
+    return CC_OK;
+}
 static int flow_completed(void *ctx,const td_rm_native_reservation_t *d)
 {(void)ctx;(void)d;CHECK(!native_model.acks);return flow_model==2?-1:1;}
 static cc_status_t flow_drain(void *ctx,const td_rm_native_reservation_t *d)
@@ -124,7 +153,7 @@ static void flow_release(void *ctx,const td_rm_native_reservation_t *d)
 static void flow_quarantine(void *ctx,const td_rm_native_reservation_t *d)
 {(void)ctx;(void)d;CHECK(!flow_released && !native_model.acks);flow_quarantined++;}
 static const td_native_flow_ops_t flow_ops={flow_acquire,flow_submit,flow_completed,
-    flow_drain,flow_release,flow_quarantine,NULL,4};
+    flow_drain,flow_release,flow_quarantine,NULL,4,flow_publish};
 static void terminal(void)
 {
     CHECK(control->storage.gpu.rm_service.phase==TD_RM_FAILED);
@@ -206,7 +235,7 @@ int runtime_rm_service_test(cxltee_control_state_t *c,cc_session_t *q)
     captured.input_address=0x10000u;captured.cipher_address=0x20000u;
     captured.tag_address=0x21000u;captured.length=4096u;
     for(unsigned i=0;i<12;++i)captured.nonce[i]=(uint8_t)(0xa0u+i);
-    for(unsigned i=0;i<128;++i)captured.header[i]=(uint8_t)i;
+    ingress_header(captured.header);
     td_rm_native_reply_t captured_reply={0};
     CHECK(td_rm_client_reserve_native(&client,2,3,&captured,&captured_reply)==CC_OK &&
           captured_reply.status==TD_RM_NATIVE_QUEUED && native_model.reserves==1);
@@ -247,7 +276,7 @@ int runtime_rm_service_test(cxltee_control_state_t *c,cc_session_t *q)
     descriptor.tag_address=0x21000u;
     descriptor.length=4096u;
     for(unsigned i=0;i<12;++i)descriptor.nonce[i]=(uint8_t)(0xa0u+i);
-    for(unsigned i=0;i<128;++i)descriptor.header[i]=(uint8_t)i;
+    ingress_header(descriptor.header);
     td_rm_native_reply_t native_reply={0};
     CHECK(td_rm_client_reserve_native(&client,1,1,&descriptor,&native_reply)==CC_OK);
     CHECK(native_reply.reservation==descriptor.reservation &&
@@ -266,12 +295,21 @@ int runtime_rm_service_test(cxltee_control_state_t *c,cc_session_t *q)
     CHECK(native_revokes==1 && native_model.revokes==1);terminal();
     /* Actual encrypted RM endpoints and native CSR adapter, with modeled GPU
      * completion/drain. No ACK or unmap on authentication/drain failure. */
-    for(unsigned mode=1;mode<=3;mode++){
+    for(unsigned mode=1;mode<=5;mode++){
         prepare_native();flow_model=mode;flow_drained=flow_released=flow_quarantined=0;
         td_native_flow_t flow={0};
-        CHECK(td_native_flow_init(&flow,&client,1,1,&flow_ops)==CC_OK);
-        cc_status_t result=td_native_flow_run(&flow,&descriptor);
-        if(mode==1)CHECK(result==CC_OK && flow_released==1 && !flow_quarantined);
+        td_native_flow_ops_t ops=flow_ops;
+        if(mode>=4)ops.publish_ingress=flow_publish;
+        CHECK(td_native_flow_init(&flow,&client,1,1,&ops)==CC_OK);
+        cc_status_t result;
+        if(mode>=4){
+            for(unsigned i=0;i<sizeof flow_plain;i++)flow_plain[i]=(uint8_t)(i*13+7);
+            CHECK(td_native_flow_run_page(&flow,&descriptor,flow_scratch,flow_scratch)==CC_ERR_UNSUPPORTED);
+            result=td_native_flow_run_page(&flow,&descriptor,flow_plain,flow_scratch);
+            CHECK(zero(flow_scratch,sizeof flow_scratch));
+            if(mode==5)CHECK(native_model.reserves==1 && !flow_drained && !flow_released);
+        }else result=td_native_flow_run(&flow,&descriptor);
+        if(mode==1 || mode==4)CHECK(result==CC_OK && flow_released==1 && !flow_quarantined);
         else CHECK(result!=CC_OK && !flow_released && flow_quarantined==1 && !native_model.acks);
         /* Remote timeout owns revocation if the TD disappears. */
         rv_fixture_set_clock(UINT64_C(1792992601),210);

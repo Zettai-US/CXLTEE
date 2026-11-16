@@ -1,5 +1,5 @@
 #include "native_rm_reservation.h"
-#include "producer_key.h"
+#include "cc_ingress.h"
 #include <string.h>
 
 static void wipe(void *memory,size_t length)
@@ -26,7 +26,7 @@ cc_status_t cxltee_native_reserve_rm(const cc_responder_t *responder,
     r.tag_address=d->tag_address;r.length=d->length;
     memcpy(r.nonce,d->nonce,sizeof r.nonce);
     memcpy(r.header,d->header,sizeof r.header);
-    cc_status_t status=cxltee_derive_producer_key(responder,r.k1);
+    cc_status_t status=cc_responder_ingress_key(responder,d->reservation,d->header,r.k1);
     if(status==CC_OK){
         cxltee_native_status_t submitted=cxltee_native_reserve(io,&r);
         status=submitted==CXLTEE_NATIVE_QUEUED?CC_OK:CC_ERR_INTERNAL;
