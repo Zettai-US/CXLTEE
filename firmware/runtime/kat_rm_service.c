@@ -200,6 +200,41 @@ size_t runtime_rm_vector_request_length(unsigned index)
 int runtime_rm_service_test(cxltee_control_state_t *c,cc_session_t *q)
 {
     control=c;td=q;before=*c;td_before=*q;assertions=0;reset();
+    /* Boot-only service rejects every data operation while permitting the
+     * authenticated GSP globals. Fixture restoration is test-only. */
+    for(unsigned denied=TD_RM_CHANNEL_ALLOC;denied<=TD_RM_NATIVE_ACK_RESULT;++denied){
+        if(denied==TD_RM_INFO)continue;
+        *control=before;*td=td_before;memset(&client,0,sizeof client);
+        rv_fixture_set_clock(UINT64_C(1792992600),10);
+        CHECK(cxltee_control_start_rm_boot(control)==CC_OK);
+        CHECK(control->storage.gpu.rm_service.boot_only);
+        CHECK(td_rm_client_init(&client,td,courier,NULL)==CC_OK);
+        CHECK(td_rm_server_enable_native(&control->storage.gpu.rm_service,
+            native_bind,native_revoke,NULL)==CC_ERR_STATE);
+        uint8_t plain[240]={0},wire[264],reply[152];
+        memcpy(plain,"CTRM",4);plain[4]=1;plain[5]=denied;plain[8]=1;
+        plain[24]=1;
+        if(denied!=TD_RM_CHANNEL_ALLOC)plain[32]=1;
+        if(denied==TD_RM_CHANNEL_ALLOC || denied==TD_RM_CHANNEL_ROTATE)plain[40]=2;
+        if(denied==TD_RM_NATIVE_RESULT || denied==TD_RM_NATIVE_ACK_RESULT)plain[40]=3;
+        size_t bytes=denied==TD_RM_NATIVE_BIND?96:denied==TD_RM_NATIVE_RESERVE?240:64;
+        size_t n=sizeof wire,m=sizeof reply;
+        CHECK(cc_spdm_record_encode(&td->records,plain,bytes,NULL,0,wire,&n)==CC_OK);
+        CHECK(td_rm_server_handle(&control->storage.gpu.rm_service,wire,n,reply,&m)!=CC_OK);
+        CHECK(!m && zero(reply,sizeof reply));terminal();
+    }
+    *control=before;*td=td_before;memset(&client,0,sizeof client);
+    rv_fixture_set_clock(UINT64_C(1792992600),10);
+    CHECK(cxltee_control_start_rm_boot(control)==CC_OK);
+    CHECK(td_rm_client_init(&client,td,courier,NULL)==CC_OK);
+    td_rm_reply_t boot_reply;
+    CHECK(call(TD_RM_INFO,0,0,0,0,&boot_reply)==CC_OK && boot_reply.id==32);
+    CHECK(call(TD_RM_GLOBAL_GET,0,0,0,0,&boot_reply)==CC_OK);
+    CHECK(call(TD_RM_GLOBAL_UPDATE,1,0,0,0,&boot_reply)==CC_OK);
+    CHECK(td_rm_server_complete_boot(&control->storage.gpu.rm_service)==CC_OK);
+    CHECK(td_rm_server_complete_boot(&control->storage.gpu.rm_service)==CC_ERR_STATE);
+    CHECK(call(TD_RM_CHANNEL_ALLOC,0,1,0,1,&boot_reply)==CC_OK);
+    reset();
     vector_count=0;capture_vectors=1;
     td_rm_reply_t out;
     CHECK(call(TD_RM_INFO,0,0,0,0,&out)==CC_OK);

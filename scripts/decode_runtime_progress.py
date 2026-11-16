@@ -18,7 +18,7 @@ PHASES = (
 CLOCK_PHASES = (None, "policy_digest", "sdm_entropy", "counter_read",
                 "challenge_construction", "mailbox_exchange", "signature_verification")
 GPU_PHASES = dict(enumerate(("gpu_keyed", "gpu_cert_parse", "gpu_cert_verify",
-                             "gpu_peer_auth", "gpu_attest", "gpu_report_verify"), 0x20))
+                             "gpu_peer_auth", "gpu_attest", "gpu_report_verify", "gpu_boot_keys"), 0x20))
 
 
 def decode(text):

@@ -56,7 +56,7 @@ typedef struct {
     void *native_ctx;
     uint64_t native_cookie,native_generation,native_id_floor,native_pending_id;
     uint8_t native_nonce[12],native_pending,native_result_ready;
-    uint8_t native_bound;
+    uint8_t native_bound,boot_only;
     uint32_t magic,phase;
 } td_rm_server_t;
 typedef struct {
@@ -78,6 +78,11 @@ typedef struct {
  * acquired sessions; server also revokes admission and erases GPU software keys.
  * Close/poll have the same private-object ownership precondition as init. */
 cc_status_t td_rm_server_init(td_rm_server_t *,td_admission_t *,cc_responder_t *,cc_session_t *gpu);
+/* Certificate-authenticated GPU boot: global GSP keys and INFO only. Neither
+ * channel nor native keys are available until the private runtime has verified
+ * a fresh GPU report. There is no wire command accepting an authorization bit. */
+cc_status_t td_rm_server_init_boot(td_rm_server_t *,td_admission_t *,cc_responder_t *,cc_session_t *);
+cc_status_t td_rm_server_complete_boot(td_rm_server_t *);
 /* Attach only a private runtime callback after admission. The callback must
  * compare the reported RM key with firmware C-derived H2D, pin that channel,
  * and install it into the native slot. On failure it must revoke the slot.

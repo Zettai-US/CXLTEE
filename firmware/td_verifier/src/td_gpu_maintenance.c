@@ -34,6 +34,7 @@ static int valid(const uint8_t *p,size_t n)
 static int input_valid(unsigned kind,size_t n)
 {
     return (kind==TD_GPU_MAINT_HEARTBEAT && !n) ||
+        (kind==TD_GPU_MAINT_AUTHORIZE && !n) ||
         (kind==TD_GPU_MAINT_MEASUREMENT && n==32) ||
         (kind==TD_GPU_MAINT_KEY_UPDATE && n==4) ||
         (kind==TD_GPU_MAINT_APPLICATION && n && n<=TD_GPU_MAINT_INPUT_MAX);
@@ -93,13 +94,36 @@ cc_status_t td_gpu_maintenance_server_init(td_gpu_maintenance_server_t *s,
     if(status!=CC_OK)return server_fail(s,status);
     s->phase=READY;return CC_OK;
 }
+cc_status_t td_gpu_maintenance_server_init_boot(td_gpu_maintenance_server_t *s,
+    td_rm_server_t *rm,td_gpu_relay_t *relay,uint8_t *result,size_t capacity,
+    td_gpu_authorize_fn authorize)
+{
+    if(!rm || !authorize)return CC_ERR_NULL;
+    if(!rm->boot_only)return CC_ERR_STATE;
+    cc_status_t status=td_gpu_maintenance_server_init(s,rm,relay,result,capacity);
+    if(status==CC_OK)s->authorize=authorize;
+    return status;
+}
 static cc_status_t execute(td_gpu_maintenance_server_t *s,const uint8_t *input,size_t n)
 {
+    if(s->rm->boot_only != (s->kind==TD_GPU_MAINT_AUTHORIZE))return CC_ERR_AUTH;
+    if(s->kind==TD_GPU_MAINT_AUTHORIZE && !s->authorize)return CC_ERR_AUTH;
     s->phase=BUSY;s->nested_mask=0;s->nested_transaction=0;
     cc_status_t status=td_gpu_relay_resume(s->relay);
     if(status!=CC_OK)return status;
     size_t length=s->capacity;
     switch(s->kind){
+    case TD_GPU_MAINT_AUTHORIZE: {
+        uint8_t nonce[32]={0};
+        /* The FPGA creates the challenge. The TD only asks to proceed after
+         * GSP is ready; it cannot choose evidence, nonce or approval. */
+        status=cc_session_attest(s->rm->gpu,0,nonce,s->result,&length);
+        if(status==CC_OK)status=s->authorize(s->result,length,nonce);
+        wipe(nonce,sizeof nonce);wipe(s->result,s->capacity);
+        if(status==CC_OK && s->rm->boot_only)status=CC_ERR_AUTH;
+        if(status==CC_OK){memcpy(s->result,TD_GPU_AUTH_RECEIPT,TD_GPU_AUTH_RECEIPT_BYTES);length=TD_GPU_AUTH_RECEIPT_BYTES;}
+        break;
+    }
     case TD_GPU_MAINT_HEARTBEAT:status=cc_session_heartbeat(s->rm->gpu);length=0;break;
     case TD_GPU_MAINT_KEY_UPDATE:
         /* Input is RM's four-byte diagnostic trigger ID; it never chooses
@@ -226,7 +250,10 @@ static cc_status_t client_roundtrip(td_gpu_maintenance_client_t *c,unsigned op,u
             wipe(c->rx,TD_GPU_RECORD_CAPACITY);
             if(status==CC_OK)status=c->io->send(c->io->ctx,c->tx,sent);
             wipe(c->tx,TD_GPU_RECORD_CAPACITY);if(status!=CC_OK)return status;
-            if(c->peer->phase==TD_GPU_HANDED_OFF){status=td_gpu_peer_release(c->peer);break;}
+            if(c->peer->phase==TD_GPU_HANDED_OFF){
+                if(c->peer->boot_handoff)return CC_ERR_AUTH;
+                status=td_gpu_peer_release(c->peer);break;
+            }
         }
         if(status!=CC_OK)return status;
         if(records==c->io->max_records)return CC_ERR_STATE;

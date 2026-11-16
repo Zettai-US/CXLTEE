@@ -82,12 +82,15 @@ cc_status_t cxltee_control_poll(cxltee_control_state_t *c)
         return td_rm_server_poll(&c->storage.gpu.rm_service)==CC_OK?CC_OK:fail(c,CC_ERR_AUTH);
     return fail(c,CC_ERR_STATE);
 }
-cc_status_t cxltee_control_start_rm(cxltee_control_state_t *c)
+static cc_status_t start_rm(cxltee_control_state_t *c,int boot)
 {
     if(!c)return CC_ERR_NULL;
     if(c->magic!=MAGIC || c->phase==CXLTEE_CONTROL_FAILED)return CC_ERR_STATE;
     if(c->phase!=CXLTEE_CONTROL_GPU)return fail(c,CC_ERR_STATE);
-    cc_status_t s=td_rm_server_init(&c->storage.gpu.rm_service,&c->admission,&c->responder,&c->storage.gpu.requester);
+    cc_status_t s=(boot?td_rm_server_init_boot:td_rm_server_init)(
+        &c->storage.gpu.rm_service,&c->admission,&c->responder,&c->storage.gpu.requester);
     if(s!=CC_OK)return fail(c,s);
     c->phase=CXLTEE_CONTROL_RM;return CC_OK;
 }
+cc_status_t cxltee_control_start_rm(cxltee_control_state_t *c){return start_rm(c,0);}
+cc_status_t cxltee_control_start_rm_boot(cxltee_control_state_t *c){return start_rm(c,1);}

@@ -21,6 +21,24 @@ time out. The prepared state grants no RM or native access. Open requires the
 same immutable policy and services, and cancellation erases the private state.
 It also adds the Linux module bridge. No installed driver is modified.
 
+GPU boot and GPU measurement authorization are separate phases. The FPGA first
+verifies the NVIDIA certificate chain and SPDM key-exchange signature, starts a
+restricted RM service, and sends a distinct authenticated `BOOT_HANDOFF`.
+Only GSP global control keys and metadata are available in this phase. Channel
+allocation, native operations and K1 ingress sealing remain refused; the FPGA
+hardware remains policy-locked without GPU authorization or data keys.
+
+After `kgspWaitForRmInitDone`, the driver requests `AUTHORIZE` through the RPC
+transport. This request contains neither a report nor an approval bit. The
+FPGA generates a fresh challenge, obtains the actual GPU report, verifies its
+signature, measurements and current/lease-end certificate validity, then commits
+hardware authorization. Only the authenticated completion receipt makes the TD
+provider fully live. Global GSP CCSL contexts have a separate control epoch;
+per-channel contexts still require the authorized epoch. Failed reports and
+transport errors close the acquired sessions. This avoids requesting reports
+inside the GSP polling boot window, where both secured and unsecured physical
+measurement requests timed out on this board.
+
 The existing provider serializes callbacks under RM locks, permits only the
 documented nested locked-RPC updates during an actual GPU exchange, and defers
 adapter destruction until callbacks unwind. The adapter wipes private

@@ -18,6 +18,8 @@ typedef struct {
 
 int cxltee_runtime_authorize_gpu(
     const cxltee_runtime_admission_io_t *io, uint32_t session_id);
+/* Read-only boot guard: no GPU authorization or installed data keys. */
+int cxltee_runtime_waiting_for_gpu(const cxltee_runtime_admission_io_t *io);
 /* Read-only guard for the pre-channel state: policy locked, GPU authorized,
  * root/foundation intact, and no installed-key/crypto-ready indication. */
 int cxltee_runtime_waiting_for_rm(const cxltee_runtime_admission_io_t *io);

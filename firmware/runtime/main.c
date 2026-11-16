@@ -43,7 +43,7 @@ static cxltee_control_state_t control;
 #define td_responder control.responder
 #define evidence control.storage.gpu.evidence
 static cxltee_device_identity_t device_identity;
-static uint8_t attestation_nonce[CC_ATTEST_NONCE_LEN];
+static cxltee_spdm_chain_t parsed_chain;
 static int control_initialized;
 static int signer_open;
 static cxltee_teardown_t runtime_teardown;
@@ -178,6 +178,8 @@ static void runtime_native_revoke(void *ctx)
 
 static int runtime_native_state_valid(void)
 {
+    if (control.storage.gpu.rm_service.boot_only)
+        return !native_data_active && cxltee_runtime_waiting_for_gpu(&admission_io);
     return native_data_active ? cxltee_runtime_native_active(&admission_io) :
         cxltee_runtime_waiting_for_native_rm(&admission_io);
 }
@@ -245,7 +247,7 @@ static int runtime_teardown_setup(void)
            REGISTER_TEARDOWN_BUFFER(control) &&
            REGISTER_TEARDOWN_BUFFER(native_io) &&
            REGISTER_TEARDOWN_BUFFER(device_identity) &&
-           REGISTER_TEARDOWN_BUFFER(attestation_nonce) &&
+           REGISTER_TEARDOWN_BUFFER(parsed_chain) &&
            REGISTER_TEARDOWN_BUFFER(control_initialized) &&
            REGISTER_TEARDOWN_BUFFER(signer_open);
 #undef REGISTER_TEARDOWN_BUFFER
@@ -262,7 +264,7 @@ static void __attribute__((noreturn)) runtime_fail(void)
     cxltee_control_close(&control);
     if (signer_open)
         (void)sb_cc_platform_close_device_signer(&platform_context);
-    secure_zero(attestation_nonce, sizeof attestation_nonce);
+    secure_zero(&parsed_chain, sizeof parsed_chain);
     cxltee_scrub_retired_stack(__stack_bottom);
     cxltee_runtime_force_fail();
     for (;;)
@@ -422,19 +424,80 @@ static void runtime_td_enroll(const uint8_t identity[48])
     cxltee_scrub_retired_stack(__stack_bottom);
 }
 
-void __attribute__((noreturn)) runtime_main(
-    const cxltee_runtime_handoff_t *handoff)
+static cc_status_t runtime_authorize_gpu_report(const uint8_t *report,
+    size_t report_len,const uint8_t nonce[32])
 {
-    cxltee_spdm_chain_t parsed_chain;
     gv_golden_set_t goldens;
     gv_evidence_t gpu_evidence;
     gv_policy_t policy;
     gv_claims_t claims;
+    const char *failed_stage = NULL;
+    if (!control.storage.gpu.rm_service.boot_only ||
+        !cxltee_runtime_waiting_for_gpu(&admission_io))
+        runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_VERIFY);
+    runtime_gpu_time(0);
+    goldens.g = gpu_profile.goldens;
+    goldens.n = gpu_profile.golden_count;
+    gpu_evidence.report = report;
+    gpu_evidence.report_len = report_len;
+    gpu_evidence.certs = parsed_chain.certs;
+    gpu_evidence.cert_lens = parsed_chain.cert_lens;
+    gpu_evidence.n_certs = parsed_chain.n_certs;
+    policy.settings = &GV_SETTINGS_BLACKWELL;
+    policy.device_root = &gpu_trust_anchor;
+    policy.goldens = &goldens;
+    policy.nonce = nonce;
+    policy.val_days = gpu_profile.validation_days;
+    policy.val_seconds = gpu_profile.validation_seconds;
+
+    if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
+        runtime_fail();
+
+    /* GPU certificates must cover the UTC window AND the admitted TD lease. */
+    runtime_gpu_time(1);
+    policy.val_days = gpu_profile.validation_days;
+    policy.val_seconds = gpu_profile.validation_seconds;
+    if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
+        runtime_fail();
+
+    /* Only the fresh verified report may grant hardware authorization.
+     * Boot control keys alone never authorize the data plane. */
+    runtime_progress(CXLTEE_RUNTIME_GPU_VERIFIED);
+    runtime_safe_point();
+    if (!cxltee_runtime_authorize_gpu(&admission_io, cc_session.session_id))
+        runtime_fail();
+    /* K1 is independent of GPU K2. Keep the native control path locked until
+     * the authenticated TD ingress key is installed in its write-only vault. */
+    if (cxltee_install_producer_key(&td_responder, &cc_platform,
+                                    SB_CC_SLOT_PRODUCER_ACTIVE) != CC_OK)
+        runtime_fail();
+    cxltee_scrub_retired_stack(__stack_bottom);
+    if (!cxltee_runtime_waiting_for_native_rm(&admission_io))
+        runtime_fail();
+
+    if (td_rm_server_complete_boot(&control.storage.gpu.rm_service) != CC_OK)
+        runtime_fail();
+    native_io = cxltee_native_riscv_io(NULL, RUNTIME_MAX_POLLS,
+                                      runtime_teardown_cancel);
+    if (td_rm_server_enable_native(&control.storage.gpu.rm_service,
+                                   runtime_native_bind, runtime_native_revoke,
+                                   &native_io) != CC_OK)
+        runtime_fail();
+    if (td_rm_server_enable_native_reservation(
+            &control.storage.gpu.rm_service,runtime_native_reserve,
+            runtime_native_result,runtime_native_ack) != CC_OK)
+        runtime_fail();
+    runtime_progress(CXLTEE_RUNTIME_RM_READY);
+    return CC_OK;
+}
+
+void __attribute__((noreturn)) runtime_main(
+    const cxltee_runtime_handoff_t *handoff)
+{
     gv_ec_pubkey_t session_leaf;
     const uint8_t *spdm_chain;
-    const char *failed_stage = NULL;
     size_t spdm_chain_len;
-    size_t evidence_len = sizeof evidence;
 
     runtime_progress(CXLTEE_RUNTIME_ENTER);
     if (!runtime_teardown_setup())
@@ -531,86 +594,25 @@ void __attribute__((noreturn)) runtime_main(
     if (cc_session_authenticate_peer_p384(&cc_session, session_leaf.q,
                                            session_leaf.qlen) != CC_OK)
         runtime_fail();
-    runtime_progress(CXLTEE_RUNTIME_GPU_ATTEST);
-    if (cc_session_attest(&cc_session, RUNTIME_GPU_SLOT, attestation_nonce,
-                          evidence, &evidence_len) != CC_OK)
-        runtime_fail();
-
-    runtime_progress(CXLTEE_RUNTIME_GPU_REPORT_VERIFY);
-    runtime_gpu_time(0);
-    goldens.g = gpu_profile.goldens;
-    goldens.n = gpu_profile.golden_count;
-    gpu_evidence.report = evidence;
-    gpu_evidence.report_len = evidence_len;
-    gpu_evidence.certs = parsed_chain.certs;
-    gpu_evidence.cert_lens = parsed_chain.cert_lens;
-    gpu_evidence.n_certs = parsed_chain.n_certs;
-    policy.settings = &GV_SETTINGS_BLACKWELL;
-    policy.device_root = &gpu_trust_anchor;
-    policy.goldens = &goldens;
-    policy.nonce = attestation_nonce;
-    policy.val_days = gpu_profile.validation_days;
-    policy.val_seconds = gpu_profile.validation_seconds;
-
-    if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
-        runtime_fail();
-
-    /* GPU certificates must cover the UTC window AND the admitted TD lease. */
-    runtime_gpu_time(1);
-    policy.val_days = gpu_profile.validation_days;
-    policy.val_seconds = gpu_profile.validation_seconds;
-    if (gv_verify(&gpu_evidence, &policy, &claims, &failed_stage) != GV_OK)
-        runtime_fail();
-
-    /* This call is intentionally after GPU_TRUSTED and before key derivation:
-     * it binds the policy FSM to the exact SPDM session that produced the
-     * verified report. */
-    runtime_progress(CXLTEE_RUNTIME_GPU_VERIFIED);
-    runtime_safe_point();
-    if (!cxltee_runtime_authorize_gpu(&admission_io, cc_session.session_id))
-        runtime_fail();
+    /* GSP needs its control keys to finish booting before its RPC transport
+     * can serve measurements. Keep every data gate closed during this phase. */
     runtime_progress(CXLTEE_RUNTIME_RM_KEYS);
     cc_status_t derive_status = cc_session_rm_start(&cc_session);
     cxltee_scrub_retired_stack(__stack_bottom);
-    if (derive_status != CC_OK)
+    if (derive_status != CC_OK || !cxltee_runtime_waiting_for_gpu(&admission_io))
         runtime_fail();
     runtime_safe_point();
-
-    /* K1 is independent of GPU K2. Keep the native control path locked until
-     * the authenticated TD ingress key is installed in its write-only vault. */
-    if (cxltee_install_producer_key(&td_responder, &cc_platform,
-                                    SB_CC_SLOT_PRODUCER_ACTIVE) != CC_OK)
-        runtime_fail();
-    cxltee_scrub_retired_stack(__stack_bottom);
-    if (!cxltee_runtime_waiting_for_native_rm(&admission_io))
-        runtime_fail();
-
-    /* Persistent firmware C key state is ready. Hardware slots and the data
-     * plane remain closed until channel installation, IV reservation and drain
-     * integration is qualified. The authenticated service can now deliver RM's
-     * necessary copies of these C-derived keys to the admitted TD. */
     secure_zero(evidence, sizeof evidence);
-    secure_zero(attestation_nonce, sizeof attestation_nonce);
-    if (cxltee_control_start_rm(&control) != CC_OK)
+    if (cxltee_control_start_rm_boot(&control) != CC_OK)
         runtime_fail();
-    native_io = cxltee_native_riscv_io(NULL, RUNTIME_MAX_POLLS,
-                                      runtime_teardown_cancel);
-    if (td_rm_server_enable_native(&control.storage.gpu.rm_service,
-                                   runtime_native_bind, runtime_native_revoke,
-                                   &native_io) != CC_OK)
+    if (td_gpu_relay_handoff_boot(&control.storage.gpu.relay) != CC_OK)
         runtime_fail();
-    if (td_rm_server_enable_native_reservation(
-            &control.storage.gpu.rm_service,runtime_native_reserve,
-            runtime_native_result,runtime_native_ack) != CC_OK)
-        runtime_fail();
-    if (td_gpu_relay_handoff(&control.storage.gpu.relay) != CC_OK)
-        runtime_fail();
-    if (td_gpu_maintenance_server_init(&control.storage.gpu.maintenance,
+    if (td_gpu_maintenance_server_init_boot(&control.storage.gpu.maintenance,
             &control.storage.gpu.rm_service, &control.storage.gpu.relay,
-            evidence, sizeof evidence) != CC_OK)
+            evidence, sizeof evidence, runtime_authorize_gpu_report) != CC_OK)
         runtime_fail();
     cxltee_scrub_retired_stack(__stack_bottom);
-    runtime_progress(CXLTEE_RUNTIME_RM_READY);
+    runtime_progress(CXLTEE_RUNTIME_GPU_BOOT_KEYS);
     for (;;) {
         runtime_safe_point();
         if (!runtime_native_state_valid())
@@ -635,6 +637,8 @@ void __attribute__((noreturn)) runtime_main(
         runtime_safe_point();
         cc_status_t status;
         if (input_len == TD_GPU_MAINT_REQUEST_BYTES) {
+            if (control.storage.gpu.rm_service.boot_only)
+                runtime_progress(CXLTEE_RUNTIME_GPU_ATTEST);
             status = td_gpu_maintenance_handle(&control.storage.gpu.maintenance,
                 control.storage.gpu.rx, input_len, control.storage.gpu.tx, &output_len);
         } else {

@@ -26,6 +26,7 @@ static struct endpoint {
     unsigned seed;
 } td, fpga;
 static unsigned assertions, fault, backend_calls;
+static int boot_mode;
 static atomic_int stopping;
 static cc_status_t server_result;
 static uint8_t chain[4096];
@@ -184,13 +185,14 @@ static cc_status_t gpu_backend(void *ctx, const uint8_t *in, size_t n, uint8_t *
         return CC_ERR_SIZE;
     size_t size = *m - 12;
     if (gpu.established && kind == CC_SPDM_TRANSPORT_SECURED) {
-        uint8_t plain[4];
+        uint8_t plain[CC_ATTEST_REQ_LEN];
         size_t bytes = sizeof(plain);
         status = cc_spdm_record_decode(&gpu.records, view.payload, view.length, plain, &bytes);
         if (status != CC_OK)
             return status;
-        CHECK(bytes == 4 && plain[0] == 0x11 && plain[1] == 0xe8);
-        plain[1] = 0x68;
+        CHECK(plain[0] == 0x11 && ((bytes==4 && plain[1]==0xe8) ||
+              (boot_mode && bytes==CC_ATTEST_REQ_LEN && plain[1]==0xe0)));
+        plain[1] &= 0x7f;
         status = cc_spdm_record_encode(&gpu.records, plain, bytes, NULL, 0, out + 12, &size);
         memset(plain, 0, sizeof(plain));
     } else
@@ -203,6 +205,14 @@ static cc_status_t gpu_backend(void *ctx, const uint8_t *in, size_t n, uint8_t *
     status = cc_nv_spdm_header(kind, size, out);
     *m = size + 12;
     return status;
+}
+
+/* TEST ONLY: transport fixture checks nonce correspondence, not GPU policy. */
+static cc_status_t modeled_gpu_authorize(const uint8_t *report,size_t n,const uint8_t nonce[32])
+{
+    CHECK(boot_mode && n==2*CC_ATTEST_REQ_LEN && !zero(nonce,32));
+    CHECK(!memcmp(report+4,nonce,32));
+    return td_rm_server_complete_boot(&server.storage.gpu.rm_service);
 }
 
 /* Same public ready message as the real runtime; no signed-clock ticks
@@ -260,14 +270,22 @@ static void *firmware_worker(void *unused) {
     cc_session_t *g = &server.storage.gpu.requester;
     if (cc_session_open(g, 0x11, CC_SPDM_HASH_SHA_384, 0) != CC_OK ||
         cc_session_authenticate_peer_p384(g, gpu.identity_pub, gpu.identity_pub_len) != CC_OK ||
-        cc_session_rm_start(g) != CC_OK || cxltee_control_start_rm(&server) != CC_OK ||
-        td_gpu_relay_handoff(&server.storage.gpu.relay) != CC_OK)
+        cc_session_rm_start(g) != CC_OK ||
+        (boot_mode?cxltee_control_start_rm_boot:cxltee_control_start_rm)(&server) != CC_OK ||
+        (boot_mode?td_gpu_relay_handoff_boot:td_gpu_relay_handoff)(&server.storage.gpu.relay) != CC_OK)
         goto done;
+    if(boot_mode){
+        if(td_gpu_maintenance_server_init_boot(&server.storage.gpu.maintenance,
+            &server.storage.gpu.rm_service,&server.storage.gpu.relay,
+            server.storage.gpu.evidence,sizeof server.storage.gpu.evidence,modeled_gpu_authorize)!=CC_OK)
+            goto done;
+    }else{
     if (td_gpu_maintenance_server_init(&server.storage.gpu.maintenance,
                                        &server.storage.gpu.rm_service, &server.storage.gpu.relay,
                                        server.storage.gpu.evidence,
                                        sizeof(server.storage.gpu.evidence)) != CC_OK)
         goto done;
+    }
     while (!atomic_load(&stopping)) {
         n = sizeof(input);
         m = sizeof(output);
@@ -347,6 +365,7 @@ int main(void) {
     CHECK(!td_boot_ready_matches(ready, sizeof ready - 1, runtime, digest));
     CHECK(!td_boot_ready_matches(ready, sizeof ready + 1, runtime, digest));
     CHECK(!td_boot_ready_matches(NULL, sizeof ready, runtime, digest));
+    for (boot_mode=0;boot_mode<2;++boot_mode)
     for (unsigned prepared = 0; prepared < 2; ++prepared)
     for (unsigned mode = 0; mode <= 15; ++mode) {
         setup(mode);
@@ -368,12 +387,17 @@ int main(void) {
             }
         }
         if (status == CC_OK)
-            status = td_lab_bootstrap_open(&client, &policy, &bounded_services, gpu_backend, NULL, &id);
+            status = (boot_mode?td_lab_bootstrap_open_boot:td_lab_bootstrap_open)(&client, &policy, &bounded_services, gpu_backend, NULL, &id);
         if (!mode) {
             if (status != CC_OK)
                 fprintf(stderr, "open status=%d server phase=%u responder=%d backend_calls=%u\n",
                         status, server.phase, server.responder.state, backend_calls);
             CHECK(status == CC_OK && id && id == server.storage.gpu.requester.session_id);
+            if(boot_mode){
+                CHECK(client.phase==TD_LAB_BOOTSTRAP_BOOT_KEYS);
+                CHECK(td_lab_bootstrap_authorize(&client)==CC_OK);
+                CHECK(td_lab_bootstrap_authorize(&client)==CC_ERR_STATE);
+            }
             CHECK(client.phase == TD_LAB_BOOTSTRAP_READY && client.rm.phase == TD_RM_READY);
             CHECK(zero(&client.enrollment, sizeof(client.enrollment)) &&
                   zero(&client.peer, sizeof(client.peer)));
@@ -411,6 +435,19 @@ int main(void) {
         CHECK(zero(&client, sizeof(client)));
         cxltee_control_close(&server);
     }
+    /* An authenticated boot handoff is not a fully authorized handoff, and
+     * the boot client must not silently accept a different protocol either. */
+    for(boot_mode=0;boot_mode<2;++boot_mode){
+        setup(0);pthread_t worker;uint32_t id=0;
+        CHECK(!pthread_create(&worker,NULL,firmware_worker,NULL));
+        CHECK((boot_mode?td_lab_bootstrap_open:td_lab_bootstrap_open_boot)(
+            &client,&policy,&services,gpu_backend,NULL,&id)==CC_ERR_AUTH);
+        CHECK(!id && client.phase==TD_LAB_BOOTSTRAP_FAILED && zero(&client.rm,sizeof client.rm));
+        atomic_store(&stopping,1);shutdown(td.fd,SHUT_RDWR);
+        CHECK(!pthread_join(worker,NULL));close(td.fd);close(fpga.fd);
+        td_lab_bootstrap_close(&client);cxltee_control_close(&server);
+    }
+    boot_mode=0;
     /* A prepared identity is neither GPU authorization nor a transferable
      * capability. Replacing either borrowed configuration fails and scrubs it;
      * cancellation before GPU boot needs no GPU callback. */

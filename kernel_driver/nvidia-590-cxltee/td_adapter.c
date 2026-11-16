@@ -37,7 +37,7 @@ static NV_STATUS open_adapter(void *context, CXLTEE_GPU_EXCHANGE gpu, void *gpu_
         return NV_ERR_INVALID_ARGUMENT;
     a->gpu = gpu;
     a->gpu_context = gpu_context;
-    cc_status_t result = td_lab_bootstrap_open(a->state, a->binding->policy,
+    cc_status_t result = td_lab_bootstrap_open_boot(a->state, a->binding->policy,
         a->binding->services, gpu_exchange, a, session_id);
     if (result != CC_OK && a->binding->failure)
         a->binding->failure(a->binding->context, a->state->step, result);
@@ -46,6 +46,10 @@ static NV_STATUS open_adapter(void *context, CXLTEE_GPU_EXCHANGE gpu, void *gpu_
 static NV_STATUS command_adapter(void *context, const CXLTEE_KEY_REQUEST *request,
                                   CXLTEE_KEY_REPLY *reply) {
     adapter_t *a = context;
+    if(a->state->phase!=TD_LAB_BOOTSTRAP_READY &&
+       !(a->state->phase==TD_LAB_BOOTSTRAP_BOOT_KEYS &&
+         (request->op==CXLTEE_KEY_GLOBAL_GET || request->op==CXLTEE_KEY_GLOBAL_UPDATE ||
+          request->op==CXLTEE_KEY_INFO)))return NV_ERR_NOT_READY;
     td_rm_request_t q = {request->op, request->id, request->cookie,
                          request->generation, request->next_generation};
     td_rm_reply_t r = {0};
@@ -64,6 +68,16 @@ static NV_STATUS spdm_adapter(void *context, NvU32 operation, const NvU8 *input,
                                NvU32 input_length, NvU8 *output, NvU32 *output_length) {
     adapter_t *a = context;
     if (!output_length) return NV_ERR_INVALID_ARGUMENT;
+    if(operation==CXLTEE_SPDM_AUTHORIZE){
+        if(input_length || !output || *output_length<TD_GPU_AUTH_RECEIPT_BYTES)
+            return NV_ERR_INVALID_ARGUMENT;
+        *output_length=0;
+        cc_status_t result=td_lab_bootstrap_authorize(a->state);
+        if(result==CC_OK){memcpy(output,TD_GPU_AUTH_RECEIPT,TD_GPU_AUTH_RECEIPT_BYTES);
+            *output_length=TD_GPU_AUTH_RECEIPT_BYTES;}
+        return status(result);
+    }
+    if(a->state->phase!=TD_LAB_BOOTSTRAP_READY)return NV_ERR_NOT_READY;
     size_t n = *output_length;
     *output_length = 0;
     cc_status_t result = td_gpu_maintenance_call(&a->state->maintenance, operation,
@@ -75,6 +89,7 @@ static NV_STATUS native_adapter(void *context, NvU32 operation, NvU64 cookie,
                                  NvU64 generation, const CXLTEE_NATIVE_DESCRIPTOR *descriptor,
                                  const NvU8 key[32], CXLTEE_NATIVE_REPLY *reply) {
     adapter_t *a = context;
+    if(a->state->phase!=TD_LAB_BOOTSTRAP_READY)return NV_ERR_NOT_READY;
     td_rm_native_reply_t r = {0};
     td_rm_native_reservation_t d = {0};
     cc_status_t result = CC_ERR_UNSUPPORTED;
@@ -161,7 +176,8 @@ static NV_STATUS register_adapter(void *owner, const CXLTEE_TD_BINDING *binding,
     }
     result = cxlteeProviderRegister(owner, &operations, a);
     if (result != NV_OK) { close_adapter(a); return result; }
-    result = cxlteeProviderAttachNative(owner, native_adapter);
+    result = cxlteeProviderRequireGpuAuthorization(owner);
+    if(result==NV_OK)result = cxlteeProviderAttachNative(owner, native_adapter);
     if (result == NV_OK) result = cxlteeProviderAttachIngress(owner, seal_ingress);
     if (result != NV_OK) cxlteeProviderClose(owner);
     return result;

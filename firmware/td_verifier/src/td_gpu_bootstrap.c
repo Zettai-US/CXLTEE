@@ -5,8 +5,8 @@ static int overlaps(const void *a, size_t n, const void *b, size_t m)
     uintptr_t x = (uintptr_t)a, y = (uintptr_t)b;
     return x <= y ? y - x < n : x - y < m;
 }
-cc_status_t td_gpu_bootstrap_run(td_gpu_peer_t *peer, td_rm_client_t *rm,
-                                 const td_gpu_bootstrap_io_t *io, uint8_t *rx, uint8_t *tx)
+static cc_status_t bootstrap_run(td_gpu_peer_t *peer, td_rm_client_t *rm,
+                                 const td_gpu_bootstrap_io_t *io, uint8_t *rx, uint8_t *tx,int boot)
 {
     if (!peer || !rm || !io || !rx || !tx)
         return CC_ERR_NULL;
@@ -42,6 +42,10 @@ cc_status_t td_gpu_bootstrap_run(td_gpu_peer_t *peer, td_rm_client_t *rm,
         if (status != CC_OK)
             break;
         if (peer->phase == TD_GPU_HANDED_OFF) {
+            if (peer->boot_handoff != (boot != 0)) {
+                status = CC_ERR_AUTH;
+                break;
+            }
             status = td_gpu_peer_release(peer);
             if (status == CC_OK)
                 status = td_rm_client_init(rm, session, io->rm_exchange, io->ctx);
@@ -54,3 +58,9 @@ cc_status_t td_gpu_bootstrap_run(td_gpu_peer_t *peer, td_rm_client_t *rm,
     td_gpu_peer_close(peer);
     return status == CC_OK ? CC_ERR_STATE : status;
 }
+cc_status_t td_gpu_bootstrap_run(td_gpu_peer_t *p,td_rm_client_t *r,
+    const td_gpu_bootstrap_io_t *io,uint8_t *rx,uint8_t *tx)
+{return bootstrap_run(p,r,io,rx,tx,0);}
+cc_status_t td_gpu_bootstrap_run_boot(td_gpu_peer_t *p,td_rm_client_t *r,
+    const td_gpu_bootstrap_io_t *io,uint8_t *rx,uint8_t *tx)
+{return bootstrap_run(p,r,io,rx,tx,1);}

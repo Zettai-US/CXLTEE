@@ -22,6 +22,18 @@ static int foundation_ready(uint32_t status)
                       SB_TRUST_STATUS_ROOT_LOST)) == 0u;
 }
 
+int cxltee_runtime_waiting_for_gpu(const cxltee_runtime_admission_io_t *io)
+{
+    if (!valid_io(io)) return 0;
+    uint32_t status = io->read32(io->ctx, CXLTEE_TRUST_BASE + SB_TRUST_STATUS);
+    const uint32_t keys = CXLTEE_SESSION_STATUS_KEYS_READY |
+        CXLTEE_SESSION_STATUS_GPU_KEYS_READY | CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY |
+        CXLTEE_SESSION_STATUS_CRYPTO_READY | CXLTEE_SESSION_STATUS_CONTEXT_LIVE;
+    return foundation_ready(status) && !(status & SB_TRUST_STATUS_ATTESTATION_AUTHORIZED) &&
+        io->read32(io->ctx, CXLTEE_BOOT_STATE_ADDR) == CXLTEE_BOOT_POLICY_LOCKED &&
+        !(io->read32(io->ctx, CXLTEE_SESSION_STATUS_ADDR) & keys);
+}
+
 int cxltee_runtime_authorize_gpu(
     const cxltee_runtime_admission_io_t *io, uint32_t session_id)
 {

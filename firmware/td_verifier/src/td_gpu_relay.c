@@ -11,7 +11,7 @@ extern const size_t td_intel_root_der_len;
 _Static_assert(TD_GPU_PAYLOAD_MAX<=CC_NV_SPDM_MAX_PAYLOAD,"GPU payload exceeds descriptor storage");
 _Static_assert(CC_RESPONDER_BUF_LEN>=HEADER+TD_GPU_FRAGMENT_MAX,"Responder scratch too small");
 _Static_assert(CC_SESSION_BUF_LEN>=HEADER+TD_GPU_FRAGMENT_MAX,"Requester scratch too small");
-enum { PUSH=1,EXECUTE,PULL,FINISH,HANDOFF };
+enum { PUSH=1,EXECUTE,PULL,FINISH,HANDOFF,BOOT_HANDOFF };
 static void wipe(void *p,size_t n){volatile uint8_t *b=p;while(n--)*b++=0;}
 static int zero(const void *p,size_t n){const uint8_t *b=p;uint8_t v=0;while(n--)v|=*b++;return !v;}
 static td_der_t span(const void *p,size_t n){return (td_der_t){p,p?n:0};}
@@ -161,20 +161,22 @@ cc_status_t td_gpu_relay_resume(td_gpu_relay_t *r)
     if(relay_check(r)!=CC_OK)return relay_fail(r,CC_ERR_AUTH);
     r->transaction=0;r->nested_calls=0;r->phase=TD_GPU_READY;return CC_OK;
 }
-cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *r)
+static cc_status_t relay_handoff(td_gpu_relay_t *r,unsigned op)
 {
     if(!r)return CC_ERR_NULL;
     if(r->magic!=RELAY_MAGIC || r->phase==TD_GPU_FAILED)return CC_ERR_STATE;
     if(r->phase!=TD_GPU_READY || r->transaction==UINT64_MAX)return relay_fail(r,CC_ERR_STATE);
     r->phase=TD_GPU_BUSY;++r->transaction;
     size_t reply=0;
-    cc_status_t status=cycle(r,HANDOFF,0,0,0,NULL,0,&reply);
+    cc_status_t status=cycle(r,op,0,0,0,NULL,0,&reply);
     uint8_t *p=r->responder->scratch;
     if(status==CC_OK && (reply!=HEADER || get(p+16,4) || get(p+20,4)))status=CC_ERR_AUTH;
     wipe(p,CC_RESPONDER_BUF_LEN);
     if(status!=CC_OK)return relay_fail(r,status);
     r->phase=TD_GPU_HANDED_OFF;return CC_OK;
 }
+cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *r){return relay_handoff(r,HANDOFF);}
+cc_status_t td_gpu_relay_handoff_boot(td_gpu_relay_t *r){return relay_handoff(r,BOOT_HANDOFF);}
 
 cc_status_t td_gpu_peer_release(td_gpu_peer_t *p)
 {
@@ -241,12 +243,12 @@ static cc_status_t dispatch(td_gpu_peer_t *p,size_t n,size_t *reply)
     if(!valid_header(q,n))return CC_ERR_AUTH;
     unsigned op=q[5];uint64_t txn=get(q+8,8);
     uint32_t total=(uint32_t)get(q+16,4),offset=(uint32_t)get(q+20,4),kind=(uint32_t)get(q+24,4);
-    if(op==HANDOFF){
+    if(op==HANDOFF || op==BOOT_HANDOFF){
         if(p->phase!=TD_GPU_READY || n!=HEADER || total || offset || kind ||
            p->transaction==UINT64_MAX || txn!=p->transaction+1)return CC_ERR_STATE;
-        p->transaction=txn;p->phase=TD_GPU_HANDED_OFF;
+        p->transaction=txn;p->phase=TD_GPU_HANDED_OFF;p->boot_handoff=op==BOOT_HANDOFF;
         wipe(p->request,sizeof p->request);wipe(p->response,sizeof p->response);
-        header(q,HANDOFF|0x80,txn,0,0,0);*reply=HEADER;return CC_OK;
+        header(q,op|0x80,txn,0,0,0);*reply=HEADER;return CC_OK;
     }
     if(op==PUSH){
         if(p->phase==TD_GPU_READY){

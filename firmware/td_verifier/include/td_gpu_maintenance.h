@@ -8,7 +8,12 @@
 #define TD_GPU_MAINT_REQUEST_BYTES (32u+TD_GPU_MAINT_INPUT_MAX+24u)
 #define TD_GPU_MAINT_RESULT_MAX 8192u
 enum { TD_GPU_MAINT_HEARTBEAT=1, TD_GPU_MAINT_MEASUREMENT,
-       TD_GPU_MAINT_APPLICATION, TD_GPU_MAINT_KEY_UPDATE };
+       TD_GPU_MAINT_APPLICATION, TD_GPU_MAINT_KEY_UPDATE, TD_GPU_MAINT_AUTHORIZE };
+#define TD_GPU_AUTH_RECEIPT "CTGA0001"
+#define TD_GPU_AUTH_RECEIPT_BYTES 8u
+/* Private runtime callback: verify fresh evidence and nonce, then commit the
+ * hardware policy and complete_boot. Not a host callback or supplied verdict. */
+typedef cc_status_t (*td_gpu_authorize_fn)(const uint8_t *,size_t,const uint8_t[32]);
 
 typedef struct {
     td_rm_server_t *rm;
@@ -18,6 +23,7 @@ typedef struct {
     uint64_t transaction,nested_transaction;
     uint32_t magic,phase,kind;
     unsigned nested_mask;
+    td_gpu_authorize_fn authorize;
 } td_gpu_maintenance_server_t;
 
 typedef struct {
@@ -35,7 +41,9 @@ typedef struct {
  * maintenance with all RM/native traffic. The only exception is the actual GPU
  * transport callback's nested GLOBAL_UPDATE for IDs 0 and 1, once each per
  * actual GPU transport exchange. No host verdict, plaintext key or drain assertion enters
- * this interface. A maintenance success is not GPU attestation authorization.
+ * this interface. Ordinary maintenance success is not GPU authorization. The
+ * boot-only AUTHORIZE operation additionally requires the private runtime's
+ * fresh report verification and policy commit before returning its receipt.
  *
  * Server init follows bootstrap HANDOFF. Workspace is independent of session,
  * relay and wire buffers, at least CC_SESSION_BUF_LEN+CC_ATTEST_REQ_LEN bytes.
@@ -47,6 +55,8 @@ typedef struct {
  * mapping quarantine and verified drain by the caller. No automatic retries. */
 cc_status_t td_gpu_maintenance_server_init(td_gpu_maintenance_server_t *,
     td_rm_server_t *,td_gpu_relay_t *,uint8_t *workspace,size_t capacity);
+cc_status_t td_gpu_maintenance_server_init_boot(td_gpu_maintenance_server_t *,
+    td_rm_server_t *,td_gpu_relay_t *,uint8_t *,size_t,td_gpu_authorize_fn);
 cc_status_t td_gpu_maintenance_handle(td_gpu_maintenance_server_t *,
     const uint8_t *request,size_t,uint8_t *reply,size_t *);
 void td_gpu_maintenance_server_close(td_gpu_maintenance_server_t *);

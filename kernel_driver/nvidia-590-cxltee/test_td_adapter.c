@@ -63,7 +63,7 @@ static NV_STATUS gpu_transport(void *context, const NvU8 *p, NvU32 n, NvU8 *out,
 int main(void) {
     for (unsigned prepared = 0; prepared < 2; ++prepared)
     for (unsigned mode = 0; mode <= 13; ++mode) {
-        setup(mode <= 11 ? mode : 0);
+        setup(mode <= 11 ? mode : 0);boot_mode=1;
         allocations = frees = acquired = released = public_step = 0;
         revoke_gpu = mode == 12;
         nested_updates = 0;
@@ -84,8 +84,18 @@ int main(void) {
             result = cxlteeProviderOpen(&gpu_owner, gpu_transport, NULL, 2, &id);
         if (mode == 0 || mode == 13) {
             CHECK(result == NV_OK && id == server.storage.gpu.requester.session_id);
-            CHECK(cxlteeProviderIsLive(&gpu_owner));
+            CHECK(!cxlteeProviderIsLive(&gpu_owner) && cxlteeProviderIsControlLive(&gpu_owner));
+            CHECK(client.phase==TD_LAB_BOOTSTRAP_BOOT_KEYS);
+            CHECK(cxlteeProviderPrepareChannel(&gpu_owner,&channel_owner)==NV_ERR_NOT_READY);
+            NvU32 denied_length=0;
+            CHECK(cxlteeProviderSpdm(&gpu_owner,CXLTEE_SPDM_HEARTBEAT,NULL,0,NULL,&denied_length)==NV_ERR_NOT_READY);
             uint8_t key[32], h2d[32], d2h[32], old[32];
+            CHECK(cxlteeProviderGlobal(&gpu_owner,0,NV_FALSE,key,32)==NV_OK);
+            nested_updates=1;
+            CHECK(cxlteeProviderAuthorizeGpu(&gpu_owner)==NV_OK);
+            nested_updates=0;
+            CHECK(cxlteeProviderIsLive(&gpu_owner) && client.phase==TD_LAB_BOOTSTRAP_READY);
+            CHECK(cxlteeProviderAuthorizeGpu(&gpu_owner)==NV_ERR_NOT_READY);
             CHECK(cxlteeProviderGlobal(&gpu_owner, 0, NV_FALSE, key, 32) == NV_OK);
             CHECK(!memcmp(key, server.storage.gpu.requester.rm.globals[0].key, 32));
             CHECK(cxlteeProviderPrepareChannel(&gpu_owner, &channel_owner) == NV_OK);

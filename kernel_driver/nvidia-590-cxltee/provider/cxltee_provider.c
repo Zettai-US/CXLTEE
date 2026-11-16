@@ -18,7 +18,7 @@ typedef struct {
     void *gpu_io;
     NvU32 phase,pending,callback_depth;
     NvU32 callback_kind,nested_depth,nested_updates,nested_mask;
-    NvBool closed,unregister,gpu_active;
+    NvBool closed,unregister,gpu_active,boot_pending;
     void *pending_identity;
     NvU64 globals[13],ratchet,last_cookie,epoch;
     channel_t channels[MAX_CHANNELS];
@@ -107,6 +107,12 @@ NV_STATUS cxlteeProviderAttachNative(void *owner,CXLTEE_NATIVE_EXCHANGE exchange
     if(!s || s->phase!=BOUND || s->native_exchange)return NV_ERR_NOT_READY;
     s->native_exchange=exchange;return NV_OK;
 }
+NV_STATUS cxlteeProviderRequireGpuAuthorization(void *owner)
+{
+    provider_t *s=find(owner);
+    if(!s || s->phase!=BOUND || s->boot_pending)return NV_ERR_NOT_READY;
+    s->boot_pending=NV_TRUE;return NV_OK;
+}
 NV_STATUS cxlteeProviderAttachIngress(void *owner,CXLTEE_INGRESS_SEAL seal)
 {
     provider_t *s=find(owner);
@@ -125,7 +131,7 @@ NV_STATUS cxlteeProviderSealIngress(void *owner,NvU64 reservation,
        (s && (overlap(header,128,s->ctx,1) || overlap(plaintext,4096,s->ctx,1) ||
               overlap(record,4352,s->ctx,1))))return NV_ERR_INVALID_ARGUMENT;
     wipe(record,4352);
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(!reservation || reservation<=s->ingress_floor || !s->ingress_seal ||
        s->pending || s->native_pending)return abort_provider(s,NV_ERR_INVALID_STATE);
     s->ingress_floor=reservation;
@@ -149,6 +155,8 @@ static NV_STATUS command(provider_t *s,const CXLTEE_KEY_REQUEST *q,CXLTEE_KEY_RE
     wipe(out,sizeof(*out));
     NvU32 nested=s && s->phase==BUSY && nested_rpc_rotation(s,q->op,q->id);
     if(!s || (s->phase!=ACTIVE && !nested))return NV_ERR_NOT_READY;
+    if(s->boot_pending && q->op!=CXLTEE_KEY_GLOBAL_GET &&
+       q->op!=CXLTEE_KEY_GLOBAL_UPDATE && q->op!=CXLTEE_KEY_INFO)return NV_ERR_NOT_READY;
     if(nested){++s->nested_depth;++s->callback_depth;}
     else{s->phase=BUSY;s->callback_kind=KIND_COMMAND;++s->callback_depth;}
     NV_STATUS st=s->ops.command(s->ctx,q,out);
@@ -176,9 +184,13 @@ static NV_STATUS check(provider_t *s)
 NV_STATUS cxlteeProviderCheck(void *owner)
 {provider_t *s=find(owner);return s && s->phase==ACTIVE?check(s):NV_ERR_NOT_READY;}
 NvBool cxlteeProviderIsLive(void *owner)
+{provider_t *s=find(owner);return s && !s->boot_pending && (s->phase==ACTIVE || s->phase==BUSY);}
+NvBool cxlteeProviderIsControlLive(void *owner)
 {provider_t *s=find(owner);return s && (s->phase==ACTIVE || s->phase==BUSY);}
 NvU64 cxlteeProviderEpoch(void *owner)
 {provider_t *s=find(owner);return cxlteeProviderIsLive(owner)?s->epoch:0;}
+NvU64 cxlteeProviderControlEpoch(void *owner)
+{provider_t *s=find(owner);return cxlteeProviderIsControlLive(owner)?s->epoch:0;}
 /* The adapter borrows this callback only for its open/SPDM operation. The
  * window covers one synchronous physical-transport call, not arbitrary work
  * in the adapter, and never admits nested GPU transfers. */
@@ -236,7 +248,7 @@ NV_STATUS cxlteeProviderGlobal(void *owner,NvU32 id,NvBool update,NvU8 *key,NvU3
 NV_STATUS cxlteeProviderPrepareChannel(void *owner,void *identity)
 {
     provider_t *s=find(owner);if(!identity)return NV_ERR_INVALID_ARGUMENT;
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(s->native_identity==identity)return abort_provider(s,NV_ERR_INVALID_STATE);
     if(s->pending || s->ratchet==~(NvU64)0)return abort_provider(s,NV_ERR_INVALID_STATE);
     NV_STATUS st=check(s);if(st!=NV_OK)return st;
@@ -252,7 +264,7 @@ NV_STATUS cxlteeProviderPrepareRotation(void *owner,void *identity)
 {
     provider_t *s=find(owner);
     if(!identity)return NV_ERR_INVALID_ARGUMENT;
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(s->native_identity==identity)return abort_provider(s,NV_ERR_INVALID_STATE);
     for(unsigned i=0;i<MAX_CHANNELS;++i)
         if(s->channels[i].identity==identity)return cxlteeProviderPrepareChannel(owner,identity);
@@ -264,7 +276,7 @@ NV_STATUS cxlteeProviderCommitChannel(void *owner,void *identity,NvU8 h2d[32],Nv
     if(!identity || !h2d || !d2h || protected(h2d,32) || protected(d2h,32) || overlap(h2d,32,d2h,32) ||
        (s && (overlap(h2d,32,s->ctx,1) || overlap(d2h,32,s->ctx,1))))return NV_ERR_INVALID_ARGUMENT;
     wipe(h2d,32);wipe(d2h,32);
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(!s->pending || s->pending_identity!=identity)return abort_provider(s,NV_ERR_INVALID_STATE);
     channel_t *c=&s->channels[s->pending-1];NvBool allocate=c->identity==NULL;
     NvU64 cookie=allocate?s->last_cookie+1:c->cookie,next=s->ratchet+1;
@@ -281,7 +293,7 @@ NV_STATUS cxlteeProviderCommitChannel(void *owner,void *identity,NvU8 h2d[32],Nv
 NV_STATUS cxlteeProviderRetireChannel(void *owner,void *identity)
 {
     provider_t *s=find(owner);if(!identity)return NV_ERR_INVALID_ARGUMENT;
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(s->native_identity==identity)return abort_provider(s,NV_ERR_INVALID_STATE);
     if(s->pending)return abort_provider(s,NV_ERR_INVALID_STATE);
     unsigned index;for(index=0;index<MAX_CHANNELS && s->channels[index].identity!=identity;++index){}
@@ -318,7 +330,7 @@ static NvBool native_descriptor_valid(const CXLTEE_NATIVE_DESCRIPTOR *d)
 static NV_STATUS native_call(provider_t *s,NvU32 op,const channel_t *channel,
     const CXLTEE_NATIVE_DESCRIPTOR *d,const NvU8 key[32],CXLTEE_NATIVE_REPLY *out)
 {
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     if(!s->native_exchange)return abort_provider(s,NV_ERR_NOT_READY);
     s->phase=BUSY;s->callback_kind=KIND_NATIVE;++s->callback_depth;
     CXLTEE_NATIVE_REPLY reply={0};
@@ -334,7 +346,7 @@ NV_STATUS cxlteeProviderBindNative(void *owner,void *identity,const NvU8 rmKeyOu
     provider_t *s=find(owner);
     if(!identity || !rmKeyOut || protected(rmKeyOut,32) ||
        (s && overlap(rmKeyOut,32,s->ctx,1)))return NV_ERR_INVALID_ARGUMENT;
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     channel_t *c=native_channel(s,identity);
     if(!c || s->pending || s->native_identity)return abort_provider(s,NV_ERR_INVALID_STATE);
     NV_STATUS st=native_call(s,CXLTEE_PROVIDER_NATIVE_BIND,c,NULL,rmKeyOut,NULL);
@@ -350,7 +362,7 @@ NV_STATUS cxlteeProviderReserveNative(void *owner,void *identity,
        (s && (overlap(out,sizeof(*out),s->ctx,1) ||
               overlap(d,sizeof(*d),s->ctx,1))))return NV_ERR_INVALID_ARGUMENT;
     wipe(out,sizeof(*out));
-    if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     channel_t *c=native_channel(s,identity);
     if(!c || s->native_identity!=identity || s->native_pending ||
        d->reservation<=s->native_floor || !native_descriptor_valid(d))
@@ -373,7 +385,7 @@ NV_STATUS cxlteeProviderResultNative(void *owner,void *identity,NvU64 reservatio
     provider_t *s=find(owner);
     if(!out || protected(out,sizeof(*out)) ||
        (s && overlap(out,sizeof(*out),s->ctx,1)))return NV_ERR_INVALID_ARGUMENT;
-    wipe(out,sizeof(*out));if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    wipe(out,sizeof(*out));if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     channel_t *c=native_channel(s,identity);
     if(!c || s->native_identity!=identity || !s->native_pending ||
        reservation!=s->native_pending_id)return abort_provider(s,NV_ERR_INVALID_STATE);
@@ -393,7 +405,7 @@ NV_STATUS cxlteeProviderAckNative(void *owner,void *identity,NvU64 reservation,
     provider_t *s=find(owner);
     if(!out || protected(out,sizeof(*out)) ||
        (s && overlap(out,sizeof(*out),s->ctx,1)))return NV_ERR_INVALID_ARGUMENT;
-    wipe(out,sizeof(*out));if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
+    wipe(out,sizeof(*out));if(!s || s->phase!=ACTIVE || s->boot_pending)return NV_ERR_NOT_READY;
     channel_t *c=native_channel(s,identity);
     if(!c || s->native_identity!=identity || !s->native_pending ||
        !s->native_result_ready || reservation!=s->native_pending_id)
@@ -418,11 +430,27 @@ NV_STATUS cxlteeProviderSpdm(void *owner,NvU32 op,const NvU8 *in,NvU32 n,NvU8 *o
        (s && (overlap(out,cap,s->ctx,1) || overlap(m,sizeof(*m),s->ctx,1))))return NV_ERR_INVALID_ARGUMENT;
     *m=0;if(out)wipe(out,cap);
     if(!s || s->phase!=ACTIVE)return NV_ERR_NOT_READY;
-    if(op<CXLTEE_SPDM_HEARTBEAT || op>CXLTEE_SPDM_KEY_UPDATE)return abort_provider(s,NV_ERR_INVALID_ARGUMENT);
+    if(op<CXLTEE_SPDM_HEARTBEAT || op>CXLTEE_SPDM_AUTHORIZE)return abort_provider(s,NV_ERR_INVALID_ARGUMENT);
+    if(s->boot_pending != (op==CXLTEE_SPDM_AUTHORIZE))return NV_ERR_NOT_READY;
     s->phase=BUSY;s->callback_kind=KIND_SPDM;++s->callback_depth;
     NvU32 length=cap;NV_STATUS st=s->ops.spdm(s->ctx,op,in,n,out,&length);
     if(st==NV_OK && length>cap)st=NV_ERR_INVALID_STATE;
     st=callback_done(s,BUSY,st);
     if(st!=NV_OK){if(out)wipe(out,cap);return st;}
     *m=length;return NV_OK;
+}
+NV_STATUS cxlteeProviderAuthorizeGpu(void *owner)
+{
+    provider_t *s=find(owner);
+    if(!s || s->phase!=ACTIVE || !s->boot_pending)return NV_ERR_NOT_READY;
+    NvU8 receipt[8]={0};NvU32 n=sizeof receipt;
+    NV_STATUS st=cxlteeProviderSpdm(owner,CXLTEE_SPDM_AUTHORIZE,NULL,0,receipt,&n);
+    static const NvU8 expected[8]={'C','T','G','A','0','0','0','1'};
+    if(st==NV_OK){
+        if(n!=sizeof receipt)st=NV_ERR_INVALID_STATE;
+        else for(unsigned i=0;i<sizeof receipt;++i)if(receipt[i]!=expected[i])st=NV_ERR_INVALID_STATE;
+    }
+    wipe(receipt,sizeof receipt);
+    if(st!=NV_OK)return abort_provider(s,st);
+    s->boot_pending=NV_FALSE;return NV_OK;
 }

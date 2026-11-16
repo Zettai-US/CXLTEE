@@ -211,10 +211,10 @@ cc_status_t td_lab_bootstrap_prepare(td_lab_bootstrap_t *s,
     return CC_OK;
 }
 
-cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_policy_t *p,
+static cc_status_t bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_policy_t *p,
                                   const td_lab_bootstrap_services_t *v,
                                   cc_plat_send_recv_fn backend, void *gpu_context,
-                                  uint32_t *session_id) {
+                                  uint32_t *session_id,int boot) {
     if (!backend || !session_id) return CC_ERR_NULL;
     cc_status_t result = validate_context(s, p, v);
     if (result != CC_OK) return result;
@@ -247,7 +247,8 @@ cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_
         result = td_gpu_peer_init(&s->peer, &s->session, gpu_exchange, &s->gpu);
     }
     if (result == CC_OK)
-        result = td_gpu_bootstrap_run(&s->peer, &s->rm, v->mailbox, s->rx, s->tx);
+        result = (boot?td_gpu_bootstrap_run_boot:td_gpu_bootstrap_run)(
+            &s->peer, &s->rm, v->mailbox, s->rx, s->tx);
     if (result == CC_OK && !s->gpu.session_id)
         result = CC_ERR_VERIFY;
     if (result == CC_OK) {
@@ -257,8 +258,27 @@ cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_
     }
     if (result != CC_OK)
         return fail(s, result);
-    s->phase = TD_LAB_BOOTSTRAP_READY;
+    s->phase = boot?TD_LAB_BOOTSTRAP_BOOT_KEYS:TD_LAB_BOOTSTRAP_READY;
     *session_id = s->gpu.session_id;
     return CC_OK;
+}
+cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s,const td_lab_bootstrap_policy_t *p,
+    const td_lab_bootstrap_services_t *v,cc_plat_send_recv_fn fn,void *ctx,uint32_t *id)
+{return bootstrap_open(s,p,v,fn,ctx,id,0);}
+cc_status_t td_lab_bootstrap_open_boot(td_lab_bootstrap_t *s,const td_lab_bootstrap_policy_t *p,
+    const td_lab_bootstrap_services_t *v,cc_plat_send_recv_fn fn,void *ctx,uint32_t *id)
+{return bootstrap_open(s,p,v,fn,ctx,id,1);}
+cc_status_t td_lab_bootstrap_authorize(td_lab_bootstrap_t *s)
+{
+    if(!s)return CC_ERR_NULL;
+    if(s->phase!=TD_LAB_BOOTSTRAP_BOOT_KEYS)return CC_ERR_STATE;
+    uint8_t receipt[TD_GPU_AUTH_RECEIPT_BYTES]={0};size_t n=sizeof receipt;
+    cc_status_t result=td_gpu_maintenance_call(&s->maintenance,TD_GPU_MAINT_AUTHORIZE,
+        NULL,0,receipt,&n);
+    if(result==CC_OK && (n!=sizeof receipt || memcmp(receipt,TD_GPU_AUTH_RECEIPT,sizeof receipt)))
+        result=CC_ERR_AUTH;
+    wipe(receipt,sizeof receipt);
+    if(result!=CC_OK)return fail(s,result);
+    s->phase=TD_LAB_BOOTSTRAP_READY;return CC_OK;
 }
 #endif

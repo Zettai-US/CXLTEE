@@ -124,12 +124,21 @@ static cc_status_t backend(void *ctx,const uint8_t *in,size_t n,uint8_t *out,siz
     if(fault==7)*m=CC_NV_SPDM_MAX_FRAME+1;
     memset(plain,0,sizeof plain);return CC_OK;
 }
-static void reset(void)
+static unsigned authorize_calls;
+static cc_status_t authorize_report(const uint8_t *report,size_t n,const uint8_t nonce[32])
+{
+    ++authorize_calls;
+    CHECK(control->storage.gpu.rm_service.boot_only);
+    CHECK(n==4000+CC_ATTEST_REQ_LEN && !zero(nonce,32) && !memcmp(report+4,nonce,32));
+    if(fault==10)return CC_ERR_VERIFY;
+    return td_rm_server_complete_boot(&control->storage.gpu.rm_service);
+}
+static void reset_mode(int boot)
 {
     *control=saved;*td=saved_td;*gpu=saved_gpu;
     memset(&rm,0,sizeof rm);memset(&peer,0,sizeof peer);memset(&client,0,sizeof client);
     memset(tx,0,sizeof tx);memset(rx,0,sizeof rx);
-    fault=0;nested_enabled=nested_done=0;backend_calls=nested_calls=0;
+    fault=0;nested_enabled=nested_done=0;backend_calls=nested_calls=0;authorize_calls=0;
     memset(nested_generation,0,sizeof nested_generation);
     rv_fixture_set_clock(UINT64_C(1792992600),10);
     CHECK(socketpair(AF_UNIX,SOCK_SEQPACKET,0,sockets)==0);
@@ -138,13 +147,22 @@ static void reset(void)
     CHECK(setsockopt(sockets[1],SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof timeout)==0);
     control->storage.gpu.relay.courier=exchange;
     control->storage.gpu.relay.courier_ctx=&sockets[0];
+    if(boot){
+        /* Synthetic snapshot restoration only; real runtime uses init_boot. */
+        control->storage.gpu.rm_service.boot_only=1;
+        CHECK(td_gpu_maintenance_server_init_boot(&control->storage.gpu.maintenance,
+            &control->storage.gpu.rm_service,&control->storage.gpu.relay,
+            control->storage.gpu.evidence,sizeof control->storage.gpu.evidence,authorize_report)==CC_OK);
+    }else{
     CHECK(td_gpu_maintenance_server_init(&control->storage.gpu.maintenance,
         &control->storage.gpu.rm_service,&control->storage.gpu.relay,
         control->storage.gpu.evidence,sizeof control->storage.gpu.evidence)==CC_OK);
+    }
     CHECK(td_rm_client_init(&rm,td,exchange,&sockets[1])==CC_OK);
     CHECK(td_gpu_maintenance_client_init(&client,&rm,&peer,&io,backend,NULL,tx,rx)==CC_OK);
     atomic_store(&stop_worker,0);
 }
+static void reset(void){reset_mode(0);}
 static void finish(pthread_t worker,int success)
 {
     atomic_store(&stop_worker,1);shutdown(sockets[1],SHUT_RDWR);
@@ -158,6 +176,34 @@ int runtime_maintenance_test(cxltee_control_state_t *c,cc_session_t *q,lb_ctx_t 
 {
     control=c;td=q;gpu=loop;saved=*c;saved_td=*q;saved_gpu=*loop;assertions=0;
     uint8_t output[8192],input[176]={0};pthread_t worker;
+    reset_mode(1);nested_enabled=1;
+    CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
+    size_t boot_length=sizeof output;
+    CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_AUTHORIZE,NULL,0,output,&boot_length)==CC_OK);
+    CHECK(boot_length==TD_GPU_AUTH_RECEIPT_BYTES && !memcmp(output,TD_GPU_AUTH_RECEIPT,boot_length));
+    CHECK(authorize_calls==1 && nested_calls==2 && !control->storage.gpu.rm_service.boot_only);
+    td_rm_request_t boot_request={TD_RM_CHANNEL_ALLOC,0,1,0,1};td_rm_reply_t boot_reply;
+    CHECK(td_rm_client_call(&rm,&boot_request,&boot_reply)==CC_OK);
+    CHECK(zero(control->storage.gpu.evidence,sizeof control->storage.gpu.evidence));
+    /* Duplicate authorization cannot silently re-open or return a cached pass. */
+    boot_length=sizeof output;
+    CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_AUTHORIZE,NULL,0,output,&boot_length)!=CC_OK);
+    CHECK(!boot_length && zero(output,sizeof output) && authorize_calls==1);
+    finish(worker,0);
+    for(unsigned op=TD_GPU_MAINT_HEARTBEAT;op<=TD_GPU_MAINT_KEY_UPDATE;++op){
+        reset_mode(1);CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
+        boot_length=sizeof output;size_t bytes=op==TD_GPU_MAINT_MEASUREMENT?32:
+            op==TD_GPU_MAINT_KEY_UPDATE?4:op==TD_GPU_MAINT_APPLICATION?176:0;
+        CHECK(td_gpu_maintenance_call(&client,op,input,bytes,output,&boot_length)!=CC_OK);
+        CHECK(!boot_length && !backend_calls && !authorize_calls && zero(output,sizeof output));
+        finish(worker,0);
+    }
+    reset_mode(1);fault=10;CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
+    boot_length=sizeof output;
+    CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_AUTHORIZE,NULL,0,output,&boot_length)!=CC_OK);
+    CHECK(authorize_calls==1 && !boot_length && zero(output,sizeof output));
+    finish(worker,0);
+    CHECK(zero(&control->storage.gpu.requester.rm,sizeof control->storage.gpu.requester.rm));
     reset();nested_enabled=1;CHECK(pthread_create(&worker,NULL,firmware_thread,NULL)==0);
     size_t length=0;
     CHECK(td_gpu_maintenance_call(&client,TD_GPU_MAINT_HEARTBEAT,NULL,0,NULL,&length)==CC_OK && !length);

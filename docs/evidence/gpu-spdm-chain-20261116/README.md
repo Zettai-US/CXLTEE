@@ -16,7 +16,11 @@ FPGA identity parser retains its original pinned-root-hash requirement.
 
 The recorded query is public negotiation only and unconditionally denies
 session establishment. It is not completed provisioning or an end-to-end
-record. The paired runtime/driver repair is being packaged for board testing.
+record. The paired repair was subsequently loaded. Its public `gpu_attest` failure
+phase (`bf000024`) occurs after full certificate verification and peer
+signature authentication succeeded. The next physical blocker was a GPU
+measurement request made before GSP RPC initialization. See `result.json` for
+the exact image and runtime hashes; no physical data record passed.
 
 Validation includes real public GPU certificates and ephemeral P-384 chains:
 missing issuers, reversed issuer order, altered leaf signature, altered IK

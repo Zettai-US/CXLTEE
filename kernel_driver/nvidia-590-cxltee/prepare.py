@@ -160,7 +160,38 @@ def main():
         '    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, cxlteeTdRegisterLinux(pGpu));\n'
         '#endif\n')
     content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "linux_binding.h"\n#endif\n' + content
+    needle = '    NV_ASSERT_OK_OR_RETURN(kgspWaitForRmInitDone(pGpu, pKernelGsp));'
+    assert content.count(needle) == 1
+    content = content.replace(needle, needle + '\n#if NV_CXLTEE_FIRMWARE_KEYS\n'
+        '    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, cxlteeProviderAuthorizeGpu(pGpu));\n'
+        '#endif\n')
+    content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "gpu/conf_compute/cxltee_provider.h"\n#endif\n' + content
     gsp.write_text(content)
+    # GSP locked RPC needs globals while GPU measurements remain pending.
+    # The per-channel guard continues requiring full authorization.
+    keystore = core_dir / 'src/kernel/gpu/conf_compute/arch/hopper/conf_compute_keystore_gh100.c'
+    content = keystore.read_text()
+    needle = '!cxlteeProviderIsLive(ENG_GET_GPU(pConfCompute))'
+    assert content.count(needle) == 1
+    keystore.write_text(content.replace(needle, '!cxlteeProviderIsControlLive(ENG_GET_GPU(pConfCompute))'))
+    # Only vendor-validated GSP global contexts may encrypt locked RPC before
+    # measurements. Per-channel CCSL keeps the fully authorized epoch guard.
+    context_header = core_dir / 'inc/kernel/gpu/conf_compute/ccsl_context.h'
+    content = context_header.read_text()
+    needle = '    NvU64 cxlteeEpoch;'
+    assert content.count(needle) == 1
+    context_header.write_text(content.replace(needle, needle + '\n    NvBool cxlteeControlOnly;'))
+    ccsl = core_dir / 'src/kernel/gpu/conf_compute/ccsl.c'
+    content = ccsl.read_text()
+    needle = 'pCtx->cxlteeEpoch == cxlteeProviderEpoch(pCtx->cxlteeOwner);'
+    assert content.count(needle) == 1
+    content = content.replace(needle, 'pCtx->cxlteeEpoch == (pCtx->cxlteeControlOnly ? '
+        'cxlteeProviderControlEpoch(pCtx->cxlteeOwner) : cxlteeProviderEpoch(pCtx->cxlteeOwner));')
+    needle = '    pCtx->cxlteeEpoch = NV_CXLTEE_FIRMWARE_KEYS ? cxlteeProviderEpoch(pCtx->cxlteeOwner) : 0;'
+    assert content.count(needle) == 1
+    content = content.replace(needle, '    pCtx->cxlteeControlOnly = NV_TRUE;\n'
+        '    pCtx->cxlteeEpoch = NV_CXLTEE_FIRMWARE_KEYS ? cxlteeProviderControlEpoch(pCtx->cxlteeOwner) : 0;')
+    ccsl.write_text(content)
     for name in ('os_mailbox.c', 'os_mailbox.h'):
         shutil.copyfile(HERE / name, tree / 'kernel-open/nvidia' / name)
     shutil.copyfile(ROOT / 'kernel_driver/cxltee-mailbox/mailbox_api.h',

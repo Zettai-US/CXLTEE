@@ -34,6 +34,7 @@ typedef struct {
     uint8_t binding[48],request[CC_NV_SPDM_MAX_FRAME],response[CC_NV_SPDM_MAX_FRAME];
     uint64_t transaction;
     uint32_t total,received,response_total,sent,kind,magic,phase;
+    uint8_t boot_handoff;
 } td_gpu_peer_t;
 
 /* Init requires an all-zero context, disjoint private state and buffers, and
@@ -75,6 +76,9 @@ cc_status_t td_gpu_peer_handle(td_gpu_peer_t *peer,const uint8_t *record,size_t 
  * TD releases only after delivering that ACK. Release preserves the TD SPDM
  * session and record counters for td_rm_client_init. No inferred last RPC. */
 cc_status_t td_gpu_relay_handoff(td_gpu_relay_t *);
+/* Distinct authenticated handoff: certificate checked, measurements pending.
+ * Authorizes only the restricted boot RM service, never application data. */
+cc_status_t td_gpu_relay_handoff_boot(td_gpu_relay_t *);
 /* Private owner transition after an authenticated maintenance request. Keeps
  * TD SPDM record counters and binding intact; starts a new relay transcript.
  * The TD must create a fresh peer before sending that maintenance request.

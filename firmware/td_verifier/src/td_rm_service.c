@@ -97,22 +97,34 @@ static int server_borrowed(cc_responder_t *r,cc_session_t *g,const td_der_t *a,s
         (r->plat && touches(span(r->plat->ctx,1),a,n)) || (g->plat && touches(span(g->plat->ctx,1),a,n)) ||
         touches(span(g->spdm_transport_ctx,1),a,n);
 }
-cc_status_t td_rm_server_init(td_rm_server_t *s,td_admission_t *a,cc_responder_t *r,cc_session_t *g)
+static cc_status_t server_init(td_rm_server_t *s,td_admission_t *a,cc_responder_t *r,cc_session_t *g,int boot)
 {
     if(!s || !a || !r || !g)return CC_ERR_NULL;
     const td_der_t owned[]={span(s,sizeof(*s)),span(a,sizeof(*a)),span(r,sizeof(*r)),span(g,sizeof(*g))};
     if(!disjoint(owned,4) || server_borrowed(r,g,owned,4) || touches(span(a->services.ctx,1),owned,4))return CC_ERR_UNSUPPORTED;
     if(!zero(s,sizeof(*s)))return CC_ERR_STATE;
-    s->admission=a;s->responder=r;s->gpu=g;s->magic=SERVER_MAGIC;
+    s->admission=a;s->responder=r;s->gpu=g;s->magic=SERVER_MAGIC;s->boot_only=boot!=0;
     if(cc_responder_td_binding(r,s->td_binding)!=CC_OK || cc_session_td_binding(g,s->gpu_binding)!=CC_OK || server_check(s)!=CC_OK)
         return server_fail(s,CC_ERR_AUTH);
     s->phase=TD_RM_READY;return CC_OK;
+}
+cc_status_t td_rm_server_init(td_rm_server_t *s,td_admission_t *a,cc_responder_t *r,cc_session_t *g)
+{return server_init(s,a,r,g,0);}
+cc_status_t td_rm_server_init_boot(td_rm_server_t *s,td_admission_t *a,cc_responder_t *r,cc_session_t *g)
+{return server_init(s,a,r,g,1);}
+cc_status_t td_rm_server_complete_boot(td_rm_server_t *s)
+{
+    if(!s)return CC_ERR_NULL;
+    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY || !s->boot_only)return CC_ERR_STATE;
+    cc_status_t status=server_check(s);
+    if(status!=CC_OK)return server_fail(s,status);
+    s->boot_only=0;return CC_OK;
 }
 cc_status_t td_rm_server_enable_native(td_rm_server_t *s,td_rm_native_bind_fn bind,
     td_rm_native_revoke_fn revoke,void *ctx)
 {
     if(!s || !bind || !revoke)return CC_ERR_NULL;
-    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY || s->native_bind || s->native_revoke)
+    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY || s->boot_only || s->native_bind || s->native_revoke)
         return CC_ERR_STATE;
     const td_der_t owned[]={span(s,sizeof(*s)),span(s->admission,sizeof(*s->admission)),
         span(s->responder,sizeof(*s->responder)),span(s->gpu,sizeof(*s->gpu))};
@@ -127,7 +139,7 @@ cc_status_t td_rm_server_enable_native_reservation(td_rm_server_t *s,
     td_rm_native_ack_fn ack)
 {
     if(!s || !reserve || !result || !ack)return CC_ERR_NULL;
-    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY || !s->native_bind ||
+    if(s->magic!=SERVER_MAGIC || s->phase!=TD_RM_READY || s->boot_only || !s->native_bind ||
        !s->native_revoke || s->native_reserve || s->native_result || s->native_ack)
         return CC_ERR_STATE;
     cc_status_t status=server_check(s);
@@ -158,6 +170,8 @@ static cc_status_t dispatch(td_rm_server_t *s,uint8_t *p,size_t plaintext_len)
 {
     td_rm_request_t q={p[5],(uint32_t)get(p+16,4),get(p+24,8),get(p+32,8),get(p+40,8)};
     if(!valid(p) || !canonical(&q))return CC_ERR_AUTH;
+    if(s->boot_only && q.op!=TD_RM_GLOBAL_GET && q.op!=TD_RM_GLOBAL_UPDATE &&
+       q.op!=TD_RM_INFO)return CC_ERR_AUTH;
     if(plaintext_len!=(q.op==TD_RM_NATIVE_BIND?96u:
         q.op==TD_RM_NATIVE_RESERVE?RESERVE:HEADER))return CC_ERR_SIZE;
     if(s->transaction==UINT64_MAX || get(p+8,8)!=s->transaction+1)return CC_ERR_STATE;

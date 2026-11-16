@@ -1,5 +1,5 @@
 {
-  "status": "PHYSICAL_NVIDIA_PARTIAL_CHAIN_FORMAT_CONFIRMED_REPAIR_NOT_YET_FLASHED",
+  "status": "PHYSICAL_CHAIN_AND_KEY_EXCHANGE_AUTHENTICATED_GPU_REPORT_BLOCKED_BY_BOOT_ORDER",
   "wire_root_hash_sha384": "d25116cc2e8b9feddac1323c54cecbf09575e8d46fe5efad24c60872dff4a13f7fdb79f603db326c71fd96755385c19e",
   "wire_root_hash_matches": "IK, not provisioned L1",
   "public_query_only": true,
@@ -41,5 +41,14 @@
   ],
   "provisioning_complete": false,
   "physical_record_passed": false,
-  "rq_performance_runs_completed": 0
+  "rq_performance_runs_completed": 0,
+  "repair_physical_observation": {
+    "signed_rbf_sha256": "ce53bf4bc47bc395b34a7ed27d9a7e74abd5d8ace2b0ba96b6e1fd8262b7037a",
+    "runtime_sha384": "69f3e14bbda78d31a60766941979add5128b6bd88249ce682bbc2ad48dff649e4cc130745d00d98e1d8cbef6b2162af7",
+    "public_phase": "bf000024",
+    "phase_name": "gpu_attest",
+    "inference": "Runtime reached gpu_attest only after full certificate verification and SPDM peer signature authentication returned success.",
+    "remaining_failure": "GET_MEASUREMENTS timed out before GSP RPC initialization.",
+    "raw_public_trace": "build/gpu-chain-completion-20261116/public-trace.log"
+  }
 }

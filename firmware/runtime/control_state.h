@@ -50,6 +50,7 @@ cc_status_t cxltee_control_enter_gpu(cxltee_control_state_t *state,const cc_plat
 /* Caller must approve GPU certificate/measurements and start C RM state first.
  * Binds both sessions; starts key service without installing hardware slots. */
 cc_status_t cxltee_control_start_rm(cxltee_control_state_t *state);
+cc_status_t cxltee_control_start_rm_boot(cxltee_control_state_t *state);
 /* Poll even without traffic. HANDSHAKE/ENROLLMENT success is not admission;
  * GPU phase checks current TD authorization. Any active failure erases all
  * session/proof/key state. Callers separately revoke slots/RM and drain work. */

@@ -49,7 +49,7 @@ typedef struct {
     const td_lab_bootstrap_services_t *prepared_services;
 } td_lab_bootstrap_t;
 enum { TD_LAB_BOOTSTRAP_OPENING = 1, TD_LAB_BOOTSTRAP_READY, TD_LAB_BOOTSTRAP_FAILED,
-       TD_LAB_BOOTSTRAP_PREPARED };
+       TD_LAB_BOOTSTRAP_PREPARED, TD_LAB_BOOTSTRAP_BOOT_KEYS };
 enum { TD_LAB_STEP_TIME = 1, TD_LAB_STEP_IDENTITY, TD_LAB_STEP_ADMISSION,
        TD_LAB_STEP_GPU, TD_LAB_STEP_MAINTENANCE };
 
@@ -77,6 +77,11 @@ cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *, const td_lab_bootstrap_p
                                   const td_lab_bootstrap_services_t *,
                                   cc_plat_send_recv_fn gpu_backend, void *gpu_context,
                                   uint32_t *gpu_session_id);
+/* Boot-only variant. After GSP RPC is ready, authorize requests fresh FPGA
+ * verification; only its authenticated receipt transitions to READY. */
+cc_status_t td_lab_bootstrap_open_boot(td_lab_bootstrap_t *, const td_lab_bootstrap_policy_t *,
+    const td_lab_bootstrap_services_t *,cc_plat_send_recv_fn,void *,uint32_t *);
+cc_status_t td_lab_bootstrap_authorize(td_lab_bootstrap_t *);
 /* Only after callbacks have returned. Local erasure; never a drain receipt. */
 void td_lab_bootstrap_close(td_lab_bootstrap_t *);
 #endif

@@ -17,4 +17,7 @@ typedef struct {
  * over to RM; it does NOT mean native GPU consumption has been measured. */
 cc_status_t td_gpu_bootstrap_run(td_gpu_peer_t *, td_rm_client_t *, const td_gpu_bootstrap_io_t *,
                                  uint8_t *rx, uint8_t *tx);
+/* Accepts only BOOT_HANDOFF; requires subsequent fresh GPU authorization. */
+cc_status_t td_gpu_bootstrap_run_boot(td_gpu_peer_t *, td_rm_client_t *, const td_gpu_bootstrap_io_t *,
+                                      uint8_t *rx, uint8_t *tx);
 #endif

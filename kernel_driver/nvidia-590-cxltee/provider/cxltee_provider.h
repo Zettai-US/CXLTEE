@@ -10,7 +10,8 @@
 
 enum { CXLTEE_KEY_GLOBAL_GET=1,CXLTEE_KEY_GLOBAL_UPDATE,CXLTEE_KEY_CHANNEL_ALLOC,
        CXLTEE_KEY_CHANNEL_GET,CXLTEE_KEY_CHANNEL_ROTATE,CXLTEE_KEY_CHANNEL_RETIRE,CXLTEE_KEY_INFO };
-enum { CXLTEE_SPDM_HEARTBEAT=1,CXLTEE_SPDM_MEASUREMENT,CXLTEE_SPDM_APPLICATION,CXLTEE_SPDM_KEY_UPDATE };
+enum { CXLTEE_SPDM_HEARTBEAT=1,CXLTEE_SPDM_MEASUREMENT,CXLTEE_SPDM_APPLICATION,CXLTEE_SPDM_KEY_UPDATE,
+       CXLTEE_SPDM_AUTHORIZE };
 typedef struct {
     NvU32 op,id;
     NvU64 cookie,generation,next_generation;
@@ -87,9 +88,15 @@ NV_STATUS cxlteeProviderAttachIngress(void *,CXLTEE_INGRESS_SEAL);
 NV_STATUS cxlteeProviderSealIngress(void *,NvU64 reservation,const NvU8 header[128],
     const NvU8 plaintext[4096],NvU8 record[4352]);
 NV_STATUS cxlteeProviderOpen(void *,CXLTEE_GPU_EXCHANGE,void *,NvU32,NvU32 *);
+/* Selected while BOUND, before opening. Boot permits global GSP control keys
+ * only. Authorize must run after GSP RPC is ready and before user channels. */
+NV_STATUS cxlteeProviderRequireGpuAuthorization(void *);
+NV_STATUS cxlteeProviderAuthorizeGpu(void *);
 NV_STATUS cxlteeProviderCheck(void *);
 NvBool cxlteeProviderIsLive(void *);
+NvBool cxlteeProviderIsControlLive(void *);
 NvU64 cxlteeProviderEpoch(void *);
+NvU64 cxlteeProviderControlEpoch(void *);
 NV_STATUS cxlteeProviderGlobal(void *,NvU32,NvBool,NvU8 *,NvU32);
 NV_STATUS cxlteeProviderPrepareChannel(void *,void *);
 NV_STATUS cxlteeProviderPrepareRotation(void *,void *);

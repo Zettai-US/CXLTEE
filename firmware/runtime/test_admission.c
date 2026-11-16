@@ -105,6 +105,20 @@ int main(void)
                                 SB_TRUST_STATUS_DEBUG_POLICY_OK |
                                 SB_TRUST_STATUS_IOPMP_LOCKED |
                                 SB_TRUST_STATUS_ROOT_READY;
+    memset(&fake,0,sizeof fake);fake.boot_state=CXLTEE_BOOT_POLICY_LOCKED;
+    fake.trust_status=foundation;
+    expect(cxltee_runtime_waiting_for_gpu(&io) && !fake.writes,"boot keys do not open hardware data gates");
+    const uint32_t forbidden_boot_keys[]={CXLTEE_SESSION_STATUS_KEYS_READY,
+        CXLTEE_SESSION_STATUS_GPU_KEYS_READY,CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY,
+        CXLTEE_SESSION_STATUS_CRYPTO_READY,CXLTEE_SESSION_STATUS_CONTEXT_LIVE};
+    for(unsigned i=0;i<sizeof forbidden_boot_keys/sizeof forbidden_boot_keys[0];++i){
+        fake.session_status=forbidden_boot_keys[i];
+        expect(!cxltee_runtime_waiting_for_gpu(&io),"boot rejects any installed data key or context");
+    }
+    fake.session_status=0;fake.trust_status|=SB_TRUST_STATUS_ATTESTATION_AUTHORIZED;
+    expect(!cxltee_runtime_waiting_for_gpu(&io),"authorized GPU is not boot-only");
+    fake.trust_status=foundation|SB_TRUST_STATUS_ROOT_LOST;
+    expect(!cxltee_runtime_waiting_for_gpu(&io),"boot rejects root loss");
     const uint32_t all_key_domains = CXLTEE_SESSION_STATUS_KEYS_READY |
                                      CXLTEE_SESSION_STATUS_GPU_KEYS_READY |
                                      CXLTEE_SESSION_STATUS_PRODUCER_KEY_READY;
