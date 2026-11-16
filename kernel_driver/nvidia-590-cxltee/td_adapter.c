@@ -134,7 +134,8 @@ static NV_STATUS seal_ingress(void *context, NvU64 reservation,
 static const CXLTEE_PROVIDER_OPS operations = {
     open_adapter, command_adapter, spdm_adapter, close_adapter,
 };
-NV_STATUS cxlteeTdRegister(void *owner, const CXLTEE_TD_BINDING *binding) {
+static NV_STATUS register_adapter(void *owner, const CXLTEE_TD_BINDING *binding,
+                                  NvBool prepare_identity) {
     adapter_t *a;
     NV_STATUS result;
     if (!owner || !binding || !binding->policy || !binding->services ||
@@ -148,12 +149,28 @@ NV_STATUS cxlteeTdRegister(void *owner, const CXLTEE_TD_BINDING *binding) {
     result = binding->acquire(binding->context, a);
     if (result != NV_OK) { close_adapter(a); return result; }
     a->acquired = NV_TRUE;
+    if (prepare_identity) {
+        cc_status_t prepared = td_lab_bootstrap_prepare(a->state, binding->policy,
+                                                         binding->services);
+        if (prepared != CC_OK) {
+            if (binding->failure)
+                binding->failure(binding->context, a->state->step, prepared);
+            close_adapter(a);
+            return status(prepared);
+        }
+    }
     result = cxlteeProviderRegister(owner, &operations, a);
     if (result != NV_OK) { close_adapter(a); return result; }
     result = cxlteeProviderAttachNative(owner, native_adapter);
     if (result == NV_OK) result = cxlteeProviderAttachIngress(owner, seal_ingress);
     if (result != NV_OK) cxlteeProviderClose(owner);
     return result;
+}
+NV_STATUS cxlteeTdRegister(void *owner, const CXLTEE_TD_BINDING *binding) {
+    return register_adapter(owner, binding, NV_FALSE);
+}
+NV_STATUS cxlteeTdRegisterPrepared(void *owner, const CXLTEE_TD_BINDING *binding) {
+    return register_adapter(owner, binding, NV_TRUE);
 }
 
 /* Keep protocol mappings explicit at the vendor boundary. */

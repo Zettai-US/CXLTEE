@@ -61,6 +61,7 @@ static NV_STATUS gpu_transport(void *context, const NvU8 *p, NvU32 n, NvU8 *out,
     return result == CC_OK ? NV_OK : NV_ERR_INVALID_STATE;
 }
 int main(void) {
+    for (unsigned prepared = 0; prepared < 2; ++prepared)
     for (unsigned mode = 0; mode <= 13; ++mode) {
         setup(mode <= 11 ? mode : 0);
         allocations = frees = acquired = released = public_step = 0;
@@ -74,9 +75,13 @@ int main(void) {
         s.mailbox = &io;
         CXLTEE_TD_BINDING binding = {&policy, &s, allocate_zero, free_private,
                                     acquire, release, failed, NULL};
-        CHECK(cxlteeTdRegister(&gpu_owner, &binding) == NV_OK);
+        NV_STATUS result = prepared ? cxlteeTdRegisterPrepared(&gpu_owner, &binding) :
+                                      cxlteeTdRegister(&gpu_owner, &binding);
+        if (!prepared) CHECK(result == NV_OK);
+        CHECK(!cxlteeProviderIsLive(&gpu_owner) && !backend_calls);
         NvU32 id = 0;
-        NV_STATUS result = cxlteeProviderOpen(&gpu_owner, gpu_transport, NULL, 2, &id);
+        if (result == NV_OK)
+            result = cxlteeProviderOpen(&gpu_owner, gpu_transport, NULL, 2, &id);
         if (mode == 0 || mode == 13) {
             CHECK(result == NV_OK && id == server.storage.gpu.requester.session_id);
             CHECK(cxlteeProviderIsLive(&gpu_owner));

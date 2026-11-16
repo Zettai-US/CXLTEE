@@ -132,5 +132,5 @@ NV_STATUS cxlteeTdRegisterLinux(void *gpu_owner) {
         return NV_ERR_INVALID_STATE;
     log_public("CXLTEE: OPERATOR-APPROVED LAB profile; operator trusts VM clock configuration; "
                  "not Intel TD attestation or production trusted time\n");
-    return cxlteeTdRegister(gpu_owner, &binding);
+    return cxlteeTdRegisterPrepared(gpu_owner, &binding);
 }

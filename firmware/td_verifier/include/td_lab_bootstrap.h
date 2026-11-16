@@ -45,8 +45,11 @@ typedef struct {
     uint8_t tx[TD_GPU_RECORD_CAPACITY], rx[TD_GPU_RECORD_CAPACITY];
     td_lab_gpu_bridge_t gpu;
     uint32_t phase, step; /* Public failure location; contains no key material. */
+    const td_lab_bootstrap_policy_t *prepared_policy;
+    const td_lab_bootstrap_services_t *prepared_services;
 } td_lab_bootstrap_t;
-enum { TD_LAB_BOOTSTRAP_OPENING = 1, TD_LAB_BOOTSTRAP_READY, TD_LAB_BOOTSTRAP_FAILED };
+enum { TD_LAB_BOOTSTRAP_OPENING = 1, TD_LAB_BOOTSTRAP_READY, TD_LAB_BOOTSTRAP_FAILED,
+       TD_LAB_BOOTSTRAP_PREPARED };
 enum { TD_LAB_STEP_TIME = 1, TD_LAB_STEP_IDENTITY, TD_LAB_STEP_ADMISSION,
        TD_LAB_STEP_GPU, TD_LAB_STEP_MAINTENANCE };
 
@@ -64,6 +67,12 @@ enum { TD_LAB_STEP_TIME = 1, TD_LAB_STEP_IDENTITY, TD_LAB_STEP_ADMISSION,
  * Operational failure is terminal. Caller performs hardware revoke/quarantine;
  * this function cannot certify remote erasure, GPU completion or DMA drain.
  */
+/* Authenticate time and FPGA before starting the GPU's bounded boot handshake.
+ * PREPARED does not admit the TD, establish a GPU session, or enable RM/native
+ * commands. Open must use the same immutable policy/services and private state.
+ * Close also cancels a prepared endpoint. No state may be copied or restored. */
+cc_status_t td_lab_bootstrap_prepare(td_lab_bootstrap_t *, const td_lab_bootstrap_policy_t *,
+                                     const td_lab_bootstrap_services_t *);
 cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *, const td_lab_bootstrap_policy_t *,
                                   const td_lab_bootstrap_services_t *,
                                   cc_plat_send_recv_fn gpu_backend, void *gpu_context,

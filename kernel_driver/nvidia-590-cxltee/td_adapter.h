@@ -32,4 +32,8 @@ typedef struct {
  * This registers native protocol operations, not a CE IV allocator, verified
  * CXL mapping, hardware submitter or drain receipt. */
 NV_STATUS cxlteeTdRegister(void *gpu_owner, const CXLTEE_TD_BINDING *);
+/* Complete signed time and FPGA identity before GPU firmware starts. The
+ * registered provider remains non-live until open completes TD admission,
+ * physical GPU authentication and firmware HANDOFF. */
+NV_STATUS cxlteeTdRegisterPrepared(void *gpu_owner, const CXLTEE_TD_BINDING *);
 #endif

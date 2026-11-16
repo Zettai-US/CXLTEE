@@ -165,31 +165,31 @@ static cc_status_t __attribute__((noinline)) admit_td(td_lab_bootstrap_t *s,
     return result;
 }
 
-cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_policy_t *p,
-                                  const td_lab_bootstrap_services_t *v,
-                                  cc_plat_send_recv_fn backend, void *gpu_context,
-                                  uint32_t *session_id) {
-    if (!s || !p || !v || !backend || !session_id)
+static cc_status_t validate_context(td_lab_bootstrap_t *s,
+                                    const td_lab_bootstrap_policy_t *p,
+                                    const td_lab_bootstrap_services_t *v) {
+    if (!s || !p || !v)
         return CC_ERR_NULL;
-    if (overlap(s, sizeof(*s), p, sizeof(*p)) || overlap(s, sizeof(*s), v, sizeof(*v)) ||
-        overlap(s, sizeof(*s), session_id, sizeof(*session_id)) ||
-        overlap(p, sizeof(*p), session_id, sizeof(*session_id)) ||
-        overlap(v, sizeof(*v), session_id, sizeof(*session_id)))
+    if (overlap(s, sizeof(*s), p, sizeof(*p)) || overlap(s, sizeof(*s), v, sizeof(*v)))
         return CC_ERR_UNSUPPORTED;
-    if (!v->platform || !v->mailbox)
-        return CC_ERR_NULL;
-    const void *borrowed[] = {p->device.root_der,   v->platform,     v->mailbox,
-                              v->platform->ctx,     v->mailbox->ctx, v->clock_context,
-                              v->authority_context, gpu_context,     td_lab_operator_public_key};
-    const size_t sizes[] = {
-        p->device.root_der_length, sizeof(*v->platform), sizeof(*v->mailbox), 1, 1, 1, 1, 1, 97};
+    if (!v->platform || !v->mailbox) return CC_ERR_NULL;
+    const void *borrowed[] = {p->device.root_der, v->platform, v->mailbox,
+        v->platform->ctx, v->mailbox->ctx, v->clock_context,
+        v->authority_context, td_lab_operator_public_key};
+    const size_t sizes[] = {p->device.root_der_length, sizeof(*v->platform),
+        sizeof(*v->mailbox), 1, 1, 1, 1, 97};
     for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
-        if (overlap(s, sizeof(*s), borrowed[i], sizes[i]) ||
-            overlap(session_id, sizeof(*session_id), borrowed[i], sizes[i]))
+        if (overlap(s, sizeof(*s), borrowed[i], sizes[i]))
             return CC_ERR_UNSUPPORTED;
-    if (nonzero(s, sizeof(*s)))
-        return CC_ERR_STATE;
-    *session_id = 0;
+    return CC_OK;
+}
+
+cc_status_t td_lab_bootstrap_prepare(td_lab_bootstrap_t *s,
+                                     const td_lab_bootstrap_policy_t *p,
+                                     const td_lab_bootstrap_services_t *v) {
+    cc_status_t result = validate_context(s, p, v);
+    if (result != CC_OK) return result;
+    if (nonzero(s, sizeof(*s))) return CC_ERR_STATE;
     if (!v->mailbox->receive || !v->mailbox->send || !v->mailbox->rm_exchange ||
         !v->mailbox->max_records || !v->certificate_clock || !v->admission_clock ||
         !v->time_authorization || !v->td_authorization || !v->platform->random ||
@@ -198,12 +198,46 @@ cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_
         return fail(s, CC_ERR_VERIFY);
     s->phase = TD_LAB_BOOTSTRAP_OPENING;
     s->step = TD_LAB_STEP_TIME;
-    cc_status_t result = boot_time(p, v);
+    result = boot_time(p, v);
     if (result == CC_OK) {
         s->step = TD_LAB_STEP_IDENTITY;
         result = td_fpga_client_open(&s->session, v->platform, &p->device, v->certificate_clock,
                                      v->clock_context);
     }
+    if (result != CC_OK) return fail(s, result);
+    s->prepared_policy = p;
+    s->prepared_services = v;
+    s->phase = TD_LAB_BOOTSTRAP_PREPARED;
+    return CC_OK;
+}
+
+cc_status_t td_lab_bootstrap_open(td_lab_bootstrap_t *s, const td_lab_bootstrap_policy_t *p,
+                                  const td_lab_bootstrap_services_t *v,
+                                  cc_plat_send_recv_fn backend, void *gpu_context,
+                                  uint32_t *session_id) {
+    if (!backend || !session_id) return CC_ERR_NULL;
+    cc_status_t result = validate_context(s, p, v);
+    if (result != CC_OK) return result;
+    const void *borrowed[] = {s, p, v, p->device.root_der, v->platform, v->mailbox,
+        v->platform->ctx, v->mailbox->ctx, v->clock_context, v->authority_context,
+        gpu_context, td_lab_operator_public_key};
+    const size_t sizes[] = {sizeof(*s), sizeof(*p), sizeof(*v), p->device.root_der_length,
+        sizeof(*v->platform), sizeof(*v->mailbox), 1, 1, 1, 1, 1, 97};
+    for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+        if (overlap(session_id, sizeof(*session_id), borrowed[i], sizes[i]))
+            return CC_ERR_UNSUPPORTED;
+    if (overlap(s, sizeof(*s), gpu_context, 1)) return CC_ERR_UNSUPPORTED;
+    *session_id = 0;
+    if (s->phase != TD_LAB_BOOTSTRAP_PREPARED) {
+        result = td_lab_bootstrap_prepare(s, p, v);
+        if (result != CC_OK) return result;
+    }
+    if (s->prepared_policy != p || s->prepared_services != v ||
+        s->session.state != CC_SESSION_ESTABLISHED || !s->session.peer_authenticated)
+        return fail(s, CC_ERR_VERIFY);
+    s->prepared_policy = NULL;
+    s->prepared_services = NULL;
+    s->phase = TD_LAB_BOOTSTRAP_OPENING;
     if (result == CC_OK)
         result = admit_td(s, p, v);
     s->gpu.backend = backend;

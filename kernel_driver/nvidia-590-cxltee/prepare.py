@@ -147,10 +147,20 @@ def main():
     content = spdm.read_text()
     needle = '    status = cxlteeProviderOpen(pGpu,_spdmFirmwareExchange,pSpdm,requester,&sessionId);'
     assert content.count(needle) == 1
-    content = content.replace(needle, '    status = cxlteeTdRegisterLinux(pGpu);\n'
-        '    if (status == NV_OK)\n    ' + needle)
-    content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "linux_binding.h"\n#endif\n' + content
     spdm.write_text(content)
+    # The GPU's SPDM partition has a bounded wait for the first request.
+    # Authenticate the FPGA before booting that partition; do not consume its
+    # handshake window performing signed-time and FPGA identity exchanges.
+    gsp = core_dir / 'src/kernel/gpu/gsp/arch/hopper/kernel_gsp_gh100.c'
+    content = gsp.read_text()
+    needle = '    kflcnSetRiscvMode(pKernelFalcon, NV_TRUE);'
+    assert content.count(needle) == 1
+    content = content.replace(needle, needle + '\n\n#if NV_CXLTEE_FIRMWARE_KEYS\n'
+        '    if (bootMode != KGSP_BOOT_MODE_NORMAL) return NV_ERR_NOT_SUPPORTED;\n'
+        '    NV_CHECK_OK_OR_RETURN(LEVEL_ERROR, cxlteeTdRegisterLinux(pGpu));\n'
+        '#endif\n')
+    content = '#if NV_CXLTEE_FIRMWARE_KEYS\n#include "linux_binding.h"\n#endif\n' + content
+    gsp.write_text(content)
     for name in ('os_mailbox.c', 'os_mailbox.h'):
         shutil.copyfile(HERE / name, tree / 'kernel-open/nvidia' / name)
     shutil.copyfile(ROOT / 'kernel_driver/cxltee-mailbox/mailbox_api.h',
@@ -164,7 +174,8 @@ def main():
         'operator_lab_profile': True, 'operator_controls_vm_clock': True,
         'intel_td_attestation': False, 'production_trusted_td_clock': False,
         'physical_provisioning_passed': False, 'module_loaded': False, 'inputs_sha256': files,
-        'provider_overlay_sha256': provider_overlay}
+        'provider_overlay_sha256': provider_overlay,
+        'gpu_boot_order_sha256': hashlib.sha256(gsp.read_bytes()).hexdigest()}
     (tree / 'cxltee-integration.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps({k: v for k, v in receipt.items() if k != 'inputs_sha256'}))
 

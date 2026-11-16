@@ -347,6 +347,7 @@ int main(void) {
     CHECK(!td_boot_ready_matches(ready, sizeof ready - 1, runtime, digest));
     CHECK(!td_boot_ready_matches(ready, sizeof ready + 1, runtime, digest));
     CHECK(!td_boot_ready_matches(NULL, sizeof ready, runtime, digest));
+    for (unsigned prepared = 0; prepared < 2; ++prepared)
     for (unsigned mode = 0; mode <= 15; ++mode) {
         setup(mode);
         pthread_t worker;
@@ -356,8 +357,18 @@ int main(void) {
         td_lab_bootstrap_services_t bounded_services = services;
         if (mode == 11) bounded_mailbox.max_records = 1;
         bounded_services.mailbox = &bounded_mailbox;
-        cc_status_t status =
-            td_lab_bootstrap_open(&client, &policy, &bounded_services, gpu_backend, NULL, &id);
+        cc_status_t status = CC_OK;
+        if (prepared) {
+            id = 0;
+            status = td_lab_bootstrap_prepare(&client, &policy, &bounded_services);
+            if (status == CC_OK) {
+                CHECK(client.phase == TD_LAB_BOOTSTRAP_PREPARED && !backend_calls);
+                CHECK(zero(&client.rm, sizeof(client.rm)) && !client.gpu.session_id);
+                CHECK(td_lab_bootstrap_prepare(&client, &policy, &bounded_services) == CC_ERR_STATE);
+            }
+        }
+        if (status == CC_OK)
+            status = td_lab_bootstrap_open(&client, &policy, &bounded_services, gpu_backend, NULL, &id);
         if (!mode) {
             if (status != CC_OK)
                 fprintf(stderr, "open status=%d server phase=%u responder=%d backend_calls=%u\n",
@@ -398,6 +409,32 @@ int main(void) {
         close(fpga.fd);
         td_lab_bootstrap_close(&client);
         CHECK(zero(&client, sizeof(client)));
+        cxltee_control_close(&server);
+    }
+    /* A prepared identity is neither GPU authorization nor a transferable
+     * capability. Replacing either borrowed configuration fails and scrubs it;
+     * cancellation before GPU boot needs no GPU callback. */
+    for (unsigned changed = 0; changed < 3; ++changed) {
+        setup(0);
+        pthread_t worker;
+        CHECK(!pthread_create(&worker, NULL, firmware_worker, NULL));
+        CHECK(td_lab_bootstrap_prepare(&client, &policy, &services) == CC_OK);
+        CHECK(!backend_calls && client.phase == TD_LAB_BOOTSTRAP_PREPARED);
+        td_lab_bootstrap_policy_t copied_policy = policy;
+        td_lab_bootstrap_services_t copied_services = services;
+        uint32_t id = 0xdeadbeef;
+        if (changed < 2) {
+            CHECK(td_lab_bootstrap_open(&client, changed ? &policy : &copied_policy,
+                  changed ? &copied_services : &services, gpu_backend, NULL, &id) == CC_ERR_VERIFY);
+            CHECK(!id && client.phase == TD_LAB_BOOTSTRAP_FAILED && !backend_calls);
+            CHECK(zero(&client.session.secrets, sizeof(client.session.secrets)));
+        }
+        td_lab_bootstrap_close(&client);
+        CHECK(zero(&client, sizeof(client)) && !backend_calls);
+        atomic_store(&stopping, 1);
+        shutdown(td.fd, SHUT_RDWR);
+        CHECK(!pthread_join(worker, NULL));
+        close(td.fd); close(fpga.fd);
         cxltee_control_close(&server);
     }
     printf("Lab bootstrap: %u checks PASS; actual signed time, FPGA identity, TD enrollment, GPU "

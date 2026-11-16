@@ -1,0 +1,45 @@
+{
+  "scope": "TWO_PHYSICAL_PUBLIC_GET_VERSION_DIAGNOSTICS_NOT_PROVISIONING",
+  "fpga_image_sha256": "7c099d73f19f4bdcac2866410cfa44cac836abbca56a571765162e9daaec4adf",
+  "immediate_query_roundtrip_us": 190,
+  "delayed_query_wait_ms": 7000,
+  "delayed_pre_request_gpu_mailbox": "0x40000003",
+  "immediate_pre_request_gpu_mailbox": "0x59d3b007",
+  "firmware_error_code_decoded": false,
+  "interpretation": "The same public request succeeds immediately after GSP boot; after a seven-second wait GSP has left its ready state and the request times out. Moving FPGA identity verification before GSP boot is under physical validation.",
+  "variants": [
+    {
+      "variant": "gpu-early-query-20261116",
+      "guest_boot_id": "402d2974-79db-45b5-9b9a-074bfd9a9a66",
+      "unsigned_nvidia_sha256": "b347f591f7bd329c3f9e672debb0f3941506962069b8a3cc5d301fae4f2f3096",
+      "evidence_sha256": "59eaf03f2e0fae967620fc3e00b1693faea531f33f4aa202b38e924650276ef7",
+      "public_trace": [
+        "[  352.954300] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84",
+        "[  352.954356] NVRM: GPU0 spdmMessageProcess_GH100: CXLTEE public transport memory: copied=1 bytes=16 mailbox_before=0x59d3b007",
+        "[  352.954490] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x0 bytes=22",
+        "[  352.954496] NVRM: GPU0 _spdmFirmwareStart: CXLTEE EARLY PUBLIC QUERY ONLY: status=0x0 bytes=22 no_session=1"
+      ],
+      "gpu_session_established": false,
+      "diagnostic_always_denies_session": true
+    },
+    {
+      "variant": "gpu-delayed-query-20261116",
+      "guest_boot_id": "402d2974-79db-45b5-9b9a-074bfd9a9a66",
+      "unsigned_nvidia_sha256": "847390aefec5cc0c91e2ee89e840329ac94d778345ee679a4bcd08f22e60cf6c",
+      "evidence_sha256": "42e2a3ab88076b546b98375d9910e7e1bafa0634768b79054afa963ed587fa3a",
+      "public_trace": [
+        "[  423.264774] NVRM: GPU0 _spdmFirmwareStart: CXLTEE PUBLIC QUERY DELAY: 7000 ms",
+        "[  430.268792] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM send: type=0 bytes=4 polling=1 public_opcode=0x84",
+        "[  430.268874] NVRM: GPU0 spdmMessageProcess_GH100: CXLTEE public transport memory: copied=1 bytes=16 mailbox_before=0x40000003",
+        "[  482.902180] NVRM: GPU0 spdmMessageProcess_GH100: Timeout waiting for response from SPDM Responder!",
+        "[  482.902205] NVRM: GPU0 _spdmFirmwareExchange: CXLTEE SPDM receive: status=0x65 bytes=0",
+        "[  482.902208] NVRM: GPU0 _spdmFirmwareStart: CXLTEE EARLY PUBLIC QUERY ONLY: status=0x65 bytes=0 no_session=1"
+      ],
+      "gpu_session_established": false,
+      "diagnostic_always_denies_session": true
+    }
+  ],
+  "provisioning_complete": false,
+  "physical_cxltee_record_passed": false,
+  "rq_performance_runs_completed": 0
+}
