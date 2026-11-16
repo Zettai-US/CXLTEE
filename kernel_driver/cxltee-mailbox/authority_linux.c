@@ -80,7 +80,7 @@ unlock:
     mutex_unlock(&authority_lock);
     return result;
 }
-EXPORT_SYMBOL(cxltee_authority_exchange);
+EXPORT_SYMBOL_GPL(cxltee_authority_exchange);
 
 static int authority_open(struct inode *inode, struct file *file) {
     int result = 0;

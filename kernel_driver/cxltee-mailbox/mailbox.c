@@ -108,7 +108,9 @@ int cxltee_mailbox_acquire(const void *owner) {
     mutex_unlock(&mailbox_lock);
     return status;
 }
-EXPORT_SYMBOL(cxltee_mailbox_acquire);
+/* Linux symbol_get() accepts GPL-only exports; the open GPU adapter uses
+ * dynamic lookup so that absence of this transport fails closed. */
+EXPORT_SYMBOL_GPL(cxltee_mailbox_acquire);
 void cxltee_mailbox_release(const void *owner) {
     bool released = false;
     mutex_lock(&mailbox_lock);
@@ -121,7 +123,7 @@ void cxltee_mailbox_release(const void *owner) {
     if (released)
         module_put(THIS_MODULE);
 }
-EXPORT_SYMBOL(cxltee_mailbox_release);
+EXPORT_SYMBOL_GPL(cxltee_mailbox_release);
 int cxltee_mailbox_send(const void *owner, const u8 *data, size_t length) {
     int status;
     mutex_lock(&mailbox_lock);
@@ -134,7 +136,7 @@ int cxltee_mailbox_send(const void *owner, const u8 *data, size_t length) {
     mutex_unlock(&mailbox_lock);
     return status;
 }
-EXPORT_SYMBOL(cxltee_mailbox_send);
+EXPORT_SYMBOL_GPL(cxltee_mailbox_send);
 int cxltee_mailbox_receive(const void *owner, u8 *data, size_t *length) {
     int status;
     mutex_lock(&mailbox_lock);
@@ -147,7 +149,7 @@ int cxltee_mailbox_receive(const void *owner, u8 *data, size_t *length) {
     mutex_unlock(&mailbox_lock);
     return status;
 }
-EXPORT_SYMBOL(cxltee_mailbox_receive);
+EXPORT_SYMBOL_GPL(cxltee_mailbox_receive);
 
 static int mailbox_open(struct inode *inode, struct file *file) {
     (void)inode;
