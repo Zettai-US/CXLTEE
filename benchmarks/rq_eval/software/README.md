@@ -1,0 +1,56 @@
+# Software replacement for the pending RQ1–4 campaign
+
+This directory implements the user-approved **software-only** comparison. It
+does not require an FPGA, produce FPGA-authenticated records, or establish
+Stage1/provisioning success. The original physical plan remains in
+`../plan-20261116.json`.
+
+Both implementations keep K1 ciphertext in private TD RAM, authenticate it
+with CPU OpenSSL AES-256-GCM, and submit through the same stock NVIDIA CC-on
+driver. The driver owns native K2 encryption and GPU authentication.
+
+* `software_direct` authenticates/decrypts into the private pinned CUDA input.
+  No CUDA submission occurs until all tags verify; failed output is cleared.
+* `software_bounce` authenticates/decrypts into a separate private buffer and
+  copies the verified bytes into the same pinned CUDA input.
+
+“Direct” only removes this explicit application copy. Neither variant claims
+to eliminate or measure the driver's internal confidential-compute staging.
+The laboratory TD authorization is not Intel production attestation. GPU
+mode queries are not attestation; fresh NVIDIA verification precedes admission.
+
+## Files and measurement scope
+
+| File | Purpose |
+|---|---|
+| `aead.c`, `crypto.py` | Real AES-256-GCM, 4 KiB records, unique reserved nonces, session/object/row/length AAD, pitched output and failure clearing. Secrets are generated in the TD. |
+| `kv_cache.py`, `qwen.py` | Export real GPU KV, encrypt it in TD RAM, authenticate and reload every prefix; batch 1, identical prompts/model and BF16 precision. GPU-resident mode is a correctness control only. |
+| `ann.py` | Frozen SIFT1M IVF1024-Flat index: Faiss CPU coarse routing and identical PyTorch GPU exact rerank on both paths. Includes query encryption and records one-time index encryption separately and in inclusive metrics. This is not the old Faiss GPU/CC-off campaign. |
+| `transfer.py` | RQ3 fixed 4 KiB AEAD records and bounded interface depth; every operation includes K1 seal/open, vendor H2D, authenticated D2H readback and full byte comparison. |
+| `lease.py`, `security.py` | Software ownership used by the transfer collector, with actual GPU roundtrip recovery. Reports native K2 tag injection as unsupported and distinguishes an observed pending GPU request from a software completion gate. No FPGA physical fault result is inferred. |
+| `platform_check.py` | Requires a TD, pinned driver, CC-on/Ready, and absence of FPGA producer modules; preserves laboratory trust limits. |
+| `test_*.py` | Local implementation checks, including independent AES-GCM comparison and concurrent ownership checks. These are not physical RQ4 observations. |
+| `plan-20261116.json` | Frozen software scope and all 36 performance configurations plus eight security rows. |
+
+Compile the crypto library **inside the guest**:
+
+```sh
+cc -O3 -Wall -Wextra -Werror -fPIC -shared aead.c -lcrypto -o libaead.so
+python3 -m unittest discover -p 'test_*.py' -v
+```
+
+RQ1 uses a 4-vCPU total QEMU quota and four application CPU affinities; RQ3
+uses eight. The VM exposes eight vCPUs throughout. Record host QEMU CPU
+separately from guest application CPU; they are overlapping accounting scopes
+and must not be added. Each RQ3 pair uses the same operation count, selected
+from both calibration runs with margin; both measured windows must exceed
+30 seconds. Keep raw operation samples and invalid attempts.
+
+RQ2 uses TD monotonic API intervals from these runs. Vendor K2 timing, FPGA
+stages, physical PCIe bytes and internal driver copy bytes are unobservable,
+not zero. GPU computation can overlap API work in general; only explicitly
+drained phases here are sequential. Time decomposition is not a new causal
+ablation.
+
+No completed benchmark results are asserted by this README. Published plots
+must read actual completed, paired JSON results and display the software scope.

@@ -1,0 +1,847 @@
+{
+  "schema_version": 1,
+  "kind": "software_replacement_experiment_specification_not_measurement",
+  "performance_runs": [
+    {
+      "run_id": "qwen-p512-software_direct",
+      "pair_id": "qwen-p512",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p512-software_bounce",
+      "pair_id": "qwen-p512",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 512,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p2048-software_direct",
+      "pair_id": "qwen-p2048",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 2048,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p2048-software_bounce",
+      "pair_id": "qwen-p2048",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 2048,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p8192-software_direct",
+      "pair_id": "qwen-p8192",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 8192,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p8192-software_bounce",
+      "pair_id": "qwen-p8192",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 8192,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p32768-software_direct",
+      "pair_id": "qwen-p32768",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 32768,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p32768-software_bounce",
+      "pair_id": "qwen-p32768",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 32768,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p65536-software_direct",
+      "pair_id": "qwen-p65536",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 65536,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p65536-software_bounce",
+      "pair_id": "qwen-p65536",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 65536,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p131072-software_direct",
+      "pair_id": "qwen-p131072",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 131072,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "qwen-p131072-software_bounce",
+      "pair_id": "qwen-p131072",
+      "rq": "RQ1",
+      "workload": "qwen",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "prompt_tokens": 131072,
+        "generated_tokens": 128,
+        "batch": 1,
+        "kv_dtype": "bfloat16",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n1-software_direct",
+      "pair_id": "ann-n1",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 1,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n1-software_bounce",
+      "pair_id": "ann-n1",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 1,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n4-software_direct",
+      "pair_id": "ann-n4",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 4,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n4-software_bounce",
+      "pair_id": "ann-n4",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 4,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n16-software_direct",
+      "pair_id": "ann-n16",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 16,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n16-software_bounce",
+      "pair_id": "ann-n16",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 16,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n64-software_direct",
+      "pair_id": "ann-n64",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 64,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n64-software_bounce",
+      "pair_id": "ann-n64",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 64,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n256-software_direct",
+      "pair_id": "ann-n256",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_direct",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 256,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "ann-n256-software_bounce",
+      "pair_id": "ann-n256",
+      "rq": "RQ1",
+      "workload": "ann",
+      "path": "software_bounce",
+      "vcpu_quota": 4,
+      "parameters": {
+        "nprobe": 256,
+        "batch": 32,
+        "dataset": "SIFT1M",
+        "index": "IVF1024-Flat",
+        "k": 10
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b4096-d1-software_direct",
+      "pair_id": "transfer-b4096-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 4096,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b4096-d1-software_bounce",
+      "pair_id": "transfer-b4096-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 4096,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b65536-d1-software_direct",
+      "pair_id": "transfer-b65536-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 65536,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b65536-d1-software_bounce",
+      "pair_id": "transfer-b65536-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 65536,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d1-software_direct",
+      "pair_id": "transfer-b1048576-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes",
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d1-software_bounce",
+      "pair_id": "transfer-b1048576-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes",
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b16777216-d1-software_direct",
+      "pair_id": "transfer-b16777216-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 16777216,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b16777216-d1-software_bounce",
+      "pair_id": "transfer-b16777216-d1",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 16777216,
+        "submission_depth": 1,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "transfer_bytes"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d2-software_direct",
+      "pair_id": "transfer-b1048576-d2",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 2,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d2-software_bounce",
+      "pair_id": "transfer-b1048576-d2",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 2,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d4-software_direct",
+      "pair_id": "transfer-b1048576-d4",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 4,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d4-software_bounce",
+      "pair_id": "transfer-b1048576-d4",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 4,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d8-software_direct",
+      "pair_id": "transfer-b1048576-d8",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_direct",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 8,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    },
+    {
+      "run_id": "transfer-b1048576-d8-software_bounce",
+      "pair_id": "transfer-b1048576-d8",
+      "rq": "RQ3",
+      "workload": "transfer",
+      "path": "software_bounce",
+      "vcpu_quota": 8,
+      "parameters": {
+        "transfer_bytes": 1048576,
+        "submission_depth": 8,
+        "record_bytes": 4096,
+        "minimum_measurement_seconds": 30,
+        "warmup_required": true,
+        "equal_total_payload_per_pair": true,
+        "sweeps": [
+          "submission_depth"
+        ]
+      },
+      "status": "NOT_RUN"
+    }
+  ],
+  "counts": {
+    "RQ1": 22,
+    "RQ2_additional": 0,
+    "RQ3": 14,
+    "performance_configurations": 36,
+    "RQ4_fault_cases": 8
+  },
+  "matching": [
+    "hardware",
+    "kernel",
+    "driver",
+    "model_or_index",
+    "input_hash",
+    "input_origin",
+    "cpu_quota",
+    "numa_placement",
+    "gpu_cc_on",
+    "kv_dtype",
+    "completion_policy",
+    "trust_profile"
+  ],
+  "trust_profile": "operator-approved laboratory TD authorization; fresh NVIDIA GPU verification separately required",
+  "metrics": {
+    "qwen": [
+      "output_tokens_per_s_including_prefill",
+      "ttft_ns",
+      "per_token_latency_ns",
+      "cpu_ms_per_output_token",
+      "gpu_peak_allocated_bytes",
+      "gpu_peak_reserved_bytes",
+      "staging_allocated_bytes",
+      "staging_copy_bytes",
+      "cxl_resident_bytes",
+      "output_token_ids_sha256",
+      "output_agreement"
+    ],
+    "ann": [
+      "queries_per_s",
+      "per_batch_latency_ns",
+      "recall_at_10",
+      "cpu_ms_per_query",
+      "gpu_peak_allocated_bytes",
+      "staging_allocated_bytes",
+      "staging_copy_bytes",
+      "distance_check",
+      "same_query_set_sha256"
+    ],
+    "transfer": [
+      "useful_GB_per_s",
+      "per_transfer_latency_ns",
+      "cpu_ns",
+      "useful_bytes",
+      "actual_bytes_by_boundary",
+      "queue_occupancy",
+      "stage_blocking_ns",
+      "authenticated_output_agreement"
+    ]
+  },
+  "accounting": {
+    "start": "before required input encryption and data transfer",
+    "end": "verified application output; include required synchronous reclamation",
+    "cpu": "process-tree user plus system CPU, with guest and host-helper CPU reported separately",
+    "rq3_window": "choose a common operation count from the faster path's warmup with margin; both continuous measured windows must last >=30 s; drain the same submitted payload",
+    "rq3_window_too_short": "mark the attempt invalid and increase the common count for both paths; never selectively extend one path's bytes",
+    "rq3_goodput": "common verified payload bytes / elapsed from first submission through last completion; retain all operation samples and boundary state",
+    "rq3_depth": "interface-level submitted requests not yet completed; a transfer contains 4-KiB records",
+    "staging": "report allocation and cumulative copy traffic separately",
+    "input_origin": "record actual source; include GPU-to-TD KV export and K1 production when required"
+  },
+  "rq2": {
+    "additional_runs": 0,
+    "stages": [
+      "input_k1_seal",
+      "k1_authenticate_decrypt",
+      "explicit_cpu_bounce_copy",
+      "vendor_h2d_api_or_drain",
+      "gpu_compute_or_completion",
+      "output_readback",
+      "software_lease_retirement"
+    ],
+    "required_event_fields": [
+      "operation_id",
+      "stage",
+      "clock_domain",
+      "start_tick",
+      "end_tick",
+      "wait_ticks",
+      "copy_bytes",
+      "calibration_id"
+    ],
+    "rules": [
+      "keep raw ticks and calibration uncertainty",
+      "do not subtract timestamps from different uncalibrated domains",
+      "plot overlapping spans as a timeline; do not sum them as end-to-end latency",
+      "mark absent software/FPGA stages not applicable, never measured zero",
+      "reuse existing copy ablation; time accounting is not causal ablation"
+    ],
+    "unobservable": [
+      "separate driver K2 encryption",
+      "FPGA authentication",
+      "DDR publication",
+      "physical bus bytes",
+      "vendor internal staging bytes"
+    ]
+  },
+  "fault_cases": [
+    {
+      "case_id": "k1_tag",
+      "injection": "Corrupt the K1 input tag",
+      "expected_location": "FPGA authentication",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "k2_tag",
+      "injection": "Corrupt the K2 output tag before GPU consumption",
+      "expected_location": "GPU authentication",
+      "repetitions": 1,
+      "status": "UNSUPPORTED_STOCK_VENDOR_API",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "replay",
+      "injection": "Replay a consumed record",
+      "expected_location": "freshness/ownership check",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "stale_generation",
+      "injection": "Submit a prior session or generation",
+      "expected_location": "session/generation check",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "cross_session",
+      "injection": "Session A requests session B output",
+      "expected_location": "session ownership check",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "reset_during_write",
+      "injection": "Reset during output writing",
+      "expected_location": "publication/lifetime control",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "revoke_pending_gpu",
+      "injection": "Revoke with an outstanding GPU request",
+      "expected_location": "revoke/drain control",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    },
+    {
+      "case_id": "early_slot_reuse",
+      "injection": "Delay GPU completion and attempt early slot reuse",
+      "expected_location": "slot retirement",
+      "repetitions": 1,
+      "status": "NOT_RUN",
+      "scope": "software lifecycle analog; no physical FPGA injection"
+    }
+  ],
+  "fault_fields": [
+    "injection_observed",
+    "expected_rejection",
+    "actual_error_location",
+    "valid_output_exposed",
+    "premature_slot_reuse",
+    "next_valid_request_completed",
+    "recovery_ns",
+    "raw_evidence"
+  ],
+  "publication_rules": [
+    "CC-off and simulated results cannot fill these runs",
+    "capacity/unsupported/timeouts remain explicit outcomes, not zero throughput",
+    "one fault injection is not fault timing coverage",
+    "reuse existing fitted resource/clock reports; no automatic synthesis",
+    "Label every replacement result as software-only; no FPGA CXLTEE performance/provisioning/security claim",
+    "128K uses TD RAM; old 16 GiB CXL capacity exclusion does not apply",
+    "Software direct retains required vendor internal CC staging; never claim all bounce buffers removed"
+  ],
+  "fpga_involved": false,
+  "cxl_storage": false,
+  "storage": "96 GiB TD private RAM",
+  "source_plan": "plan-20261116.json",
+  "comparison": "CPU K1 authenticated decrypt directly to private pinned CUDA input vs private quarantine decrypt plus explicit CPU copy; both stock GPU CC-on K2"
+}
