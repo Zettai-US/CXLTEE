@@ -16,6 +16,7 @@
 #include "gv_x509.h"
 #include "platform.h"
 #include "td_profile.h"
+#include "td_boot_ready.h"
 #include "sb_attestation_transport.h"
 #include "sb_cc_platform.h"
 #include "sb_trust_mmio.h"
@@ -310,13 +311,48 @@ static void runtime_gpu_time(int upper)
     gpu_profile.validation_seconds = (uint32_t)(now % UINT64_C(86400));
 }
 
+static void runtime_wait_td_ready(const uint8_t identity[48],
+                                  const td_admission_policy_t *policy)
+{
+    uint8_t ready[TD_BOOT_READY_BYTES], digest[48];
+    uint32_t length = sizeof ready;
+    if (!control_initialized || control.phase != CXLTEE_CONTROL_HANDSHAKE ||
+        native_data_active || td_admission_policy_digest(policy, digest) != TD_ADMISSION_OK)
+        runtime_fail();
+    /* No data channel is admitted here. Wait for the VM/driver to exist before
+     * starting any signed-time RTT. Teardown remains live during this idle
+     * state. READY carries public bindings and grants no authority. */
+    for (;;) {
+        runtime_safe_point();
+        uint64_t status = attestation_transport.read64(attestation_transport.ctx,
+                                                     SB_ATTEST_STATUS);
+        if (status & (SB_ATTEST_STATUS_ERROR | SB_ATTEST_STATUS_D2H_PENDING))
+            runtime_fail();
+        if (status & SB_ATTEST_STATUS_H2D_PENDING)
+            break;
+    }
+    if (sb_attestation_receive(&attestation_transport, ready, &length) != SB_ATTEST_OK ||
+        !td_boot_ready_matches(ready, length, identity, digest))
+        runtime_fail();
+    secure_zero(ready, sizeof ready);
+    secure_zero(digest, sizeof digest);
+}
+
 static void runtime_td_enroll(const uint8_t identity[48])
 {
     td_admission_policy_t td_policy;
     td_admission_services_t services = {runtime_td_random, NULL, &cc_platform, runtime_td_clock};
     uint64_t wall, upper, ticks;
-    if (!cxltee_td_policy_load(&td_policy) ||
-        !cxltee_runtime_clock_start(&cc_platform,identity,runtime_counter,NULL) ||
+    if (!cxltee_td_policy_load(&td_policy))
+        runtime_fail();
+    runtime_wait_td_ready(identity, &td_policy);
+    if (!sb_attestation_transport_set_deadline(&attestation_transport,
+            runtime_counter, NULL, cxltee_td_deployment.clock.max_roundtrip_ticks))
+        runtime_fail();
+    /* The independent counter now bounds each whole exchange. A short loop
+     * count must not accidentally replace the signed deployment's time bound. */
+    attestation_transport.max_polls = UINT32_MAX;
+    if (!cxltee_runtime_clock_start(&cc_platform,identity,runtime_counter,NULL) ||
         !cxltee_runtime_clock_window(&wall,&upper,&ticks))
         runtime_fail();
     for (uint32_t exchange = 0; exchange < RUNTIME_TD_MAX_EXCHANGES &&

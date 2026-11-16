@@ -1,4 +1,5 @@
 #include "td_lab_bootstrap.h"
+#include "td_boot_ready.h"
 #ifdef CXLTEE_OPERATOR_LAB_PROFILE
 #include "bearssl.h"
 #include <string.h>
@@ -52,13 +53,18 @@ static cc_status_t fail(td_lab_bootstrap_t *s, cc_status_t result) {
 static cc_status_t boot_time(const td_lab_bootstrap_policy_t *p,
                              const td_lab_bootstrap_services_t *v) {
     static const char domain[] = "CXLTEE signed boot time v1";
-    uint8_t request[136], response[240], policy[48], hash[48];
+    uint8_t request[136], response[240], policy[48], hash[48], ready[TD_BOOT_READY_BYTES];
     size_t n = sizeof(request);
-    cc_status_t result = v->mailbox->receive(v->mailbox->ctx, request, &n);
+    cc_status_t result = CC_ERR_VERIFY;
+    if (td_admission_policy_digest(&p->admission, policy) == TD_ADMISSION_OK) {
+        td_boot_ready_encode(ready, p->runtime_sha384, policy);
+        result = v->mailbox->send(v->mailbox->ctx, ready, sizeof(ready));
+    }
+    if (result == CC_OK)
+        result = v->mailbox->receive(v->mailbox->ctx, request, &n);
     if (result == CC_OK &&
         (n != sizeof(request) || memcmp(request, "CTTIME01", 8) || !nonzero(request + 8, 32) ||
          memcmp(request + 40, p->runtime_sha384, 48) ||
-         td_admission_policy_digest(&p->admission, policy) != TD_ADMISSION_OK ||
          memcmp(request + 88, policy, 48)))
         result = CC_ERR_VERIFY;
     if (result == CC_OK)
@@ -76,6 +82,7 @@ static cc_status_t boot_time(const td_lab_bootstrap_policy_t *p,
     wipe(response, sizeof(response));
     wipe(policy, sizeof(policy));
     wipe(hash, sizeof(hash));
+    wipe(ready, sizeof(ready));
     return result;
 }
 

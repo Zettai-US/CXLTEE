@@ -31,6 +31,7 @@ typedef void (*sb_attestation_write64_fn)(void *ctx, uint32_t offset,
                                           uint64_t value);
 typedef void (*sb_attestation_relax_fn)(void *ctx);
 typedef int (*sb_attestation_cancel_fn)(void *ctx);
+typedef int (*sb_attestation_counter_fn)(void *ctx, uint64_t *ticks);
 
 typedef struct {
     sb_attestation_read64_fn read64;
@@ -40,6 +41,9 @@ typedef struct {
     uint32_t max_polls;
     sb_attestation_cancel_fn cancel;
     void *cancel_ctx;
+    sb_attestation_counter_fn counter;
+    void *counter_ctx;
+    uint64_t timeout_ticks;
 } sb_attestation_transport_t;
 
 typedef enum {
@@ -60,6 +64,12 @@ void sb_attestation_transport_set_cancel(
     sb_attestation_transport_t *transport,
     sb_attestation_cancel_fn cancel,
     void *cancel_ctx);
+
+/* Optional independent hardware-counter bound for one complete logical
+ * exchange, including all frames and copies. Legacy callers retain their
+ * poll bound. Counter failure/rollback is terminal for this operation. */
+int sb_attestation_transport_set_deadline(sb_attestation_transport_t *transport,
+    sb_attestation_counter_fn counter, void *ctx, uint64_t timeout_ticks);
 
 /*
  * Publish one opaque request and wait for one opaque response. The courier is

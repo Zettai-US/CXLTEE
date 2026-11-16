@@ -1,0 +1,39 @@
+{
+  "status": "HOSTED_PROTOCOL_AND_RV64_LINK_PASS",
+  "physical_fpga": false,
+  "physical_gpu": false,
+  "physical_e2e_passed": false,
+  "provisioning_complete": false,
+  "protocol": "CTREADY1 + runtime SHA384 + policy SHA384, 104 public bytes; no authorization",
+  "clock_start": "only after ready request is received and bindings match",
+  "mailbox_deadline": "one independent-counter budget across all frames of a logical exchange; teardown remains checked",
+  "tests": {
+    "fpga_identity_checks": 306,
+    "bootstrap_checks": 344,
+    "td_lab_clock_checks": 996,
+    "nvidia_adapter_checks": 342,
+    "mailbox_assertions": 29,
+    "address_and_undefined_sanitizers": true,
+    "runtime_elf_policy": "PASS",
+    "runtime_image_bytes": 118784,
+    "runtime_stack_bytes": 16384,
+    "teardown_and_platform_compatibility": "PASS"
+  },
+  "source_sha256": {
+    "firmware/td_verifier/include/td_boot_ready.h": "65572b19002be2c75e504bfe0f3989faa17abff956b5dc3b9adbce93ffd30fda",
+    "firmware/td_verifier/client/td_lab_bootstrap.c": "cd18bcc3e32744575e5b74d6631675ce6d12c940154b2e5dd181c8dab4f1b497",
+    "firmware/td_verifier/test/kat_lab_bootstrap.c": "0b3ac5f66f839ac12683aadb6483b14767ffd68c1c49a8d5e558737259ec98e9",
+    "firmware/stage1/include/sb_attestation_transport.h": "6cdb37875474bcd2dfaaed67fb76e5c527ce769681f011c781974441d499c4ba",
+    "firmware/stage1/src/sb_attestation_transport.c": "e8c34d3db125f17591b7c3a9195410e83bb3a82a5941ea65d8e56f66ca4892b2",
+    "firmware/stage1/test/test_sb_attestation_transport.c": "28a42dcb7789ec17a8c5d221577b7decc3f3ed84031c8b1fb56acafb8982bf3f"
+  },
+  "runtime_build_scope": "existing SDOS working-tree changes plus this patch; compile only, no signed deployment artifact",
+  "paired_deployment_required": true,
+  "remaining": [
+    "fresh same-lifetime SDOS provisioning and matching signed runtime/client profile",
+    "native GPU IV reservation, source mapping, submit and drain",
+    "bounded writable encrypted ingress and GPU-origin KV export",
+    "physical stage timestamp observability and calibration",
+    "four-RQ performance and single-shot physical fault campaign"
+  ]
+}

@@ -46,6 +46,9 @@ void sb_attestation_transport_init_mmio(sb_attestation_transport_t *transport,
     transport->max_polls = max_polls;
     transport->cancel = 0;
     transport->cancel_ctx = 0;
+    transport->counter = 0;
+    transport->counter_ctx = 0;
+    transport->timeout_ticks = 0;
 }
 
 void sb_attestation_transport_set_cancel(
@@ -59,10 +62,48 @@ void sb_attestation_transport_set_cancel(
     transport->cancel_ctx = cancel_ctx;
 }
 
-static int cancelled(const sb_attestation_transport_t *transport)
+int sb_attestation_transport_set_deadline(sb_attestation_transport_t *transport,
+    sb_attestation_counter_fn counter, void *ctx, uint64_t timeout_ticks)
 {
-    return transport->cancel != 0 &&
-           transport->cancel(transport->cancel_ctx);
+    if (!transport || !counter || !timeout_ticks)
+        return 0;
+    transport->counter = counter;
+    transport->counter_ctx = ctx;
+    transport->timeout_ticks = timeout_ticks;
+    return 1;
+}
+
+typedef struct {
+    uint64_t start, last;
+} transport_budget_t;
+
+static sb_attestation_result_t budget_begin(const sb_attestation_transport_t *t,
+                                            transport_budget_t *budget)
+{
+    budget->start = budget->last = 0;
+    if (t->cancel && t->cancel(t->cancel_ctx))
+        return SB_ATTEST_CANCELLED;
+    if (!!t->counter != !!t->timeout_ticks)
+        return SB_ATTEST_ARGUMENT;
+    if (t->counter && !t->counter(t->counter_ctx, &budget->start))
+        return SB_ATTEST_TIMEOUT;
+    budget->last = budget->start;
+    return SB_ATTEST_OK;
+}
+
+static sb_attestation_result_t budget_check(const sb_attestation_transport_t *t,
+                                            transport_budget_t *budget)
+{
+    uint64_t now;
+    if (t->cancel && t->cancel(t->cancel_ctx))
+        return SB_ATTEST_CANCELLED;
+    if (t->counter) {
+        if (!t->counter(t->counter_ctx, &now) || now < budget->last ||
+            now - budget->start >= t->timeout_ticks)
+            return SB_ATTEST_TIMEOUT;
+        budget->last = now;
+    }
+    return SB_ATTEST_OK;
 }
 
 static uint64_t load_le64_padded(const uint8_t *input, uint32_t length)
@@ -106,8 +147,10 @@ sb_attestation_result_t sb_attestation_send_recv(
         request_len > SB_ATTEST_MAX_MESSAGE ||
         response == 0 || capacity == 0u)
         return SB_ATTEST_ARGUMENT;
-    if (cancelled(transport))
-        return SB_ATTEST_CANCELLED;
+    transport_budget_t budget;
+    sb_attestation_result_t stop = budget_begin(transport, &budget);
+    if (stop != SB_ATTEST_OK)
+        return stop;
 
     status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
     if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
@@ -121,9 +164,9 @@ sb_attestation_result_t sb_attestation_send_recv(
         uint64_t flags = tx_offset == 0u ? SB_ATTEST_FRAME_FIRST : 0u;
         int consumed = 0;
 
-        if (cancelled(transport)) {
+        if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
             secure_zero(response, capacity);
-            return SB_ATTEST_CANCELLED;
+            return stop;
         }
         if (frame_len > SB_ATTEST_FRAME_BYTES)
             frame_len = SB_ATTEST_FRAME_BYTES;
@@ -132,9 +175,9 @@ sb_attestation_result_t sb_attestation_send_recv(
         for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
             uint32_t remaining = frame_len - offset;
             uint32_t chunk = remaining < 8u ? remaining : 8u;
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(response, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             transport->write64(transport->ctx, offset,
                                load_le64_padded(request + tx_offset + offset,
@@ -147,9 +190,9 @@ sb_attestation_result_t sb_attestation_send_recv(
         transport->write64(transport->ctx, SB_ATTEST_TX_SUBMIT, 1u);
 
         for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(response, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
             if ((status & SB_ATTEST_STATUS_ERROR) != 0u) {
@@ -171,13 +214,15 @@ sb_attestation_result_t sb_attestation_send_recv(
     for (;;) {
         int pending = 0;
         for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(response, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
-            if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u) {
+                secure_zero(response, capacity);
                 return SB_ATTEST_HW_ERROR;
+            }
             if ((status & SB_ATTEST_STATUS_H2D_PENDING) != 0u) {
                 pending = 1;
                 break;
@@ -189,9 +234,9 @@ sb_attestation_result_t sb_attestation_send_recv(
             secure_zero(response, capacity);
             return SB_ATTEST_TIMEOUT;
         }
-        if (cancelled(transport)) {
+        if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
             secure_zero(response, capacity);
-            return SB_ATTEST_CANCELLED;
+            return stop;
         }
 
         uint32_t frame_len = (uint32_t)transport->read64(
@@ -226,9 +271,9 @@ sb_attestation_result_t sb_attestation_send_recv(
         for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
             uint32_t remaining = frame_len - offset;
             uint32_t chunk = remaining < 8u ? remaining : 8u;
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(response, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             uint64_t word = transport->read64(transport->ctx, offset);
             store_le64_bounded(response + rx_offset + offset, chunk, word);
@@ -236,6 +281,10 @@ sb_attestation_result_t sb_attestation_send_recv(
         transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
         rx_offset += frame_len;
         if (last) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
+                secure_zero(response, capacity);
+                return stop;
+            }
             *response_len = rx_offset;
             return SB_ATTEST_OK;
         }
@@ -262,19 +311,23 @@ sb_attestation_result_t sb_attestation_receive(
         transport->write64 == 0 || transport->max_polls == 0u ||
         request == 0 || capacity == 0u)
         return SB_ATTEST_ARGUMENT;
-    if (cancelled(transport))
-        return SB_ATTEST_CANCELLED;
+    transport_budget_t budget;
+    sb_attestation_result_t stop = budget_begin(transport, &budget);
+    if (stop != SB_ATTEST_OK)
+        return stop;
 
     for (;;) {
         int pending = 0;
         for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(request, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
-            if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
+            if ((status & SB_ATTEST_STATUS_ERROR) != 0u) {
+                secure_zero(request, capacity);
                 return SB_ATTEST_HW_ERROR;
+            }
             if ((status & SB_ATTEST_STATUS_H2D_PENDING) != 0u) {
                 pending = 1;
                 break;
@@ -286,9 +339,9 @@ sb_attestation_result_t sb_attestation_receive(
             secure_zero(request, capacity);
             return SB_ATTEST_TIMEOUT;
         }
-        if (cancelled(transport)) {
+        if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
             secure_zero(request, capacity);
-            return SB_ATTEST_CANCELLED;
+            return stop;
         }
 
         uint32_t frame_len = (uint32_t)transport->read64(
@@ -323,9 +376,9 @@ sb_attestation_result_t sb_attestation_receive(
         for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
             uint32_t remaining = frame_len - offset;
             uint32_t chunk = remaining < 8u ? remaining : 8u;
-            if (cancelled(transport)) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
                 secure_zero(request, capacity);
-                return SB_ATTEST_CANCELLED;
+                return stop;
             }
             uint64_t word = transport->read64(transport->ctx, offset);
             store_le64_bounded(request + rx_offset + offset, chunk, word);
@@ -333,6 +386,10 @@ sb_attestation_result_t sb_attestation_receive(
         transport->write64(transport->ctx, SB_ATTEST_RX_CONSUME, 1u);
         rx_offset += frame_len;
         if (last) {
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK) {
+                secure_zero(request, capacity);
+                return stop;
+            }
             *request_len = rx_offset;
             return SB_ATTEST_OK;
         }
@@ -352,8 +409,10 @@ sb_attestation_result_t sb_attestation_send(
         response == 0 || response_len == 0u ||
         response_len > SB_ATTEST_MAX_MESSAGE)
         return SB_ATTEST_ARGUMENT;
-    if (cancelled(transport))
-        return SB_ATTEST_CANCELLED;
+    transport_budget_t budget;
+    sb_attestation_result_t stop = budget_begin(transport, &budget);
+    if (stop != SB_ATTEST_OK)
+        return stop;
     status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
     if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
         return SB_ATTEST_HW_ERROR;
@@ -364,8 +423,8 @@ sb_attestation_result_t sb_attestation_send(
         uint32_t frame_len = response_len - tx_offset;
         uint64_t flags = tx_offset == 0u ? SB_ATTEST_FRAME_FIRST : 0u;
         int consumed = 0;
-        if (cancelled(transport))
-            return SB_ATTEST_CANCELLED;
+        if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK)
+            return stop;
         if (frame_len > SB_ATTEST_FRAME_BYTES)
             frame_len = SB_ATTEST_FRAME_BYTES;
         if (tx_offset + frame_len == response_len)
@@ -373,8 +432,8 @@ sb_attestation_result_t sb_attestation_send(
         for (uint32_t offset = 0u; offset < frame_len; offset += 8u) {
             uint32_t remaining = frame_len - offset;
             uint32_t chunk = remaining < 8u ? remaining : 8u;
-            if (cancelled(transport))
-                return SB_ATTEST_CANCELLED;
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK)
+                return stop;
             transport->write64(transport->ctx, offset,
                                load_le64_padded(response + tx_offset + offset,
                                                 chunk));
@@ -385,8 +444,8 @@ sb_attestation_result_t sb_attestation_send(
         transport->write64(transport->ctx, SB_ATTEST_TX_LEN, frame_len);
         transport->write64(transport->ctx, SB_ATTEST_TX_SUBMIT, 1u);
         for (uint32_t poll = 0u; poll < transport->max_polls; ++poll) {
-            if (cancelled(transport))
-                return SB_ATTEST_CANCELLED;
+            if ((stop = budget_check(transport, &budget)) != SB_ATTEST_OK)
+                return stop;
             status = transport->read64(transport->ctx, SB_ATTEST_STATUS);
             if ((status & SB_ATTEST_STATUS_ERROR) != 0u)
                 return SB_ATTEST_HW_ERROR;
@@ -401,7 +460,7 @@ sb_attestation_result_t sb_attestation_send(
             return SB_ATTEST_TIMEOUT;
         tx_offset += frame_len;
     }
-    return SB_ATTEST_OK;
+    return budget_check(transport, &budget);
 }
 
 sb_attestation_result_t sb_attestation_recv_send(

@@ -1,0 +1,36 @@
+make: Entering directory '/home/5iri/ia780i_type2_vortex/firmware'
+cc -std=c11 -Wall -Wextra -Werror \
+	-fsanitize=address,undefined -fno-omit-frame-pointer \
+	-Istage1/include stage1/src/sb_attestation_transport.c \
+	stage1/test/test_sb_attestation_transport.c -o stage1/build/test_sb_attestation_transport
+make: Leaving directory '/home/5iri/ia780i_type2_vortex/firmware'
+PASS: fragmented courier exchange succeeds
+PASS: 4,001-byte request is published as two contiguous frames
+PASS: 4,121-byte Blackwell-sized response reassembles exactly
+PASS: final outbound word is zero padded
+PASS: fragmented responder courier exchange succeeds
+PASS: responder reassembles the peer request exactly
+PASS: responder publishes its 4,001-byte response in two frames
+PASS: split responder receive returns a complete request first
+PASS: response can be computed from the received request before send
+PASS: missing courier response times out
+PASS: timeout zeroes the complete caller response buffer
+PASS: oversized inbound frame fails closed
+PASS: bad inbound frame is retired after zeroing output
+PASS: noncontiguous second response frame is rejected
+PASS: malformed continuation wipes already copied first frame
+PASS: sticky mailbox error aborts exchange
+PASS: hardware error cannot return stale plaintext
+PASS: oversized logical request is rejected before MMIO
+PASS: responder receive timeout wipes its request buffer
+PASS: independent counter deadline configured
+PASS: bounded fragmented exchange retains byte-exact behavior
+PASS: one deadline spans TX plus RX fragments and erases partial output
+PASS: missing reply, counter failure or rollback fail closed with bounded work
+PASS: missing reply, counter failure or rollback fail closed with bounded work
+PASS: missing reply, counter failure or rollback fail closed with bounded work
+PASS: send waits for consumption only within its counter deadline
+PASS: hardware error after a complete first RX frame erases every copied byte
+PASS: hardware error after a complete first RX frame erases every copied byte
+PASS: invalid deadline configuration is rejected
+ALL sb_attestation_transport TESTS PASSED

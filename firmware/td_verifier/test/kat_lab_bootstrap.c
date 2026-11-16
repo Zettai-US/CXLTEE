@@ -5,6 +5,7 @@
 #include "plat_loopback.h"
 #include "signed_clock.h"
 #include "td_lab_bootstrap.h"
+#include "td_boot_ready.h"
 #include <assert.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -204,6 +205,8 @@ static cc_status_t gpu_backend(void *ctx, const uint8_t *in, size_t n, uint8_t *
     return status;
 }
 
+/* Same public ready message as the real runtime; no signed-clock ticks
+ * elapse while waiting for a VM that has not started the protocol yet. */
 static void *firmware_worker(void *unused) {
     (void)unused;
     uint8_t input[8192], output[8192], nonce[32] = {1}, hash[48];
@@ -213,7 +216,16 @@ static void *firmware_worker(void *unused) {
     size_t n = sizeof(input), m = sizeof(output);
     server_result = CC_ERR_INTERNAL;
     if (td_admission_policy_digest(&policy.admission, hash) != TD_ADMISSION_OK ||
-        !cxltee_time_begin(&firmware_time, &clock, nonce, policy.runtime_sha384, hash, 10, output))
+        receive_record(&fpga, input, &n) != CC_OK)
+        goto done;
+    if (fault == 12) input[0] ^= 1;
+    if (fault == 13) input[8] ^= 1;
+    if (fault == 14) input[56] ^= 1;
+    if (fault == 15) --n;
+    if (!td_boot_ready_matches(input, n, policy.runtime_sha384, hash))
+        goto done;
+    n = sizeof(input);
+    if (!cxltee_time_begin(&firmware_time, &clock, nonce, policy.runtime_sha384, hash, 10, output))
         goto done;
     if (fault == 6)
         output[40] ^= 1;
@@ -324,7 +336,18 @@ static void setup(unsigned mode) {
     atomic_store(&stopping, 0);
 }
 int main(void) {
-    for (unsigned mode = 0; mode <= 11; ++mode) {
+    uint8_t ready[TD_BOOT_READY_BYTES], runtime[48] = {1}, digest[48] = {2};
+    td_boot_ready_encode(ready, runtime, digest);
+    CHECK(td_boot_ready_matches(ready, sizeof ready, runtime, digest));
+    for (unsigned i = 0; i < sizeof ready; ++i) {
+        ready[i] ^= 1;
+        CHECK(!td_boot_ready_matches(ready, sizeof ready, runtime, digest));
+        ready[i] ^= 1;
+    }
+    CHECK(!td_boot_ready_matches(ready, sizeof ready - 1, runtime, digest));
+    CHECK(!td_boot_ready_matches(ready, sizeof ready + 1, runtime, digest));
+    CHECK(!td_boot_ready_matches(NULL, sizeof ready, runtime, digest));
+    for (unsigned mode = 0; mode <= 15; ++mode) {
         setup(mode);
         pthread_t worker;
         CHECK(!pthread_create(&worker, NULL, firmware_worker, NULL));
@@ -359,9 +382,9 @@ int main(void) {
             CHECK(zero(&client.session.records, sizeof(client.session.records)));
             CHECK(zero(&client.rm, sizeof(client.rm)) &&
                   zero(&client.maintenance, sizeof(client.maintenance)));
-            if (mode < 7 || mode == 8 || mode == 9 || mode == 11)
+            if (mode < 7 || mode == 8 || mode == 9 || mode == 11 || mode >= 12)
                 CHECK(!backend_calls);
-            unsigned step = mode == 1 || mode == 2 || mode == 6 ? TD_LAB_STEP_TIME :
+            unsigned step = mode == 1 || mode == 2 || mode == 6 || mode >= 12 ? TD_LAB_STEP_TIME :
                 mode == 8 ? TD_LAB_STEP_IDENTITY :
                 mode == 7 || mode == 10 || mode == 11 ? TD_LAB_STEP_GPU : TD_LAB_STEP_ADMISSION;
             CHECK(client.step == step);

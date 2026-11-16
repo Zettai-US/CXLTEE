@@ -28,7 +28,8 @@ enum {
     MODE_TIMEOUT,
     MODE_OVERSIZE,
     MODE_ERROR,
-    MODE_BAD_OFFSET
+    MODE_BAD_OFFSET,
+    MODE_ERROR_SECOND_FRAME
 };
 
 static uint32_t current_rx_length(const mock_t *m)
@@ -54,7 +55,8 @@ static uint64_t mock_read(void *opaque, uint32_t offset)
 
     if (offset == SB_ATTEST_STATUS) {
         m->status_reads++;
-        if (m->mode == MODE_ERROR)
+        if (m->mode == MODE_ERROR ||
+            (m->mode == MODE_ERROR_SECOND_FRAME && m->rx_offset != 0u))
             return SB_ATTEST_STATUS_ERROR;
         if (m->mode != MODE_TIMEOUT && m->status_reads % 2u == 0u)
             host_step(m);
@@ -121,11 +123,27 @@ static void init_transport(sb_attestation_transport_t *transport,
                            mock_t *mock)
 {
     memset(mock, 0, sizeof(*mock));
+    memset(transport, 0, sizeof(*transport));
     transport->read64 = mock_read;
     transport->write64 = mock_write;
     transport->relax = NULL;
     transport->ctx = mock;
     transport->max_polls = 16u;
+}
+
+typedef struct { uint64_t value; unsigned calls; int fail, rollback; } counter_t;
+static int mock_counter(void *ctx, uint64_t *ticks)
+{
+    counter_t *c = ctx;
+    ++c->calls;
+    if (c->fail) return 0;
+    *ticks = c->rollback && c->calls > 10u ? 0u : c->value++;
+    return 1;
+}
+static int all_zero(const uint8_t *p, size_t n)
+{
+    while (n--) if (*p++) return 0;
+    return 1;
 }
 
 int main(void)
@@ -264,6 +282,71 @@ int main(void)
                                    request, 4u) == SB_ATTEST_TIMEOUT &&
           response_len == 0u && response[0] == 0u,
           "responder receive timeout wipes its request buffer");
+
+    counter_t counter = {0};
+    init_transport(&transport, &mock);
+    memcpy(mock.h2d, expected_response, sizeof expected_response);
+    mock.h2d_total = sizeof expected_response;
+    transport.max_polls = UINT32_MAX;
+    CHECK(sb_attestation_transport_set_deadline(&transport, mock_counter, &counter, 10000),
+          "independent counter deadline configured");
+    response_len = sizeof response;
+    CHECK(sb_attestation_send_recv(&transport, request, sizeof request, response, &response_len) ==
+          SB_ATTEST_OK && response_len == sizeof expected_response &&
+          !memcmp(response, expected_response, response_len),
+          "bounded fragmented exchange retains byte-exact behavior");
+
+    init_transport(&transport, &mock);
+    memcpy(mock.h2d, expected_response, sizeof expected_response);
+    mock.h2d_total = sizeof expected_response;
+    transport.max_polls = UINT32_MAX;
+    counter = (counter_t){0};
+    sb_attestation_transport_set_deadline(&transport, mock_counter, &counter, 600);
+    response_len = sizeof response;
+    memset(response, 0xa5, sizeof response);
+    CHECK(sb_attestation_send_recv(&transport, request, sizeof request, response, &response_len) ==
+          SB_ATTEST_TIMEOUT && mock.submitted_frames == 2 && !response_len &&
+          all_zero(response, sizeof response),
+          "one deadline spans TX plus RX fragments and erases partial output");
+
+    for (unsigned mode = 0; mode < 3; ++mode) {
+        init_transport(&transport, &mock);
+        mock.mode = MODE_TIMEOUT;
+        transport.max_polls = UINT32_MAX;
+        counter = (counter_t){.fail = mode == 1, .rollback = mode == 2};
+        sb_attestation_transport_set_deadline(&transport, mock_counter, &counter, 100);
+        response_len = sizeof response;
+        memset(response, 0xa5, sizeof response);
+        CHECK(sb_attestation_receive(&transport, response, &response_len) == SB_ATTEST_TIMEOUT &&
+              !response_len && all_zero(response, sizeof response) && counter.calls <= 101,
+              "missing reply, counter failure or rollback fail closed with bounded work");
+    }
+
+    init_transport(&transport, &mock);
+    mock.mode = MODE_TIMEOUT;
+    transport.max_polls = UINT32_MAX;
+    counter = (counter_t){0};
+    sb_attestation_transport_set_deadline(&transport, mock_counter, &counter, 100);
+    CHECK(sb_attestation_send(&transport, request, 13) == SB_ATTEST_TIMEOUT && counter.calls <= 101,
+          "send waits for consumption only within its counter deadline");
+
+    for (unsigned send_first = 0; send_first < 2; ++send_first) {
+        init_transport(&transport, &mock);
+        mock.mode = MODE_ERROR_SECOND_FRAME;
+        memcpy(mock.h2d, expected_response, sizeof expected_response);
+        mock.h2d_total = sizeof expected_response;
+        mock.rx_pending = !send_first;
+        response_len = sizeof response;
+        memset(response, 0xa5, sizeof response);
+        sb_attestation_result_t status = send_first ?
+            sb_attestation_send_recv(&transport, request, 13, response, &response_len) :
+            sb_attestation_receive(&transport, response, &response_len);
+        CHECK(status == SB_ATTEST_HW_ERROR && !response_len && all_zero(response, sizeof response),
+              "hardware error after a complete first RX frame erases every copied byte");
+    }
+    CHECK(!sb_attestation_transport_set_deadline(&transport, NULL, &counter, 100) &&
+          !sb_attestation_transport_set_deadline(&transport, mock_counter, &counter, 0),
+          "invalid deadline configuration is rejected");
 
     if (failures != 0)
         return 1;
