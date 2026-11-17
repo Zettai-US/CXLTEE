@@ -35,6 +35,9 @@ def derive(root,partial=False):
     for prompt in PROMPTS:
         names=[f'qwen-p{prompt}-{p}' for p in PATHS];pair=matched(names,4)
         if pair is None:continue
+        if not all(d.get('warmup_prompt_tokens')==prompt and d.get('warmup_capacity_tokens')==prompt+128 for d in pair):
+            if partial:missing.extend(names);continue
+            raise ValueError('Qwen full-shape warmup not established: '+str(names))
         assert pair[0]['input_sha256']==pair[1]['input_sha256'] and pair[0]['token_sha256']==pair[1]['token_sha256']
         assert pair[0]['model_config_sha256']==pair[1]['model_config_sha256']
         for name,mode,d in zip(names,PATHS,pair):
@@ -94,6 +97,8 @@ def derive(root,partial=False):
                     assert s['index'] not in seen;seen.add(s['index']);useful+=s['requested_useful_bytes'];copied+=s['extra_cpu_copy_bytes']
                     elapsed=s['interface_latency_ns'];assert elapsed>0
                     assert elapsed==s['executor_wait_ns']+s['end_ns']-s['start_ns']+s['completion_collection_wait_ns']
+                    assert all(value>=0 for value in s['stages_ns'].values())
+                    assert sum(s['stages_ns'].values())<=s['end_ns']-s['start_ns']
                     assert s['h2d_payload_bytes']==s['d2h_payload_bytes']==s['requested_useful_bytes']==size
                     assert s['k1_tag_bytes']==size//4096*16
                     assert s['extra_cpu_copy_bytes']==(size if mode==PATHS[1] else 0)
@@ -116,8 +121,13 @@ def derive(root,partial=False):
         controls=[json.loads((root/(f'control-qwen-p512-{mode}.json')).read_text()) for mode in ('gpu_reference',)+PATHS]
         assert len({c['token_sha256'] for c in controls})==1
         assert all(c['generate']==8 and c['status']=='COMPLETE_REQUIRES_PAIR_COMPARISON' for c in controls)
+        assert all((c['platform']['guest_boot_id'],c['platform']['gpu'],c['platform']['gpu_admission_receipt_sha256']) in platforms for c in controls)
         assert security and len(security['cases'])==8
         assert security['status']=='SOFTWARE_CASES_RECORDED_WITH_EXPLICIT_COVERAGE_LIMITS'
+        assert [c['case_id'] for c in security['cases']]==['k1_tag','k2_tag','replay','stale_generation','cross_session','reset_during_write','revoke_pending_gpu','early_slot_reuse']
+        sp=security['platform']
+        assert (sp['guest_boot_id'],sp['gpu'],sp['gpu_admission_receipt_sha256']) in platforms
+        assert sp['confidential_compute']['CC State']=='ON'
         assert security['cases'][1]['status']=='UNSUPPORTED'
         assert all(c.get('next_valid_request_completed') is True for c in security['cases'] if c['status']!='UNSUPPORTED')
         assert all(c.get('output_gate_checked') and c['valid_output_exposed'] is False and c['premature_slot_reuse'] is False for c in security['cases'] if c['status']!='UNSUPPORTED')

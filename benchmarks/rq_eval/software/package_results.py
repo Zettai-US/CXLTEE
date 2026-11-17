@@ -24,6 +24,14 @@ def main():
     args = parser.parse_args()
     summary = derive(args.results)
     assert summary['completed_performance_runs'] == 36
+    receipt_path = args.support / 'admission' / 'receipt.json'
+    receipt = json.loads(receipt_path.read_text())
+    measured = json.loads((args.results / 'qwen-p512-software_direct.json').read_text())
+    assert receipt['status'] == 'FRESH_GPU_ATTESTATION_VERIFIED_READY'
+    assert digest(receipt_path) == measured['platform']['gpu_admission_receipt_sha256']
+    for name, expected in receipt['artifacts'].items():
+        assert name in ('evidence.json', 'claims.json', 'policy.json')
+        assert digest(receipt_path.parent / name) == expected
     assert not args.out.exists(), 'Preserve the existing artifact; select a new output directory'
     temporary = args.out.with_name(args.out.name + '.partial')
     temporary.mkdir(parents=True)
@@ -55,7 +63,8 @@ def main():
             copy(source, Path('raw') / source.relative_to(args.results),
                  compress=source.suffix == '.jsonl')
     for name in ('campaign-state.json', 'deployed-code.json', 'final-input-code-provenance.json',
-                 'security-output-gate-revision.json', 'queue-instrumentation-revision.json'):
+                 'security-output-gate-revision.json', 'queue-instrumentation-revision.json',
+                 'full-warmup-revision.json'):
         copy(args.support / name, Path('provenance') / name)
     for name in ('receipt.json', 'evidence.json', 'claims.json', 'policy.json'):
         copy(args.support / 'admission' / name, Path('admission') / name)

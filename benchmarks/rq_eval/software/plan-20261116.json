@@ -843,5 +843,15 @@
   "cxl_storage": false,
   "storage": "96 GiB TD private RAM",
   "source_plan": "plan-20261116.json",
-  "comparison": "CPU K1 authenticated decrypt directly to private pinned CUDA input vs private quarantine decrypt plus explicit CPU copy; both stock GPU CC-on K2"
+  "comparison": "CPU K1 authenticated decrypt directly to private pinned CUDA input vs private quarantine decrypt plus explicit CPU copy; both stock GPU CC-on K2",
+  "protocol_amendments": [
+    {
+      "date_utc": "2026-11-17T01:36:29.387300+00:00",
+      "change": "Require one full-prompt prefill warmup at the measured cache capacity for both Qwen paths, followed by fresh measured cache/key.",
+      "reason": "The original 32-token warmup did not cover long-context working sets; K1 preparation/allocation times differed substantially in the first full request.",
+      "acceptance": "Repeat all 12 Qwen configurations; retain original observations separately and require identical output token hashes before accepting replacements.",
+      "parameters_changed": false,
+      "measurement_count_accepted": 36
+    }
+  ]
 }

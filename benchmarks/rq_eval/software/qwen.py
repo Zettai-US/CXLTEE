@@ -35,12 +35,15 @@ try:
     base=tok.encode('Explain the following technical report clearly. A computer system stores previous attention keys and values to continue generating text. Compare memory placement, transfer cost, and response latency. ',add_special_tokens=False)
     prompt=(base*((a.prompt+len(base)-1)//len(base)))[:a.prompt]
     cpu_input=torch.tensor([prompt],dtype=torch.long,pin_memory=True)
-    r.update(input_sha256=hashlib.sha256(cpu_input.numpy().tobytes()).hexdigest(),model_config_sha256=hashlib.sha256((Path(a.model)/'config.json').read_bytes()).hexdigest(),status='WARMUP')
+    r.update(input_sha256=hashlib.sha256(cpu_input.numpy().tobytes()).hexdigest(),model_config_sha256=hashlib.sha256((Path(a.model)/'config.json').read_bytes()).hexdigest(),
+        warmup_prompt_tokens=a.prompt,warmup_capacity_tokens=a.prompt+a.generate,
+        warmup_scope='One full-shape prefill through the same path, then a fresh measured cache/key; not a cold-start measurement',status='WARMUP')
     save(a.out,r)
     with torch.inference_mode():
-        warm=make_cache(33)
-        model(input_ids=cpu_input[:,:32].to('cuda'),past_key_values=warm,use_cache=True,logits_to_keep=1)
+        warm_start=time.monotonic_ns();warm=make_cache(a.prompt+a.generate)
+        model(input_ids=cpu_input.to('cuda'),past_key_values=warm,use_cache=True,logits_to_keep=1)
         warm.close();del warm;torch.cuda.synchronize()
+        r['warmup_seconds']=(time.monotonic_ns()-warm_start)/1e9
         cache=make_cache(a.prompt+a.generate)
         torch.cuda.reset_peak_memory_stats();r['status']='MEASURING';save(a.out,r)
         cpu_start=time.process_time_ns();start=time.monotonic_ns();tokens=[];steps=[]

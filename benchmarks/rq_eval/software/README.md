@@ -76,3 +76,7 @@ python3 summarize.py --results /path/to/accepted-results \
 
 Each input configuration has one measurement, in direct-then-bounce order.
 Within-window latency percentiles are not between-run confidence intervals.
+Qwen first warms one full prefill with the same prompt length, cache capacity
+and path, then uses a fresh cache/key for measurement. Its TTFT is not a cold
+boot measurement. Earlier 32-token warmups did not cover the large KV working
+set; those attempts are retained separately and do not enter accepted curves.
