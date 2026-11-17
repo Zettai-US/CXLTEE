@@ -122,6 +122,10 @@ def derive(root,partial=False):
         assert len({c['token_sha256'] for c in controls})==1
         assert all(c['generate']==8 and c['status']=='COMPLETE_REQUIRES_PAIR_COMPARISON' for c in controls)
         assert all((c['platform']['guest_boot_id'],c['platform']['gpu'],c['platform']['gpu_admission_receipt_sha256']) in platforms for c in controls)
+        for mode in PATHS:
+            full=json.loads((root/(f'qwen-p512-{mode}.json')).read_text())
+            assert full['input_sha256']==controls[0]['input_sha256']
+            assert full['tokens'][0][:8]==controls[0]['tokens'][0], 'Measured Qwen prefix differs from GPU-resident control'
         assert security and len(security['cases'])==8
         assert security['status']=='SOFTWARE_CASES_RECORDED_WITH_EXPLICIT_COVERAGE_LIMITS'
         assert [c['case_id'] for c in security['cases']]==['k1_tag','k2_tag','replay','stale_generation','cross_session','reset_during_write','revoke_pending_gpu','early_slot_reuse']
