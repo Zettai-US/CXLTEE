@@ -1,6 +1,6 @@
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from lease import Lease,Rejected
+from lease import Lease,Rejected,Token
 
 
 class LeaseTests(unittest.TestCase):
@@ -30,6 +30,16 @@ class LeaseTests(unittest.TestCase):
         lease=Lease(b'A');token=lease.claim(b'A',1,1);lease.publish(token);lease.submit(token);lease.complete(token);lease.retire(token)
         with self.assertRaises(Rejected):lease.claim(b'A',1,1)
         with self.assertRaises(Rejected):lease.claim(b'B',1,2)
+
+    def test_foreign_session_cannot_read_or_retire_existing_output(self):
+        lease=Lease(b'A');owner=lease.claim(b'A',1,1)
+        lease.publish(owner);lease.submit(owner);lease.complete(owner)
+        foreign=Token(b'B',owner.epoch,owner.request)
+        with self.assertRaises(Rejected):lease.output(foreign)
+        with self.assertRaises(Rejected):lease.retire(foreign)
+        self.assertEqual(lease.state,'DONE')
+        lease.output(owner);lease.retire(owner)
+        self.assertEqual(lease.state,'FREE')
 
 
 if __name__=='__main__':unittest.main()

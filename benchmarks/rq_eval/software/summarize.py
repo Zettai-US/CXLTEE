@@ -51,7 +51,7 @@ def derive(root,partial=False):
                     assert [s['prefix'] for s in selected]==list(range(prompt,prompt+128))
                     assert all(s['end_ns']>s['start_ns'] for s in selected)
             rows.append(dict(kind='qwen',point=prompt,path=mode,throughput=d['tokens_per_s'],latency_ms=d['ttft_ms'],cpu_ms=d['cpu_ms_per_token'],
-                tpot_median_ms=statistics.median(d['token_latency_ms']),gpu_bytes=d['peak_gpu_allocated_bytes'],
+                tpot_median_ms=statistics.median(d['token_latency_ms']),gpu_bytes=d['peak_gpu_allocated_bytes'],rss_bytes=d['process_peak_rss_bytes'],
                 encrypted_bytes=d['transfer']['encrypted_kv_bytes'],tag_bytes=d['transfer']['tag_bytes'],pinned_bytes=d['transfer']['pinned_staging_bytes'],
                 bounce_bytes=d['transfer']['extra_private_bounce_bytes'],stages=d['transfer']['stages'],total_s=d['total_s'],
                 total_copy_bytes=d['transfer']['stages'].get('explicit_cpu_bounce_copy',{}).get('bytes',0)))
@@ -69,7 +69,7 @@ def derive(root,partial=False):
             assert all(s['end_ns']>s['start_ns'] and s['cpu_ns']>=0 for s in d['samples'])
             rows.append(dict(kind='ann',point=probe,path=mode,throughput=d['queries_per_s'],steady_throughput=d['steady_queries_per_s'],
                 latency_ms=statistics.median((s['end_ns']-s['start_ns'])/1e6 for s in d['samples']),cpu_ms=d['cpu_ms_per_query'],
-                recall=d['recall_at_10'],gpu_bytes=d['peak_gpu_allocated_bytes'],pinned_bytes=d['pinned_staging_bytes'],
+                recall=d['recall_at_10'],gpu_bytes=d['peak_gpu_allocated_bytes'],rss_bytes=d['peak_process_rss_bytes'],pinned_bytes=d['pinned_staging_bytes'],
                 encrypted_bytes=d['encrypted_index_bytes'],tag_bytes=d['tag_bytes'],bounce_bytes=d['extra_bounce_bytes'],stages=d['stages'],
                 total_copy_bytes=sum(s['extra_copy_bytes'] for s in d['samples'])))
     for size,depth in POINTS:
@@ -217,20 +217,20 @@ def paper_text(data,dest):
         'not statistical bounds or an FPGA acceleration result.\n\n')
     text+=r'''\begin{table}[t]
 \centering\small
-\caption{RQ1 component allocations (GiB), not total process memory. K1 data
-counts ciphertext payload; tags and process RSS are retained separately.
-GPU is the larger measured PyTorch peak
-of the two paths. Pinned input is common to both; extra bounce storage exists
-only on the bounce path. Driver-private staging is not observable.}
+\caption{RQ1 memory observations (GiB); overlapping columns must not be
+added. RSS is the larger whole-process peak and GPU the larger timed
+PyTorch peak of each pair. K1 counts ciphertext payload (tags are retained
+separately). Pinned input is common; extra storage is bounce-only.
+Driver-private staging is unobservable.}
 \label{tab:software-memory}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Point & K1 data & GPU & Pinned & Extra \\
+Point & K1 & RSS & GPU & Pinned & Extra \\
 \midrule
 '''
     for kind,point,label in [('qwen',512,'Qwen 512'),('qwen',8192,'Qwen 8K'),('qwen',131072,'Qwen 128K'),('ann',256,'ANN 256')]:
         rr=[r for r in rows if r['kind']==kind and r['point']==point];b=next(r for r in rr if r['path']==PATHS[1])
-        text+=f'{label} & {b["encrypted_bytes"]/2**30:.3f} & {max(r["gpu_bytes"] for r in rr)/2**30:.3f} & {b["pinned_bytes"]/2**30:.3f} & {b["bounce_bytes"]/2**30:.3f}'+r' \\'+'\n'
+        text+=f'{label} & {b["encrypted_bytes"]/2**30:.3f} & {max(r["rss_bytes"] for r in rr)/2**30:.3f} & {max(r["gpu_bytes"] for r in rr)/2**30:.3f} & {b["pinned_bytes"]/2**30:.3f} & {b["bounce_bytes"]/2**30:.3f}'+r' \\'+'\n'
     text+=r'\bottomrule\end{tabular}\end{table}'+'\n'
     (dest/'rq1-results.tex').write_text(text)
     tr=[r for r in rows if r['kind']=='transfer']
@@ -282,7 +282,7 @@ def main():
     p.add_argument('--style-dir',type=Path,required=True);p.add_argument('--allow-partial',action='store_true')
     p.add_argument('--paper-dir',type=Path);a=p.parse_args()
     d=derive(a.results,a.allow_partial);a.out.mkdir(parents=True,exist_ok=True);(a.out/'summary.json').write_text(json.dumps(d,indent=2)+'\n');plots(d,a.out,a.style_dir)
-    fields=['kind','point','size','depth','path','throughput','latency_ms','latency_p95_ms','cpu_ms','gpu_bytes','pinned_bytes','bounce_bytes','encrypted_bytes','tag_bytes','recall','tpot_median_ms','total_copy_bytes','total_useful_bytes','operations','window_seconds']
+    fields=['kind','point','size','depth','path','throughput','latency_ms','latency_p95_ms','cpu_ms','gpu_bytes','rss_bytes','pinned_bytes','bounce_bytes','encrypted_bytes','tag_bytes','recall','tpot_median_ms','total_copy_bytes','total_useful_bytes','operations','window_seconds']
     with (a.out/'software-results.csv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');writer.writeheader();writer.writerows(d['rows'])
     if a.paper_dir:paper_text(d,a.paper_dir)

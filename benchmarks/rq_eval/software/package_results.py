@@ -54,7 +54,7 @@ def main():
         if source.is_file() and source.suffix in ('.json', '.jsonl', '.npy'):
             copy(source, Path('raw') / source.relative_to(args.results),
                  compress=source.suffix == '.jsonl')
-    for name in ('campaign-state.json', 'deployed-code.json',
+    for name in ('campaign-state.json', 'deployed-code.json', 'final-input-code-provenance.json',
                  'security-output-gate-revision.json', 'queue-instrumentation-revision.json'):
         copy(args.support / name, Path('provenance') / name)
     for name in ('receipt.json', 'evidence.json', 'claims.json', 'policy.json'):
