@@ -853,5 +853,10 @@
       "parameters_changed": false,
       "measurement_count_accepted": 36
     }
-  ]
+  ],
+  "pending_gpu_injection_amendment": {
+    "reason": "Original CUDA readbacks finished before the injection; two gate-only attempts are unqualified for pending-GPU coverage.",
+    "action": "After all performance windows, run only these two cases with bounded real GPU computation; require cuStreamQuery NOT_READY before and after the injection, independent marker comparison, actual drain and next-request recovery.",
+    "preservation": "Keep the original eight-row invocation and identify the two replacement attempts explicitly. Five previously observed cases and unsupported native K2 injection are not rerun."
+  }
 }

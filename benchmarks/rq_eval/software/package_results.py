@@ -64,7 +64,8 @@ def main():
                  compress=source.suffix == '.jsonl')
     for name in ('campaign-state.json', 'deployed-code.json', 'final-input-code-provenance.json',
                  'security-output-gate-revision.json', 'queue-instrumentation-revision.json',
-                 'full-warmup-revision.json'):
+                 'full-warmup-revision.json', 'pending-gpu-revision.json',
+                 'pending-gpu-local-validation.json'):
         copy(args.support / name, Path('provenance') / name)
     for name in ('receipt.json', 'evidence.json', 'claims.json', 'policy.json'):
         copy(args.support / 'admission' / name, Path('admission') / name)

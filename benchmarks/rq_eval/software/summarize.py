@@ -135,6 +135,10 @@ def derive(root,partial=False):
         assert security['cases'][1]['status']=='UNSUPPORTED'
         assert all(c.get('next_valid_request_completed') is True for c in security['cases'] if c['status']!='UNSUPPORTED')
         assert all(c.get('output_gate_checked') and c['valid_output_exposed'] is False and c['premature_slot_reuse'] is False for c in security['cases'] if c['status']!='UNSUPPORTED')
+        for c in security['cases'][-2:]:
+            assert c['status']=='SOFTWARE_CASE_OBSERVED' and c['gpu_pending_observed']
+            assert c['stream_query_before_injection']==c['stream_query_after_injection']==600
+            assert c['gpu_consumer']['kernel_output_matches_independent_reference']
         for p in root.glob('*.json'):record(p)
         for p in root.glob('*.stages.json'):record(p)
     return dict(scope='Software-only TD private memory and GPU CC-on; no FPGA or CXL result',rows=rows,security=security,
@@ -269,7 +273,9 @@ Point & K1 & RSS & GPU & Pinned & Extra \\
                 'revoke_pending_gpu':'revoke gate','early_slot_reuse':'slot gate'}
     table=r'''\begin{table}[t]
 \centering\small
-\caption{RQ4 software cases, once each. Rejection is a software-path
+\caption{RQ4 software cases, one qualified injection per supported case.
+Two earlier pending-GPU attempts are archived as unqualified gate checks.
+Rejection is a software-path
 outcome, not FPGA fault coverage. GPU-dependent cases require a pending
 request observation. Recovery is the next legal request, including its
 authenticated GPU roundtrip. No accepted case exposed valid output or reused

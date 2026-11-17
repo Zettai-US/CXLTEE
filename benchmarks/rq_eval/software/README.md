@@ -81,7 +81,15 @@ and path, then uses a fresh cache/key for measurement. Its TTFT is not a cold
 boot measurement. Earlier 32-token warmups did not cover the large KV working
 set; those attempts are retained separately and do not enter accepted curves.
 
-Qwen always executes 128 greedy decode steps, without early EOS termination.
+Qwen always produces 128 greedy output tokens, without early EOS termination.
 Its measured 512-token prompt prefix must also match the independent
 GPU-resident eight-token correctness control. KV increments and ANN list
 tails can use shorter AEAD records; RQ3 uses fixed full 4 KiB records.
+
+`gpu_delay.py` and `security_pending.py` complete only the two initially
+unobserved pending-GPU injections after performance measurement ends. A
+bounded GPU recurrence consumes authenticated input; an independent CPU
+calculation checks its result. Both queries bracketing the injection must
+return CUDA NOT_READY. The GPU cycle counter is diagnostic only and cannot
+control termination. Original gate-only attempts remain archived. Revocation
+affects the software K1 lease, not the native NVIDIA channel.
