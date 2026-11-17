@@ -52,7 +52,7 @@ def derive(root,partial=False):
                     assert all(s['end_ns']>s['start_ns'] for s in selected)
             rows.append(dict(kind='qwen',point=prompt,path=mode,throughput=d['tokens_per_s'],latency_ms=d['ttft_ms'],cpu_ms=d['cpu_ms_per_token'],
                 tpot_median_ms=statistics.median(d['token_latency_ms']),gpu_bytes=d['peak_gpu_allocated_bytes'],
-                encrypted_bytes=d['transfer']['encrypted_kv_bytes'],pinned_bytes=d['transfer']['pinned_staging_bytes'],
+                encrypted_bytes=d['transfer']['encrypted_kv_bytes'],tag_bytes=d['transfer']['tag_bytes'],pinned_bytes=d['transfer']['pinned_staging_bytes'],
                 bounce_bytes=d['transfer']['extra_private_bounce_bytes'],stages=d['transfer']['stages'],total_s=d['total_s'],
                 total_copy_bytes=d['transfer']['stages'].get('explicit_cpu_bounce_copy',{}).get('bytes',0)))
     for probe in NPROBES:
@@ -70,7 +70,7 @@ def derive(root,partial=False):
             rows.append(dict(kind='ann',point=probe,path=mode,throughput=d['queries_per_s'],steady_throughput=d['steady_queries_per_s'],
                 latency_ms=statistics.median((s['end_ns']-s['start_ns'])/1e6 for s in d['samples']),cpu_ms=d['cpu_ms_per_query'],
                 recall=d['recall_at_10'],gpu_bytes=d['peak_gpu_allocated_bytes'],pinned_bytes=d['pinned_staging_bytes'],
-                encrypted_bytes=d['encrypted_index_bytes'],bounce_bytes=d['extra_bounce_bytes'],stages=d['stages'],
+                encrypted_bytes=d['encrypted_index_bytes'],tag_bytes=d['tag_bytes'],bounce_bytes=d['extra_bounce_bytes'],stages=d['stages'],
                 total_copy_bytes=sum(s['extra_copy_bytes'] for s in d['samples'])))
     for size,depth in POINTS:
         names=[f'transfer-b{size}-d{depth}-{p}' for p in PATHS];pair=matched(names,8)
@@ -132,9 +132,10 @@ def plots(data,dest,style_dir):
     import sys
     sys.path.insert(0,str(style_dir));from figstyle import style,TEXT,RUST,TEAL
     style();import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter
     colors={'software_direct':TEAL,'software_bounce':RUST};labels={'software_direct':'CPU direct + vendor CC','software_bounce':'CPU bounce + vendor CC'}
     rows=data['rows'];dest.mkdir(parents=True,exist_ok=True)
-    def draw(ax,subset,xkey,ykey,xlabel,ylabel,log=True):
+    def draw(ax,subset,xkey,ykey,xlabel,ylabel,log=True,log_y=False):
         for mode in PATHS:
             points=sorted([r for r in subset if r['path']==mode],key=lambda x:x[xkey])
             ax.plot([r[xkey] for r in points],[r[ykey] for r in points],label=labels[mode],color=colors[mode],
@@ -142,21 +143,27 @@ def plots(data,dest,style_dir):
                     markerfacecolor=colors[mode] if mode==PATHS[0] else 'white')
         if log:ax.set_xscale('log',base=2)
         ax.set_xlabel(xlabel);ax.set_ylabel(ylabel)
-        ax.set_ylim(0,1.15*max((r[ykey] for r in subset),default=1));ax.minorticks_off()
+        values=[r[ykey] for r in subset]
+        if log_y and values:
+            assert min(values)>0
+            ax.set_yscale('log');ax.set_ylim(min(values)/1.3,max(values)*1.3)
+            ax.yaxis.set_major_formatter(FuncFormatter(lambda value,position:f'{value:g}'))
+        else:ax.set_ylim(0,1.15*max(values,default=1))
+        ax.minorticks_off()
     def finish(fig,name):
         handles,ls=fig.axes[0].get_legend_handles_labels();fig.legend(handles,ls,loc='upper center',ncol=2,bbox_to_anchor=(.5,1.01))
         fig.tight_layout(rect=(0,0,1,.94));fig.savefig(dest/(name+'.pdf'));fig.savefig(dest/(name+'.png'),dpi=220);plt.close(fig)
     fig,axes=plt.subplots(2,3,figsize=(TEXT,3.35))
     for i,kind in enumerate(('qwen','ann')):
         for j,(metric,label) in enumerate((('throughput','Tokens/s' if kind=='qwen' else 'Queries/s'),('latency_ms','TTFT (ms)' if kind=='qwen' else 'Median batch latency (ms)'),('cpu_ms','CPU ms/token' if kind=='qwen' else 'CPU ms/query'))):
-            ax=axes[i,j];draw(ax,[r for r in rows if r['kind']==kind],'point',metric,'Prompt tokens' if kind=='qwen' else 'nprobe',label)
+            ax=axes[i,j];draw(ax,[r for r in rows if r['kind']==kind],'point',metric,'Prompt tokens' if kind=='qwen' else 'nprobe',label,log_y=kind=='qwen')
             ticks=PROMPTS if kind=='qwen' else NPROBES;ax.set_xticks(ticks,('512','2K','8K','32K','64K','128K') if kind=='qwen' else list(map(str,ticks)))
     finish(fig,'rq1-software')
     fig,axes=plt.subplots(2,3,figsize=(TEXT,3.35))
     for i in range(2):
         subset=[r for r in rows if r['kind']=='transfer' and (r['depth']==1 if i==0 else r['size']==1048576)]
         for j,(metric,label) in enumerate((('throughput','Useful GB/s'),('latency_ms','Median latency (ms)'),('cpu_ms','CPU ms/transfer'))):
-            ax=axes[i,j];draw(ax,subset,'size' if i==0 else 'depth',metric,'Transfer bytes' if i==0 else 'Outstanding interface requests',label,i==0)
+            ax=axes[i,j];draw(ax,subset,'size' if i==0 else 'depth',metric,'Transfer bytes' if i==0 else 'Outstanding interface requests',label,i==0,log_y=i==0)
             ax.set_xticks((4096,65536,1048576,16777216) if i==0 else (1,2,4,8),('4 KiB','64 KiB','1 MiB','16 MiB') if i==0 else ('1','2','4','8'))
     finish(fig,'rq3-software')
     fig,axes=plt.subplots(1,2,figsize=(TEXT,2.35))
@@ -177,7 +184,10 @@ def plots(data,dest,style_dir):
             values=[{k:v['wall_ns']/128/1e6 for k,v in r['stages'].items()}|{'other':max(0,(r['total_s']*1e9-sum(v['wall_ns'] for v in r['stages'].values()))/128/1e6)} for r in selected]
         ax=axes[panel];bottom=np.zeros(2)
         for i,(name,label) in enumerate(zip(names,names_labels)):
-            v=[r.get(name,0) for r in values];ax.bar([0,1],v,bottom=bottom,label=label,color=palettes[i],width=.55);bottom+=v
+            v=[r.get(name,0) for r in values]
+            ax.bar([0,1],v,bottom=bottom,label=label,color=palettes[i],width=.55,
+                   hatch=['','///','..','xx','\\\\','++'][i],edgecolor='#444444',linewidth=.35)
+            bottom+=v
         ax.set_xticks([0,1],[r['path'].replace('software_','') for r in selected]);ax.set_ylabel('Mean ms/transfer' if kind=='transfer' else 'Mean ms/output token')
         ax.set_title('1 MiB, depth 1' if kind=='transfer' else 'Qwen, 8K prompt');ax.legend(loc='upper center',bbox_to_anchor=(.5,-.15),ncol=2,fontsize=6)
     fig.tight_layout();fig.savefig(dest/'rq2-software.pdf');fig.savefig(dest/'rq2-software.png',dpi=220);plt.close(fig)
@@ -195,17 +205,21 @@ def paper_text(data,dest):
     def ratios(kind,key):return [p[PATHS[0]][key]/p[PATHS[1]][key] for p in pairs(kind)]
     q=ratios('qwen','throughput');ac=ratios('ann','throughput')
     cpu=ratios('qwen','cpu_ms');ann=[r for r in rows if r['kind']=='ann']
+    longest={r['path']:r for r in rows if r['kind']=='qwen' and r['point']==131072}
     text=(r'\paragraph{Observed results.} '+
         f'All twelve Qwen and ten ANN runs completed with matching outputs within each pair. '
         f'The observed direct/bounce throughput ratio spans {min(q):.3f}--{max(q):.3f}'+r'$\times$ for Qwen and '+
         f'{min(ac):.3f}--{max(ac):.3f}'+r'$\times$ for ANN. '+
         f'Qwen direct/bounce guest CPU cost ratios span {min(cpu):.3f}--{max(cpu):.3f}'+r'$\times$. '+
+        f'At 128K, median inter-token latencies are {longest[PATHS[0]]["tpot_median_ms"]:.1f} and {longest[PATHS[1]]["tpot_median_ms"]:.1f} ms, respectively. '+
         f'ANN Recall@10 ranges from {min(r["recall"] for r in ann):.3f} to {max(r["recall"] for r in ann):.3f} across nprobe, '
         'with identical recall and search outputs for each matched pair. These are software-copy observations on one machine, '
         'not statistical bounds or an FPGA acceleration result.\n\n')
     text+=r'''\begin{table}[t]
 \centering\small
-\caption{RQ1 memory footprint (GiB). GPU is the larger measured PyTorch peak
+\caption{RQ1 component allocations (GiB), not total process memory. K1 data
+counts ciphertext payload; tags and process RSS are retained separately.
+GPU is the larger measured PyTorch peak
 of the two paths. Pinned input is common to both; extra bounce storage exists
 only on the bounce path. Driver-private staging is not observable.}
 \label{tab:software-memory}
@@ -236,9 +250,12 @@ Point & K1 data & GPU & Pinned & Extra \\
     (dest/'rq3-results.tex').write_text(text)
     names={'k1_tag':'K1 tag','k2_tag':'Native K2 tag','replay':'Consumed replay','stale_generation':'Old generation',
            'cross_session':'Cross-session','reset_during_write':'CPU writer reset','revoke_pending_gpu':'Revoke pending GPU','early_slot_reuse':'Early slot reuse'}
+    boundaries={'k1_tag':'K1 auth','replay':'replay check','stale_generation':'epoch check',
+                'cross_session':'session check','reset_during_write':'stale publish',
+                'revoke_pending_gpu':'revoke gate','early_slot_reuse':'slot gate'}
     table=r'''\begin{table}[t]
 \centering\small
-\caption{RQ4 software cases, once each. ``Observed'' is a software-path
+\caption{RQ4 software cases, once each. Rejection is a software-path
 outcome, not FPGA fault coverage. GPU-dependent cases require a pending
 request observation. Recovery is the next legal request, including its
 authenticated GPU roundtrip. No accepted case exposed valid output or reused
@@ -246,14 +263,14 @@ an undrained slot. Unsupported native K2 injection is not a pass.}
 \label{tab:software-faults}
 \begin{tabular}{@{}llr@{}}
 \toprule
-Injection & Outcome & Recovery (ms) \\
+Injection & Outcome / boundary & Recovery (ms) \\
 \midrule
 '''
     for c in data['security']['cases']:
         if c['status']=='UNSUPPORTED':status='Unsupported';recovery='---'
         else:
             assert c['expected_rejection'] and c['valid_output_exposed'] is False and c['premature_slot_reuse'] is False
-            status='Gate only' if c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' else 'Observed'
+            status='Gate only' if c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' else 'Reject: '+boundaries[c['case_id']]
             recovery=f'{c["recovery_ns"]/1e6:.2f}'
         table+=f'{names[c["case_id"]]} & {status} & {recovery}'+r' \\'+'\n'
     table+=r'\bottomrule\end{tabular}\end{table}'+'\n'
@@ -265,7 +282,7 @@ def main():
     p.add_argument('--style-dir',type=Path,required=True);p.add_argument('--allow-partial',action='store_true')
     p.add_argument('--paper-dir',type=Path);a=p.parse_args()
     d=derive(a.results,a.allow_partial);a.out.mkdir(parents=True,exist_ok=True);(a.out/'summary.json').write_text(json.dumps(d,indent=2)+'\n');plots(d,a.out,a.style_dir)
-    fields=['kind','point','size','depth','path','throughput','latency_ms','latency_p95_ms','cpu_ms','gpu_bytes','pinned_bytes','bounce_bytes','encrypted_bytes','recall','tpot_median_ms','total_copy_bytes','total_useful_bytes','operations','window_seconds']
+    fields=['kind','point','size','depth','path','throughput','latency_ms','latency_p95_ms','cpu_ms','gpu_bytes','pinned_bytes','bounce_bytes','encrypted_bytes','tag_bytes','recall','tpot_median_ms','total_copy_bytes','total_useful_bytes','operations','window_seconds']
     with (a.out/'software-results.csv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');writer.writeheader();writer.writerows(d['rows'])
     if a.paper_dir:paper_text(d,a.paper_dir)

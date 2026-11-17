@@ -31,6 +31,7 @@ mode queries are not attestation; fresh NVIDIA verification precedes admission.
 | `platform_check.py` | Requires a TD, pinned driver, CC-on/Ready, and absence of FPGA producer modules; preserves laboratory trust limits. |
 | `scheduler.py` | Records interface enqueue, executor waiting, service, completion collection and bounded outstanding requests. Service time alone is not interface latency. |
 | `summarize.py` | Checks matched inputs/outputs, CPU budgets, GPU/boot identity, all operation samples and security outcomes before deriving CSV, PDF figures and paper tables. |
+| `package_results.py` | Archives only validated collector artifacts and public GPU evidence, compresses raw traces, and records original and archived hashes. |
 | `test_*.py` | Local implementation checks, including independent AES-GCM comparison and concurrent ownership checks. These are not physical RQ4 observations. |
 | `plan-20261116.json` | Frozen software scope and all 36 performance configurations plus eight security rows. |
 
