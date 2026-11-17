@@ -1,0 +1,416 @@
+{
+  "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+  "rq": "RQ1 software analog",
+  "path": "software_direct",
+  "nprobe": 16,
+  "batch": 32,
+  "k": 10,
+  "fpga_involved": false,
+  "implementation": "Faiss CPU coarse quantizer + PyTorch GPU IVF exact rerank; identical both paths",
+  "samples": [
+    {
+      "start_ns": 2143369667185,
+      "end_ns": 2143604763263,
+      "cpu_ns": 238294178,
+      "selected_lists": 380,
+      "h2d_payload_bytes": 200681784,
+      "extra_copy_bytes": 0,
+      "query_offset": 0
+    },
+    {
+      "start_ns": 2143605678526,
+      "end_ns": 2143859751458,
+      "cpu_ns": 258060480,
+      "selected_lists": 375,
+      "h2d_payload_bytes": 214761304,
+      "extra_copy_bytes": 0,
+      "query_offset": 32
+    },
+    {
+      "start_ns": 2143860674896,
+      "end_ns": 2144106787863,
+      "cpu_ns": 249391364,
+      "selected_lists": 383,
+      "h2d_payload_bytes": 210284624,
+      "extra_copy_bytes": 0,
+      "query_offset": 64
+    },
+    {
+      "start_ns": 2144107654679,
+      "end_ns": 2144349847595,
+      "cpu_ns": 245665008,
+      "selected_lists": 398,
+      "h2d_payload_bytes": 207592584,
+      "extra_copy_bytes": 0,
+      "query_offset": 96
+    },
+    {
+      "start_ns": 2144350705778,
+      "end_ns": 2144620608535,
+      "cpu_ns": 273499179,
+      "selected_lists": 405,
+      "h2d_payload_bytes": 233285784,
+      "extra_copy_bytes": 0,
+      "query_offset": 128
+    },
+    {
+      "start_ns": 2144621473917,
+      "end_ns": 2144867743580,
+      "cpu_ns": 248696475,
+      "selected_lists": 400,
+      "h2d_payload_bytes": 211255464,
+      "extra_copy_bytes": 0,
+      "query_offset": 160
+    },
+    {
+      "start_ns": 2144868627421,
+      "end_ns": 2145114615023,
+      "cpu_ns": 248657850,
+      "selected_lists": 382,
+      "h2d_payload_bytes": 212245024,
+      "extra_copy_bytes": 0,
+      "query_offset": 192
+    },
+    {
+      "start_ns": 2145115491442,
+      "end_ns": 2145349468322,
+      "cpu_ns": 238286756,
+      "selected_lists": 375,
+      "h2d_payload_bytes": 201481544,
+      "extra_copy_bytes": 0,
+      "query_offset": 224
+    },
+    {
+      "start_ns": 2145350199165,
+      "end_ns": 2145592796916,
+      "cpu_ns": 245839410,
+      "selected_lists": 373,
+      "h2d_payload_bytes": 206885904,
+      "extra_copy_bytes": 0,
+      "query_offset": 256
+    },
+    {
+      "start_ns": 2145593673443,
+      "end_ns": 2145840615331,
+      "cpu_ns": 250665465,
+      "selected_lists": 384,
+      "h2d_payload_bytes": 213539824,
+      "extra_copy_bytes": 0,
+      "query_offset": 288
+    },
+    {
+      "start_ns": 2145841464254,
+      "end_ns": 2146084659200,
+      "cpu_ns": 246384016,
+      "selected_lists": 392,
+      "h2d_payload_bytes": 210170224,
+      "extra_copy_bytes": 0,
+      "query_offset": 320
+    },
+    {
+      "start_ns": 2146085450126,
+      "end_ns": 2146342731263,
+      "cpu_ns": 261112421,
+      "selected_lists": 394,
+      "h2d_payload_bytes": 222103704,
+      "extra_copy_bytes": 0,
+      "query_offset": 352
+    },
+    {
+      "start_ns": 2146343600914,
+      "end_ns": 2146581721143,
+      "cpu_ns": 240821307,
+      "selected_lists": 361,
+      "h2d_payload_bytes": 203332744,
+      "extra_copy_bytes": 0,
+      "query_offset": 384
+    },
+    {
+      "start_ns": 2146582634142,
+      "end_ns": 2146833967569,
+      "cpu_ns": 255114067,
+      "selected_lists": 392,
+      "h2d_payload_bytes": 215262584,
+      "extra_copy_bytes": 0,
+      "query_offset": 416
+    },
+    {
+      "start_ns": 2146834833779,
+      "end_ns": 2147079757922,
+      "cpu_ns": 247803976,
+      "selected_lists": 381,
+      "h2d_payload_bytes": 208947184,
+      "extra_copy_bytes": 0,
+      "query_offset": 448
+    },
+    {
+      "start_ns": 2147080600981,
+      "end_ns": 2147324732606,
+      "cpu_ns": 247406407,
+      "selected_lists": 372,
+      "h2d_payload_bytes": 208445904,
+      "extra_copy_bytes": 0,
+      "query_offset": 480
+    },
+    {
+      "start_ns": 2147325541223,
+      "end_ns": 2147573956765,
+      "cpu_ns": 251957179,
+      "selected_lists": 369,
+      "h2d_payload_bytes": 211632984,
+      "extra_copy_bytes": 0,
+      "query_offset": 512
+    },
+    {
+      "start_ns": 2147574895921,
+      "end_ns": 2147818963851,
+      "cpu_ns": 247767157,
+      "selected_lists": 389,
+      "h2d_payload_bytes": 209851464,
+      "extra_copy_bytes": 0,
+      "query_offset": 544
+    },
+    {
+      "start_ns": 2147819847466,
+      "end_ns": 2148046960413,
+      "cpu_ns": 230541892,
+      "selected_lists": 373,
+      "h2d_payload_bytes": 193177664,
+      "extra_copy_bytes": 0,
+      "query_offset": 576
+    },
+    {
+      "start_ns": 2148047781456,
+      "end_ns": 2148313662000,
+      "cpu_ns": 269066125,
+      "selected_lists": 414,
+      "h2d_payload_bytes": 228019224,
+      "extra_copy_bytes": 0,
+      "query_offset": 608
+    },
+    {
+      "start_ns": 2148314494015,
+      "end_ns": 2148571623985,
+      "cpu_ns": 260454271,
+      "selected_lists": 379,
+      "h2d_payload_bytes": 217630144,
+      "extra_copy_bytes": 0,
+      "query_offset": 640
+    },
+    {
+      "start_ns": 2148572448725,
+      "end_ns": 2148828626728,
+      "cpu_ns": 259330622,
+      "selected_lists": 380,
+      "h2d_payload_bytes": 218041984,
+      "extra_copy_bytes": 0,
+      "query_offset": 672
+    },
+    {
+      "start_ns": 2148829521979,
+      "end_ns": 2149082664832,
+      "cpu_ns": 256282419,
+      "selected_lists": 396,
+      "h2d_payload_bytes": 215322904,
+      "extra_copy_bytes": 0,
+      "query_offset": 704
+    },
+    {
+      "start_ns": 2149083560090,
+      "end_ns": 2149327856568,
+      "cpu_ns": 248166349,
+      "selected_lists": 397,
+      "h2d_payload_bytes": 209167144,
+      "extra_copy_bytes": 0,
+      "query_offset": 736
+    },
+    {
+      "start_ns": 2149328731131,
+      "end_ns": 2149602088762,
+      "cpu_ns": 276596295,
+      "selected_lists": 413,
+      "h2d_payload_bytes": 234607104,
+      "extra_copy_bytes": 0,
+      "query_offset": 768
+    },
+    {
+      "start_ns": 2149603067459,
+      "end_ns": 2149854626896,
+      "cpu_ns": 255325429,
+      "selected_lists": 387,
+      "h2d_payload_bytes": 212865904,
+      "extra_copy_bytes": 0,
+      "query_offset": 800
+    },
+    {
+      "start_ns": 2149855524112,
+      "end_ns": 2150116898527,
+      "cpu_ns": 264839816,
+      "selected_lists": 380,
+      "h2d_payload_bytes": 222359544,
+      "extra_copy_bytes": 0,
+      "query_offset": 832
+    },
+    {
+      "start_ns": 2150117833396,
+      "end_ns": 2150367836928,
+      "cpu_ns": 253903218,
+      "selected_lists": 368,
+      "h2d_payload_bytes": 212191984,
+      "extra_copy_bytes": 0,
+      "query_offset": 864
+    },
+    {
+      "start_ns": 2150368838535,
+      "end_ns": 2150621089121,
+      "cpu_ns": 255940101,
+      "selected_lists": 385,
+      "h2d_payload_bytes": 215356704,
+      "extra_copy_bytes": 0,
+      "query_offset": 896
+    },
+    {
+      "start_ns": 2150622093505,
+      "end_ns": 2150865917590,
+      "cpu_ns": 247408846,
+      "selected_lists": 386,
+      "h2d_payload_bytes": 209188984,
+      "extra_copy_bytes": 0,
+      "query_offset": 928
+    },
+    {
+      "start_ns": 2150866967213,
+      "end_ns": 2151118087374,
+      "cpu_ns": 255169231,
+      "selected_lists": 395,
+      "h2d_payload_bytes": 214181504,
+      "extra_copy_bytes": 0,
+      "query_offset": 960
+    },
+    {
+      "start_ns": 2151119356709,
+      "end_ns": 2151374448410,
+      "cpu_ns": 258131572,
+      "selected_lists": 391,
+      "h2d_payload_bytes": 213313104,
+      "extra_copy_bytes": 0,
+      "query_offset": 992
+    }
+  ],
+  "platform": {
+    "cvm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "guest_boot_id": "de223610-0930-4f94-b5ab-2504612b03f0",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 590.48.01",
+    "confidential_compute": {
+      "CC State": "ON",
+      "Multi-GPU Mode": "None",
+      "CPU CC Capabilities": "INTEL TDX",
+      "GPU CC Capabilities": "CC Capable",
+      "CC GPUs Ready State": "Ready"
+    },
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "trust_profile": "operator-approved laboratory; no Intel production quote validation",
+    "mode_query_is_attestation": false,
+    "fpga_involved": false,
+    "storage": "TD private RAM",
+    "stock_vendor_k2": true,
+    "gpu_admission_receipt_sha256": "c862e751f88205dc6f2d0fe05496048ae6f6fb271ee58b9438853d97e29c9131",
+    "cc_raw_sha256": "2cb500cfc2a816023b7367a1f9b6ffde773a6b10a044e5ec1658099dd223ef37"
+  },
+  "query_sha256": "daa5f68c47f2dd51252b093f6ec62f677481e59e5fd2d3e499e6382e88c91027",
+  "faiss_version": "1.16.0",
+  "index_sha256": "28ed87684b0a959b6f4de50117f7c8b2fc59f5ae1aa75bc9b33da27df05f035a",
+  "query_count": 1024,
+  "queries_per_s": 114.82116102332623,
+  "steady_queries_per_s": 127.90688607327425,
+  "ingestion_once_ns": 912392880,
+  "ingestion_once_cpu_ns": 912322743,
+  "cpu_ms_per_query": 8.816172848632812,
+  "steady_cpu_ms_per_query": 7.925232669921875,
+  "recall_at_10": 0.935546875,
+  "cpu_reference_top10_overlap": 1.0,
+  "cpu_reference_distances_agree": true,
+  "output_sha256": "09a8be3682125f12426a6e69ed9581804af8be035a7d25912f59a5e2b6462158",
+  "stages": {
+    "query_k1_seal": {
+      "wall_ns": 3295392,
+      "bytes": 524288,
+      "calls": 32
+    },
+    "query_k1_open": {
+      "wall_ns": 891150,
+      "bytes": 524288,
+      "calls": 32
+    },
+    "coarse_cpu_routing": {
+      "wall_ns": 60894703,
+      "bytes": 0,
+      "calls": 32
+    },
+    "index_k1_open": {
+      "wall_ns": 4735358294,
+      "bytes": 6816660240,
+      "calls": 32
+    },
+    "vendor_h2d_and_drain": {
+      "wall_ns": 2298966098,
+      "bytes": 6817184528,
+      "calls": 32
+    },
+    "gpu_exact_search_and_drain": {
+      "wall_ns": 811992444,
+      "bytes": 0,
+      "calls": 32
+    },
+    "output_readback": {
+      "wall_ns": 57093361,
+      "bytes": 122880,
+      "calls": 32
+    }
+  },
+  "encrypted_index_bytes": 520000000,
+  "tag_bytes": 2039504,
+  "pinned_staging_bytes": 520016384,
+  "extra_bounce_bytes": 0,
+  "peak_gpu_allocated_bytes": 558515712,
+  "peak_gpu_reserved_bytes": 595591168,
+  "peak_process_rss_bytes": 2203910144,
+  "driver_internal_staging_bytes": null,
+  "physical_pcie_bytes": null,
+  "host_accounting": {
+    "scope": "entire case process including startup/model loading/warmup; overlaps guest CPU, not additive",
+    "qemu_cpu_before": {
+      "usage_usec": 3635596405,
+      "user_usec": 2988289518,
+      "system_usec": 647306886,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 21533,
+      "nr_throttled": 255,
+      "throttled_usec": 84156754,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "qemu_cpu_after": {
+      "usage_usec": 3659338066,
+      "user_usec": 3009665101,
+      "system_usec": 649672964,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 21710,
+      "nr_throttled": 258,
+      "throttled_usec": 84169564,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "wall_ns": 17684288223,
+    "exposed_vcpus": 8,
+    "total_qemu_vcpu_quota": 4
+  }
+}

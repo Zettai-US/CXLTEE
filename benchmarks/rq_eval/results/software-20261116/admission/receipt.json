@@ -1,0 +1,26 @@
+{
+  "result": "ATTESTATION_POLICY_PASS",
+  "gpu_uuid": "GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174",
+  "guest_boot_id": "de223610-0930-4f94-b5ab-2504612b03f0",
+  "nonce": "bd22dc866598337e96b493a0d6d85fd4d15fd2b633325d82f51a63be55221c0a",
+  "attestation_leaf_serial_decimal": "532360464974280878827823703988801335224077231296",
+  "required_true_checks": 14,
+  "certificate_chains": 3,
+  "boundary": "Development GPU admission; TD quote/workload policy not established",
+  "status": "FRESH_GPU_ATTESTATION_VERIFIED_READY",
+  "confidential_compute": {
+    "CC State": "ON",
+    "Multi-GPU Mode": "None",
+    "CPU CC Capabilities": "INTEL TDX",
+    "GPU CC Capabilities": "CC Capable",
+    "CC GPUs Ready State": "Ready"
+  },
+  "td_authorization": "operator-approved laboratory",
+  "intel_production_quote_verified": false,
+  "fpga_involved": false,
+  "artifacts": {
+    "evidence.json": "a3833655515d90461e616da8c897206d102143616b55085a47a64e9e08fd7e9e",
+    "claims.json": "9ad20fd3daae60ca401c10cf774078e080aad25b46681e29c206032f923cb518",
+    "policy.json": "1729f2549a9be59a1c4fded31dcfe0422994eb4dcefad6e829460872abbaf796"
+  }
+}

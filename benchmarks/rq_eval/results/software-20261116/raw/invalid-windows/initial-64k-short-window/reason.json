@@ -1,0 +1,12 @@
+{
+  "reason": "Measured window below 30 seconds; retain attempt and rerun both paths with equal larger operation count",
+  "location": "/root/cxltee-rq-software-20261116/campaign-01/invalid-windows/initial-64k-short-window",
+  "runs": [
+    {
+      "name": "transfer-b65536-d1-software_direct",
+      "returncode": 0,
+      "status": "WINDOW_TOO_SHORT",
+      "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b65536-d1-software_direct"
+    }
+  ]
+}

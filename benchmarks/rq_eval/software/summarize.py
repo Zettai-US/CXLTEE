@@ -249,6 +249,11 @@ def paper_text(data,dest):
         f'ANN Recall@10 ranges from {min(r["recall"] for r in ann):.3f} to {max(r["recall"] for r in ann):.3f} across nprobe, '
         'with identical recall and search outputs for each matched pair. These are software-copy observations on one machine, '
         'not statistical bounds or an FPGA acceleration result.\n\n')
+    slower=[(p[PATHS[0]]['point'],p[PATHS[0]]['throughput']/p[PATHS[1]]['throughput'])
+            for p in pairs('qwen') if p[PATHS[0]]['throughput']<p[PATHS[1]]['throughput']]
+    if slower:
+        point,ratio=min(slower,key=lambda item:item[1])
+        text+=f'At {point:,} prompt tokens, direct throughput is {(1-ratio)*100:.1f}\\% lower than bounce. This single fixed-order campaign does not isolate the cause.\n\n'
     if pending:
         text+=r'\textbf{Measurement in progress:} '+', '.join(f'{p:,}' for p in pending)+'-token Qwen points remain pending. The figure contains only completed paired runs; no unmeasured point is estimated.\n\n'
     text+=r'''\begin{table}[t]
@@ -295,7 +300,7 @@ Point & K1 & RSS & GPU & Pinned & Extra \\
 outcome, not FPGA fault coverage. GPU-dependent cases require a pending
 request observation. Recovery is the next legal request, including its
 authenticated GPU roundtrip. No accepted case exposed valid output or reused
-an undrained slot. Unsupported native K2 injection is not a pass.}
+an undrained slot.}
 \label{tab:software-faults}
 \begin{tabular}{@{}llr@{}}
 \toprule
@@ -308,13 +313,16 @@ Injection & Outcome / boundary & Recovery (ms) \\
             assert c['expected_rejection'] and c['valid_output_exposed'] is False and c['premature_slot_reuse'] is False
             status='Gate only' if c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' else 'Reject: '+boundaries[c['case_id']]
             recovery=f'{c["recovery_ns"]/1e6:.2f}'
-        table+=f'{names[c["case_id"]]} & {status} & {recovery}'+r' \\'+'\n'
+        # Preserve the manuscript's choice to omit the unexecuted native case
+        # from the table; the coverage paragraph below still reports it.
+        prefix='% ' if c['status']=='UNSUPPORTED' else ''
+        table+=prefix+f'{names[c["case_id"]]} & {status} & {recovery}'+r' \\'+'\n'
     table+=r'\bottomrule\end{tabular}\end{table}'+'\n'
     observed=sum(c['status']=='SOFTWARE_CASE_OBSERVED' for c in data['security']['cases'])
     gates=sum(c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' for c in data['security']['cases'])
     table+=f'Of eight requested cases, {observed} have an observed software injection and one native K2 injection is unsupported. '
     if gates:
-        table+=f'The remaining {gates} attempts observed only software gating because GPU work had already completed; they do not establish pending-GPU coverage. Each case was attempted once.\n'
+        table+=f'The remaining {gates} attempts observed only software gating because GPU work had already completed; they do not establish pending-GPU coverage. Each software injection was attempted once.\n'
     else:
         table+='Two initial attempts did not observe pending GPU work and are archived separately. Only these two cases were repeated with a bounded GPU consumer and queries bracketing the injection; each supported row reports one qualified observation.\n'
     (dest/'security-table.tex').write_text(table)

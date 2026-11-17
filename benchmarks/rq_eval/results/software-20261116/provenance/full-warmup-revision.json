@@ -1,0 +1,9 @@
+{
+  "status": "DEPLOYED_AND_ALL_TWELVE_QWEN_RUNS_REPLACED",
+  "utc": "2026-11-17T01:33:48Z",
+  "active_case": "qwen-p131072-software_direct",
+  "sha256": "6bd6158a361308bdef858ab43750377483272801f8c3790314533324290c7020",
+  "change": "Full prompt/capacity prefill warmup, followed by fresh measured cache/key. Repeat all twelve Qwen runs; preserve original first-full-request results. No change to original run in progress.",
+  "initial_status": "STAGED_ON_HOST_NOT_YET_DEPLOYED_IN_GUEST",
+  "measured_source_sha256": "6bd6158a361308bdef858ab43750377483272801f8c3790314533324290c7020"
+}

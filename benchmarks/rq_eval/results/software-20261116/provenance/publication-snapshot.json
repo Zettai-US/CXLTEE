@@ -1,0 +1,27 @@
+{
+  "scope": "Read completed samples between application processes; no GPU or FPGA command",
+  "case": "qwen-p32768-software_bounce",
+  "controller_pid": 380313,
+  "child_pid": 429606,
+  "stage": "PARTIAL_PAPER_SNAPSHOT_READY",
+  "utc": "2026-11-17T03:45:26Z",
+  "timed_process_finished_observed_ns": 291849066465443,
+  "raw_snapshot_finished_ns": 291856633237856,
+  "controller_resumed_ns": 291857401861545,
+  "copied_metadata": [
+    "qwen-p512-software_direct",
+    "qwen-p512-software_bounce",
+    "qwen-p2048-software_direct",
+    "qwen-p2048-software_bounce",
+    "qwen-p8192-software_direct",
+    "qwen-p8192-software_bounce",
+    "qwen-p32768-software_direct",
+    "qwen-p32768-software_bounce",
+    "transfer-b4096-d1-software_direct",
+    "transfer-b4096-d1-software_bounce",
+    "transfer-b65536-d1-software_direct",
+    "transfer-b65536-d1-software_bounce",
+    "transfer-b1048576-d1-software_direct",
+    "transfer-b1048576-d1-software_bounce"
+  ]
+}

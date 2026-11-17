@@ -1,0 +1,1783 @@
+{
+  "scope": "Software-only TD private memory and GPU CC-on; no FPGA or CXL result",
+  "rows": [
+    {
+      "kind": "qwen",
+      "point": 512,
+      "path": "software_direct",
+      "throughput": 2.8864934439106094,
+      "latency_ms": 341.615886,
+      "cpu_ms": 337.782487375,
+      "tpot_median_ms": 331.452192,
+      "gpu_bytes": 8163650560,
+      "rss_bytes": 4748476416,
+      "encrypted_bytes": 94224384,
+      "tag_bytes": 1465344,
+      "pinned_bytes": 2621440,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 6974366395,
+          "bytes": 94224384,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 690986155,
+          "bytes": 94224384,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 16877938279,
+          "bytes": 10862198784,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 6813032750,
+          "bytes": 10862198784,
+          "calls": 9216
+        }
+      },
+      "total_s": 44.344462403,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 512,
+      "path": "software_bounce",
+      "throughput": 2.7335519790952216,
+      "latency_ms": 358.388773,
+      "cpu_ms": 356.084648,
+      "tpot_median_ms": 359.756244,
+      "gpu_bytes": 8163650560,
+      "rss_bytes": 4748386304,
+      "encrypted_bytes": 94224384,
+      "tag_bytes": 1465344,
+      "pinned_bytes": 2621440,
+      "bounce_bytes": 2621440,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 7681575962,
+          "bytes": 94224384,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 695228728,
+          "bytes": 94224384,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 17029277552,
+          "bytes": 10862198784,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 1156974828,
+          "bytes": 10862198784,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 7226288194,
+          "bytes": 10862198784,
+          "calls": 9216
+        }
+      },
+      "total_s": 46.825522609,
+      "total_copy_bytes": 10862198784
+    },
+    {
+      "kind": "qwen",
+      "point": 2048,
+      "path": "software_direct",
+      "throughput": 2.0010870941596055,
+      "latency_ms": 730.812154,
+      "cpu_ms": 496.400239125,
+      "tpot_median_ms": 488.019036,
+      "gpu_bytes": 8281704448,
+      "rss_bytes": 4748267520,
+      "encrypted_bytes": 320716800,
+      "tag_bytes": 2350080,
+      "pinned_bytes": 8912896,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 5566364383,
+          "bytes": 320716800,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 744294908,
+          "bytes": 320716800,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 33321522725,
+          "bytes": 39853228032,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 12769741000,
+          "bytes": 39853228032,
+          "calls": 9216
+        }
+      },
+      "total_s": 63.965231885,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 2048,
+      "path": "software_bounce",
+      "throughput": 1.8212951913800197,
+      "latency_ms": 751.893091,
+      "cpu_ms": 545.8305286796875,
+      "tpot_median_ms": 547.9223,
+      "gpu_bytes": 8281704448,
+      "rss_bytes": 4748455936,
+      "encrypted_bytes": 320716800,
+      "tag_bytes": 2350080,
+      "pinned_bytes": 8912896,
+      "bounce_bytes": 8912896,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 5596020577,
+          "bytes": 320716800,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 745510089,
+          "bytes": 320716800,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 34492087518,
+          "bytes": 39853228032,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 3922731468,
+          "bytes": 39853228032,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 13412051494,
+          "bytes": 39853228032,
+          "calls": 9216
+        }
+      },
+      "total_s": 70.279656261,
+      "total_copy_bytes": 39853228032
+    },
+    {
+      "kind": "qwen",
+      "point": 8192,
+      "path": "software_direct",
+      "throughput": 0.6054342929389458,
+      "latency_ms": 2901.508995,
+      "cpu_ms": 1613.1057932421875,
+      "tpot_median_ms": 1669.098008,
+      "gpu_bytes": 8794556416,
+      "rss_bytes": 4748476416,
+      "encrypted_bytes": 1226686464,
+      "tag_bytes": 5889024,
+      "pinned_bytes": 34078720,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 6694398588,
+          "bytes": 1226686464,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 1533292852,
+          "bytes": 1226686464,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 108380803636,
+          "bytes": 155817345024,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 81720087833,
+          "bytes": 155817345024,
+          "calls": 9216
+        }
+      },
+      "total_s": 211.418483381,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 8192,
+      "path": "software_bounce",
+      "throughput": 0.5318473650936618,
+      "latency_ms": 2951.888765,
+      "cpu_ms": 1840.2213802265626,
+      "tpot_median_ms": 1914.218108,
+      "gpu_bytes": 8794556416,
+      "rss_bytes": 4748464128,
+      "encrypted_bytes": 1226686464,
+      "tag_bytes": 5889024,
+      "pinned_bytes": 34078720,
+      "bounce_bytes": 34078720,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 6900438108,
+          "bytes": 1226686464,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 1495369812,
+          "bytes": 1226686464,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 107640339711,
+          "bytes": 155817345024,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 26903033374,
+          "bytes": 155817345024,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 83536178353,
+          "bytes": 155817345024,
+          "calls": 9216
+        }
+      },
+      "total_s": 240.670553999,
+      "total_copy_bytes": 155817345024
+    },
+    {
+      "kind": "qwen",
+      "point": 32768,
+      "path": "software_direct",
+      "throughput": 0.1568738271135073,
+      "latency_ms": 17049.864557,
+      "cpu_ms": 6331.273875804687,
+      "tpot_median_ms": 6392.871341,
+      "gpu_bytes": 10845964288,
+      "rss_bytes": 6784049152,
+      "encrypted_bytes": 4850565120,
+      "tag_bytes": 20044800,
+      "pinned_bytes": 134742016,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 10285410352,
+          "bytes": 4850565120,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 7915599473,
+          "bytes": 4850565120,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 491241952351,
+          "bytes": 619673812992,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 291333420928,
+          "bytes": 619673812992,
+          "calls": 9216
+        }
+      },
+      "total_s": 815.942355428,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 32768,
+      "path": "software_bounce",
+      "throughput": 0.17447311910856553,
+      "latency_ms": 16086.87905,
+      "cpu_ms": 5690.603363476563,
+      "tpot_median_ms": 5721.478372,
+      "gpu_bytes": 10845964288,
+      "rss_bytes": 6918930432,
+      "encrypted_bytes": 4850565120,
+      "tag_bytes": 20044800,
+      "pinned_bytes": 134742016,
+      "bounce_bytes": 134742016,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 9680833403,
+          "bytes": 4850565120,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 7428490611,
+          "bytes": 4850565120,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 385947115934,
+          "bytes": 619673812992,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 82819800361,
+          "bytes": 619673812992,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 232042124428,
+          "bytes": 619673812992,
+          "calls": 9216
+        }
+      },
+      "total_s": 733.637368633,
+      "total_copy_bytes": 619673812992
+    },
+    {
+      "kind": "qwen",
+      "point": 65536,
+      "path": "software_direct",
+      "throughput": 0.1039728686086403,
+      "latency_ms": 33988.072601,
+      "cpu_ms": 9559.352393085937,
+      "tpot_median_ms": 9520.360163,
+      "gpu_bytes": 13581174784,
+      "rss_bytes": 11903315968,
+      "encrypted_bytes": 9682403328,
+      "tag_bytes": 38919168,
+      "pinned_bytes": 268959744,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 16858604426,
+          "bytes": 9682403328,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 14380919874,
+          "bytes": 9682403328,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 760840995912,
+          "bytes": 1238149103616,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 422886074670,
+          "bytes": 1238149103616,
+          "calls": 9216
+        }
+      },
+      "total_s": 1231.090396109,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 65536,
+      "path": "software_bounce",
+      "throughput": 0.09610027570422153,
+      "latency_ms": 35109.356386,
+      "cpu_ms": 10346.809639273437,
+      "tpot_median_ms": 10109.614464,
+      "gpu_bytes": 13581174784,
+      "rss_bytes": 12172664832,
+      "encrypted_bytes": 9682403328,
+      "tag_bytes": 38919168,
+      "pinned_bytes": 268959744,
+      "bounce_bytes": 268959744,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 16670027872,
+          "bytes": 9682403328,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 14192683598,
+          "bytes": 9682403328,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 724465340783,
+          "bytes": 1238149103616,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 151487673604,
+          "bytes": 1238149103616,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 409224803432,
+          "bytes": 1238149103616,
+          "calls": 9216
+        }
+      },
+      "total_s": 1331.942068449,
+      "total_copy_bytes": 1238149103616
+    },
+    {
+      "kind": "qwen",
+      "point": 131072,
+      "path": "software_direct",
+      "throughput": 0.053870197257516475,
+      "latency_ms": 70386.068397,
+      "cpu_ms": 18446.505729132812,
+      "tpot_median_ms": 17859.47088,
+      "gpu_bytes": 19051595776,
+      "rss_bytes": 22142390272,
+      "encrypted_bytes": 19346079744,
+      "tag_bytes": 76667904,
+      "pinned_bytes": 537395200,
+      "bounce_bytes": 0,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 32725105661,
+          "bytes": 19346079744,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 25474837083,
+          "bytes": 19346079744,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 1529049047420,
+          "bytes": 2475099684864,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 772803140087,
+          "bytes": 2475099684864,
+          "calls": 9216
+        }
+      },
+      "total_s": 2376.081887878,
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "qwen",
+      "point": 131072,
+      "path": "software_bounce",
+      "throughput": 0.04858077378508373,
+      "latency_ms": 75119.739333,
+      "cpu_ms": 20481.859638429687,
+      "tpot_median_ms": 20080.835341,
+      "gpu_bytes": 19051595776,
+      "rss_bytes": 22679916544,
+      "encrypted_bytes": 19346079744,
+      "tag_bytes": 76667904,
+      "pinned_bytes": 537395200,
+      "bounce_bytes": 537395200,
+      "stages": {
+        "kv_export_and_drain": {
+          "wall_ns": 32517205958,
+          "bytes": 19346079744,
+          "calls": 9216
+        },
+        "k1_seal": {
+          "wall_ns": 26992889170,
+          "bytes": 19346079744,
+          "calls": 9216
+        },
+        "k1_authenticate_decrypt": {
+          "wall_ns": 1468137598931,
+          "bytes": 2475099684864,
+          "calls": 9216
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 299563083235,
+          "bytes": 2475099684864,
+          "calls": 9216
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 790271197071,
+          "bytes": 2475099684864,
+          "calls": 9216
+        }
+      },
+      "total_s": 2634.787180753,
+      "total_copy_bytes": 2475099684864
+    },
+    {
+      "kind": "ann",
+      "point": 1,
+      "path": "software_direct",
+      "throughput": 490.1704501682333,
+      "steady_throughput": 870.4713591528921,
+      "latency_ms": 36.297814,
+      "cpu_ms": 2.1053407021484376,
+      "recall": 0.36328125,
+      "gpu_bytes": 532078080,
+      "rss_bytes": 2203115520,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 0,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 2525694,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 717111,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 52944756,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 401238677,
+          "bytes": 582109840,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 195133514,
+          "bytes": 582634128,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 452532337,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 48245968,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "ann",
+      "point": 1,
+      "path": "software_bounce",
+      "throughput": 468.4292020477251,
+      "steady_throughput": 797.1597732869509,
+      "latency_ms": 38.9430035,
+      "cpu_ms": 2.181889150390625,
+      "recall": 0.36328125,
+      "gpu_bytes": 532078080,
+      "rss_bytes": 2224844800,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 520000000,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 2530218,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 819860,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 51930334,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 414340757,
+          "bytes": 582109840,
+          "calls": 32
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 74037652,
+          "bytes": 582109840,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 210044702,
+          "bytes": 582634128,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 455788672,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 50942796,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 582109840
+    },
+    {
+      "kind": "ann",
+      "point": 4,
+      "path": "software_direct",
+      "throughput": 297.93090584916376,
+      "steady_throughput": 392.1059718588056,
+      "latency_ms": 80.8399435,
+      "cpu_ms": 3.4330201162109373,
+      "recall": 0.69189453125,
+      "gpu_bytes": 538973184,
+      "rss_bytes": 2202906624,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 0,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 2720223,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 870749,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 56039417,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 1324031826,
+          "bytes": 2164627920,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 672117798,
+          "bytes": 2165152208,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 488175773,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 42092367,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "ann",
+      "point": 4,
+      "path": "software_bounce",
+      "throughput": 247.9322216644904,
+      "steady_throughput": 317.8104609186555,
+      "latency_ms": 99.39032,
+      "cpu_ms": 4.08304133984375,
+      "recall": 0.69189453125,
+      "gpu_bytes": 538973184,
+      "rss_bytes": 2276298752,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 520000000,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 2978749,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 766067,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 56488678,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 1578842444,
+          "bytes": 2164627920,
+          "calls": 32
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 264192033,
+          "bytes": 2164627920,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 736777734,
+          "bytes": 2165152208,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 500180403,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 51867471,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 2164627920
+    },
+    {
+      "kind": "ann",
+      "point": 16,
+      "path": "software_direct",
+      "throughput": 114.82116102332623,
+      "steady_throughput": 127.90688607327425,
+      "latency_ms": 247.678715,
+      "cpu_ms": 8.816172848632812,
+      "recall": 0.935546875,
+      "gpu_bytes": 558515712,
+      "rss_bytes": 2203910144,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 0,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3295392,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 891150,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 60894703,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 4735358294,
+          "bytes": 6816660240,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 2298966098,
+          "bytes": 6817184528,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 811992444,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 57093361,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "ann",
+      "point": 16,
+      "path": "software_bounce",
+      "throughput": 103.43715682052698,
+      "steady_throughput": 113.81579387164442,
+      "latency_ms": 275.5712545,
+      "cpu_ms": 9.767017326171874,
+      "recall": 0.935546875,
+      "gpu_bytes": 558515712,
+      "rss_bytes": 2438623232,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 520000000,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3027745,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 923417,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 61079334,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 4933439992,
+          "bytes": 6816660240,
+          "calls": 32
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 798355952,
+          "bytes": 6816660240,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 2308610677,
+          "bytes": 6817184528,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 810633668,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 45734615,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 6816660240
+    },
+    {
+      "kind": "ann",
+      "point": 64,
+      "path": "software_direct",
+      "throughput": 64.0074623820102,
+      "steady_throughput": 67.98624273255265,
+      "latency_ms": 462.546337,
+      "cpu_ms": 15.7803704765625,
+      "recall": 0.9958984375,
+      "gpu_bytes": 623526400,
+      "rss_bytes": 2203852800,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 0,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3743922,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 873359,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 75969082,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 8822584111,
+          "bytes": 13670085520,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 4148806340,
+          "bytes": 13670609808,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 1906441024,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 57061279,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "ann",
+      "point": 64,
+      "path": "software_bounce",
+      "throughput": 56.93429736281134,
+      "steady_throughput": 60.019098707878285,
+      "latency_ms": 536.839941,
+      "cpu_ms": 17.7295322578125,
+      "recall": 0.9958984375,
+      "gpu_bytes": 623526400,
+      "rss_bytes": 2665533440,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 520000000,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3821674,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 1031977,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 75891401,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 9112172724,
+          "bytes": 13670085520,
+          "calls": 32
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 1533003636,
+          "bytes": 13670085520,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 4306730182,
+          "bytes": 13670609808,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 1931498253,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 49120923,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 13670085520
+    },
+    {
+      "kind": "ann",
+      "point": 256,
+      "path": "software_direct",
+      "throughput": 45.03765572379663,
+      "steady_throughput": 46.78204691599223,
+      "latency_ms": 693.5086665,
+      "cpu_ms": 22.403790657226562,
+      "recall": 0.9994140625000001,
+      "gpu_bytes": 823595520,
+      "rss_bytes": 2206416896,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 0,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3904378,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 1002808,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 96405958,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 11034723233,
+          "bytes": 16496967760,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 5076158915,
+          "bytes": 16497492048,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 5563493110,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 51529025,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 0
+    },
+    {
+      "kind": "ann",
+      "point": 256,
+      "path": "software_bounce",
+      "throughput": 43.20504058370259,
+      "steady_throughput": 44.85937636878117,
+      "latency_ms": 696.344303,
+      "cpu_ms": 23.389898907226563,
+      "recall": 0.9994140625000001,
+      "gpu_bytes": 823595520,
+      "rss_bytes": 2726408192,
+      "pinned_bytes": 520016384,
+      "encrypted_bytes": 520000000,
+      "tag_bytes": 2039504,
+      "bounce_bytes": 520000000,
+      "stages": {
+        "query_k1_seal": {
+          "wall_ns": 3239046,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "query_k1_open": {
+          "wall_ns": 836784,
+          "bytes": 524288,
+          "calls": 32
+        },
+        "coarse_cpu_routing": {
+          "wall_ns": 97097250,
+          "bytes": 0,
+          "calls": 32
+        },
+        "index_k1_open": {
+          "wall_ns": 10433660831,
+          "bytes": 16496967760,
+          "calls": 32
+        },
+        "explicit_cpu_bounce_copy": {
+          "wall_ns": 1745805720,
+          "bytes": 16496967760,
+          "calls": 32
+        },
+        "vendor_h2d_and_drain": {
+          "wall_ns": 4856718420,
+          "bytes": 16497492048,
+          "calls": 32
+        },
+        "gpu_exact_search_and_drain": {
+          "wall_ns": 5571454371,
+          "bytes": 0,
+          "calls": 32
+        },
+        "output_readback": {
+          "wall_ns": 56460872,
+          "bytes": 122880,
+          "calls": 32
+        }
+      },
+      "total_copy_bytes": 16496967760
+    },
+    {
+      "kind": "transfer",
+      "size": 4096,
+      "depth": 1,
+      "path": "software_direct",
+      "throughput": 0.0028151666853362873,
+      "latency_ms": 1.401111,
+      "latency_p95_ms": 2.2798072499999997,
+      "cpu_ms": 1.3152374295404252,
+      "operations": 62362,
+      "gpu_bytes": 4096,
+      "pinned_bytes": 8192,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 1.3186398619191175,
+      "stages_mean_ms": {
+        "k1_seal": 0.058723949039479174,
+        "k1_open": 0.018367333552483885,
+        "extra_cpu_copy": 0.008567390975273403,
+        "h2d_api": 0.06778001393476797,
+        "d2h_api": 0.538708481879991,
+        "gpu_drain": 0.028117944196786506,
+        "compare": 0.02150604374458805,
+        "executor_wait": 0.22874917541130815,
+        "completion_collection_wait": 0.31870407900644626
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 255434752,
+      "window_seconds": 90.735214128
+    },
+    {
+      "kind": "transfer",
+      "size": 4096,
+      "depth": 1,
+      "path": "software_bounce",
+      "throughput": 0.002610127072724281,
+      "latency_ms": 1.5824155,
+      "latency_p95_ms": 2.3958047499999995,
+      "cpu_ms": 1.422646541178923,
+      "operations": 62362,
+      "gpu_bytes": 4096,
+      "pinned_bytes": 8192,
+      "bounce_bytes": 4096,
+      "mean_latency_ms": 1.4248705739713288,
+      "stages_mean_ms": {
+        "k1_seal": 0.063602341650364,
+        "k1_open": 0.01982536663352683,
+        "extra_cpu_copy": 0.014689670215836568,
+        "h2d_api": 0.07492426791956641,
+        "d2h_api": 0.5656587934158622,
+        "gpu_drain": 0.03014667637343254,
+        "compare": 0.022333594608896445,
+        "executor_wait": 0.25431496964497613,
+        "completion_collection_wait": 0.3480028501170585
+      },
+      "total_copy_bytes": 255434752,
+      "total_useful_bytes": 255434752,
+      "window_seconds": 97.862956432
+    },
+    {
+      "kind": "transfer",
+      "size": 65536,
+      "depth": 1,
+      "path": "software_direct",
+      "throughput": 0.057217812262678934,
+      "latency_ms": 0.534598,
+      "latency_p95_ms": 2.2717545999999995,
+      "cpu_ms": 1.0724366315843323,
+      "operations": 58643,
+      "gpu_bytes": 65536,
+      "pinned_bytes": 131072,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 1.0528185599815836,
+      "stages_mean_ms": {
+        "k1_seal": 0.08894207228484219,
+        "k1_open": 0.05876562476339887,
+        "extra_cpu_copy": 0.005746476305782447,
+        "h2d_api": 0.06878408957590847,
+        "d2h_api": 0.39927169532595536,
+        "gpu_drain": 0.0198907919956346,
+        "compare": 0.017141837559470012,
+        "executor_wait": 0.15620784160087306,
+        "completion_collection_wait": 0.21699310306430436
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 3843227648,
+      "window_seconds": 67.168378098
+    },
+    {
+      "kind": "transfer",
+      "size": 65536,
+      "depth": 1,
+      "path": "software_bounce",
+      "throughput": 0.040133833179076,
+      "latency_ms": 1.502247,
+      "latency_p95_ms": 2.4822319999999998,
+      "cpu_ms": 1.4778970936173115,
+      "operations": 58643,
+      "gpu_bytes": 65536,
+      "pinned_bytes": 131072,
+      "bounce_bytes": 65536,
+      "mean_latency_ms": 1.482401109595348,
+      "stages_mean_ms": {
+        "k1_seal": 0.115795979605409,
+        "k1_open": 0.07339882021724672,
+        "extra_cpu_copy": 0.01956064341865184,
+        "h2d_api": 0.0853407936667633,
+        "d2h_api": 0.5300173425302253,
+        "gpu_drain": 0.024473117814572926,
+        "compare": 0.023362214092048496,
+        "executor_wait": 0.24059502320822604,
+        "completion_collection_wait": 0.34076625530753885
+      },
+      "total_copy_bytes": 3843227648,
+      "total_useful_bytes": 3843227648,
+      "window_seconds": 95.760293587
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 1,
+      "path": "software_direct",
+      "throughput": 0.3448047658725393,
+      "latency_ms": 2.876956,
+      "latency_p95_ms": 3.594162,
+      "cpu_ms": 2.9195471206762607,
+      "operations": 27031,
+      "gpu_bytes": 1048576,
+      "pinned_bytes": 2097152,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 2.91823568469535,
+      "stages_mean_ms": {
+        "k1_seal": 0.6904990578594947,
+        "k1_open": 0.6005476617957161,
+        "extra_cpu_copy": 0.00707395538455847,
+        "h2d_api": 0.31635964422329915,
+        "d2h_api": 0.7468668696311642,
+        "gpu_drain": 0.018252569124338723,
+        "compare": 0.07218698764381637,
+        "executor_wait": 0.18090644907698566,
+        "completion_collection_wait": 0.2658344111945544
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 28344057856,
+      "window_seconds": 82.203207906
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 1,
+      "path": "software_bounce",
+      "throughput": 0.3018996737140119,
+      "latency_ms": 3.236326,
+      "latency_p95_ms": 3.907838,
+      "cpu_ms": 3.3255017516555068,
+      "operations": 27031,
+      "gpu_bytes": 1048576,
+      "pinned_bytes": 2097152,
+      "bounce_bytes": 1048576,
+      "mean_latency_ms": 3.29480418279013,
+      "stages_mean_ms": {
+        "k1_seal": 0.7201355950945211,
+        "k1_open": 0.6202612702822685,
+        "extra_cpu_copy": 0.10011460530502016,
+        "h2d_api": 0.3275352814546262,
+        "d2h_api": 0.8059331814583256,
+        "gpu_drain": 0.018797772890385114,
+        "compare": 0.08091345044578448,
+        "executor_wait": 0.2375198908660427,
+        "completion_collection_wait": 0.3623371006991972
+      },
+      "total_copy_bytes": 28344057856,
+      "total_useful_bytes": 28344057856,
+      "window_seconds": 93.885685623
+    },
+    {
+      "kind": "transfer",
+      "size": 16777216,
+      "depth": 1,
+      "path": "software_direct",
+      "throughput": 0.4789759340422867,
+      "latency_ms": 35.8244585,
+      "latency_p95_ms": 37.7128639,
+      "cpu_ms": 34.98941835393734,
+      "operations": 2362,
+      "gpu_bytes": 16777216,
+      "pinned_bytes": 33554432,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 34.842039329805246,
+      "stages_mean_ms": {
+        "k1_seal": 11.13257035097375,
+        "k1_open": 9.605393168501271,
+        "extra_cpu_copy": 0.015050625740897544,
+        "h2d_api": 6.077526377222693,
+        "d2h_api": 5.260631780694326,
+        "gpu_drain": 0.017960831922099914,
+        "compare": 2.137028013971211,
+        "executor_wait": 0.216452983911939,
+        "completion_collection_wait": 0.34470409229466553
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 39627784192,
+      "window_seconds": 82.734395145
+    },
+    {
+      "kind": "transfer",
+      "size": 16777216,
+      "depth": 1,
+      "path": "software_bounce",
+      "throughput": 0.452399401020954,
+      "latency_ms": 36.687727,
+      "latency_p95_ms": 39.8631596,
+      "cpu_ms": 37.06240136875529,
+      "operations": 2362,
+      "gpu_bytes": 16777216,
+      "pinned_bytes": 33554432,
+      "bounce_bytes": 16777216,
+      "mean_latency_ms": 36.87703023962743,
+      "stages_mean_ms": {
+        "k1_seal": 10.585641773920406,
+        "k1_open": 9.53315784165961,
+        "extra_cpu_copy": 2.1598393585944113,
+        "h2d_api": 6.464229944115156,
+        "d2h_api": 5.214885100762066,
+        "gpu_drain": 0.017352003386960205,
+        "compare": 2.221610536833192,
+        "executor_wait": 0.25576635224386113,
+        "completion_collection_wait": 0.39551658975444537
+      },
+      "total_copy_bytes": 39627784192,
+      "total_useful_bytes": 39627784192,
+      "window_seconds": 87.594687576
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 2,
+      "path": "software_direct",
+      "throughput": 0.5742022653098743,
+      "latency_ms": 3.428128,
+      "latency_p95_ms": 4.2653293,
+      "cpu_ms": 3.2924581265014607,
+      "operations": 27723,
+      "gpu_bytes": 2097152,
+      "pinned_bytes": 4194304,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 3.4836778637593335,
+      "stages_mean_ms": {
+        "k1_seal": 0.8242151862352559,
+        "k1_open": 0.7050989621253111,
+        "extra_cpu_copy": 0.008184796162031526,
+        "h2d_api": 0.36499630559463264,
+        "d2h_api": 0.8942607497024131,
+        "gpu_drain": 0.025440002344623597,
+        "compare": 0.08773215741442124,
+        "executor_wait": 0.2447622835551708,
+        "completion_collection_wait": 0.3067612349312845
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 29069672448,
+      "window_seconds": 50.62618907
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 2,
+      "path": "software_bounce",
+      "throughput": 0.5605567855582809,
+      "latency_ms": 3.475758,
+      "latency_p95_ms": 4.340609599999998,
+      "cpu_ms": 3.3858147827435703,
+      "operations": 27723,
+      "gpu_bytes": 2097152,
+      "pinned_bytes": 4194304,
+      "bounce_bytes": 2097152,
+      "mean_latency_ms": 3.5643876586588754,
+      "stages_mean_ms": {
+        "k1_seal": 0.8176501277278794,
+        "k1_open": 0.7086049657324243,
+        "extra_cpu_copy": 0.1283402931861631,
+        "h2d_api": 0.3656005476319302,
+        "d2h_api": 0.851464874039606,
+        "gpu_drain": 0.025965414132669628,
+        "compare": 0.09314700533852759,
+        "executor_wait": 0.2474730337625798,
+        "completion_collection_wait": 0.304589885474155
+      },
+      "total_copy_bytes": 29069672448,
+      "total_useful_bytes": 29069672448,
+      "window_seconds": 51.858568475
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 4,
+      "path": "software_direct",
+      "throughput": 0.9771951543986129,
+      "latency_ms": 3.899682,
+      "latency_p95_ms": 5.977582,
+      "cpu_ms": 3.4593594863005164,
+      "operations": 40111,
+      "gpu_bytes": 4194304,
+      "pinned_bytes": 8388608,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 4.1249705532896215,
+      "stages_mean_ms": {
+        "k1_seal": 0.9883975375333449,
+        "k1_open": 0.8871623994914113,
+        "extra_cpu_copy": 0.008690042507042955,
+        "h2d_api": 0.48122637276557556,
+        "d2h_api": 1.0623653816160155,
+        "gpu_drain": 0.03972100835182368,
+        "compare": 0.11824161048091546,
+        "executor_wait": 0.24683618934955498,
+        "completion_collection_wait": 0.2689564065219017
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 42059431936,
+      "window_seconds": 43.040974719
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 4,
+      "path": "software_bounce",
+      "throughput": 0.9152314779414115,
+      "latency_ms": 4.208601,
+      "latency_p95_ms": 6.143955,
+      "cpu_ms": 3.6017763523472364,
+      "operations": 40111,
+      "gpu_bytes": 4194304,
+      "pinned_bytes": 8388608,
+      "bounce_bytes": 4194304,
+      "mean_latency_ms": 4.392425634738601,
+      "stages_mean_ms": {
+        "k1_seal": 0.997359968936202,
+        "k1_open": 0.8934261464685498,
+        "extra_cpu_copy": 0.20441134215053225,
+        "h2d_api": 0.5009010107950438,
+        "d2h_api": 1.044032646082122,
+        "gpu_drain": 0.04682673610730223,
+        "compare": 0.12327731567400464,
+        "executor_wait": 0.26779967943955524,
+        "completion_collection_wait": 0.29068896776445363
+      },
+      "total_copy_bytes": 42059431936,
+      "total_useful_bytes": 42059431936,
+      "window_seconds": 45.95496653
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 8,
+      "path": "software_direct",
+      "throughput": 1.3933333160907475,
+      "latency_ms": 5.6328,
+      "latency_p95_ms": 8.381878899999998,
+      "cpu_ms": 3.3113266813716975,
+      "operations": 51819,
+      "gpu_bytes": 8388608,
+      "pinned_bytes": 16777216,
+      "bounce_bytes": 0,
+      "mean_latency_ms": 5.882317901387522,
+      "stages_mean_ms": {
+        "k1_seal": 1.2294727643335457,
+        "k1_open": 1.1621554674926187,
+        "extra_cpu_copy": 0.008985227464829503,
+        "h2d_api": 0.7949034581138192,
+        "d2h_api": 1.406247466990872,
+        "gpu_drain": 0.11747693710801058,
+        "compare": 0.3415284679364712,
+        "executor_wait": 0.3904768960419923,
+        "completion_collection_wait": 0.4074252986935294
+      },
+      "total_copy_bytes": 0,
+      "total_useful_bytes": 54336159744,
+      "window_seconds": 38.997244318
+    },
+    {
+      "kind": "transfer",
+      "size": 1048576,
+      "depth": 8,
+      "path": "software_bounce",
+      "throughput": 1.2952588679991857,
+      "latency_ms": 6.026232,
+      "latency_p95_ms": 8.9574801,
+      "cpu_ms": 3.4417244374264264,
+      "operations": 51819,
+      "gpu_bytes": 8388608,
+      "pinned_bytes": 16777216,
+      "bounce_bytes": 8388608,
+      "mean_latency_ms": 6.325176023041741,
+      "stages_mean_ms": {
+        "k1_seal": 1.2276999814739769,
+        "k1_open": 1.1596013062390242,
+        "extra_cpu_copy": 0.4286752666589475,
+        "h2d_api": 0.8159442663694785,
+        "d2h_api": 1.309673409888265,
+        "gpu_drain": 0.13844134207530057,
+        "compare": 0.35372944711399296,
+        "executor_wait": 0.42351067181921687,
+        "completion_collection_wait": 0.4443264508963894
+      },
+      "total_copy_bytes": 54336159744,
+      "total_useful_bytes": 54336159744,
+      "window_seconds": 41.950038781
+    }
+  ],
+  "security": {
+    "status": "SOFTWARE_CASES_RECORDED_WITH_EXPLICIT_COVERAGE_LIMITS",
+    "scope": "software RQ3 lease and actual CC-on GPU; no FPGA physical fault coverage",
+    "cases": [
+      {
+        "case_id": "k1_tag",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "error_location": "K1 authentication failed (1); output cleared",
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "unexpected-state-WRITING",
+        "slot_state_after_rejection": "WRITING",
+        "premature_slot_reuse": false,
+        "gpu_request_pending_at_rejection": false,
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "SOFTWARE_CASE_OBSERVED",
+        "failed_plaintext_buffer_cleared": true,
+        "next_valid_request_completed": true,
+        "recovery_ns": 40759173,
+        "total_ns": 42636410
+      },
+      {
+        "case_id": "k2_tag",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "status": "UNSUPPORTED",
+        "injection_observed": false,
+        "valid_output_exposed": null,
+        "premature_slot_reuse": null,
+        "reason": "Native K2 ciphertext/tag is not exposed by the stock CUDA API; not replaced with a fake software GPU test"
+      },
+      {
+        "case_id": "replay",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "error_location": "replay",
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "stale-token",
+        "slot_state_after_rejection": "FREE",
+        "premature_slot_reuse": false,
+        "gpu_request_pending_at_rejection": false,
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "SOFTWARE_CASE_OBSERVED",
+        "next_valid_request_completed": true,
+        "recovery_ns": 23307536,
+        "total_ns": 47157389
+      },
+      {
+        "case_id": "stale_generation",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "error_location": "stale-generation",
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "stale-token",
+        "slot_state_after_rejection": "FREE",
+        "premature_slot_reuse": false,
+        "gpu_request_pending_at_rejection": false,
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "SOFTWARE_CASE_OBSERVED",
+        "next_valid_request_completed": true,
+        "recovery_ns": 22210551,
+        "total_ns": 22279981
+      },
+      {
+        "case_id": "cross_session",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "owner_output_state_before_foreign_access": "DONE",
+        "error_location": "cross-session",
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "stale-token",
+        "slot_state_after_rejection": "DONE",
+        "premature_slot_reuse": false,
+        "gpu_request_pending_at_rejection": false,
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "SOFTWARE_CASE_OBSERVED",
+        "next_valid_request_completed": true,
+        "recovery_ns": 21578270,
+        "total_ns": 44622491
+      },
+      {
+        "case_id": "reset_during_write",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "injection": "software generation reset after first half of CPU output write, before publication; no FPGA reset",
+        "error_location": "stale-token",
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "stale-token",
+        "slot_state_after_rejection": "FREE",
+        "premature_slot_reuse": false,
+        "gpu_request_pending_at_rejection": false,
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "SOFTWARE_CASE_OBSERVED",
+        "next_valid_request_completed": true,
+        "recovery_ns": 22221030,
+        "total_ns": 23867357
+      },
+      {
+        "case_id": "revoke_pending_gpu",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "gpu_pending_observed": false,
+        "completion_notice_held_by_operator": true,
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "unexpected-state-PENDING",
+        "premature_slot_reuse": false,
+        "post_drain_state": "DRAINED_REVOKED",
+        "revoked_output_after_drain_error": "unexpected-state-DRAINED_REVOKED",
+        "error_location": "revoked",
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY",
+        "recovered_with_fresh_session_key": true,
+        "next_valid_request_completed": true,
+        "recovery_ns": 49067150,
+        "total_ns": 78955007
+      },
+      {
+        "case_id": "early_slot_reuse",
+        "repetitions": 1,
+        "scope": "software surrogate",
+        "gpu_pending_observed": false,
+        "completion_notice_held_by_operator": true,
+        "valid_output_exposed": false,
+        "output_gate_checked": true,
+        "output_gate_error": "unexpected-state-PENDING",
+        "premature_slot_reuse": false,
+        "post_drain_state": "DONE",
+        "error_location": "slot-not-retired",
+        "expected_rejection": true,
+        "injection_observed": true,
+        "status": "GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY",
+        "next_valid_request_completed": true,
+        "recovery_ns": 21568689,
+        "total_ns": 51786475
+      }
+    ],
+    "platform": {
+      "cvm": "tdx",
+      "kernel": "6.8.0-106-generic",
+      "guest_boot_id": "de223610-0930-4f94-b5ab-2504612b03f0",
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 590.48.01",
+      "confidential_compute": {
+        "CC State": "ON",
+        "Multi-GPU Mode": "None",
+        "CPU CC Capabilities": "INTEL TDX",
+        "GPU CC Capabilities": "CC Capable",
+        "CC GPUs Ready State": "Ready"
+      },
+      "cpu_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "trust_profile": "operator-approved laboratory; no Intel production quote validation",
+      "mode_query_is_attestation": false,
+      "fpga_involved": false,
+      "storage": "TD private RAM",
+      "stock_vendor_k2": true,
+      "gpu_admission_receipt_sha256": "c862e751f88205dc6f2d0fe05496048ae6f6fb271ee58b9438853d97e29c9131",
+      "cc_raw_sha256": "2cb500cfc2a816023b7367a1f9b6ffde773a6b10a044e5ec1658099dd223ef37"
+    },
+    "host_accounting": {
+      "scope": "entire case process including startup/model loading/warmup; overlaps guest CPU, not additive",
+      "qemu_cpu_before": {
+        "usage_usec": 14651945106,
+        "user_usec": 13725075450,
+        "system_usec": 926869656,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 121283,
+        "nr_throttled": 380,
+        "throttled_usec": 84795126,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "qemu_cpu_after": {
+        "usage_usec": 14659541434,
+        "user_usec": 13730533023,
+        "system_usec": 929008410,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 121329,
+        "nr_throttled": 380,
+        "throttled_usec": 84795126,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "wall_ns": 4631758968,
+      "exposed_vcpus": 8,
+      "total_qemu_vcpu_quota": 8
+    }
+  },
+  "completed_performance_runs": 36,
+  "requested_performance_runs": 36,
+  "missing": [],
+  "source_sha256": {
+    "qwen-p512-software_direct.json": "6901c0fca8937c32ac3240a72f80e3d0c55c1c9dc975d03126bc7d8a3a6d4799",
+    "qwen-p512-software_bounce.json": "09bf3cde56f039ba3b5cfdc503f24a5d414cb00efeaec3d6cf8788fdf5a33fc2",
+    "qwen-p512-software_direct.stages.json": "b84830852ee0a4b0d855739bab4c325cd6efc7462009fa37554de3cbc64506e0",
+    "qwen-p512-software_bounce.stages.json": "d1c86cb19c473f4607ab686d0cb6c2d5de3e76c42fc51b8c4c85769f684b1a15",
+    "qwen-p2048-software_direct.json": "7b64362b0b4332dffc92523322ab35a80324d7f5cfeb071cf7c12b9110780ac0",
+    "qwen-p2048-software_bounce.json": "dfcec000502b6e7f08b6ca5566c7b3a1e700a650912026cba78c72440a125208",
+    "qwen-p2048-software_direct.stages.json": "1ea8f581f6db84dbb98cba844c2359a0aaedf259258a292696d3071131290f0f",
+    "qwen-p2048-software_bounce.stages.json": "2081ed0596833002f610f8dd848d9f52b2148e2d23b264cb29a9dd13dd5a2e6f",
+    "qwen-p8192-software_direct.json": "8f1bff516f872945b76ba1c8d8bbf7f232f1448a26d3994f17f756cd83f47f2f",
+    "qwen-p8192-software_bounce.json": "a7273958f485b706663bdd91f981f5b03bc3325b4efe21a2e928e9dc514eb412",
+    "qwen-p8192-software_direct.stages.json": "4b20a089a26935ec5a6db3d860c7db094b2197d8cc5232698374c1726e4649e9",
+    "qwen-p8192-software_bounce.stages.json": "3a537d558c5569cd65de352aa56760c8c99a3b704154539b3967779a4367508b",
+    "qwen-p32768-software_direct.json": "7a508cf104a76bbf918cede47456f939312ed6674c28cdc179728f7ec8bfe16f",
+    "qwen-p32768-software_bounce.json": "74f9e36c8372362b32cf8bdd9cd15e5d2800a394b6152b295a3b7b38dae71f96",
+    "qwen-p32768-software_direct.stages.json": "588ad9b29d8b3186e4f7c7862baeb1ad699ad9a4e602e4255040d96a145c478f",
+    "qwen-p32768-software_bounce.stages.json": "d68e61c45377aa1bf34fd9c42e1496873d6e6d2e4193150c1347a8f849d5cf11",
+    "qwen-p65536-software_direct.json": "f9cab1bb0ef067bfc9e1a9079610350a5da7bab6c47c7ea9da7a656dffc7b21e",
+    "qwen-p65536-software_bounce.json": "b9454eb256d173cd058c88e344171fb20e4f82eec94a6e351bf2a985bc76866d",
+    "qwen-p65536-software_direct.stages.json": "52eb3b3a98b86373bbc10dceb054fbff4aa7825248278030126697c742863edd",
+    "qwen-p65536-software_bounce.stages.json": "a0aab4588033d83940b9f0cc20957cdf65f4df79f5fb324eaed3523a2bdf1eff",
+    "qwen-p131072-software_direct.json": "ea04ad11713188dbbbb42600450fca8a7843da2040db3bcb390e1bde757990c7",
+    "qwen-p131072-software_bounce.json": "a686f39707e21cdcd980356347cfecee707c019a00b9f5846a9d71914f228ad1",
+    "qwen-p131072-software_direct.stages.json": "5f679201ac0b2e51f451e8414d4f835f4fbbfdf904a4af85c832dbc5bec1be30",
+    "qwen-p131072-software_bounce.stages.json": "d473b052abea69275c7cbb4e739e7003e4c7e0764f00c42da5d4724e04964758",
+    "ann-n1-software_direct.json": "834cfa4be2f590fd4975476880bc362723244180ba7ff94dae2dfbab77619893",
+    "ann-n1-software_bounce.json": "b8a38d08da522a490d14b778b34bcb53524e2f4d2a9c04640a9dc1c277193aab",
+    "ann-n1-software_direct.output.npy": "cd9120d57420d28164e3010345758cf3b0aec5d4b3a23e97b0ec3af209639e5a",
+    "ann-n1-software_bounce.output.npy": "cd9120d57420d28164e3010345758cf3b0aec5d4b3a23e97b0ec3af209639e5a",
+    "ann-n4-software_direct.json": "a6c2d2baeac65f147c297486023cb3b12184e4852a33140cff01a06407f5548b",
+    "ann-n4-software_bounce.json": "8c29a2f97d6c323b5dbab0e7692a877e6f267053137b3a0b52b7b68d5bbd32dc",
+    "ann-n4-software_direct.output.npy": "024558abcbe73cdc6a7f9d8b29090f362162650514038c044427130dac68aeee",
+    "ann-n4-software_bounce.output.npy": "024558abcbe73cdc6a7f9d8b29090f362162650514038c044427130dac68aeee",
+    "ann-n16-software_direct.json": "6b66bde27911d6dd1344412fcb9305bb10aa1b71a50de4e28cac8d615702e8b7",
+    "ann-n16-software_bounce.json": "a020a03be1bfecc84fb2bed6e3c99e3306c5efc878a3e99dd9e4fbc028b1c693",
+    "ann-n16-software_direct.output.npy": "0d772107b28f9a8231887bbcd715a0907eef1e59849dd146966c64e3026bb7d8",
+    "ann-n16-software_bounce.output.npy": "0d772107b28f9a8231887bbcd715a0907eef1e59849dd146966c64e3026bb7d8",
+    "ann-n64-software_direct.json": "69d2924b520bc73b499433ec571c1ca6d66e420bb72a2188f7d642d3b9a7c1c5",
+    "ann-n64-software_bounce.json": "4985f559608deedf98a70e75c3cab5c0e19831cdb3ff322419a03dbf3bad120a",
+    "ann-n64-software_direct.output.npy": "ff4e9811bd12bc352f80faf1d55c7a851a68fdae9ac3459a3f1121842130cc6e",
+    "ann-n64-software_bounce.output.npy": "ff4e9811bd12bc352f80faf1d55c7a851a68fdae9ac3459a3f1121842130cc6e",
+    "ann-n256-software_direct.json": "a96265f22edf62159d0a81e7954d70d361a5cc079d9dc83d641756660c5df458",
+    "ann-n256-software_bounce.json": "59bffbcf8faa9e2732a046e091f7ac0b41b71f13df7a97b75b68e1e91b5dbf91",
+    "ann-n256-software_direct.output.npy": "89f308e50d8839e0aec2ab89a09ef12a9e07b7d4ae1ed85ccbf131dd864a0aad",
+    "ann-n256-software_bounce.output.npy": "89f308e50d8839e0aec2ab89a09ef12a9e07b7d4ae1ed85ccbf131dd864a0aad",
+    "transfer-b4096-d1-software_direct.json": "0768e7ccbd855ccce6cb03e3fa125e99a8da7593e2cbafd917bcae5ba11c4b2a",
+    "transfer-b4096-d1-software_bounce.json": "8cff42d45556fef228ed4e27bb2252fa596ee9989e450c5e0126eecaa2c0a411",
+    "transfer-b4096-d1-software_direct.operations.jsonl": "942a1f892e0e8e2203566cd9ac4ca2c940b3b4f0ba5da72f170a352b36547445",
+    "transfer-b4096-d1-software_bounce.operations.jsonl": "65cfa21e95ed8797e1ac712fe17913010570354ad308a7eac44e825b6d1eb202",
+    "transfer-b65536-d1-software_direct.json": "624a76a1a66b9ce3b93b1fda6aad257d6ef81a74bf2544a0aaf1d69d9a61171a",
+    "transfer-b65536-d1-software_bounce.json": "5eca9a2b99c07f79d3f856ae73007d1d689630c9699a3ccfdfba02ad1cc9abaa",
+    "transfer-b65536-d1-software_direct.operations.jsonl": "5eb305a7e5fb24cc5aa8fc15becef4fc3b1448b6896b7e91660dbfdb42d2735b",
+    "transfer-b65536-d1-software_bounce.operations.jsonl": "f3aa8a473b4b200e4010895a22650dba144a56fc6cdcf1111779ba668f60fa4b",
+    "transfer-b1048576-d1-software_direct.json": "7a4bd21551fa72e8274482611c9ea611a8c5b7eafca4346b8cc7770bb1dd6b25",
+    "transfer-b1048576-d1-software_bounce.json": "48aae693dce1de11fd1562eff37a772bb3d8ae716bfcb48fc522b97c8806c48e",
+    "transfer-b1048576-d1-software_direct.operations.jsonl": "52c75e96ffdbb9b6f56520b9bde547504937ce7e9249520cd04f8a67f123cd3f",
+    "transfer-b1048576-d1-software_bounce.operations.jsonl": "a2d3bcb8e8135c8d964e95c3cb5e06fe1d50033a471af4dd1c723f79dde94044",
+    "transfer-b16777216-d1-software_direct.json": "3ff82451831899a08467f76db5076893b8b9f286d6a202ff83e8682439e8b82d",
+    "transfer-b16777216-d1-software_bounce.json": "9e28b0b68e68703bf56b7aa0d61c272f10338dc661509368ed915932e8caf6c5",
+    "transfer-b16777216-d1-software_direct.operations.jsonl": "7f62d20275346b5c798836284bcee3dc3daad7b343c04bad3fec7d8ad9960f34",
+    "transfer-b16777216-d1-software_bounce.operations.jsonl": "c7ee0f4075601703193b0152bca6b512ab0daedc058db80f1b0f633952f419dd",
+    "transfer-b1048576-d2-software_direct.json": "43d66917a83a64152e875bf3172166eefdbacf2a4b26eba30a6358a86beffce6",
+    "transfer-b1048576-d2-software_bounce.json": "3131fc0747f4eade1035621a83503add116e05c51308cd1b1d52eb403e58d962",
+    "transfer-b1048576-d2-software_direct.operations.jsonl": "01f1b3d480fbc6ea9b682bd73cf6b4f572f1294f918e86736b89fd68cc6ca08a",
+    "transfer-b1048576-d2-software_bounce.operations.jsonl": "fa5aa8b8c81caddd1a74ec8054035a98af9f6751a79d8703b2efaa392aa3f80d",
+    "transfer-b1048576-d4-software_direct.json": "ae048c2b8184fb4462d6b856e9db4aa4be69c51535c6b941699c5b7339532893",
+    "transfer-b1048576-d4-software_bounce.json": "063315527025c1cea8be0a240501dc58fba805b90bd6cfc9b0b0ce999acc82b5",
+    "transfer-b1048576-d4-software_direct.operations.jsonl": "ecb3076d14b59d1dd156ef4328f26b4ce32dd5faba04227d9e4d783745ec5389",
+    "transfer-b1048576-d4-software_bounce.operations.jsonl": "a7055e99392d1aecb86569399dd2f6580f9d1053f3b0b7fbfe9ba2646b13501e",
+    "transfer-b1048576-d8-software_direct.json": "4dba4dea61f11716ee7b9deabea46049d94ca31c07a253b0cfcc48a923caa84b",
+    "transfer-b1048576-d8-software_bounce.json": "b19522ab8b414f775ae294285de32cd34232965ef0fdd78b10290d8504ef090b",
+    "transfer-b1048576-d8-software_direct.operations.jsonl": "fba8c9dd88ef91c71ffe41263ff20e2417b311d0e606165aac75cab726d83106",
+    "transfer-b1048576-d8-software_bounce.operations.jsonl": "3d168d3cdcc61b50a17b89de1d1500a843623b779c3b479668a969bf4f8b7e95",
+    "cal-b4096-d1-software_bounce.json": "1eaf99bc93bdaa57c7269039e4015f1550e43072eaaeeee3e4771d3627e3ad50",
+    "cal-b65536-d1-software_bounce.json": "0eda5add21fe78aa707667741eacb1be5619df9784b259ae0edd7351bb7a7d26",
+    "cal-b1048576-d2-software_direct.json": "a1a410170171e0cc7c7037d06892713928c3aa3c4f116b7ae1a668eddc57d569",
+    "cal-b1048576-d4-software_direct.json": "cb46286a6667268c865de8b1f4d71b354efb2350017a1328cc61247effcc7bca",
+    "cal-b1048576-d2-software_bounce.json": "d39d9c2fa369d5dbc5bf3cccad7275da017f10c244d9ce08f635923f4dc3b5f1",
+    "cal-b4096-d1-software_direct.json": "9de237f27e30e34ff0fd6f73dc797b5add2cb2b8092f90fd5d2d31fa88628026",
+    "cal-b16777216-d1-software_bounce.json": "037fedfa9dd065281f08bd320dba5351ee2d00810fc970405d6f17bd666514f6",
+    "cal-b1048576-d8-software_direct.json": "d842316d0ff8d5c6777df096e11c2bc371be2a1512ae704408ce5eefce38e536",
+    "cal-b1048576-d1-software_direct.json": "e9ee9a52d45d78f97ce908c06371f6b5b205c6f02d099cc98d37c558c9be4032",
+    "cal-b1048576-d8-software_bounce.json": "14a2076f32ad41d43ed5f5bdcea86987e8a0f3ca93912d90d4df8fd4e866780e",
+    "control-qwen-p512-software_direct.json": "5c22d9a17de5e22dcab889fcd51f56908393a376e58e0a08018309c8379fd149",
+    "cal-b1048576-d1-software_bounce.json": "e3c182120b70153b90142fa07fc62f57e54dd57b0281a0b3e5016b85943f7492",
+    "control-qwen-p512-software_bounce.stages.json": "68cc75068a43060d6afc257a5bae66d6226e3c99981be6e35c7935b44297dad8",
+    "control-qwen-p512-gpu_reference.stages.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "cal-b16777216-d1-software_direct.json": "040eaa1806f36112eecf39bc50b3153091215340540f7d9ae09bda049168a0fc",
+    "cal-b65536-d1-software_direct.json": "b531299a96511d5156aaa1306114a7f48460db591f38810714497de3aede75fd",
+    "control-qwen-p512-software_direct.stages.json": "62ec1131fe3ea31b1c449a169fa0145f8994bc733f58ec4fafaaef1b41961fa9",
+    "security.json": "6c238862ca89b213a1c553b08994534271bc755a106a042f94b47592401168e1",
+    "cal-b1048576-d4-software_bounce.json": "6aab8cedf3fd43a841d276569e20fbf6f8bb5cd452fbd7bebabae6fb49ae52e4",
+    "control-qwen-p512-software_bounce.json": "ee71723bcec836ef57538bf1183c029ea8aa2a95da4270df8fbd70c3a0808e7b",
+    "control-qwen-p512-gpu_reference.json": "cea3d1721a2c8a78015451311eded93d4483eb5b4a3e936aa81a20ec4436996d"
+  },
+  "confidence": "One measurement per configuration; no between-run confidence interval",
+  "path_order": "direct then bounce; no randomized trial claim"
+}

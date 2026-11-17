@@ -1,0 +1,284 @@
+{
+  "files": {
+    "ann/data/manifest.json": {
+      "sha256": "a721ed6a4a147a106485df50469ead0817a7e13c0d991861071331b0fee4a3ee",
+      "bytes": 11101
+    },
+    "ann/data/queries.f32": {
+      "sha256": "47923af60d38f8d23f58074c7f83a6a7f144bcbea4ec41554e1ec8b9319b4f90",
+      "bytes": 524304
+    },
+    "ann/data/truth.i64": {
+      "sha256": "57a16c113bf0309e97b01eca63ae362e87a3a2f6dbc713b088a4e1ca7ff0092b",
+      "bytes": 81936
+    },
+    "ann/sift.ivf": {
+      "sha256": "28ed87684b0a959b6f4de50117f7c8b2fc59f5ae1aa75bc9b33da27df05f035a",
+      "bytes": 520532619
+    },
+    "model/config.json": {
+      "sha256": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+      "bytes": 727
+    },
+    "model/generation_config.json": {
+      "sha256": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48",
+      "bytes": 238
+    },
+    "model/model-00001-of-00003.safetensors": {
+      "sha256": "75311d91bb08cf0b882913da464a1e722a31fb44db35208663487efb7a3d8ed6",
+      "bytes": 3957900840
+    },
+    "model/model-00002-of-00003.safetensors": {
+      "sha256": "0b48adbb1f60e901153d91907ba11ce63bd4b8b584482e730f48808d055dfba1",
+      "bytes": 3987450520
+    },
+    "model/model-00003-of-00003.safetensors": {
+      "sha256": "7dd39ccca5e4de123c74c14af44c9bf2eb75df33b4614382af0134528e060d5d",
+      "bytes": 99630640
+    },
+    "model/model.safetensors.index.json": {
+      "sha256": "d6c42883a895dfef5b0080ed2116a1bcd764f558406b98923d675978a1abf29c",
+      "bytes": 32819
+    },
+    "model/tokenizer.json": {
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "bytes": 11422654
+    },
+    "model/tokenizer_config.json": {
+      "sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+      "bytes": 9377
+    },
+    "model/vocab.json": {
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "bytes": 2776833
+    },
+    "repo/benchmarks/rq_eval/software/aead.c": {
+      "sha256": "cbc90bd3a458640b213d0f65dd3b91d0d70c4da2f5a95328fe4ab639669350a6",
+      "bytes": 2727
+    },
+    "repo/benchmarks/rq_eval/software/ann.py": {
+      "sha256": "e1d1a34016016c3869da8a8182c19997487ae5b3fc994b6ce7f4eb61cf4469c0",
+      "bytes": 7794
+    },
+    "repo/benchmarks/rq_eval/software/crypto.py": {
+      "sha256": "0ed1b27e259574280c340e2c9762a468d4228874db6b635518c049b6431df1b0",
+      "bytes": 2891
+    },
+    "repo/benchmarks/rq_eval/software/kv_cache.py": {
+      "sha256": "53c22f56e88b331a5abaf384e02e7ad5edbf4f83c46a9495132333fa08bab58a",
+      "bytes": 5461
+    },
+    "repo/benchmarks/rq_eval/software/lease.py": {
+      "sha256": "8ba6bc8738c4aefa17c5a25911896ec238b9690ef86fab5bb26288502d86997b",
+      "bytes": 2430
+    },
+    "repo/benchmarks/rq_eval/software/libaead.so": {
+      "sha256": "95239f0e601a8676ba344f1103947bbaa25c901834939358b4a47b9330f1a625",
+      "bytes": 16000
+    },
+    "repo/benchmarks/rq_eval/software/platform_check.py": {
+      "sha256": "9ff8274cebaad2041494030a4a8d159a8a8512e801e41435056f7eee8593609c",
+      "bytes": 2378
+    },
+    "repo/benchmarks/rq_eval/software/qwen.py": {
+      "sha256": "6bd6158a361308bdef858ab43750377483272801f8c3790314533324290c7020",
+      "bytes": 5118
+    },
+    "repo/benchmarks/rq_eval/software/scheduler.py": {
+      "sha256": "f03b94f3a4d3769149f7914d0ae9980ffb9a367d0ee70ed1ce4862c2986371ad",
+      "bytes": 2317
+    },
+    "repo/benchmarks/rq_eval/software/security.py": {
+      "sha256": "f8cf6d4fbd05e732a94a3f996498eaab37b27509d19baf6ed9ec77544cd25c5a",
+      "bytes": 7809
+    },
+    "repo/benchmarks/rq_eval/software/test_crypto.py": {
+      "sha256": "be21cfdbfbbc30422bbbb8f52af3ba07928a7b9962dd4b8ede9871b240175652",
+      "bytes": 2490
+    },
+    "repo/benchmarks/rq_eval/software/test_lease.py": {
+      "sha256": "caa99cf22fff5387b0e57e32ec442370578192effefb1f40830b37ebd149ddea",
+      "bytes": 1615
+    },
+    "repo/benchmarks/rq_eval/software/transfer.py": {
+      "sha256": "6555503de6764fbead88bcfbbde9454fdfd0027cea73631bf915c25aafbce8a7",
+      "bytes": 5876
+    },
+    "repo/benchmarks/rq_eval/vendor_transfer.py": {
+      "sha256": "617b4cdb2b84f23e19ae8fa14e64e226296dc318ac688d5d3931f6d9506cefbf",
+      "bytes": 11106
+    }
+  },
+  "scope": "Post-campaign hashes of public model/data and executed code; no keys or TD memory exported",
+  "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)",
+  "cpu": {
+    "lscpu": [
+      {
+        "field": "Architecture:",
+        "data": "x86_64"
+      },
+      {
+        "field": "CPU op-mode(s):",
+        "data": "32-bit, 64-bit"
+      },
+      {
+        "field": "Address sizes:",
+        "data": "52 bits physical, 48 bits virtual"
+      },
+      {
+        "field": "Byte Order:",
+        "data": "Little Endian"
+      },
+      {
+        "field": "CPU(s):",
+        "data": "8"
+      },
+      {
+        "field": "On-line CPU(s) list:",
+        "data": "0-7"
+      },
+      {
+        "field": "Vendor ID:",
+        "data": "GenuineIntel"
+      },
+      {
+        "field": "Model name:",
+        "data": "06/af"
+      },
+      {
+        "field": "CPU family:",
+        "data": "6"
+      },
+      {
+        "field": "Model:",
+        "data": "175"
+      },
+      {
+        "field": "Thread(s) per core:",
+        "data": "1"
+      },
+      {
+        "field": "Core(s) per socket:",
+        "data": "8"
+      },
+      {
+        "field": "Socket(s):",
+        "data": "1"
+      },
+      {
+        "field": "Stepping:",
+        "data": "3"
+      },
+      {
+        "field": "BogoMIPS:",
+        "data": "4800.00"
+      },
+      {
+        "field": "Flags:",
+        "data": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat clflush dts mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc pebs bts rep_good nopl tsc_reliable nonstop_tsc cpuid tsc_known_freq pni pclmulqdq dtes64 ds_cpl ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tdx_guest fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves avx_vnni lam wbnoinvd umip pku ospke gfni vaes vpclmulqdq rdpid bus_lock_detect cldemote movdiri movdir64b fsrm md_clear serialize flush_l1d arch_capabilities"
+      },
+      {
+        "field": "Hypervisor vendor:",
+        "data": "KVM"
+      },
+      {
+        "field": "Virtualization type:",
+        "data": "full"
+      },
+      {
+        "field": "L1d cache:",
+        "data": "256 KiB (8 instances)"
+      },
+      {
+        "field": "L1i cache:",
+        "data": "256 KiB (8 instances)"
+      },
+      {
+        "field": "L2 cache:",
+        "data": "32 MiB (8 instances)"
+      },
+      {
+        "field": "L3 cache:",
+        "data": "16 MiB (1 instance)"
+      },
+      {
+        "field": "NUMA node(s):",
+        "data": "1"
+      },
+      {
+        "field": "NUMA node0 CPU(s):",
+        "data": "0-7"
+      },
+      {
+        "field": "Vulnerability Gather data sampling:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Indirect target selection:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Itlb multihit:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability L1tf:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Mds:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Meltdown:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Mmio stale data:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Reg file data sampling:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Retbleed:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Spec rstack overflow:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Spec store bypass:",
+        "data": "Mitigation; Speculative Store Bypass disabled via prctl"
+      },
+      {
+        "field": "Vulnerability Spectre v1:",
+        "data": "Mitigation; usercopy/swapgs barriers and __user pointer sanitization"
+      },
+      {
+        "field": "Vulnerability Spectre v2:",
+        "data": "Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S"
+      },
+      {
+        "field": "Vulnerability Srbds:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Tsa:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Tsx async abort:",
+        "data": "Not affected"
+      },
+      {
+        "field": "Vulnerability Vmscape:",
+        "data": "Not affected"
+      }
+    ]
+  },
+  "model_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "pinned_weight_blobs_matched": true
+}

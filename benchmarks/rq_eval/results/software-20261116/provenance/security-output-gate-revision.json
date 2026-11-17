@@ -1,0 +1,6 @@
+{
+  "utc": "2026-11-17T00:09:49Z",
+  "sha256": "f8cf6d4fbd05e732a94a3f996498eaab37b27509d19baf6ed9ec77544cd25c5a",
+  "campaign_case": "ann-n64-software_bounce",
+  "change": "observe output gate rejection, test foreign access with an existing DONE GPU output, observe slot reuse denial before real drain"
+}

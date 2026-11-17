@@ -1,4 +1,4 @@
-# Software replacement for the pending RQ1–4 campaign
+# Software replacement for the RQ1–4 campaign
 
 This directory implements the user-approved **software-only** comparison. It
 does not require an FPGA, produce FPGA-authenticated records, or establish
@@ -55,8 +55,12 @@ not zero. GPU computation can overlap API work in general; only explicitly
 drained phases here are sequential. Time decomposition is not a new causal
 ablation.
 
-No completed benchmark results are asserted by this README. Published plots
-must read actual completed, paired JSON results and display the software scope.
+The [completed campaign](../results/software-20261116/README.md) contains all
+36 validated performance runs, including the 64K and 128K Qwen pairs. It
+preserves raw samples, invalid attempts and public GPU admission evidence.
+Security coverage is five observed software injections, two gate-only outcomes
+without pending GPU work, and one unsupported native K2 injection. Published
+plots read completed, paired results and display the software scope.
 
 The final analysis requires schema-2 transfer traces. Keep older service-only
 attempts and short windows outside the accepted result set. If either side is

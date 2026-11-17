@@ -1,0 +1,18 @@
+{
+  "reason": "The 32-token warmup did not cover this full prompt working set; repeat both paths after one same-shape prefill. Preserve first-request observations, do not mix attempts.",
+  "location": "/root/cxltee-rq-software-20261116/campaign-01/invalid-windows/short-warmup-qwen-p2048",
+  "runs": [
+    {
+      "name": "qwen-p2048-software_direct",
+      "returncode": 0,
+      "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+      "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/qwen-p2048-software_direct.json"
+    },
+    {
+      "name": "qwen-p2048-software_bounce",
+      "returncode": 0,
+      "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+      "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/qwen-p2048-software_bounce.json"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "reason": "Service-only instrumentation or short replacement window; retain both attempts and repeat with full interface timestamps",
+  "location": "/root/cxltee-rq-software-20261116/campaign-01/invalid-windows/service-only-b1048576-d1",
+  "runs": [
+    {
+      "name": "transfer-b1048576-d1-software_direct",
+      "returncode": 0,
+      "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+      "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b1048576-d1-software_direct"
+    },
+    {
+      "name": "transfer-b1048576-d1-software_bounce",
+      "returncode": 0,
+      "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+      "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b1048576-d1-software_bounce"
+    }
+  ]
+}

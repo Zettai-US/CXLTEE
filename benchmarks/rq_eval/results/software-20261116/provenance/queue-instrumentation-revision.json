@@ -1,0 +1,132 @@
+{
+  "campaign_at_deploy": {
+    "status": "RUNNING",
+    "scope": "software-only CC-on",
+    "fpga_involved": false,
+    "runs": [
+      {
+        "name": "control-qwen-p512-gpu_reference",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/control-qwen-p512-gpu_reference.json"
+      },
+      {
+        "name": "control-qwen-p512-software_direct",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/control-qwen-p512-software_direct.json"
+      },
+      {
+        "name": "control-qwen-p512-software_bounce",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/control-qwen-p512-software_bounce.json"
+      },
+      {
+        "name": "qwen-p512-software_direct",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/qwen-p512-software_direct.json"
+      },
+      {
+        "name": "qwen-p512-software_bounce",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/qwen-p512-software_bounce.json"
+      },
+      {
+        "name": "ann-n1-software_direct",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/ann-n1-software_direct.json"
+      },
+      {
+        "name": "ann-n1-software_bounce",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/ann-n1-software_bounce.json"
+      },
+      {
+        "name": "cal-b4096-d1-software_direct",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b4096-d1-software_direct"
+      },
+      {
+        "name": "cal-b4096-d1-software_bounce",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b4096-d1-software_bounce"
+      },
+      {
+        "name": "transfer-b4096-d1-software_direct",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b4096-d1-software_direct"
+      },
+      {
+        "name": "transfer-b4096-d1-software_bounce",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b4096-d1-software_bounce"
+      },
+      {
+        "name": "cal-b65536-d1-software_direct",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b65536-d1-software_direct"
+      },
+      {
+        "name": "cal-b65536-d1-software_bounce",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b65536-d1-software_bounce"
+      },
+      {
+        "name": "transfer-b65536-d1-software_direct",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b65536-d1-software_direct"
+      },
+      {
+        "name": "transfer-b65536-d1-software_bounce",
+        "returncode": 0,
+        "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b65536-d1-software_bounce"
+      },
+      {
+        "name": "cal-b1048576-d1-software_direct",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b1048576-d1-software_direct"
+      },
+      {
+        "name": "cal-b1048576-d1-software_bounce",
+        "returncode": 0,
+        "status": "CALIBRATION_ONLY",
+        "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/cal-b1048576-d1-software_bounce"
+      }
+    ],
+    "utc": "2026-11-16T23:54:53Z",
+    "host_boot": "505d343d-7d92-464a-91f3-e61669037038",
+    "qemu_pid": 26222,
+    "guest_boot": "de223610-0930-4f94-b5ab-2504612b03f0",
+    "case": "transfer-b1048576-d1-software_direct",
+    "invalid_windows": [
+      {
+        "reason": "Measured window below 30 seconds; retain attempt and rerun both paths with equal larger operation count",
+        "location": "/root/cxltee-rq-software-20261116/campaign-01/invalid-windows/initial-64k-short-window",
+        "runs": [
+          {
+            "name": "transfer-b65536-d1-software_direct",
+            "returncode": 0,
+            "status": "WINDOW_TOO_SHORT",
+            "guest_output": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b65536-d1-software_direct"
+          }
+        ]
+      }
+    ]
+  },
+  "require_complete_interface_timestamps": true,
+  "earlier_transfer_windows_require_replacement_not_application_runs": true
+}

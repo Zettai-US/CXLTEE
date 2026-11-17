@@ -78,13 +78,17 @@ def main():
         for suffix in ('.pdf', '.png'):
             copy(args.figures / (prefix + suffix), Path('figures') / (prefix + suffix))
     (temporary / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    observed = sum(c['status'] == 'SOFTWARE_CASE_OBSERVED' for c in summary['security']['cases'])
+    gate_only = sum(c['status'] == 'GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' for c in summary['security']['cases'])
     (temporary / 'README.md').write_text(
         '# Software-only RQ1–4 measurements\n\n'
         'This artifact contains 36 performance runs on a real TD and CC-on GPU, '
         'plus software lifecycle cases. It does not measure an FPGA or CXL storage. '
         'Both paths retain the stock GPU driver’s native confidential-transfer staging.\n\n'
-        'The eight security rows include an explicitly unsupported native K2 tag '
-        'injection; unsupported is not a pass. The TD uses the operator-approved '
+        f'The eight security rows contain {observed} observed software injections, '
+        f'{gate_only} gate-only outcomes without observed pending GPU work, and one '
+        'unsupported native K2 tag injection. Gate-only is not pending-GPU coverage '
+        'and unsupported is not a pass. The TD uses the operator-approved '
         'laboratory trust profile, without Intel production attestation.\n\n'
         'Raw samples are in `raw/`; JSONL files are gzip compressed without losing '
         'samples. Invalid attempts stay under `raw/invalid-windows/` and are excluded '

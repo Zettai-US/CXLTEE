@@ -1,0 +1,105 @@
+{
+  "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+  "rq": "RQ3 software analog",
+  "fpga_involved": false,
+  "collector_schema": 2,
+  "parameters": {
+    "size": 1048576,
+    "depth": 8,
+    "operations": 51819,
+    "mode": "software_bounce",
+    "out": "/home/fpga/cxltee-rq-software-20261116/results-01/transfer-b1048576-d8-software_bounce",
+    "calibration": false
+  },
+  "record_bytes": 4096,
+  "cpu_scope": "guest process user+system including worker threads and journal; host QEMU separately",
+  "input": "TD-private common fixed public bytes 0x63; fresh K1 nonce per operation",
+  "timing": "TD CLOCK_MONOTONIC API spans; no FPGA or separately observable K2 stages",
+  "platform": {
+    "cvm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "guest_boot_id": "de223610-0930-4f94-b5ab-2504612b03f0",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 590.48.01",
+    "confidential_compute": {
+      "CC State": "ON",
+      "Multi-GPU Mode": "None",
+      "CPU CC Capabilities": "INTEL TDX",
+      "GPU CC Capabilities": "CC Capable",
+      "CC GPUs Ready State": "Ready"
+    },
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "trust_profile": "operator-approved laboratory; no Intel production quote validation",
+    "mode_query_is_attestation": false,
+    "fpga_involved": false,
+    "storage": "TD private RAM",
+    "stock_vendor_k2": true,
+    "gpu_admission_receipt_sha256": "c862e751f88205dc6f2d0fe05496048ae6f6fb271ee58b9438853d97e29c9131",
+    "cc_raw_sha256": "2cb500cfc2a816023b7367a1f9b6ffde773a6b10a044e5ec1658099dd223ef37"
+  },
+  "pinned_allocated_bytes": 16777216,
+  "extra_bounce_allocated_bytes": 8388608,
+  "gpu_allocated_payload_bytes": 8388608,
+  "warmup": {
+    "start_ns": 2065978496877,
+    "end_ns": 2066122584455,
+    "process_cpu_ns": 300729875,
+    "requested_operations": 16,
+    "submitted_tasks": 16,
+    "successful_operations": 16,
+    "max_interface_tasks": 8,
+    "failed": false
+  },
+  "window": {
+    "start_ns": 2066124398292,
+    "end_ns": 2108074437073,
+    "process_cpu_ns": 178346718623,
+    "requested_operations": 51819,
+    "submitted_tasks": 51819,
+    "successful_operations": 51819,
+    "max_interface_tasks": 8,
+    "failed": false
+  },
+  "useful_GB_per_s": 1.2952588679991857,
+  "process_cpu_ms": 178346.718623,
+  "measured_seconds": 41.950038781,
+  "total_useful_bytes": 54336159744,
+  "host_accounting": {
+    "scope": "entire case process including startup/model loading/warmup; overlaps guest CPU, not additive",
+    "qemu_cpu_before": {
+      "usage_usec": 3330555245,
+      "user_usec": 2747470392,
+      "system_usec": 583084853,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 20806,
+      "nr_throttled": 255,
+      "throttled_usec": 84156754,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "qemu_cpu_after": {
+      "usage_usec": 3598483733,
+      "user_usec": 2955476638,
+      "system_usec": 643007095,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 21272,
+      "nr_throttled": 255,
+      "throttled_usec": 84156754,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "wall_ns": 46635827286,
+    "exposed_vcpus": 8,
+    "total_qemu_vcpu_quota": 8
+  }
+}

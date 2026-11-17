@@ -1,0 +1,102 @@
+{
+  "status": "COMPLETE_REQUIRES_PAIR_COMPARISON",
+  "rq": "RQ1 software analog",
+  "path": "gpu_reference",
+  "prompt": 512,
+  "generate": 8,
+  "batch": 1,
+  "fpga_involved": false,
+  "platform": {
+    "cvm": "tdx",
+    "kernel": "6.8.0-106-generic",
+    "guest_boot_id": "de223610-0930-4f94-b5ab-2504612b03f0",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, GPU-f07ea2df-1b6f-9a02-b534-5090abf3c174, 590.48.01",
+    "confidential_compute": {
+      "CC State": "ON",
+      "Multi-GPU Mode": "None",
+      "CPU CC Capabilities": "INTEL TDX",
+      "GPU CC Capabilities": "CC Capable",
+      "CC GPUs Ready State": "Ready"
+    },
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "trust_profile": "operator-approved laboratory; no Intel production quote validation",
+    "mode_query_is_attestation": false,
+    "fpga_involved": false,
+    "storage": "TD private RAM",
+    "stock_vendor_k2": true,
+    "gpu_admission_receipt_sha256": "c862e751f88205dc6f2d0fe05496048ae6f6fb271ee58b9438853d97e29c9131",
+    "cc_raw_sha256": "2cb500cfc2a816023b7367a1f9b6ffde773a6b10a044e5ec1658099dd223ef37"
+  },
+  "input_sha256": "c00fb2878015d942c0969a780b84e1b0373fdc9980cece3958959a713c9d951c",
+  "model_config_sha256": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+  "ttft_ms": 119.0768,
+  "token_latency_ms": [
+    235.244096,
+    73.57255,
+    71.869574,
+    71.123088,
+    71.017649,
+    73.527852,
+    71.823661
+  ],
+  "total_s": 0.788460983,
+  "tokens_per_s": 10.146348611393496,
+  "decode_tokens_per_s": 10.457372877602038,
+  "cpu_ms_per_token": 98.707392125,
+  "process_cpu_ms": 789.659137,
+  "peak_gpu_allocated_bytes": 8236133376,
+  "peak_gpu_reserved_bytes": 8300527616,
+  "process_peak_rss_bytes": 4748570624,
+  "token_sha256": "4dd3b3dcfb100ac31ed6f7ace3200b35ddf58bf41c8f1db016afd61ad05bf1e2",
+  "tokens": [
+    [
+      279,
+      2701,
+      10916,
+      1895,
+      9355,
+      13,
+      362,
+      6366
+    ]
+  ],
+  "transfer": {
+    "path": "gpu_reference",
+    "correctness_control_only": true
+  },
+  "host_accounting": {
+    "scope": "entire case process including startup/model loading/warmup; overlaps guest CPU, not additive",
+    "qemu_cpu_before": {
+      "usage_usec": 832032363,
+      "user_usec": 603835121,
+      "system_usec": 228197242,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 5202,
+      "nr_throttled": 254,
+      "throttled_usec": 84152992,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "qemu_cpu_after": {
+      "usage_usec": 853886900,
+      "user_usec": 623155846,
+      "system_usec": 230731053,
+      "nice_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 5365,
+      "nr_throttled": 254,
+      "throttled_usec": 84152992,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "wall_ns": 16355384826,
+    "exposed_vcpus": 8,
+    "total_qemu_vcpu_quota": 4
+  }
+}

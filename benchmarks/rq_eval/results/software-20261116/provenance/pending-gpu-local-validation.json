@@ -1,0 +1,6 @@
+{
+  "status": "LOCAL_REFERENCE_AND_PTX_ASSEMBLY_PASSED",
+  "scope": "CPU recurrence cross-check at 0,1,2,7,31,128,1000 iterations; ptxas sm_120 assembly and SASS backedge inspected. No GPU execution yet.",
+  "utc": "2026-11-17T03:02:03.012969+00:00",
+  "ptx_sha256": "abadab879016e4051e74974511a5f35ad4563e4c298a1dd726250520bff74f72"
+}
