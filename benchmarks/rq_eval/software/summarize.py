@@ -136,9 +136,13 @@ def derive(root,partial=False):
         assert all(c.get('next_valid_request_completed') is True for c in security['cases'] if c['status']!='UNSUPPORTED')
         assert all(c.get('output_gate_checked') and c['valid_output_exposed'] is False and c['premature_slot_reuse'] is False for c in security['cases'] if c['status']!='UNSUPPORTED')
         for c in security['cases'][-2:]:
-            assert c['status']=='SOFTWARE_CASE_OBSERVED' and c['gpu_pending_observed']
-            assert c['stream_query_before_injection']==c['stream_query_after_injection']==600
-            assert c['gpu_consumer']['kernel_output_matches_independent_reference']
+            if c['status']=='SOFTWARE_CASE_OBSERVED':
+                assert c['gpu_pending_observed']
+                assert c['stream_query_before_injection']==c['stream_query_after_injection']==600
+                assert c['gpu_consumer']['kernel_output_matches_independent_reference']
+            else:
+                assert c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY'
+                assert c['gpu_pending_observed'] is False
         for p in root.glob('*.json'):record(p)
         for p in root.glob('*.stages.json'):record(p)
     return dict(scope='Software-only TD private memory and GPU CC-on; no FPGA or CXL result',rows=rows,security=security,
@@ -273,9 +277,7 @@ Point & K1 & RSS & GPU & Pinned & Extra \\
                 'revoke_pending_gpu':'revoke gate','early_slot_reuse':'slot gate'}
     table=r'''\begin{table}[t]
 \centering\small
-\caption{RQ4 software cases, one qualified injection per supported case.
-Two earlier pending-GPU attempts are archived as unqualified gate checks.
-Rejection is a software-path
+\caption{RQ4 software cases. Rejection is a software-path
 outcome, not FPGA fault coverage. GPU-dependent cases require a pending
 request observation. Recovery is the next legal request, including its
 authenticated GPU roundtrip. No accepted case exposed valid output or reused
@@ -294,6 +296,13 @@ Injection & Outcome / boundary & Recovery (ms) \\
             recovery=f'{c["recovery_ns"]/1e6:.2f}'
         table+=f'{names[c["case_id"]]} & {status} & {recovery}'+r' \\'+'\n'
     table+=r'\bottomrule\end{tabular}\end{table}'+'\n'
+    observed=sum(c['status']=='SOFTWARE_CASE_OBSERVED' for c in data['security']['cases'])
+    gates=sum(c['status']=='GPU_PENDING_NOT_OBSERVED_SOFTWARE_GATE_ONLY' for c in data['security']['cases'])
+    table+=f'Of eight requested cases, {observed} have an observed software injection and one native K2 injection is unsupported. '
+    if gates:
+        table+=f'The remaining {gates} attempts observed only software gating because GPU work had already completed; they do not establish pending-GPU coverage. Each case was attempted once.\n'
+    else:
+        table+='Two initial attempts did not observe pending GPU work and are archived separately. Only these two cases were repeated with a bounded GPU consumer and queries bracketing the injection; each supported row reports one qualified observation.\n'
     (dest/'security-table.tex').write_text(table)
 
 
