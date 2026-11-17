@@ -40,19 +40,20 @@ def derive(root,partial=False):
             raise ValueError('Qwen full-shape warmup not established: '+str(names))
         assert pair[0]['input_sha256']==pair[1]['input_sha256'] and pair[0]['token_sha256']==pair[1]['token_sha256']
         assert pair[0]['model_config_sha256']==pair[1]['model_config_sha256']
+        if partial and any(not (root/(name+'.stages.json')).exists() for name in names):
+            missing.extend(names);continue
         for name,mode,d in zip(names,PATHS,pair):
             assert d['prompt']==prompt and d['generate']==128 and d['batch']==1 and len(d['token_latency_ms'])==127
             assert hashlib.sha256(np.asarray(d['tokens'],dtype='<i8').tobytes()).hexdigest()==d['token_sha256']
             assert np.isclose(d['tokens_per_s'],128/d['total_s'])
             assert np.isclose(d['cpu_ms_per_token'],d['process_cpu_ms']/128)
             assert sum(x['wall_ns'] for x in d['transfer']['stages'].values())<=d['total_s']*1e9
-            if not partial:
-                p=root/(name+'.stages.json');spans=json.loads(p.read_text());record(p)
-                assert len(spans)==36*128
-                for layer in range(36):
-                    selected=[s for s in spans if s['layer']==layer]
-                    assert [s['prefix'] for s in selected]==list(range(prompt,prompt+128))
-                    assert all(s['end_ns']>s['start_ns'] for s in selected)
+            p=root/(name+'.stages.json');spans=json.loads(p.read_text());record(p)
+            assert len(spans)==36*128
+            for layer in range(36):
+                selected=[s for s in spans if s['layer']==layer]
+                assert [s['prefix'] for s in selected]==list(range(prompt,prompt+128))
+                assert all(s['end_ns']>s['start_ns'] for s in selected)
             rows.append(dict(kind='qwen',point=prompt,path=mode,throughput=d['tokens_per_s'],latency_ms=d['ttft_ms'],cpu_ms=d['cpu_ms_per_token'],
                 tpot_median_ms=statistics.median(d['token_latency_ms']),gpu_bytes=d['peak_gpu_allocated_bytes'],rss_bytes=d['process_peak_rss_bytes'],
                 encrypted_bytes=d['transfer']['encrypted_kv_bytes'],tag_bytes=d['transfer']['tag_bytes'],pinned_bytes=d['transfer']['pinned_staging_bytes'],
@@ -116,7 +117,7 @@ def derive(root,partial=False):
                 total_copy_bytes=copied,total_useful_bytes=useful,window_seconds=d['measured_seconds']))
     if missing and not partial:raise ValueError('Missing completed pairs: '+', '.join(missing))
     security=json.loads((root/'security.json').read_text()) if (root/'security.json').exists() else None
-    if not partial:
+    if not partial or security is not None:
         assert len(platforms)==1,'Campaign changed GPU, VM boot, or admission identity'
         controls=[json.loads((root/(f'control-qwen-p512-{mode}.json')).read_text()) for mode in ('gpu_reference',)+PATHS]
         assert len({c['token_sha256'] for c in controls})==1
@@ -180,6 +181,9 @@ def plots(data,dest,style_dir):
         for j,(metric,label) in enumerate((('throughput','Tokens/s' if kind=='qwen' else 'Queries/s'),('latency_ms','TTFT (ms)' if kind=='qwen' else 'Median batch latency (ms)'),('cpu_ms','CPU ms/token' if kind=='qwen' else 'CPU ms/query'))):
             ax=axes[i,j];draw(ax,[r for r in rows if r['kind']==kind],'point',metric,'Prompt tokens' if kind=='qwen' else 'nprobe',label,log_y=kind=='qwen')
             ticks=PROMPTS if kind=='qwen' else NPROBES;ax.set_xticks(ticks,('512','2K','8K','32K','64K','128K') if kind=='qwen' else list(map(str,ticks)))
+            if kind=='qwen' and j==0:
+                waiting=[p for p in PROMPTS if not any(r['kind']=='qwen' and r['point']==p for r in rows)]
+                if waiting:ax.text(.98,.96,'Pending: '+', '.join(f'{p//1024}K' for p in waiting),transform=ax.transAxes,ha='right',va='top',fontsize=6,color='#666666')
     finish(fig,'rq1-software')
     fig,axes=plt.subplots(2,3,figsize=(TEXT,3.35))
     for i in range(2):
@@ -216,7 +220,7 @@ def plots(data,dest,style_dir):
 
 
 def paper_text(data,dest):
-    assert data['completed_performance_runs']==36 and data['security']
+    assert data['security']
     dest.mkdir(parents=True,exist_ok=True)
     rows=data['rows']
     def pairs(kind):
@@ -227,16 +231,26 @@ def paper_text(data,dest):
     def ratios(kind,key):return [p[PATHS[0]][key]/p[PATHS[1]][key] for p in pairs(kind)]
     q=ratios('qwen','throughput');ac=ratios('ann','throughput')
     cpu=ratios('qwen','cpu_ms');ann=[r for r in rows if r['kind']=='ann']
-    longest={r['path']:r for r in rows if r['kind']=='qwen' and r['point']==131072}
+    last_prompt=max(r['point'] for r in rows if r['kind']=='qwen')
+    longest={r['path']:r for r in rows if r['kind']=='qwen' and r['point']==last_prompt}
+    qcount=sum(r['kind']=='qwen' for r in rows)
+    pending=[p for p in PROMPTS if not any(r['kind']=='qwen' and r['point']==p for r in rows)]
+    status='\\relax\n'
+    if pending:
+        status=(r'\noindent\textbf{Interim measurements.} '+f'{data["completed_performance_runs"]} of 36 software performance runs are validated. '+
+                'Qwen '+', '.join(f'{p:,}' for p in pending)+'-token points are still running and are omitted from the curves.\n\n')
+    (dest/'campaign-status.tex').write_text(status)
     text=(r'\paragraph{Observed results.} '+
-        f'All twelve Qwen and ten ANN runs completed with matching outputs within each pair. '
+        f'The {qcount} completed Qwen and {len(ann)} ANN runs have matching outputs within each pair. '+
         f'The observed direct/bounce throughput ratio spans {min(q):.3f}--{max(q):.3f}'+r'$\times$ for Qwen and '+
         f'{min(ac):.3f}--{max(ac):.3f}'+r'$\times$ for ANN. '+
         f'Qwen direct/bounce guest CPU cost ratios span {min(cpu):.3f}--{max(cpu):.3f}'+r'$\times$. '+
-        f'At 128K, median inter-token latencies are {longest[PATHS[0]]["tpot_median_ms"]:.1f} and {longest[PATHS[1]]["tpot_median_ms"]:.1f} ms, respectively. '+
+        f'At {last_prompt:,} prompt tokens, median inter-token latencies are {longest[PATHS[0]]["tpot_median_ms"]:.1f} and {longest[PATHS[1]]["tpot_median_ms"]:.1f} ms, respectively. '+
         f'ANN Recall@10 ranges from {min(r["recall"] for r in ann):.3f} to {max(r["recall"] for r in ann):.3f} across nprobe, '
         'with identical recall and search outputs for each matched pair. These are software-copy observations on one machine, '
         'not statistical bounds or an FPGA acceleration result.\n\n')
+    if pending:
+        text+=r'\textbf{Measurement in progress:} '+', '.join(f'{p:,}' for p in pending)+'-token Qwen points remain pending. The figure contains only completed paired runs; no unmeasured point is estimated.\n\n'
     text+=r'''\begin{table}[t]
 \centering\small
 \caption{RQ1 memory observations (GiB); overlapping columns must not be
@@ -250,7 +264,7 @@ Driver-private staging is unobservable.}
 Point & K1 & RSS & GPU & Pinned & Extra \\
 \midrule
 '''
-    for kind,point,label in [('qwen',512,'Qwen 512'),('qwen',8192,'Qwen 8K'),('qwen',131072,'Qwen 128K'),('ann',256,'ANN 256')]:
+    for kind,point,label in [('qwen',512,'Qwen 512'),('qwen',8192,'Qwen 8K'),('qwen',last_prompt,f'Qwen {last_prompt//1024}K'),('ann',256,'ANN 256')]:
         rr=[r for r in rows if r['kind']==kind and r['point']==point];b=next(r for r in rr if r['path']==PATHS[1])
         text+=f'{label} & {b["encrypted_bytes"]/2**30:.3f} & {max(r["rss_bytes"] for r in rr)/2**30:.3f} & {max(r["gpu_bytes"] for r in rr)/2**30:.3f} & {b["pinned_bytes"]/2**30:.3f} & {b["bounce_bytes"]/2**30:.3f}'+r' \\'+'\n'
     text+=r'\bottomrule\end{tabular}\end{table}'+'\n'

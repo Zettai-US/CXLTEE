@@ -24,6 +24,9 @@ def main():
     args = parser.parse_args()
     summary = derive(args.results)
     assert summary['completed_performance_runs'] == 36
+    plotted = json.loads((args.figures / 'summary.json').read_text())
+    assert plotted['completed_performance_runs'] == 36
+    assert plotted['source_sha256'] == summary['source_sha256'], 'Figures do not match the validated final inputs'
     receipt_path = args.support / 'admission' / 'receipt.json'
     receipt = json.loads(receipt_path.read_text())
     measured = json.loads((args.results / 'qwen-p512-software_direct.json').read_text())
@@ -65,7 +68,7 @@ def main():
     for name in ('campaign-state.json', 'deployed-code.json', 'final-input-code-provenance.json',
                  'security-output-gate-revision.json', 'queue-instrumentation-revision.json',
                  'full-warmup-revision.json', 'pending-gpu-revision.json',
-                 'pending-gpu-local-validation.json'):
+                 'pending-gpu-local-validation.json', 'publication-snapshot.json'):
         copy(args.support / name, Path('provenance') / name)
     for name in ('receipt.json', 'evidence.json', 'claims.json', 'policy.json'):
         copy(args.support / 'admission' / name, Path('admission') / name)

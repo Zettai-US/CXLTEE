@@ -86,8 +86,10 @@ Its measured 512-token prompt prefix must also match the independent
 GPU-resident eight-token correctness control. KV increments and ANN list
 tails can use shorter AEAD records; RQ3 uses fixed full 4 KiB records.
 
-`gpu_delay.py` and `security_pending.py` complete only the two initially
-unobserved pending-GPU injections after performance measurement ends. A
+`gpu_delay.py` and `security_pending.py` provide an optional completion of
+the two initially unobserved pending-GPU injections. Additional device runs
+are paused pending explicit user authorization; their presence is not evidence
+of execution. If authorized, they run after performance measurement ends. A
 bounded GPU recurrence consumes authenticated input; an independent CPU
 calculation checks its result. Both queries bracketing the injection must
 return CUDA NOT_READY. The GPU cycle counter is diagnostic only and cannot
