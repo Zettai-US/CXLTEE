@@ -29,6 +29,8 @@ mode queries are not attestation; fresh NVIDIA verification precedes admission.
 | `transfer.py` | RQ3 fixed 4 KiB AEAD records and bounded interface depth; every operation includes K1 seal/open, vendor H2D, authenticated D2H readback and full byte comparison. |
 | `lease.py`, `security.py` | Software ownership used by the transfer collector, with actual GPU roundtrip recovery. Reports native K2 tag injection as unsupported and distinguishes an observed pending GPU request from a software completion gate. No FPGA physical fault result is inferred. |
 | `platform_check.py` | Requires a TD, pinned driver, CC-on/Ready, and absence of FPGA producer modules; preserves laboratory trust limits. |
+| `scheduler.py` | Records interface enqueue, executor waiting, service, completion collection and bounded outstanding requests. Service time alone is not interface latency. |
+| `summarize.py` | Checks matched inputs/outputs, CPU budgets, GPU/boot identity, all operation samples and security outcomes before deriving CSV, PDF figures and paper tables. |
 | `test_*.py` | Local implementation checks, including independent AES-GCM comparison and concurrent ownership checks. These are not physical RQ4 observations. |
 | `plan-20261116.json` | Frozen software scope and all 36 performance configurations plus eight security rows. |
 
@@ -54,3 +56,22 @@ ablation.
 
 No completed benchmark results are asserted by this README. Published plots
 must read actual completed, paired JSON results and display the software scope.
+
+The final analysis requires schema-2 transfer traces. Keep older service-only
+attempts and short windows outside the accepted result set. If either side is
+invalid, repeat both sides with the same operation count and instrumentation.
+Do not merge samples across attempts. The security collector probes the actual
+software output gate and checks a foreign session against an existing GPU
+output; software rejection is not a measurement of the FPGA's enforcement.
+
+To regenerate the paper's results from a complete downloaded campaign:
+
+```sh
+python3 summarize.py --results /path/to/accepted-results \
+  --out /path/to/paper/figures/eval \
+  --style-dir /path/to/paper/tools \
+  --paper-dir /path/to/paper/experiments/software-rq-20261116
+```
+
+Each input configuration has one measurement, in direct-then-bounce order.
+Within-window latency percentiles are not between-run confidence intervals.
