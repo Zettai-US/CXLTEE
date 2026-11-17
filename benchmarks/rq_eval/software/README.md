@@ -23,7 +23,7 @@ mode queries are not attestation; fresh NVIDIA verification precedes admission.
 
 | File | Purpose |
 |---|---|
-| `aead.c`, `crypto.py` | Real AES-256-GCM, 4 KiB records, unique reserved nonces, session/object/row/length AAD, pitched output and failure clearing. Secrets are generated in the TD. |
+| `aead.c`, `crypto.py` | Real AES-256-GCM, at most 4 KiB per record (short tails allowed), unique reserved nonces, session/object/row/length AAD, pitched output and failure clearing. Secrets are generated in the TD. |
 | `kv_cache.py`, `qwen.py` | Export real GPU KV, encrypt it in TD RAM, authenticate and reload every prefix; batch 1, identical prompts/model and BF16 precision. GPU-resident mode is a correctness control only. |
 | `ann.py` | Frozen SIFT1M IVF1024-Flat index: Faiss CPU coarse routing and identical PyTorch GPU exact rerank on both paths. Includes query encryption and records one-time index encryption separately and in inclusive metrics. This is not the old Faiss GPU/CC-off campaign. |
 | `transfer.py` | RQ3 fixed 4 KiB AEAD records and bounded interface depth; every operation includes K1 seal/open, vendor H2D, authenticated D2H readback and full byte comparison. |
@@ -80,3 +80,8 @@ Qwen first warms one full prefill with the same prompt length, cache capacity
 and path, then uses a fresh cache/key for measurement. Its TTFT is not a cold
 boot measurement. Earlier 32-token warmups did not cover the large KV working
 set; those attempts are retained separately and do not enter accepted curves.
+
+Qwen always executes 128 greedy decode steps, without early EOS termination.
+Its measured 512-token prompt prefix must also match the independent
+GPU-resident eight-token correctness control. KV increments and ANN list
+tails can use shorter AEAD records; RQ3 uses fixed full 4 KiB records.
