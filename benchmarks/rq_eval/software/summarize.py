@@ -239,7 +239,7 @@ def paper_text(data,dest):
     if pending:
         status=(r'\noindent\textbf{Interim measurements.} '+f'{data["completed_performance_runs"]} of 36 software performance runs are validated. '+
                 'Qwen '+', '.join(f'{p:,}' for p in pending)+'-token points are still running and are omitted from the curves.\n\n')
-    (dest/'campaign-status.tex').write_text(status)
+    (dest/'campaign-status.tex').write_text(status.rstrip()+'\n')
     text=(r'\paragraph{Observed results.} '+
         f'The {qcount} completed Qwen and {len(ann)} ANN runs have matching outputs within each pair. '+
         f'The observed direct/bounce throughput ratio spans {min(q):.3f}--{max(q):.3f}'+r'$\times$ for Qwen and '+
@@ -327,7 +327,7 @@ def main():
     d=derive(a.results,a.allow_partial);a.out.mkdir(parents=True,exist_ok=True);(a.out/'summary.json').write_text(json.dumps(d,indent=2)+'\n');plots(d,a.out,a.style_dir)
     fields=['kind','point','size','depth','path','throughput','latency_ms','latency_p95_ms','cpu_ms','gpu_bytes','rss_bytes','pinned_bytes','bounce_bytes','encrypted_bytes','tag_bytes','recall','tpot_median_ms','total_copy_bytes','total_useful_bytes','operations','window_seconds']
     with (a.out/'software-results.csv').open('w',newline='') as f:
-        writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore');writer.writeheader();writer.writerows(d['rows'])
+        writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore',lineterminator='\n');writer.writeheader();writer.writerows(d['rows'])
     if a.paper_dir:paper_text(d,a.paper_dir)
     print(d['scope']);print('completed:',d['completed_performance_runs'],'/ 36')
 
